@@ -202,6 +202,7 @@ useSelectedCellKeydownListener(
 const activeOptCreateInProgress = ref(0)
 
 async function addIfMissingAndSave() {
+console.debug('>>> Entering addIfMissingAndSave()');
   if (!searchVal.value || isPublic.value) return false
 
   try {
@@ -247,6 +248,7 @@ async function addIfMissingAndSave() {
         updatedColMeta,
       )
 
+	console.debug(`addIfMissingAndSave(): data → ${data}`);
       column.value.colOptions = data.columns.find((c) => c.id === column.value.id).colOptions
 
       activeOptCreateInProgress.value--
@@ -262,13 +264,17 @@ async function addIfMissingAndSave() {
     activeOptCreateInProgress.value--
     message.error(await extractSdkResponseErrorMsg(e))
   }
+console.debug('<<< Exiting addIfMissingAndSave()');
 }
 
 const search = () => {
+console.debug('>>> Entering search()');
   searchVal.value = aselect.value?.$el?.querySelector('.ant-select-selection-search-input')?.value
+console.debug('<<< Exiting search()');
 }
 
 const onTagClick = (e: Event, onClose: Function) => {
+console.debug(`>>> Entering onTagClick(e=${e},onClose=${onClose})`);
   // check clicked element is remove icon
   if (
     (e.target as HTMLElement)?.classList.contains('ant-tag-close-icon') ||
@@ -277,15 +283,19 @@ const onTagClick = (e: Event, onClose: Function) => {
     e.stopPropagation()
     onClose()
   }
+console.debug(`<<< Exiting onTagClick(e=${e},onClose=${onClose})`);
 }
 
 const toggleMenu = () => {
+console.debug('>>> Entering toggleMenu()');
   if (isFocusing.value) return
 
   isOpen.value = editAllowed.value && !isOpen.value
+console.debug('<<< Exiting toggleMenu()');
 }
 
 const handleClose = (e: MouseEvent) => {
+console.debug(`>>> Entering handleClose(e=${e})`);
   // close dropdown if clicked outside of dropdown
   if (
     isOpen.value &&
@@ -297,11 +307,13 @@ const handleClose = (e: MouseEvent) => {
     isEditable.value = false
     isOpen.value = false
   }
+console.debug(`<<< Exiting handleClose(e=${e})`);
 }
 
 useEventListener(document, 'click', handleClose, true)
 
 const onKeyDown = (e: KeyboardEvent) => {
+console.debug(`>>> Entering onKeyDown(e=${e})`);
   // Tab
   if (e.key === 'Tab') {
     isOpen.value = false
@@ -312,9 +324,11 @@ const onKeyDown = (e: KeyboardEvent) => {
   }
 
   e.stopPropagation()
+console.debug(`<<< Exiting onKeyDown(e=${e})`);
 }
 
 const onFocus = () => {
+console.debug('>>> Entering onFocus()');
   isFocusing.value = true
 
   setTimeout(() => {
@@ -324,6 +338,7 @@ const onFocus = () => {
   if (isSurveyForm.value && vModel.value?.length) return
 
   isOpen.value = true
+console.debug('<<< Exiting onFocus()');
 }
 
 watch(

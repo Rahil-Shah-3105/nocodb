@@ -66,16 +66,21 @@ const menuValue = computed({
 })
 
 function isSelected(op: CellStepperOption) {
+console.debug(`>>> Entering isSelected(op=${op})`);
+console.debug(`<<< Exiting isSelected(op=${op})`);
   return op.key === props.modelValue
 }
 
 function selectOption(op: CellStepperOption) {
+console.debug(`>>> Entering selectOption(op=${op})`);
   if (props.disabled || isSelected(op)) return
 
   emits('update:modelValue', op.key)
+console.debug(`<<< Exiting selectOption(op=${op})`);
 }
 
 function syncScrollState() {
+console.debug('>>> Entering syncScrollState()');
   const el = scrollerRef.value
   if (!el) {
     canScrollLeft.value = false
@@ -85,16 +90,20 @@ function syncScrollState() {
 
   canScrollLeft.value = el.scrollLeft > 1
   canScrollRight.value = el.scrollLeft + el.clientWidth < el.scrollWidth - 1
+console.debug('<<< Exiting syncScrollState()');
 }
 
 function scrollByStep(direction: -1 | 1) {
+console.debug(`>>> Entering scrollByStep(direction=${direction})`);
   const el = scrollerRef.value
   if (!el) return
 
   el.scrollBy({ left: direction * Math.max(120, el.clientWidth * 0.8), behavior: 'smooth' })
+console.debug(`<<< Exiting scrollByStep(direction=${direction})`);
 }
 
 function jumpToSelected() {
+console.debug('>>> Entering jumpToSelected()');
   isMenuOpen.value = false
 
   if (!hasSelection.value) return
@@ -104,11 +113,13 @@ function jumpToSelected() {
       ?.querySelector<HTMLElement>('.nc-stepper-item-selected')
       ?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' })
   })
+console.debug('<<< Exiting jumpToSelected()');
 }
 
 /** Arrows move the selection (radio-group pattern) and stay inside the
  *  control — outer surfaces use them for cell/row nav. */
 function handleKeyDown(e: KeyboardEvent) {
+console.debug(`>>> Entering handleKeyDown(e=${e})`);
   switch (e.key) {
     case 'ArrowUp':
     case 'ArrowDown':
@@ -128,6 +139,9 @@ function handleKeyDown(e: KeyboardEvent) {
       emits('update:modelValue', props.options[next]!.key)
 
       nextTick(() => {
+		console.debug(`handleKeyDown(e=${e}): next → ${next}`);
+		console.debug(`handleKeyDown(e=${e}): current → ${current}`);
+		console.debug(`handleKeyDown(e=${e}): dir → ${dir}`);
         const el = rootRef.value?.querySelector<HTMLElement>('.nc-stepper-item-selected')
         el?.focus({ preventScroll: true })
         el?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
@@ -135,6 +149,7 @@ function handleKeyDown(e: KeyboardEvent) {
       break
     }
   }
+console.debug(`<<< Exiting handleKeyDown(e=${e})`);
 }
 
 useEventListener(scrollerRef, 'scroll', syncScrollState)

@@ -51,6 +51,7 @@ const pk = computed(() => {
 })
 
 const generate = async () => {
+console.debug('>>> Entering generate()');
   if (!meta?.value?.id || !meta.value.columns || !column?.value?.id) return
 
   if (!pk.value) return
@@ -60,11 +61,13 @@ const generate = async () => {
       : []
   const outputColumns = outputColumnIds.map((id) => meta.value?.columnsById?.[id]).filter(Boolean)
 
+console.debug(`generate(): outputColumns → ${outputColumns}`);
   generatingRows.value.push(pk.value)
   generatingColumnRows.value.push(column.value.id)
 
   const res = await generateRows(meta.value.id, column.value.id, [pk.value], false, !!isExpandedForm.value)
 
+console.debug(`generate(): res → ${res}`);
   if (res?.length) {
     const resRow = res[0]
 
@@ -103,6 +106,7 @@ const generate = async () => {
 
   generatingRows.value = generatingRows.value.filter((v) => v !== pk.value)
   generatingColumnRows.value = generatingColumnRows.value.filter((v) => v !== column.value.id)
+console.debug('<<< Exiting generate()');
 }
 
 const isLoading = computed(() => {
@@ -115,18 +119,23 @@ const isLoading = computed(() => {
 })
 
 const handleSave = () => {
+console.debug('>>> Entering handleSave()');
   vModel.value = { ...vModel.value }
 
   emits('save')
+console.debug('<<< Exiting handleSave()');
 }
 
 const debouncedSave = useDebounceFn(handleSave, 1000)
 
 const handleDebouncedSave = () => {
+console.debug('>>> Entering handleDebouncedSave()');
   vModel.value!.isAiEdited = false
   isAiEdited.value = true
+logger.debug(`handleDebouncedSave(): isAiEdited.value → ${isAiEdited.value}`);
 
   debouncedSave()
+console.debug('<<< Exiting handleDebouncedSave()');
 }
 
 const isDisabledAiButton = computed(() => {

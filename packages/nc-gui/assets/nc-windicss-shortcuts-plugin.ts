@@ -1,10 +1,12 @@
 import plugin from 'windicss/plugin'
+const logger = NcDebug.initLogger()
 
 export default plugin(({ addUtilities }) => {
   const utils: Record<string, any> = {}
 
   // Helper to generate viewport-safe utilities with dvh/svh progressive enhancement
   const addScreenUtil = (name: string, prop: string, unit: string, dUnit: string, sUnit: string, value: number) => {
+	logger.debug(`>>> Entering addScreenUtil(name=${name},prop=${prop},unit=${unit},dUnit=${dUnit},sUnit=${sUnit},value=${value})`);
     const suffix = value === 100 ? '' : `-${value}`
     utils[`.nc-${name}${suffix}`] = {
       [prop]: `${value}${unit}`,
@@ -15,6 +17,7 @@ export default plugin(({ addUtilities }) => {
         [prop]: `${value}${sUnit}`,
       },
     }
+	logger.debug(`<<< Exiting addScreenUtil(name=${name},prop=${prop},unit=${unit},dUnit=${dUnit},sUnit=${sUnit},value=${value})`);
   }
 
   // Generate utilities for 0-100 (nc-h-screen = 100vh, nc-h-screen-80 = 80vh, etc.)

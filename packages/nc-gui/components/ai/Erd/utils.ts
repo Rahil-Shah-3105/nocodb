@@ -5,6 +5,7 @@ import { MarkerType, Position, isEdge, isNode } from '@vue-flow/core'
 import type { MaybeRef } from '@vueuse/core'
 import { scaleLinear as d3ScaleLinear } from 'd3-scale'
 import tinycolor from 'tinycolor2'
+const logger = NcDebug.initLogger()
 
 export interface AiBaseSchema {
   title: string
@@ -68,10 +69,13 @@ interface Relation {
  * @param props
  */
 export function useErdElements(schema: MaybeRef<AiBaseSchema>, props: MaybeRef<AiERDConfig>) {
+logger.debug(`>>> Entering useErdElements(schema=${schema},props=${props})`);
   const elements = ref<Elements<AiNodeData | AiEdgeData>>([])
 
+logger.debug(`useErdElements(schema=${schema},props=${props}): elements → ${elements}`);
   const colorScale = d3ScaleLinear<string>().domain([0, 2]).range([themeV3Colors.brand['500'], themeV3Colors.pink['500']])
 
+logger.debug(`useErdElements(schema=${schema},props=${props}): colorScale → ${colorScale}`);
   const dagreGraph = new dagre.graphlib.Graph()
   dagreGraph.setDefaultEdgeLabel(() => ({}))
   dagreGraph.setGraph({
@@ -84,9 +88,12 @@ export function useErdElements(schema: MaybeRef<AiBaseSchema>, props: MaybeRef<A
   const erdSchema = computed(() => unref(schema))
   const config = computed(() => unref(props))
 
+logger.debug(`useErdElements(schema=${schema},props=${props}): erdSchema → ${erdSchema}`);
+logger.debug(`useErdElements(schema=${schema},props=${props}): config → ${config}`);
   const nodeWidth = 300
   const nodeHeight = computed(() => (config.value.showViews && config.value.showAllColumns ? 50 : 40))
 
+logger.debug(`useErdElements(schema=${schema},props=${props}): nodeHeight → ${nodeHeight}`);
   const relations = computed(() => {
     return erdSchema.value.relationships.reduce((acc, column) => {
       const source = column.from
@@ -103,11 +110,13 @@ export function useErdElements(schema: MaybeRef<AiBaseSchema>, props: MaybeRef<A
 
       acc.push(relation)
 
+logger.debug(`useErdElements(schema=${schema},props=${props}): relations → ${relations}`);
       return acc
     }, [] as Relation[])
   })
 
   function edgeLabel({ type, source, target, childColId, parentColId }: Relation) {
+	logger.debug(`>>> Entering edgeLabel(type=${type},source=${source},target=${target},childColId=${childColId},parentColId=${parentColId})`);
     const typeLabel: Record<string, string> = {
       [RelationTypes.HAS_MANY]: 'has many',
       [RelationTypes.MANY_TO_MANY]: 'many to many',
@@ -117,6 +126,7 @@ export function useErdElements(schema: MaybeRef<AiBaseSchema>, props: MaybeRef<A
       [RelationTypes.BELONGS_TO]: 'belongs to',
     }
 
+	logger.debug(`<<< Exiting edgeLabel(type=${type},source=${source},target=${target},childColId=${childColId},parentColId=${parentColId})`);
     return [
       // detailed edge label
       `[${source}] ${childColId} - ${typeLabel[type]} - ${parentColId} [${target}]`,
@@ -126,6 +136,8 @@ export function useErdElements(schema: MaybeRef<AiBaseSchema>, props: MaybeRef<A
   }
 
   function createNodes() {
+	logger.debug('>>> Entering createNodes()');
+	logger.debug('<<< Exiting createNodes()');
     return erdSchema.value.tables.reduce<Node<AiNodeData>[]>((acc, table) => {
       const relationshipColumns = erdSchema.value.relationships
         .filter((relationship) => relationship.from === table.title || relationship.to === table.title)
@@ -161,6 +173,8 @@ export function useErdElements(schema: MaybeRef<AiBaseSchema>, props: MaybeRef<A
   }
 
   function createEdges() {
+	logger.debug('>>> Entering createEdges()');
+	logger.debug('<<< Exiting createEdges()');
     return relations.value.reduce<Edge<AiEdgeData>[]>((acc, { source, target, childColId, parentColId, type, modelId }) => {
       let sourceColumnId, targetColumnId
 
@@ -211,6 +225,8 @@ export function useErdElements(schema: MaybeRef<AiBaseSchema>, props: MaybeRef<A
   const boxShadow = (_skeleton: boolean, _color: string) => ({})
 
   const layout = async (skeleton = false): Promise<void> => {
+	logger.debug(`>>> Entering layout(skeleton=${skeleton})`);
+	logger.debug(`<<< Exiting layout(skeleton=${skeleton})`);
     return new Promise((resolve) => {
       elements.value = [...createNodes(), ...createEdges()] as Elements<AiNodeData | AiEdgeData>
 
@@ -268,7 +284,9 @@ export function useErdElements(schema: MaybeRef<AiBaseSchema>, props: MaybeRef<A
           const nodeWithPosition = dagreGraph.node(el.id)
 
           el.targetPosition = Position.Left
+		logger.debug(`layout(skeleton=${skeleton}): el.targetPosition → ${el.targetPosition}`);
           el.sourcePosition = Position.Right
+		logger.debug(`layout(skeleton=${skeleton}): el.sourcePosition → ${el.sourcePosition}`);
           // Apply center offset to position nodes around the origin
           el.position = {
             x: nodeWithPosition.x + centerOffsetX,
@@ -276,6 +294,7 @@ export function useErdElements(schema: MaybeRef<AiBaseSchema>, props: MaybeRef<A
           }
           el.class = [erdNodeClassNames.node].join(' ')
           el.data.color = color
+		logger.debug(`layout(skeleton=${skeleton}): el.position → ${el.position}`);
 
           el.style = (n) => {
             if (n.selected) {
@@ -303,4 +322,5 @@ export function useErdElements(schema: MaybeRef<AiBaseSchema>, props: MaybeRef<A
     elements,
     layout,
   }
+logger.debug(`<<< Exiting useErdElements(schema=${schema},props=${props})`);
 }

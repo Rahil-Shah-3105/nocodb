@@ -25,10 +25,12 @@ const isForm = inject(IsFormInj)!
 const inputRef = ref<HTMLInputElement | HTMLTextAreaElement>()
 
 const focus: VNodeRef = (el) => {
+console.debug(`>>> Entering focus(el=${el})`);
   if (!isExpandedFormOpen.value && !isEditColumn.value && !isForm.value) {
     inputRef.value = el as HTMLInputElement
     inputRef.value?.focus()
   }
+console.debug(`<<< Exiting focus(el=${el})`);
 }
 
 const textareaValue = computed({
@@ -49,8 +51,10 @@ const formFieldAutocomplete = inject(FormFieldAutocompleteInj, ref(undefined))
 // which does not occur in vanilla v-model
 // See https://github.com/vuejs/vue/issues/9777
 function updateInput(e: any) {
+console.debug(`>>> Entering updateInput(e=${e})`);
   // Store an empty SingleLineText value as null rather than '' to keep cleared cells null
   vModel.value = (e.target as HTMLInputElement)?.value || null
+console.debug(`<<< Exiting updateInput(e=${e})`);
 }
 </script>
 

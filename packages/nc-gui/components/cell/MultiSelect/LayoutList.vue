@@ -26,10 +26,12 @@ const filteredOptions = computed(() => {
 })
 
 const handleUpdateSelectedOptions = (val: string[]) => {
+console.debug(`>>> Entering handleUpdateSelectedOptions(val=${val})`);
   if (disabled.value) return
 
   searchVal.value = ''
   emits('update:selectedOptions', val)
+console.debug(`<<< Exiting handleUpdateSelectedOptions(val=${val})`);
 }
 </script>
 

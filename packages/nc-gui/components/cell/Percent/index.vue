@@ -44,11 +44,14 @@ const cellFocused = ref(false)
 const expandedEditEnabled = ref(false)
 
 const percentMeta = computed(() => {
+console.debug(`focus(el=${el}): cellFocused → ${cellFocused}`);
+console.debug(`focus(el=${el}): expandedEditEnabled → ${expandedEditEnabled}`);
   return {
     ...ColumnHelper.getColumnDefaultMeta(UITypes.Percent),
     ...parseProp(column?.value?.meta),
     is_progress: isUnderLookup.value && !isLinkRecordDropdown.value ? false : parseProp(column.value?.meta).is_progress ?? false,
   }
+console.debug(`focus(el=${el}): percentMeta → ${percentMeta}`);
 })
 
 const vModel = computed({
@@ -76,22 +79,27 @@ const vModel = computed({
 const inputType = computed(() => (isForm.value && !isEditColumn.value && props.location !== 'filter' ? 'text' : 'number'))
 
 const onBlur = () => {
+console.debug('>>> Entering onBlur()');
   if (editEnabled) {
     editEnabled.value = false
   }
   cellFocused.value = false
   expandedEditEnabled.value = false
+console.debug('<<< Exiting onBlur()');
 }
 
 const onFocus = () => {
+console.debug('>>> Entering onFocus()');
   cellFocused.value = true
   if (!isReadonly(editEnabled)) {
     editEnabled.value = true
   }
   expandedEditEnabled.value = true
+console.debug('<<< Exiting onFocus()');
 }
 
 const onWrapperFocus = () => {
+console.debug('>>> Entering onWrapperFocus()');
   cellFocused.value = true
   if (!isReadonly(editEnabled)) {
     editEnabled.value = true
@@ -102,19 +110,25 @@ const onWrapperFocus = () => {
     wrapperRef.value?.querySelector('input')?.focus()
     wrapperRef.value?.querySelector('input')?.select()
   })
+console.debug('<<< Exiting onWrapperFocus()');
 }
 
 const onMouseover = () => {
+console.debug('>>> Entering onMouseover()');
   expandedEditEnabled.value = true
+console.debug('<<< Exiting onMouseover()');
 }
 
 const onMouseleave = () => {
+console.debug('>>> Entering onMouseleave()');
   if (!cellFocused.value) {
     expandedEditEnabled.value = false
   }
+console.debug('<<< Exiting onMouseleave()');
 }
 
 const onTabPress = (e: KeyboardEvent) => {
+console.debug(`>>> Entering onTabPress(e=${e})`);
   if (e.shiftKey && (isExpandedFormOpen.value || isForm.value)) {
     e.preventDefault()
 
@@ -138,12 +152,14 @@ const onTabPress = (e: KeyboardEvent) => {
           node.querySelector('textarea') ??
           node.querySelector('button')) as HTMLElement
         if (lastFormItem) {
+		console.debug(`onTabPress(e=${e}): lastFormItem → ${lastFormItem}`);
           lastFormItem.focus()
           break
         }
       }
     }
   }
+console.debug(`<<< Exiting onTabPress(e=${e})`);
 }
 </script>
 

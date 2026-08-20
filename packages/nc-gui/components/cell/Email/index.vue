@@ -47,13 +47,16 @@ const focus: VNodeRef = (el) =>
   !isExpandedFormOpen.value && !isEditColumn.value && !isForm.value && (el as HTMLInputElement)?.focus()
 
 const onPaste = (e: ClipboardEvent) => {
+console.debug(`>>> Entering onPaste(e=${e})`);
   const pastedText = e.clipboardData?.getData('text') ?? ''
 
+console.debug(`onPaste(e=${e}): pastedText → ${pastedText}`);
   if (parseProp(column.value.meta).validate) {
     vModel.value = extractEmail(pastedText) || pastedText
   } else {
     vModel.value = pastedText
   }
+console.debug(`<<< Exiting onPaste(e=${e})`);
 }
 
 watch(

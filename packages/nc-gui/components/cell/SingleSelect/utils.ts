@@ -1,4 +1,5 @@
 import type { ColumnType, SelectOptionType } from 'nocodb-sdk'
+const logger = NcDebug.initLogger()
 
 export type LocalSelectOptionType = SelectOptionType & { value?: string; bgColor?: string; textColor?: string }
 
@@ -9,6 +10,7 @@ export const getOptions = (
   isDark: boolean,
   getColor: GetColorType,
 ): LocalSelectOptionType[] => {
+logger.debug(`>>> Entering getOptions(column=${column},isEditColumn=${isEditColumn},isForm=${isForm},isDark=${isDark},getColor=${getColor})`);
   if (column && column?.colOptions) {
     const opts = column.colOptions
       ? // todo: fix colOptions type, options does not exist as a property
@@ -28,6 +30,7 @@ export const getOptions = (
     }
 
     const isColorCodeEnabled = parseProp(column.meta)?.isColorCodeEnabled !== false
+	logger.debug(`getOptions(column=${column},isEditColumn=${isEditColumn},isForm=${isForm},isDark=${isDark},getColor=${getColor}): isColorCodeEnabled → ${isColorCodeEnabled}`);
 
     let order = 1
 
@@ -70,5 +73,6 @@ export const getOptions = (
       }))
     }
   }
+logger.debug(`<<< Exiting getOptions(column=${column},isEditColumn=${isEditColumn},isForm=${isForm},isDark=${isDark},getColor=${getColor})`);
   return []
 }

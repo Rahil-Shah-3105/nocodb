@@ -25,6 +25,7 @@ const filteredOptions = computed(() => {
 })
 
 const handleKeyDownList = (e: KeyboardEvent) => {
+console.debug(`>>> Entering handleKeyDownList(e=${e})`);
   switch (e.key) {
     case 'ArrowUp':
     case 'ArrowDown':
@@ -34,6 +35,7 @@ const handleKeyDownList = (e: KeyboardEvent) => {
       e.stopPropagation()
       break
   }
+console.debug(`<<< Exiting handleKeyDownList(e=${e})`);
 }
 </script>
 

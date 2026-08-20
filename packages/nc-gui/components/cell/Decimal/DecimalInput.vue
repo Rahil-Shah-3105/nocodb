@@ -29,22 +29,26 @@ const inputRef = templateRef('input-ref')
 const { getCurrentCopiedCellClipboardData } = useNcClipboardData()
 
 const pasteText = (target: HTMLInputElement, value: string) => {
+console.debug(`>>> Entering pasteText(target=${target},value=${value})`);
   if (!value || value === '') {
     return { changed: false }
   }
   const decSep = props.decimalSeparator || '.'
   const selectionEnd = target.selectionEnd
+console.debug(`pasteText(target=${target},value=${value}): decSep → ${decSep}`);
   const lastValue = target.value
 
   // composeNewDecimalValue only understands '.' as decimal separator,
   // so normalize to '.' before composing and convert back after
   const normalizedLast = decSep !== '.' ? lastValue.replace(new RegExp(`\\${decSep}`, 'g'), '.') : lastValue
   let normalizedNew: string
+console.debug(`pasteText(target=${target},value=${value}): normalizedLast → ${normalizedLast}`);
   if (decSep !== '.') {
     // Strip dots first — they are not the decimal separator for this column
     normalizedNew = value.replace(/\./g, '')
     // Then convert column's decimal separator to dot
     normalizedNew = normalizedNew.replace(new RegExp(`\\${decSep}`, 'g'), '.')
+	logger.debug(`pasteText(target=${target},value=${value}): normalizedNew → ${normalizedNew}`);
   } else {
     normalizedNew = value
   }
@@ -63,23 +67,30 @@ const pasteText = (target: HTMLInputElement, value: string) => {
 
   if (target.value !== newValue) {
     target.value = newValue
+	logger.debug(`pasteText(target=${target},value=${value}): target.value → ${target.value}`);
   }
   if (selectionEnd || selectionEnd === 0) {
     const newCursorIndex = target.value.length - (lastValue.length - selectionEnd)
     target.setSelectionRange(newCursorIndex, newCursorIndex)
   }
+	logger.debug(`pasteText(target=${target},value=${value}): target → ${target}`);
+console.debug(`<<< Exiting pasteText(target=${target},value=${value})`);
 }
 
 const getFormattedModelValue = (format = true) => {
+console.debug(`>>> Entering getFormattedModelValue(format=${format})`);
   if (vModel.value || vModel.value === 0) {
     const decSep = props.decimalSeparator || '.'
     let numValue: number | undefined
+	console.debug(`getFormattedModelValue(format=${format}): decSep → ${decSep}`);
 
     if (typeof vModel.value === 'number') {
       numValue = vModel.value
+	logger.debug(`getFormattedModelValue(format=${format}): numValue → ${numValue}`);
     } else if (typeof vModel.value === 'string') {
       const parsed = Number(vModel.value)
       if (!ncIsNaN(parsed)) {
+		console.debug(`getFormattedModelValue(format=${format}): parsed → ${parsed}`);
         numValue = parsed
       }
     }
@@ -93,39 +104,49 @@ const getFormattedModelValue = (format = true) => {
         return formatNumberWithSeparator(numValue, props.thousandSeparator ?? null, decSep, props.precision)
       }
       const result = numValue.toString()
+	console.debug(`getFormattedModelValue(format=${format}): result → ${result}`);
       return decSep !== '.' ? result.replace('.', decSep) : result
     }
   }
 
+console.debug(`<<< Exiting getFormattedModelValue(format=${format})`);
   return ''
 }
 const refreshVModel = (format = true) => {
+console.debug(`>>> Entering refreshVModel(format=${format})`);
   if (inputRef.value && (vModel.value || vModel.value === 0)) {
     inputRef.value.value = getFormattedModelValue(format)
   }
+console.debug(`<<< Exiting refreshVModel(format=${format})`);
 }
 const saveValue = (targetValue: string) => {
+console.debug(`>>> Entering saveValue(targetValue=${targetValue})`);
   if (targetValue === '') {
     vModel.value = null
     return
   }
   const decSep = props.decimalSeparator || '.'
   // Strip everything that isn't a digit, minus, or the column's decimal separator.
+console.debug(`saveValue(targetValue=${targetValue}): decSep → ${decSep}`);
   // This lets users type/paste thousand-separator chars (`,` `.` ` ` NBSP) freely;
   // they're treated as visual noise and removed before parsing.
   let cleaned = targetValue.replace(new RegExp(`[^0-9\\-\\${decSep}]`, 'g'), '')
   if (decSep !== '.') {
+	console.debug(`saveValue(targetValue=${targetValue}): cleaned → ${cleaned}`);
     cleaned = cleaned.replace(new RegExp(`\\${decSep}`, 'g'), '.')
   }
   const value = Number(cleaned)
   if (ncIsNaN(value)) {
+	console.debug(`saveValue(targetValue=${targetValue}): value → ${value}`);
     vModel.value = null
     return
   }
   vModel.value = value
+console.debug(`<<< Exiting saveValue(targetValue=${targetValue})`);
 }
 let savingHandle: any
 const onInputKeyUp = (e: KeyboardEvent, debounce = true) => {
+console.debug(`>>> Entering onInputKeyUp(e=${e},debounce=${debounce})`);
   const target: HTMLInputElement = e.target as HTMLInputElement
   if (target) {
     // mac's double space insert period
@@ -141,13 +162,16 @@ const onInputKeyUp = (e: KeyboardEvent, debounce = true) => {
       saveValue(target.value)
     } else {
       savingHandle = setTimeout(() => {
+		logger.debug(`onInputKeyUp(e=${e},debounce=${debounce}): savingHandle → ${savingHandle}`);
         saveValue(target.value)
       }, 100)
     }
   }
+console.debug(`<<< Exiting onInputKeyUp(e=${e},debounce=${debounce})`);
 }
 // Handle the arrow keys as its default behavior is to increment/decrement the value
 const onInputKeyDown = (e: KeyboardEvent) => {
+console.debug(`>>> Entering onInputKeyDown(e=${e})`);
   const target: HTMLInputElement = e.target as HTMLInputElement
   if (!target) {
     return
@@ -172,6 +196,7 @@ const onInputKeyDown = (e: KeyboardEvent) => {
     e.altKey ||
     e.metaKey
   ) {
+	console.debug(`onInputKeyDown(e=${e}): functionKeys → ${functionKeys}`);
     return
   }
   if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
@@ -195,13 +220,19 @@ const onInputKeyDown = (e: KeyboardEvent) => {
     const cleaned = target.value.replace(new RegExp(`[^0-9\\-\\${decSep}]`, 'g'), '')
     const rawCurrent = Number(cleaned.replace(decSep, '.') || '0')
     if (ncIsNaN(rawCurrent)) return
+	console.debug(`onInputKeyDown(e=${e}): decSep → ${decSep}`);
+	console.debug(`onInputKeyDown(e=${e}): cleaned → ${cleaned}`);
+	console.debug(`onInputKeyDown(e=${e}): rawCurrent → ${rawCurrent}`);
     // Preserve the precision the user typed so the result doesn't gain
     // floating-point noise (e.g. 1.2345 + 1 = 2.234499999... → 2.2345).
     const decIndex = cleaned.indexOf(decSep)
     const inputPrecision = decIndex === -1 ? 0 : cleaned.length - decIndex - 1
+	console.debug(`onInputKeyDown(e=${e}): decIndex → ${decIndex}`);
     const direction = e.key === 'ArrowUp' ? 1 : -1
     const newVal = Number((rawCurrent + direction).toFixed(inputPrecision))
     vModel.value = newVal
+	console.debug(`onInputKeyDown(e=${e}): direction → ${direction}`);
+	console.debug(`onInputKeyDown(e=${e}): newVal → ${newVal}`);
     // Update the visible input directly — refreshVModel would read the
     // (stale) vModel.value and refuse to update for this same reason.
     target.value = decSep !== '.' ? newVal.toString().replace('.', decSep) : newVal.toString()
@@ -236,9 +267,11 @@ const onInputKeyDown = (e: KeyboardEvent) => {
   // Block everything else
   e.preventDefault()
   e.stopPropagation()
+console.debug(`<<< Exiting onInputKeyDown(e=${e})`);
 }
 
 const onInputPaste = (e: ClipboardEvent) => {
+console.debug(`>>> Entering onInputPaste(e=${e})`);
   if (e.clipboardData === null || typeof e.clipboardData === 'undefined') {
     return
   }
@@ -248,29 +281,36 @@ const onInputPaste = (e: ClipboardEvent) => {
   }
   const value = e.clipboardData.getData('text/plain')
   if (value === null || value === '' || typeof value === 'undefined') {
+	console.debug(`onInputPaste(e=${e}): value → ${value}`);
     return
   }
 
   // Check ncClipboardData for a stored numeric dbCellValue
   const storedData = getCurrentCopiedCellClipboardData(value)
   if (storedData) {
+	console.debug(`onInputPaste(e=${e}): storedData → ${storedData}`);
     const clipboardItem = storedData.dbCellValueArr?.[0]?.[0]
     if (clipboardItem !== undefined && clipboardItem !== null && !isNaN(Number(clipboardItem))) {
       e.preventDefault()
       e.stopPropagation()
       const numValue = Number(clipboardItem)
       const decSep = props.decimalSeparator || '.'
+	console.debug(`onInputPaste(e=${e}): numValue → ${numValue}`);
       // Format the number with the target's decimal separator for display
       let displayValue: string
+	console.debug(`onInputPaste(e=${e}): decSep → ${decSep}`);
       if (props.precision) {
         displayValue = numValue.toFixed(props.precision)
       } else {
         displayValue = numValue.toString()
+		logger.debug(`onInputPaste(e=${e}): displayValue → ${displayValue}`);
       }
       if (decSep !== '.') {
         displayValue = displayValue.replace('.', decSep)
       }
       target.value = displayValue
+	logger.debug(`onInputPaste(e=${e}): target.value → ${target.value}`);
+	logger.debug(`onInputPaste(e=${e}): target → ${target}`);
       target.setSelectionRange(target.value.length, target.value.length)
       saveValue(target.value)
       return
@@ -281,48 +321,61 @@ const onInputPaste = (e: ClipboardEvent) => {
   e.preventDefault()
   e.stopPropagation()
   pasteText(target, value)
+console.debug(`<<< Exiting onInputPaste(e=${e})`);
 }
 
 const onInputBlur = (e: FocusEvent) => {
+console.debug(`>>> Entering onInputBlur(e=${e})`);
   emits('blur', e)
   if (e.target) {
     const targetValue = (e.target as HTMLInputElement).value
     saveValue(targetValue)
     setTimeout(() => {
+	console.debug(`onInputBlur(e=${e}): targetValue → ${targetValue}`);
       // allow for debouncing to clear first
       refreshVModel()
     }, 100)
   }
+console.debug(`<<< Exiting onInputBlur(e=${e})`);
 }
 
 const onInputFocus = () => {
+console.debug('>>> Entering onInputFocus()');
   refreshVModel(false)
+console.debug('<<< Exiting onInputFocus()');
 }
 
 const registerEvents = (input: HTMLInputElement) => {
+console.debug(`>>> Entering registerEvents(input=${input})`);
   input.addEventListener('keydown', onInputKeyDown)
   input.addEventListener('keyup', onInputKeyUp)
   input.addEventListener('paste', onInputPaste)
   input.addEventListener('blur', onInputBlur)
   input.addEventListener('focus', onInputFocus)
+console.debug(`<<< Exiting registerEvents(input=${input})`);
 }
 
 const removeEvents = (input: HTMLInputElement) => {
+console.debug(`>>> Entering removeEvents(input=${input})`);
   input.removeEventListener('keydown', onInputKeyDown)
   input.removeEventListener('keyup', onInputKeyUp)
   input.removeEventListener('paste', onInputPaste)
   input.removeEventListener('blur', onInputBlur)
   input.removeEventListener('focus', onInputFocus)
+console.debug(`<<< Exiting removeEvents(input=${input})`);
 }
 
 const onBeforeInput = (e: InputEvent) => {
+console.debug(`>>> Entering onBeforeInput(e=${e})`);
   if (!e.data || !isMobileMode.value) return // may be null for deletions etc.
 
   // allow digits, minus, the decimal separator, and noise thousand-separator chars
   const decSep = props.decimalSeparator || '.'
   if (!new RegExp(`^[0-9\\-\\${decSep},. \\u00A0]$`).test(e.data)) {
+	console.debug(`onBeforeInput(e=${e}): decSep → ${decSep}`);
     e.preventDefault()
   }
+console.debug(`<<< Exiting onBeforeInput(e=${e})`);
 }
 
 onMounted(() => {

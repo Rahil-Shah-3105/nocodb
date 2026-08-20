@@ -52,6 +52,7 @@ const localState = computed({
 })
 
 const checkDurationFormat = (evt: KeyboardEvent) => {
+console.debug(`>>> Entering checkDurationFormat(evt=${evt})`);
   evt = evt || window.event
   const charCode = evt.which ? evt.which : evt.keyCode
   const PRINTABLE_CTL_RANGE = charCode > 31
@@ -63,25 +64,30 @@ const checkDurationFormat = (evt: KeyboardEvent) => {
     evt.preventDefault()
   } else {
     showWarningMessage.value = false
+console.debug(`<<< Exiting checkDurationFormat(evt=${evt})`);
     return true
   }
 }
 
 const submitDuration = () => {
+console.debug('>>> Entering submitDuration()');
   if (isEdited.value) {
     emit('update:modelValue', durationInMS.value)
   }
   isEdited.value = false
   tempState.value = undefined
+console.debug('<<< Exiting submitDuration()');
 }
 
 const focus: VNodeRef = (el) => {
+console.debug(`>>> Entering focus(el=${el})`);
   if (!isExpandedFormOpen.value && !isEditColumn.value && !isForm.value) {
     inputRef.value = el as HTMLInputElement
     nextTick(() => {
       inputRef.value?.focus()
     })
   }
+console.debug(`<<< Exiting focus(el=${el})`);
 }
 
 onMounted(() => {

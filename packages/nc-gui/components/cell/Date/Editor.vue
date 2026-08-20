@@ -52,14 +52,18 @@ const picker = computed(() => (isDateMonthFormat(dateFormat.value) ? 'month' : '
 // Parse a user-typed date string into a Gregorian dayjs, honouring the Jalali
 // calendar when the column format is Jalali. Returns null when it can't be parsed.
 function parseTypedDate(str: string): dayjs.Dayjs | null {
+console.debug(`>>> Entering parseTypedDate(str=${str})`);
   if (isJalali.value) {
     const g = parseJalaliToGregorian(str, dateFormat.value)
     if (!g) return null
+	console.debug(`parseTypedDate(str=${str}): g → ${g}`);
     return dayjs(`${g.y}-${String(g.m).padStart(2, '0')}-${String(g.d).padStart(2, '0')}`)
   }
   // parseDateWithFormat also accepts unpadded input (e.g. "5/5/2026" for an
   // MM/DD/YYYY column) so typing an unpadded date normalizes like a padded one.
   const parsed = parseDateWithFormat(str, dateFormat.value)
+console.debug(`parseTypedDate(str=${str}): parsed → ${parsed}`);
+console.debug(`<<< Exiting parseTypedDate(str=${str})`);
   return parsed.isValid() ? parsed : null
 }
 
@@ -73,6 +77,7 @@ const canvasCellEventData = inject(CanvasCellEventDataInj, reactive<CanvasCellEv
 
 const localState = computed({
   get() {
+	console.debug('>>> Entering get()');
     if (!modelValue || isClearedInputMode.value) {
       return undefined
     }
@@ -80,6 +85,7 @@ const localState = computed({
     if (!dayjs(modelValue).isValid()) {
       const parsedDate = parseFlexibleDate(modelValue)
       if (parsedDate) {
+		console.debug(`get(): parsedDate → ${parsedDate}`);
         return parsedDate
       }
 
@@ -91,22 +97,28 @@ const localState = computed({
     // Jalali columns (the Jalali conversion happens at display/format time).
     const format = isJalali.value ? 'YYYY-MM-DD' : picker.value === 'month' ? dateFormat : 'YYYY-MM-DD'
 
+	console.debug(`get(): format → ${format}`);
     const value = dayjs(/^\d+$/.test(modelValue) ? +modelValue : modelValue, format)
 
+	console.debug(`get(): value → ${value}`);
+	console.debug('<<< Exiting get()');
     return value
   },
   set(val?: dayjs.Dayjs) {
+	console.debug(`>>> Entering set(val=${val})`);
     isClearedInputMode.value = false
 
     saveChanges(val)
 
     open.value = false
+	console.debug(`<<< Exiting set(val=${val})`);
   },
 })
 
 const savingValue = ref()
 
 function saveChanges(val?: dayjs.Dayjs) {
+console.debug(`>>> Entering saveChanges(val=${val})`);
   if (!val) {
     if (savingValue.value === val && !ncIsUndefined(val)) {
       return
@@ -127,6 +139,7 @@ function saveChanges(val?: dayjs.Dayjs) {
   if (val.isValid()) {
     const formattedValue = val?.format('YYYY-MM-DD')
 
+	console.debug(`saveChanges(val=${val}): formattedValue → ${formattedValue}`);
     if (savingValue.value === formattedValue) {
       return
     }
@@ -134,6 +147,7 @@ function saveChanges(val?: dayjs.Dayjs) {
     savingValue.value = formattedValue
     emit('update:modelValue', formattedValue)
   }
+console.debug(`<<< Exiting saveChanges(val=${val})`);
 }
 
 watchEffect(() => {
@@ -143,20 +157,24 @@ watchEffect(() => {
 })
 
 const handleUpdateValue = (e: Event, save = false, valueToSave?: dayjs.Dayjs) => {
+console.debug(`>>> Entering handleUpdateValue(e=${e},save=${save},valueToSave=${valueToSave})`);
   const targetValue = valueToSave || (e.target as HTMLInputElement).value
   if (!targetValue) {
+	console.debug(`handleUpdateValue(e=${e},save=${save},valueToSave=${valueToSave}): targetValue → ${targetValue}`);
     tempDate.value = undefined
     return
   }
   const value = typeof targetValue === 'string' ? parseTypedDate(targetValue) : dayjs(targetValue, dateFormat.value)
 
   if (value?.isValid()) {
+	console.debug(`handleUpdateValue(e=${e},save=${save},valueToSave=${valueToSave}): value → ${value}`);
     tempDate.value = value
 
     if (save) {
       saveChanges(value)
     }
   }
+console.debug(`<<< Exiting handleUpdateValue(e=${e},save=${save},valueToSave=${valueToSave})`);
 }
 
 const randomClass = `picker_${Math.floor(Math.random() * 99999)}`
@@ -169,8 +187,10 @@ onClickOutside(datePickerRef, (e) => {
 })
 
 const onBlur = (e) => {
+console.debug(`>>> Entering onBlur(e=${e})`);
   const value = (e?.target as HTMLInputElement)?.value
   if (value && parseTypedDate(value)?.isValid()) {
+	console.debug(`onBlur(e=${e}): value → ${value}`);
     handleUpdateValue(e, true)
   }
 
@@ -182,10 +202,13 @@ const onBlur = (e) => {
   }
 
   open.value = false
+console.debug(`<<< Exiting onBlur(e=${e})`);
 }
 
 const onFocus = () => {
+console.debug('>>> Entering onFocus()');
   open.value = true
+console.debug('<<< Exiting onFocus()');
 }
 
 watch(
@@ -233,9 +256,11 @@ const isOpen = computed(() => {
 const cellClickHook = inject(CellClickHookInj, null)
 
 const cellClickHandler = () => {
+console.debug('>>> Entering cellClickHandler()');
   if (readOnly.value || open.value) return
 
   open.value = active.value || editable.value
+console.debug('<<< Exiting cellClickHandler()');
 }
 
 onBeforeUnmount(() => {
@@ -253,13 +278,16 @@ onUnmounted(() => {
 })
 
 const clickHandler = () => {
+console.debug('>>> Entering clickHandler()');
   if (cellClickHook) {
     return
   }
   cellClickHandler()
+console.debug('<<< Exiting clickHandler()');
 }
 
 const handleKeydown = (e: KeyboardEvent, _open?: boolean) => {
+console.debug(`>>> Entering handleKeydown(e=${e},_open=${_open})`);
   if (e.key !== 'Enter' && e.key !== 'Tab') {
     e.stopPropagation()
   }
@@ -272,6 +300,7 @@ const handleKeydown = (e: KeyboardEvent, _open?: boolean) => {
       }
       localState.value = tempDate.value ?? dayjs(new Date())
       open.value = !_open
+	logger.debug(`handleKeydown(e=${e},_open=${_open}): open.value → ${open.value}`);
 
       if (!open.value) {
         editable.value = false
@@ -312,6 +341,7 @@ const handleKeydown = (e: KeyboardEvent, _open?: boolean) => {
         open.value = true
       }
   }
+console.debug(`<<< Exiting handleKeydown(e=${e},_open=${_open})`);
 }
 
 useSelectedCellKeydownListener(
@@ -349,14 +379,18 @@ useSelectedCellKeydownListener(
 )
 
 function handleSelectDate(value?: dayjs.Dayjs) {
+console.debug(`>>> Entering handleSelectDate(value=${value})`);
   tempDate.value = value
   localState.value = value
   open.value = false
+console.debug(`<<< Exiting handleSelectDate(value=${value})`);
 }
 
 const currentDate = ($event) => {
+console.debug(`>>> Entering currentDate($event=${$event})`);
   emit('currentDate', $event)
   open.value = false
+console.debug(`<<< Exiting currentDate($event=${$event})`);
 }
 
 const isCanvasInjected = inject(IsCanvasInjectionInj, false)

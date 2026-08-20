@@ -153,6 +153,7 @@ useSelectedCellKeydownListener(
 )
 
 async function addIfMissingAndSave() {
+console.debug('>>> Entering addIfMissingAndSave()');
   if (!tempSelectedOptState.value || isPublic.value) return false
 
   const newOptValue = tempSelectedOptState.value
@@ -196,6 +197,7 @@ async function addIfMissingAndSave() {
         updatedColMeta,
       )
 
+	console.debug(`addIfMissingAndSave(): data → ${data}`);
       column.value.colOptions = data.columns.find((c) => c.id === column.value.id).colOptions
 
       vModel.value = newOptValue
@@ -204,16 +206,20 @@ async function addIfMissingAndSave() {
       message.error(await extractSdkResponseErrorMsg(e))
     }
   }
+console.debug('<<< Exiting addIfMissingAndSave()');
 }
 
 const search = () => {
+console.debug('>>> Entering search()');
   if (isMobileMode.value) return
 
   searchVal.value = aselect.value?.$el?.querySelector('.ant-select-selection-search-input')?.value
+console.debug('<<< Exiting search()');
 }
 
 // prevent propagation of keydown event if select is open
 const onKeydown = (e: KeyboardEvent) => {
+console.debug(`>>> Entering onKeydown(e=${e})`);
   if (isOpen.value && active.value) {
     e.stopPropagation()
   }
@@ -224,14 +230,18 @@ const onKeydown = (e: KeyboardEvent) => {
   if (e.key === 'Escape') {
     isOpen.value = false
   }
+console.debug(`<<< Exiting onKeydown(e=${e})`);
 }
 
 const onSelect = () => {
+console.debug('>>> Entering onSelect()');
   isOpen.value = false
   isEditable.value = false
+console.debug('<<< Exiting onSelect()');
 }
 
 const toggleMenu = (e: Event) => {
+console.debug(`>>> Entering toggleMenu(e=${e})`);
   // Stepper renders its own control — no dropdown to open.
   if (isFormStepperView.value) return
 
@@ -248,25 +258,31 @@ const toggleMenu = (e: Event) => {
   if (isFocusing.value) return
 
   isOpen.value = editAllowed.value && !isOpen.value
+console.debug(`<<< Exiting toggleMenu(e=${e})`);
 }
 
 // Stepper options are real buttons — let Enter activate the focused one.
 function onRootEnter(e: KeyboardEvent) {
+console.debug(`>>> Entering onRootEnter(e=${e})`);
   if (isFormStepperView.value) return
 
   e.preventDefault()
   toggleMenu(e)
+console.debug(`<<< Exiting onRootEnter(e=${e})`);
 }
 
 const handleClose = (e: MouseEvent) => {
+console.debug(`>>> Entering handleClose(e=${e})`);
   if (isOpen.value && aselect.value && !aselect.value.$el.contains(e.target)) {
     isOpen.value = false
   }
+console.debug(`<<< Exiting handleClose(e=${e})`);
 }
 
 useEventListener(document, 'click', handleClose, true)
 
 const onFocus = () => {
+console.debug('>>> Entering onFocus()');
   isFocusing.value = true
 
   setTimeout(() => {
@@ -276,6 +292,7 @@ const onFocus = () => {
   if (isSurveyForm.value && vModel.value) return
 
   isOpen.value = true
+console.debug('<<< Exiting onFocus()');
 }
 
 watch(

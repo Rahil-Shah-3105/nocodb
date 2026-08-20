@@ -49,17 +49,23 @@ const percentValueNumber = computed(() => {
 })
 
 const onWrapperFocus = () => {
+console.debug('>>> Entering onWrapperFocus()');
   if (readOnly.value) return
 
   localEditEnabled.value = true
+console.debug('<<< Exiting onWrapperFocus()');
 }
 
 const onMouseover = () => {
+console.debug('>>> Entering onMouseover()');
   expandedEditEnabled.value = true
+console.debug('<<< Exiting onMouseover()');
 }
 
 const onMouseleave = () => {
+console.debug('>>> Entering onMouseleave()');
   expandedEditEnabled.value = false
+console.debug('<<< Exiting onMouseleave()');
 }
 
 const progressPercent = computed(() => {
