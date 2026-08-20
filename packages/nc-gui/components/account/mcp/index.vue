@@ -78,6 +78,7 @@ const columns = [
 ] as NcTableColumnProps[]
 
 const loadUserMcpTokens = async () => {
+console.debug('>>> Entering loadUserMcpTokens()');
   try {
     isLoading.value = true
     await listAccountMcpTokens()
@@ -87,6 +88,7 @@ const loadUserMcpTokens = async () => {
   } finally {
     isLoading.value = false
   }
+console.debug('<<< Exiting loadUserMcpTokens()');
 }
 
 const isTokenModalVisible = ref(false)
@@ -118,15 +120,19 @@ const confirmDeleteToken = (token: MCPTokenExtendedType) => {
   })
 
   function closeDialog() {
+	console.debug('>>> Entering closeDialog()');
     isOpen.value = false
     close(1000)
+	console.debug('<<< Exiting closeDialog()');
   }
 }
 
 const closeModal = async () => {
+console.debug('>>> Entering closeModal()');
   activeToken.value = null
   isTokenModalVisible.value = false
   await loadUserMcpTokens()
+console.debug('<<< Exiting closeModal()');
 }
 
 const getFormattedDate = (date: string, format?: string) => dayjs(date).format(format || 'D MMMM YYYY, h:mm A')

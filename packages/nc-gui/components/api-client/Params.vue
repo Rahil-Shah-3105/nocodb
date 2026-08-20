@@ -16,9 +16,11 @@ const addParamRow = () =>
   })
 
 const deleteParamRow = (i: number) => {
+console.debug(`>>> Entering deleteParamRow(i=${i})`);
   if (vModel.value.length === 1) return
 
   vModel.value.splice(i, 1)
+console.debug(`<<< Exiting deleteParamRow(i=${i})`);
 }
 </script>
 

@@ -100,6 +100,7 @@ const validators = computed(() => ({
 const { validate, validateInfos, clearValidate } = useForm(clientRef, validators)
 
 function resetForm() {
+console.debug('>>> Entering resetForm()');
   Object.assign(clientRef, {
     client_name: '',
     client_type: 'public' as OAuthClientType,
@@ -113,9 +114,11 @@ function resetForm() {
   clearValidate()
   showSuccessView.value = false
   createdClient.value = null
+console.debug('<<< Exiting resetForm()');
 }
 
 async function handleSubmit() {
+console.debug('>>> Entering handleSubmit()');
   try {
     await validate()
     loading.value = true
@@ -136,6 +139,7 @@ async function handleSubmit() {
     // Show success message
     message.success('OAuth client created successfully!')
   } catch (error: any) {
+	console.error('Exception in handleSubmit():', (error as Error).message, error);
     if (error.errorFields) {
       // Form validation errors - these will be displayed automatically
       return
@@ -143,18 +147,23 @@ async function handleSubmit() {
   } finally {
     loading.value = false
   }
+console.debug('<<< Exiting handleSubmit()');
 }
 
 function handleClose() {
+console.debug('>>> Entering handleClose()');
   modalVisible.value = false
   resetForm()
+console.debug('<<< Exiting handleClose()');
 }
 
 const { copy } = useCopy()
 
 function copyToClipboard(text: string, label: string) {
+console.debug(`>>> Entering copyToClipboard(text=${text},label=${label})`);
   copy(text)
   message.success(`${label} copied to clipboard!`)
+console.debug(`<<< Exiting copyToClipboard(text=${text},label=${label})`);
 }
 </script>
 

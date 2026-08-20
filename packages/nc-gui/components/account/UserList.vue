@@ -24,6 +24,7 @@ const users = ref<UserType[]>([])
 const hasOrgRoles = computed(() => appInfo.value?.isOnPrem && appInfo.value?.ee)
 
 const updateOrgRole = async (user: UserType, newRole: string) => {
+console.debug(`>>> Entering updateOrgRole(user=${user},newRole=${newRole})`); const _start = Date.now();
   try {
     const orgId = appInfo.value?.defaultOrgId || NC_DEFAULT_ORG_ID
     await api.instance.patch(`/api/v1/orgs/${orgId}/users/${user.id}`, { org_role: newRole })
@@ -31,14 +32,18 @@ const updateOrgRole = async (user: UserType, newRole: string) => {
     // Update reactively by replacing the user object in the array
     const idx = users.value.findIndex((u) => u.id === user.id)
     if (idx !== -1) {
+	console.debug(`updateOrgRole(user=${user},newRole=${newRole}): idx → ${idx}`);
       users.value[idx] = { ...users.value[idx], org_roles: newRole } as any
     }
 
     message.success(t('msg.success.roleUpdated'))
     $e('a:org-user:role-update', { role: newRole })
   } catch (e: any) {
+	console.error(`Exception in updateOrgRole(user=${user},newRole=${newRole}): ${(e as Error).message}`, e);
     message.error(await extractSdkResponseErrorMsg(e))
   }
+console.info(`updateOrgRole(user=${user}, newRole=${newRole}): API call took ${Date.now() - _start} ms`);
+console.debug(`<<< Exiting updateOrgRole(user=${user},newRole=${newRole})`);
 }
 
 const sortedUsers = computed(() => {
@@ -94,6 +99,7 @@ onMounted(() => {
 const deleteModalInfo = ref<UserType | null>(null)
 
 const deleteUser = async () => {
+console.debug('>>> Entering deleteUser()'); const _start = Date.now();
   try {
     if (hasOrgRoles.value) {
       const orgId = appInfo.value?.defaultOrgId || NC_DEFAULT_ORG_ID
@@ -111,15 +117,19 @@ const deleteUser = async () => {
     }
     $e('a:org-user:user-deleted')
   } catch (e: any) {
+	console.error('Exception in deleteUser():', (e as Error).message, e);
     message.error(await extractSdkResponseErrorMsg(e))
   } finally {
     // closing the modal
     isOpen.value = false
+	console.info(`deleteUser(): API call took ${Date.now() - _start} ms`);
     deleteModalInfo.value = null
   }
+console.debug('<<< Exiting deleteUser()');
 }
 
 const resendInvite = async (user: UserType) => {
+console.debug(`>>> Entering resendInvite(user=${user})`);
   try {
     await api.orgUsers.resendInvite(user.id)
 
@@ -127,13 +137,16 @@ const resendInvite = async (user: UserType) => {
     message.success(t('msg.success.inviteEmailSent'))
     await loadUsers()
   } catch (e: any) {
+	console.error(`Exception in resendInvite(user=${user}): ${(e as Error).message}`, e);
     message.error(await extractSdkResponseErrorMsg(e))
   }
 
   $e('a:org-user:resend-invite')
+console.debug(`<<< Exiting resendInvite(user=${user})`);
 }
 
 const copyInviteUrl = async (user: User) => {
+console.debug(`>>> Entering copyInviteUrl(user=${user})`);
   if (!user.invite_token) return
   try {
     await copy(`${dashboardUrl.value}/signup/${user.invite_token}`)
@@ -141,12 +154,15 @@ const copyInviteUrl = async (user: User) => {
     // Invite URL copied to clipboard
     message.success(t('msg.success.inviteURLCopied'))
   } catch (e: any) {
+	console.error(`Exception in copyInviteUrl(user=${user}): ${(e as Error).message}`, e);
     message.error(e.message)
   }
   $e('c:user:copy-url')
+console.debug(`<<< Exiting copyInviteUrl(user=${user})`);
 }
 
 const copyPasswordResetUrl = async (user: UserType) => {
+console.debug(`>>> Entering copyPasswordResetUrl(user=${user})`);
   try {
     const { reset_password_url } = await api.orgUsers.generatePasswordResetToken(user.id)
 
@@ -156,18 +172,23 @@ const copyPasswordResetUrl = async (user: UserType) => {
     message.success(t('msg.success.passwordResetURLCopied'))
     $e('c:user:copy-url')
   } catch (e: any) {
+	console.error(`Exception in copyPasswordResetUrl(user=${user}): ${(e as Error).message}`, e);
     message.error(await extractSdkResponseErrorMsg(e))
   }
+console.debug(`<<< Exiting copyPasswordResetUrl(user=${user})`);
 }
 
 const openInviteModal = () => {
+console.debug('>>> Entering openInviteModal()');
   showUserModal.value = true
   userMadalKey.value++
 }
 
 const openDeleteModal = (user: UserType) => {
+console.debug(`>>> Entering openDeleteModal(user=${user})`);
   deleteModalInfo.value = user
   isOpen.value = true
+console.debug(`<<< Exiting openDeleteModal(user=${user})`);
 }
 
 const orderBy = computed<Record<string, SordDirectionType>>({
@@ -195,6 +216,7 @@ const orgAllowedRoles = computed(() => {
 })
 
 const onOrgRoleChange = (user: UserType) => async (role: string) => {
+console.debug(`>>> Entering onOrgRoleChange(user=${user})`);
   await updateOrgRole(user, role)
 }
 

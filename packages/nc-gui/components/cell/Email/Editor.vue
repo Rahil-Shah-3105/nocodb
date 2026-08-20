@@ -35,19 +35,24 @@ const vModel = computed({
 })
 
 const focus: VNodeRef = (el) => {
+console.debug(`>>> Entering focus(el=${el})`);
   if (!isExpandedFormOpen.value && !isEditColumn.value && !isForm.value) {
     inputRef.value = el as HTMLInputElement
     inputRef.value?.focus()
   }
+console.debug(`<<< Exiting focus(el=${el})`);
 }
 
 const onPaste = (e: ClipboardEvent) => {
+console.debug(`>>> Entering onPaste(e=${e})`);
   const pastedText = e.clipboardData?.getData('text') ?? ''
   if (parseProp(column.value.meta).validate) {
+	console.debug(`onPaste(e=${e}): pastedText → ${pastedText}`);
     vModel.value = extractEmail(pastedText) || pastedText
   } else {
     vModel.value = pastedText
   }
+console.debug(`<<< Exiting onPaste(e=${e})`);
 }
 
 onBeforeUnmount(() => {
@@ -75,8 +80,10 @@ onMounted(() => {
 })
 
 const onBlur = () => {
+console.debug('>>> Entering onBlur()');
   editEnabled.value = false
   isFocused.value = false
+console.debug('<<< Exiting onBlur()');
 }
 
 const validEmail = computed(() => vModel.value && validateEmail(vModel.value))

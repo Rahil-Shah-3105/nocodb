@@ -158,9 +158,11 @@ const breadcrumb = computed<BreadcrumbType[]>(() => {
 })
 
 const onClick = async (item: BreadcrumbType) => {
+console.debug(`>>> Entering onClick(item=${item})`);
   if (item.path && !item.active) {
     await navigateTo(item.path)
   }
+console.debug(`<<< Exiting onClick(item=${item})`);
 }
 </script>
 

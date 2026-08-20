@@ -70,6 +70,7 @@ const vModel = computed({
 const { getCurrentCopiedCellClipboardData } = useNcClipboardData()
 
 const focus: VNodeRef = (el) => {
+console.debug(`>>> Entering focus(el=${el})`);
   if (!isExpandedFormOpen.value && !isEditColumn.value && !isForm.value) {
     inputRef.value = el as HTMLInputElement
     inputRef.value?.focus()
@@ -78,41 +79,53 @@ const focus: VNodeRef = (el) => {
   if (inputType.value === 'number' && !isForm.value) {
     el?.focus()
   }
+console.debug(`<<< Exiting focus(el=${el})`);
 }
 
 const submitCurrency = () => {
+console.debug('>>> Entering submitCurrency()');
   if (lastSaved.value !== vModel.value) {
     vModel.value = lastSaved.value = vModel.value ?? null
     emit('save')
   }
   editEnabled.value = false
   cellFocused.value = false
+console.debug('<<< Exiting submitCurrency()');
 }
 
 const onBlur = () => {
+console.debug('>>> Entering onBlur()');
   // triggered by events like focus-out / pressing enter
   // for non-firefox browsers only
   submitCurrency()
+console.debug('<<< Exiting onBlur()');
 }
 
 const onFocus = () => {
+console.debug('>>> Entering onFocus()');
   cellFocused.value = true
+console.debug('<<< Exiting onFocus()');
 }
 
 const onKeydownEnter = () => {
+console.debug('>>> Entering onKeydownEnter()');
   // onBlur is never executed for firefox & safari
   // we use keydown.enter to trigger submitCurrency
   if (/(Firefox|Safari)/.test(navigator.userAgent)) {
     submitCurrency()
   }
+console.debug('<<< Exiting onKeydownEnter()');
 }
 
 const onPaste = (e: ClipboardEvent) => {
+console.debug(`>>> Entering onPaste(e=${e})`);
   const value = e.clipboardData?.getData('text/plain')
   if (!value) return
+console.debug(`onPaste(e=${e}): value → ${value}`);
 
   const storedData = getCurrentCopiedCellClipboardData(value)
   if (storedData) {
+	console.debug(`onPaste(e=${e}): storedData → ${storedData}`);
     const clipboardItem = storedData.dbCellValueArr?.[0]?.[0]
     if (clipboardItem !== undefined && clipboardItem !== null && !isNaN(Number(clipboardItem))) {
       e.preventDefault()
@@ -120,6 +133,7 @@ const onPaste = (e: ClipboardEvent) => {
       vModel.value = Number(clipboardItem)
     }
   }
+console.debug(`<<< Exiting onPaste(e=${e})`);
   // Fall through to browser native paste for external clipboard
 }
 

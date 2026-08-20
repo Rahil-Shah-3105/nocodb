@@ -36,6 +36,7 @@ const tokenDesc = ref('')
 const tokenToCopy = ref('')
 
 const loadAllTokens = async (limit = pagination.total) => {
+console.debug(`>>> Entering loadAllTokens(limit=${limit})`);
   try {
     const response: any = await api.orgTokens.list({
       query: { limit },
@@ -43,13 +44,17 @@ const loadAllTokens = async (limit = pagination.total) => {
     if (!response) return
     allTokens.value = response.list as IApiTokenInfo[]
   } catch (e: any) {
+	console.error(`Exception in loadAllTokens(limit=${limit}): ${(e as Error).message}`, e);
     message.error(await extractSdkResponseErrorMsg(e))
   }
+console.debug(`<<< Exiting loadAllTokens(limit=${limit})`);
 }
 
 const loadTokens = async (page = currentPage.value, limit = currentLimit.value) => {
+console.debug(`>>> Entering loadTokens(page=${page},limit=${limit})`);
   currentPage.value = page
   try {
+	logger.debug(`loadTokens(page=${page},limit=${limit}): currentPage.value → ${currentPage.value}`);
     const response: any = await api.orgTokens.list({
       query: {
         limit,
@@ -69,12 +74,14 @@ const loadTokens = async (page = currentPage.value, limit = currentLimit.value) 
       await loadAllTokens(pagination.total)
     }
   } catch (e: any) {
+	console.error(`Exception in loadTokens(page=${page},limit=${limit}): ${(e as Error).message}`, e);
     message.error(await extractSdkResponseErrorMsg(e))
   } finally {
     if (isLoadingAllTokens.value) {
       isLoadingAllTokens.value = false
     }
   }
+console.debug(`<<< Exiting loadTokens(page=${page},limit=${limit})`);
 }
 
 loadTokens()
@@ -134,21 +141,29 @@ const triggerDeleteModal = (tokenToDelete: string, tokenDescription: string) => 
 // -- Navigation --
 
 const openCreateForm = () => {
+console.debug('>>> Entering openCreateForm()');
   navigateTo('/account/tokens/new')
+console.debug('<<< Exiting openCreateForm()');
 }
 
 const onTokenCreated = () => {
+console.debug('>>> Entering onTokenCreated()');
   loadTokens()
   loadAllTokens(pagination.total + 1)
+console.debug('<<< Exiting onTokenCreated()');
 }
 
 const returnToList = () => {
+console.debug('>>> Entering returnToList()');
   viewMode.value = 'list'
   navigateTo('/account/tokens')
+console.debug('<<< Exiting returnToList()');
 }
 
 const onCreateCancel = () => {
+console.debug('>>> Entering onCreateCancel()');
   returnToList()
+console.debug('<<< Exiting onCreateCancel()');
 }
 </script>
 

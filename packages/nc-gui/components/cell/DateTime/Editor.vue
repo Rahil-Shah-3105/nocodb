@@ -68,12 +68,16 @@ const { dayjsTz, timezonize: timezonizeDayjs } = withTimezone(column.value?.meta
 // Parse a user-typed date part into a Gregorian dayjs, honouring the Jalali
 // calendar when the column format is Jalali. Returns null when it can't be parsed.
 function parseTypedDate(str: string): dayjs.Dayjs | null {
+console.debug(`>>> Entering parseTypedDate(str=${str})`);
   if (isJalali.value) {
     const g = parseJalaliToGregorian(str, dateFormat.value)
     if (!g) return null
+	console.debug(`parseTypedDate(str=${str}): g → ${g}`);
     return dayjsTz(`${g.y}-${String(g.m).padStart(2, '0')}-${String(g.d).padStart(2, '0')}`)
   }
   const parsed = dayjs(str, dateFormat.value)
+console.debug(`parseTypedDate(str=${str}): parsed → ${parsed}`);
+console.debug(`<<< Exiting parseTypedDate(str=${str})`);
   return parsed.isValid() ? dayjsTz(str, dateFormat.value) : null
 }
 
@@ -89,6 +93,7 @@ const isDatePicker = ref<boolean>(true)
 
 const localState = computed({
   get() {
+	console.debug('>>> Entering get()');
     if (!modelValue || isClearedInputMode.value) {
       return undefined
     }
@@ -100,12 +105,14 @@ const localState = computed({
 
     const isXcDB = isXcdbBase(column.value.source_id)
 
+	console.debug(`get(): isXcDB → ${isXcDB}`);
     // cater copy and paste
     // when copying a datetime cell, the copied value would be local time
     // when pasting a datetime cell, UTC (xcdb) will be saved in DB
     // we convert back to local time
     if (column.value.title! in (isUpdatedFromCopyNPaste ?? {})) {
       localModelValue = timezonizeDayjs(dayjs(modelValue))
+	logger.debug(`get(): localModelValue → ${localModelValue}`);
       return localModelValue
     }
 
@@ -131,12 +138,15 @@ const localState = computed({
     }
 
     // empty cell - use modelValue in local time
+	console.debug('<<< Exiting get()');
     return timezonizeDayjs(dayjs(modelValue))
   },
   set(val?: dayjs.Dayjs) {
+	console.debug(`>>> Entering set(val=${val})`);
     isClearedInputMode.value = false
 
     saveChanges(val)
+	console.debug(`<<< Exiting set(val=${val})`);
   },
 })
 
@@ -157,6 +167,7 @@ const timeZoneDisplay = computed(() => {
 const savingValue = ref()
 
 function saveChanges(val?: dayjs.Dayjs, saveOnChange = false) {
+console.debug(`>>> Entering saveChanges(val=${val},saveOnChange=${saveOnChange})`);
   if (!val) {
     if (savingValue.value === val && !ncIsUndefined(val)) {
       return
@@ -176,9 +187,11 @@ function saveChanges(val?: dayjs.Dayjs, saveOnChange = false) {
     // setting localModelValue to cater NOW function in date picker
     localModelValue = dayjsTz(val)
     // send the payload in UTC format
+	logger.debug(`saveChanges(val=${val},saveOnChange=${saveOnChange}): localModelValue → ${localModelValue}`);
 
     const formattedValue = dayjsTz(val).utc().format('YYYY-MM-DD HH:mm:ssZ')
 
+	console.debug(`saveChanges(val=${val},saveOnChange=${saveOnChange}): formattedValue → ${formattedValue}`);
     if (savingValue.value === formattedValue) {
       return
     }
@@ -186,6 +199,7 @@ function saveChanges(val?: dayjs.Dayjs, saveOnChange = false) {
     savingValue.value = formattedValue
     emit('update:modelValue', formattedValue)
   }
+console.debug(`<<< Exiting saveChanges(val=${val},saveOnChange=${saveOnChange})`);
 }
 
 watchEffect(() => {
@@ -205,8 +219,10 @@ const isOpen = computed(() => {
 })
 
 const handleUpdateValue = (e: Event, _isDatePicker: boolean, save = false) => {
+console.debug(`>>> Entering handleUpdateValue(e=${e},_isDatePicker=${_isDatePicker},save=${save})`);
   let targetValue = (e.target as HTMLInputElement).value
 
+console.debug(`handleUpdateValue(e=${e},_isDatePicker=${_isDatePicker},save=${save}): targetValue → ${targetValue}`);
   if (_isDatePicker) {
     if (!targetValue) {
       tempDate.value = undefined
@@ -215,6 +231,7 @@ const handleUpdateValue = (e: Event, _isDatePicker: boolean, save = false) => {
 
     const date = parseTypedDate(targetValue)
 
+	console.debug(`handleUpdateValue(e=${e},_isDatePicker=${_isDatePicker},save=${save}): date → ${date}`);
     if (date?.isValid()) {
       if (localState.value) {
         tempDate.value = dayjsTz(`${date.format('YYYY-MM-DD')} ${localState.value.format(timeFormat.value)}`)
@@ -260,6 +277,7 @@ const handleUpdateValue = (e: Event, _isDatePicker: boolean, save = false) => {
       }
     }
   }
+console.debug(`<<< Exiting handleUpdateValue(e=${e},_isDatePicker=${_isDatePicker},save=${save})`);
 }
 
 const randomClass = `picker_${Math.floor(Math.random() * 99999)}`
@@ -272,12 +290,17 @@ onClickOutside(datePickerRef, (e) => {
 })
 
 const onFocus = (_isDatePicker: boolean) => {
+console.debug(`>>> Entering onFocus(_isDatePicker=${_isDatePicker})`);
   isDatePicker.value = _isDatePicker
   open.value = true
+logger.debug(`onFocus(_isDatePicker=${_isDatePicker}): isDatePicker.value → ${isDatePicker.value}`);
+console.debug(`<<< Exiting onFocus(_isDatePicker=${_isDatePicker})`);
 }
 
 const onBlur = (e: Event, _isDatePicker: boolean) => {
+console.debug(`>>> Entering onBlur(e=${e},_isDatePicker=${_isDatePicker})`);
   handleUpdateValue(e, _isDatePicker, true)
+console.debug(`<<< Exiting onBlur(e=${e},_isDatePicker=${_isDatePicker})`);
 }
 
 watch(
@@ -323,8 +346,10 @@ const placeholder = computed(() => {
 
 const cellClickHook = inject(CellClickHookInj, null)
 const cellClickHandler = () => {
+console.debug('>>> Entering cellClickHandler()');
   if (readOnly.value || open.value) return
   open.value = active.value || editable.value
+console.debug('<<< Exiting cellClickHandler()');
 }
 onBeforeUnmount(() => {
   if (tempDate.value && tempDate.value.isValid() && !localState.value?.isSame(tempDate.value)) {
@@ -337,15 +362,19 @@ onUnmounted(() => {
 })
 
 const clickHandler = (e: MouseEvent, _isDatePicker = false) => {
+console.debug(`>>> Entering clickHandler(e=${e},_isDatePicker=${_isDatePicker})`);
   isDatePicker.value = _isDatePicker
 
+logger.debug(`clickHandler(e=${e},_isDatePicker=${_isDatePicker}): isDatePicker.value → ${isDatePicker.value}`);
   if (cellClickHook) {
     return
   }
   cellClickHandler()
+console.debug(`<<< Exiting clickHandler(e=${e},_isDatePicker=${_isDatePicker})`);
 }
 
 const handleKeydown = (e: KeyboardEvent, _open?: boolean, _isDatePicker = false) => {
+console.debug(`>>> Entering handleKeydown(e=${e},_open=${_open},_isDatePicker=${_isDatePicker})`);
   if (e.key !== 'Enter') {
     e.stopPropagation()
   }
@@ -362,11 +391,13 @@ const handleKeydown = (e: KeyboardEvent, _open?: boolean, _isDatePicker = false)
         e.stopPropagation()
         timePickerRef.value?.blur?.()
         isDatePicker.value = false
+		logger.debug(`handleKeydown(e=${e},_open=${_open},_isDatePicker=${_isDatePicker}): isDatePicker.value → ${isDatePicker.value}`);
         datePickerRef.value?.focus?.()
         cellClickHandler()
       } else {
         datePickerRef.value?.blur?.()
         open.value = false
+		logger.debug(`handleKeydown(e=${e},_open=${_open},_isDatePicker=${_isDatePicker}): open.value → ${open.value}`);
         editable.value = false
       }
 
@@ -409,6 +440,7 @@ const handleKeydown = (e: KeyboardEvent, _open?: boolean, _isDatePicker = false)
         open.value = true
       }
   }
+console.debug(`<<< Exiting handleKeydown(e=${e},_open=${_open},_isDatePicker=${_isDatePicker})`);
 }
 
 useSelectedCellKeydownListener(
@@ -448,23 +480,28 @@ watch(editable, (nextValue) => {
 })
 
 function handleSelectDate(value?: dayjs.Dayjs) {
+console.debug(`>>> Entering handleSelectDate(value=${value})`);
   if (value && localState.value) {
     const dateTime = dayjsTz(`${value.format('YYYY-MM-DD')} ${localState.value.format(timeFormat.value)}`)
     tempDate.value = dateTime
+	console.debug(`handleSelectDate(value=${value}): dateTime → ${dateTime}`);
     localState.value = dateTime
   } else {
     tempDate.value = value
     localState.value = value
   }
   open.value = false
+console.debug(`<<< Exiting handleSelectDate(value=${value})`);
 }
 
 function handleSelectTime(value: dayjs.Dayjs) {
+console.debug(`>>> Entering handleSelectTime(value=${value})`);
   if (!value.isValid()) return
 
   if (localState.value) {
     const dateTime = dayjsTz(`${localState.value.format('YYYY-MM-DD')} ${value.format('HH:mm')}:00`)
     tempDate.value = dateTime
+	console.debug(`handleSelectTime(value=${value}): dateTime → ${dateTime}`);
     localState.value = dateTime
   } else {
     const dateTime = dayjsTz(`${dayjsTz().format('YYYY-MM-DD')} ${value.format('HH:mm')}:00`)
@@ -473,6 +510,7 @@ function handleSelectTime(value: dayjs.Dayjs) {
   }
 
   open.value = false
+console.debug(`<<< Exiting handleSelectTime(value=${value})`);
 }
 
 const timeCellMaxWidth = computed(() => {
@@ -486,8 +524,10 @@ const cellValue = computed(
 )
 
 const currentDate = ($event) => {
+console.debug(`>>> Entering currentDate($event=${$event})`);
   open.value = false
   emit('currentDate', $event)
+console.debug(`<<< Exiting currentDate($event=${$event})`);
 }
 
 onMounted(() => {

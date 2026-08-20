@@ -48,20 +48,26 @@ const divRef = ref<HTMLDivElement>()
 const focusRef = ref<HTMLInputElement>()
 
 const focusOnDiv = () => {
+console.debug('>>> Entering focusOnDiv()');
   isDivFocused.value = true
   focusRef.value?.focus()
+console.debug('<<< Exiting focusOnDiv()');
 }
 
 const singleEmailValue = ref('')
 
 const handleEnter = () => {
+console.debug('>>> Entering handleEnter()');
   if (!inviteData.email?.trim() || !validateEmail(inviteData.email.trim())) return
   // Append space to trigger the watcher which converts to pill
   inviteData.email += ' '
+console.debug('<<< Exiting handleEnter()');
 }
 
 const removeEmail = (index: number) => {
+console.debug(`>>> Entering removeEmail(index=${index})`);
   emailBadges.value.splice(index, 1)
+console.debug(`<<< Exiting removeEmail(index=${index})`);
 }
 
 // Convert email to pill on space or comma — matches workspace InviteDlg behavior
@@ -103,23 +109,30 @@ onKeyStroke('Backspace', () => {
 })
 
 const onPaste = (e: ClipboardEvent) => {
+console.debug(`>>> Entering onPaste(e=${e})`);
   e.preventDefault()
   const pastedText = e.clipboardData?.getData('text') ?? ''
   const emails = pastedText.split(/[,;\s]+/).filter((em) => em.includes('@'))
   for (const email of emails) {
+console.debug(`onPaste(e=${e}): pastedText → ${pastedText}`);
+console.debug(`onPaste(e=${e}): emails → ${emails}`);
     if (!emailBadges.value.includes(email.trim())) {
       emailBadges.value.push(email.trim())
     }
   }
+console.debug(`<<< Exiting onPaste(e=${e})`);
 }
 
 const isInviteDisabled = computed(() => emailBadges.value.length === 0 && !singleEmailValue.value.length)
 
 const onRoleChange = (role: string) => {
+console.debug(`>>> Entering onRoleChange(role=${role})`);
   inviteData.role = role
+console.debug(`<<< Exiting onRoleChange(role=${role})`);
 }
 
 const submitInvite = async (payloadEmails: string[]) => {
+console.debug(`>>> Entering submitInvite(payloadEmails=${payloadEmails})`);
   isLoading.value = true
   $e('a:org-user:invite', { role: inviteData.role })
 
@@ -148,6 +161,7 @@ const submitInvite = async (payloadEmails: string[]) => {
         })
         const user = usersRes.data?.list?.find((u: any) => u.email?.toLowerCase() === email.toLowerCase())
         if (user?.id) {
+		console.debug(`submitInvite(payloadEmails=${payloadEmails}): user → ${user}`);
           await $api.instance.patch(`/api/v1/orgs/${orgId}/users/${user.id}`, {
             org_role: inviteData.role,
           })
@@ -165,10 +179,15 @@ const submitInvite = async (payloadEmails: string[]) => {
     message.error(await extractSdkResponseErrorMsg(e))
   } finally {
     isLoading.value = false
+	console.debug(`<<< Exiting submitInvite(payloadEmails=${payloadEmails})`);
+	console.info(`submitInvite(payloadEmails=${payloadEmails}): API call took ${Date.now() - _startApi} ms`);
+	const _startApi = Date.now();
   }
+const _startApi = Date.now();
 }
 
 const saveUser = async () => {
+console.debug('>>> Entering saveUser()');
   // Collect emails: pills + single typed email
   const payloadEmails = singleEmailValue.value ? [singleEmailValue.value] : [...emailBadges.value]
 
@@ -193,6 +212,7 @@ const saveUser = async () => {
   }
 
   await submitInvite(payloadEmails)
+console.debug('<<< Exiting saveUser()');
 }
 
 const hasInviteResults = computed(() => inviteResults.value.length > 0)
@@ -204,12 +224,14 @@ const singleInviteUrl = computed(() =>
 )
 
 const clickInviteMore = () => {
+console.debug('>>> Entering clickInviteMore()');
   $e('c:user:invite-more')
   inviteResults.value = []
   inviteData.role = hasOrgRoles.value ? EnterpriseOrgUserRoles.VIEWER : OrgUserRoles.VIEWER
   emailBadges.value = []
   inviteData.email = ''
   singleEmailValue.value = ''
+console.debug('<<< Exiting clickInviteMore()');
 }
 </script>
 

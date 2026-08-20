@@ -52,6 +52,8 @@ const isExpandedFormOpen = inject(IsExpandedFormOpenInj, ref(false))
 const rowHeight = inject(RowHeightInj, ref(undefined))
 
 const formatValue = (val: ModelValueType) => {
+console.debug(`>>> Entering formatValue(val=${val})`);
+console.debug(`<<< Exiting formatValue(val=${val})`);
   return val ?? null
 }
 
@@ -67,33 +69,43 @@ const localValue = computed<ModelValueType>({
 })
 
 function openJSONEditor(e?: Event) {
+console.debug(`>>> Entering openJSONEditor(e=${e})`);
   const target = e?.target as HTMLElement
   if (target?.classList?.contains('default-value-clear')) return
   isExpanded.value = true
+console.debug(`<<< Exiting openJSONEditor(e=${e})`);
 }
 
 function closeJSONEditor() {
+console.debug('>>> Entering closeJSONEditor()');
   isExpanded.value = false
+console.debug('<<< Exiting closeJSONEditor()');
 }
 
 const formatJson = (json: string) => {
+console.debug(`>>> Entering formatJson(json=${json})`);
   try {
     return JSON.stringify(JSON.parse(json))
   } catch (e) {
     console.log(e)
+console.debug(`<<< Exiting formatJson(json=${json})`);
     return json
   }
 }
 
 function setLocalValue(val: any) {
+console.debug(`>>> Entering setLocalValue(val=${val})`);
   try {
     localValue.value = formatValue(val) === null ? null : typeof val === 'string' ? JSON.stringify(JSON.parse(val), null, 2) : val
   } catch (e) {
+	console.error(`Exception in setLocalValue(val=${val}): ${(e as Error).message}`, e);
     localValue.value = formatValue(val) === null ? null : val
   }
+console.debug(`<<< Exiting setLocalValue(val=${val})`);
 }
 
 const clear = () => {
+console.debug('>>> Entering clear()');
   error.value = undefined
 
   closeJSONEditor()
@@ -101,9 +113,11 @@ const clear = () => {
   editEnabled.value = false
 
   setLocalValue(vModel.value)
+console.debug('<<< Exiting clear()');
 }
 
 const onSave = () => {
+console.debug('>>> Entering onSave()');
   closeJSONEditor()
 
   editEnabled.value = false
@@ -112,6 +126,7 @@ const onSave = () => {
   if (error.value || localValue.value === vModel.value) return false
 
   vModel.value = formatValue(localValue.value) === null ? null : formatJson(localValue.value as string)
+console.debug('<<< Exiting onSave()');
 }
 
 watch(
@@ -186,21 +201,27 @@ watch(isExpanded, (newVal, oldVal) => {
 })
 
 const stopPropagation = (event: MouseEvent) => {
+console.debug(`>>> Entering stopPropagation(event=${event})`);
   event.stopPropagation()
+console.debug(`<<< Exiting stopPropagation(event=${event})`);
 }
 
 const listners: Array<'click' | 'mousedown' | 'mouseup'> = ['click', 'mousedown', 'mouseup']
 
 const addListeners = (element: HTMLDivElement) => {
+console.debug(`>>> Entering addListeners(element=${element})`);
   listners.forEach((listener) => {
     element.addEventListener(listener, stopPropagation)
   })
+console.debug(`<<< Exiting addListeners(element=${element})`);
 }
 
 const removeListeners = (element: HTMLDivElement) => {
+console.debug(`>>> Entering removeListeners(element=${element})`);
   listners.forEach((listener) => {
     element.removeEventListener(listener, stopPropagation)
   })
+console.debug(`<<< Exiting removeListeners(element=${element})`);
 }
 
 watch(inputWrapperRef, () => {
@@ -219,6 +240,7 @@ watch(inputWrapperRef, () => {
 })
 
 const onCellEvent = (event?: Event) => {
+console.debug(`>>> Entering onCellEvent(event=${event})`);
   if (!(event instanceof KeyboardEvent) || !event.target || isActiveInputElementExist(event)) return
 
   if (isExpandCellKey(event)) {
@@ -228,6 +250,7 @@ const onCellEvent = (event?: Event) => {
       openJSONEditor()
     }
 
+console.debug(`<<< Exiting onCellEvent(event=${event})`);
     return true
   }
 }

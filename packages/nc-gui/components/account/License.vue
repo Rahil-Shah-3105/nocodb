@@ -31,6 +31,7 @@ const licenseStatus = computed(() => {
 })
 
 const buildBuyLicenseUrl = (seatCount?: number, instanceId?: string) => {
+console.debug(`>>> Entering buildBuyLicenseUrl(seatCount=${seatCount},instanceId=${instanceId})`);
   // Prefer the backend-computed site URL — it's derived from the actual
   // request headers (incl. X-Forwarded-Host) and is more reliable behind
   // proxies than window.location.origin.
@@ -42,34 +43,43 @@ const buildBuyLicenseUrl = (seatCount?: number, instanceId?: string) => {
     ...(seatCount && seatCount > 0 ? { seat_count: seatCount } : {}),
     ...(instanceId ? { instance_id: instanceId } : {}),
   })
+console.debug(`<<< Exiting buildBuyLicenseUrl(seatCount=${seatCount},instanceId=${instanceId})`);
   return `${licenseServerUrl}/account/self-hosted?state=${state}`
 }
 
 const loadLicense = async () => {
+console.debug('>>> Entering loadLicense()');
   try {
     const response = await api.orgLicense.get()
     key.value = response.key ?? ''
+	console.debug(`loadLicense(): response → ${response}`);
     savedKey.value = key.value
   } catch (e: any) {
+	console.error('Exception in loadLicense():', (e as Error).message, e);
     message.toast(await extractSdkResponseErrorMsg(e))
   }
+console.debug('<<< Exiting loadLicense()');
 }
 
 const setLicense = async () => {
+console.debug('>>> Entering setLicense()');
   try {
     await api.orgLicense.set({ key: key.value })
     savedKey.value = key.value
     message.toast(t('msg.success.licenseKeyUpdated'))
     await loadAppInfo()
   } catch (e: any) {
+	console.error('Exception in setLicense():', (e as Error).message, e);
     message.toast(await extractSdkResponseErrorMsg(e))
   }
   $e('a:account:license')
+console.debug('<<< Exiting setLicense()');
 }
 
 const { showWarningModal } = useNcConfirmModal()
 
 const removeLicense = () => {
+console.debug('>>> Entering removeLicense()');
   showWarningModal({
     title: t('labels.removeLicense'),
     content: t('labels.removeLicenseConfirm'),
@@ -84,16 +94,19 @@ const removeLicense = () => {
         message.toast(t('title.licenseKeyRemoved'))
         await loadAppInfo()
       } catch (e: any) {
+		console.error('Exception in removeLicense():', (e as Error).message, e);
         message.toast(await extractSdkResponseErrorMsg(e))
       }
       $e('a:account:license:remove')
     },
   })
+console.debug('<<< Exiting removeLicense()');
 }
 
 const isRefreshing = ref(false)
 
 const refreshLicense = async () => {
+console.debug('>>> Entering refreshLicense()');
   isRefreshing.value = true
   try {
     const baseURL = $api.instance.defaults.baseURL
@@ -106,6 +119,7 @@ const refreshLicense = async () => {
       },
     })
 
+	console.debug(`refreshLicense(): result → ${result}`);
     if (result.success) {
       message.toast(t('upgrade.licenseRefreshed'))
       await loadAppInfo()
@@ -113,16 +127,19 @@ const refreshLicense = async () => {
       message.toast(t('upgrade.licenseRefreshFailed'))
     }
   } catch (e: any) {
+	console.error('Exception in refreshLicense():', (e as Error).message, e);
     message.toast(await extractSdkResponseErrorMsg(e))
   } finally {
     isRefreshing.value = false
   }
   $e('a:account:license:refresh')
+console.debug('<<< Exiting refreshLicense()');
 }
 
 const isCopied = ref(false)
 
 const copyLicenseKey = async () => {
+console.debug('>>> Entering copyLicenseKey()');
   try {
     await navigator.clipboard.writeText(key.value)
     isCopied.value = true
@@ -131,11 +148,14 @@ const copyLicenseKey = async () => {
       isCopied.value = false
     }, 2000)
   } catch {
+	console.error('Exception in copyLicenseKey()');
     message.toast(t('msg.error.copyToClipboardError'))
   }
+console.debug('<<< Exiting copyLicenseKey()');
 }
 
 const onBuyLicense = async () => {
+console.debug('>>> Entering onBuyLicense()');
   $e('c:account:license:buy')
 
   // Best-effort: fetch the seat-consuming user count (editor+, matching how
@@ -151,13 +171,17 @@ const onBuyLicense = async () => {
       headers: { 'xc-auth': token.value as string },
     })
     if (typeof status?.seatCount === 'number' && status.seatCount > 0) {
+	console.debug(`onBuyLicense(): status → ${status}`);
       seatCount = status.seatCount
+	logger.debug(`onBuyLicense(): seatCount → ${seatCount}`);
     }
     if (typeof status?.instanceId === 'string' && status.instanceId) {
       instanceId = status.instanceId
+	logger.debug(`onBuyLicense(): instanceId → ${instanceId}`);
     }
   } catch {
     // Ignore — fall back to the URL without instance hints.
+	console.error('Exception in onBuyLicense()');
   }
 
   // Manage license: skip checkout state and go straight to the cloud
@@ -172,6 +196,7 @@ const onBuyLicense = async () => {
   }
 
   window.open(buildBuyLicenseUrl(seatCount, instanceId), '_blank')
+console.debug('<<< Exiting onBuyLicense()');
 }
 
 loadLicense()

@@ -22,7 +22,9 @@ const config = reactive<AiERDConfig>({
 })
 
 const toggleFullScreen = () => {
+console.debug('>>> Entering toggleFullScreen()');
   config.isFullScreen = !config.isFullScreen
+console.debug('<<< Exiting toggleFullScreen()');
 }
 </script>
 

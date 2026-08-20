@@ -34,11 +34,14 @@ const formRules = {
 }
 
 const passwordChange = async () => {
+console.debug('>>> Entering passwordChange()');
   try {
     const valid = formValidator.value.validate()
     if (!valid) return
+	console.debug(`passwordChange(): valid → ${valid}`);
 
     error.value = null
+	logger.debug(`passwordChange(): error.value → ${error.value}`);
 
     await api.auth.passwordChange({
       currentPassword: form.currentPassword,
@@ -51,12 +54,16 @@ const passwordChange = async () => {
       redirectToSignin: true,
     })
   } catch {
+	console.error('Exception in passwordChange()');
     // ignore since error value is set by useApi and will be displayed in UI
   }
+console.debug('<<< Exiting passwordChange()');
 }
 
 const resetError = () => {
+console.debug('>>> Entering resetError()');
   if (error.value) error.value = null
+console.debug('<<< Exiting resetError()');
 }
 </script>
 

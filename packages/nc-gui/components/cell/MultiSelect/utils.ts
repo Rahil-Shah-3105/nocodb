@@ -1,4 +1,5 @@
 import type { ColumnType, SelectOptionType, SelectOptionsType } from 'nocodb-sdk'
+const logger = NcDebug.initLogger()
 
 export type LocalSelectOptionType = SelectOptionType & { value?: string; bgColor?: string; textColor?: string }
 
@@ -11,6 +12,7 @@ export const getOptions = (
   isDark: boolean,
   getColor: GetColorType,
 ) => {
+logger.debug(`>>> Entering getOptions(column=${column},isEditColumn=${isEditColumn},isForm=${isForm},isDark=${isDark},getColor=${getColor})`);
   if (column && column?.colOptions) {
     const opts = column.colOptions
       ? (column.colOptions as SelectOptionsType).options.filter((el: SelectOptionType) => el.title !== '') || []
@@ -29,6 +31,7 @@ export const getOptions = (
     }
 
     const isColorCodeEnabled = parseProp(column.meta)?.isColorCodeEnabled !== false
+	logger.debug(`getOptions(column=${column},isEditColumn=${isEditColumn},isForm=${isForm},isDark=${isDark},getColor=${getColor}): isColorCodeEnabled → ${isColorCodeEnabled}`);
 
     let order = 1
 
@@ -71,6 +74,7 @@ export const getOptions = (
       }))
     }
   }
+logger.debug(`<<< Exiting getOptions(column=${column},isEditColumn=${isEditColumn},isForm=${isForm},isDark=${isDark},getColor=${getColor})`);
   return []
 }
 
@@ -80,6 +84,7 @@ export const getSelectedTitles = (
   isMysql: (sourceId?: string) => boolean,
   modelValue?: string | string[],
 ) => {
+logger.debug(`>>> Entering getSelectedTitles(column=${column},optionsMap=${optionsMap},isMysql=${isMysql},modelValue=${modelValue})`);
   return modelValue
     ? Array.isArray(modelValue)
       ? modelValue
@@ -88,6 +93,7 @@ export const getSelectedTitles = (
           .toString()
           .split(',')
           .sort((a, b) => {
+			logger.debug(`<<< Exiting getSelectedTitles(column=${column},optionsMap=${optionsMap},isMysql=${isMysql},modelValue=${modelValue})`);
             const opa = optionsMap[a?.trim()]
             const opb = optionsMap[b?.trim()]
             if (opa && opb) {

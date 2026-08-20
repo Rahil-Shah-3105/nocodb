@@ -23,6 +23,7 @@ const currentQuestion = computed(() => questions.value[lastVisibleQuestionIndex.
 const nextQuestion = computed(() => questions.value[lastVisibleQuestionIndex.value + 1])
 
 const getRightSectionInfo = (question: OnboardingQuestionType): OnboardingRightSectionType => {
+console.debug(`>>> Entering getRightSectionInfo(question=${question})`);
   if (!question || !question.rightSection) {
     return {
       themeColor: 'orange',
@@ -31,6 +32,7 @@ const getRightSectionInfo = (question: OnboardingQuestionType): OnboardingRightS
     }
   }
 
+console.debug(`<<< Exiting getRightSectionInfo(question=${question})`);
   return ncIsFunction(question.rightSection) ? question.rightSection(formState.value) : question.rightSection
 }
 
@@ -47,6 +49,7 @@ const bgColorClass = computed(() => {
 })
 
 const getMoscotImage = (moscot: OnboardingRightSectionType['moscot']) => {
+console.debug(`>>> Entering getMoscotImage(moscot=${moscot})`);
   switch (moscot) {
     case 'moscotWelcomeGreen':
       return moscotWelcomeGreen
@@ -59,6 +62,7 @@ const getMoscotImage = (moscot: OnboardingRightSectionType['moscot']) => {
     case 'moscotGridTableOrange':
       return moscotGridTableOrange
     default:
+console.debug(`<<< Exiting getMoscotImage(moscot=${moscot})`);
       return moscotWelcomeOrange
   }
 }
@@ -93,6 +97,7 @@ const moscotImageSize = computed(() => {
 })
 
 const getViewImage = (imageName: OnboardingRightSectionType['imageName']) => {
+console.debug(`>>> Entering getViewImage(imageName=${imageName})`);
   switch (imageName) {
     case 'grid':
       return gridImage
@@ -103,6 +108,7 @@ const getViewImage = (imageName: OnboardingRightSectionType['imageName']) => {
     case 'calendar':
       return calendarImage
     default:
+console.debug(`<<< Exiting getViewImage(imageName=${imageName})`);
       return gridImage
   }
 }

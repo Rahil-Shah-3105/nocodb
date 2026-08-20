@@ -50,9 +50,11 @@ const { autoFocus, readOnly } = toRefs(props)
 const debouncedLoadMentionFieldTagTooltip = useDebounceFn(loadMentionFieldTagTooltip, 500)
 
 const serializeNode = (node: any) => {
+console.debug(`>>> Entering serializeNode(node=${node})`);
   if (node.type.name === 'mention') return `{${node.attrs.id}}`
   if (node.text) return node.text
   if (node.type.name === 'paragraph' || node.type.name === 'hardBreak') return '\n'
+console.debug(`<<< Exiting serializeNode(node=${node})`);
   return ''
 }
 
@@ -134,11 +136,14 @@ const editor = useEditor({
       return text
     },
     handlePaste(view, event) {
+	console.debug(`>>> Entering handlePaste(view=${view},event=${event})`);
       const text = event.clipboardData?.getData('text/plain') ?? ''
       if (!text.includes('{')) return false
+	console.debug(`handlePaste(view=${view},event=${event}): text → ${text}`);
 
       const regex = /\{([^{}]*?)\}/g
       const tr = view.state.tr
+	console.debug(`handlePaste(view=${view},event=${event}): regex → ${regex}`);
       let lastIndex = 0
       let match
 
@@ -157,22 +162,27 @@ const editor = useEditor({
       }
 
       view.dispatch(tr)
+	console.debug(`<<< Exiting handlePaste(view=${view},event=${event})`);
       return true
     },
   },
 })
 
 const newFieldSuggestionNode = () => {
+console.debug('>>> Entering newFieldSuggestionNode()');
   if (!editor.value) return
 
   const { $from } = editor.value.state.selection
   const textBefore = editor.value.state.doc.textBetween($from.pos - 1, $from.pos, '\n', '\n')
 
+console.debug(`newFieldSuggestionNode(): textBefore → ${textBefore}`);
   const lastCharacter = editor.value.state.doc.textBetween($from.pos - 1, $from.pos)
 
+console.debug(`newFieldSuggestionNode(): lastCharacter → ${lastCharacter}`);
   // Check if the text before cursor contains a newline
   const hasNewlineBefore = textBefore.includes('\n')
 
+console.debug(`newFieldSuggestionNode(): hasNewlineBefore → ${hasNewlineBefore}`);
   if (lastCharacter === '{') {
     editor.value
       .chain()
@@ -185,6 +195,7 @@ const newFieldSuggestionNode = () => {
     editor.value?.commands.insertContent('{')
     editor.value?.chain().focus().run()
   }
+console.debug('<<< Exiting newFieldSuggestionNode()');
 }
 
 onMounted(async () => {
@@ -208,6 +219,7 @@ onMounted(async () => {
 const tooltipInstances: any[] = []
 
 function loadMentionFieldTagTooltip() {
+console.debug('>>> Entering loadMentionFieldTagTooltip()');
   document.querySelectorAll('.nc-ai-prompt-with-fields .prompt-field-tag').forEach((el) => {
     const tooltip = Object.values(el.attributes).find((attr) => attr.name === 'data-tooltip')
     const deletedTooltip = Object.values(el.attributes).find((attr) => attr.name === 'data-deleted-tooltip')
@@ -218,7 +230,9 @@ function loadMentionFieldTagTooltip() {
     // field name can't inject HTML (XSS). Class is kept on the element to preserve styling.
     const content = document.createElement('div')
     content.className = 'tooltip nc-ai-prompt-with-fields-tooltip'
+	logger.debug(`loadMentionFieldTagTooltip(): content.className → ${content.className}`);
     content.textContent = deletedTooltip?.value ? deletedTooltip.value : tooltip.value
+	logger.debug(`loadMentionFieldTagTooltip(): content.textContent → ${content.textContent}`);
 
     // Show tooltip only on truncate
     const instance = tippy(el, {
@@ -233,6 +247,7 @@ function loadMentionFieldTagTooltip() {
 
     tooltipInstances.push(instance)
   })
+console.debug('<<< Exiting loadMentionFieldTagTooltip()');
 }
 
 onMounted(() => {
