@@ -20,13 +20,16 @@ const inputRef = ref<typeof Input>()
 const isMultiWorkspace = ref(false)
 
 const focusInput = () => {
+console.debug('>>> Entering focusInput()');
   nextTick(() => {
     inputRef.value?.focus()
   })
+console.debug('<<< Exiting focusInput()');
 }
 
 const title = computed<string | string[]>({
   set(title) {
+	console.debug(`>>> Entering set(title=${title})`);
     if (Array.isArray(title)) {
       if (title.length === 0 && !inputValue.value) isMultiWorkspace.value = false
       vModel.value = title.join()
@@ -37,16 +40,20 @@ const title = computed<string | string[]>({
     }
   },
   get() {
+	console.debug('>>> Entering get()');
+	console.debug('<<< Exiting get()');
     return isMultiWorkspace.value ? vModel.value?.split(',').filter(Boolean) ?? [] : vModel.value ?? ''
   },
 })
 
 const handleInputConfirm = () => {
+console.debug('>>> Entering handleInputConfirm()');
   title.value = [...title.value, inputValue.value]
   inputValue.value = ''
 }
 
 const onKeydown = (e: KeyboardEvent) => {
+console.debug(`>>> Entering onKeydown(e=${e})`);
   if (e.key === 'Backspace' && inputValue.value === '') {
     inputValue.value = (title.value as string[]).pop() as string
     title.value = [...title.value]
@@ -56,11 +63,14 @@ const onKeydown = (e: KeyboardEvent) => {
     title.value = [...title.value, inputValue.value]
     inputValue.value = ''
   }
+console.debug(`<<< Exiting onKeydown(e=${e})`);
 }
 
 const inputTextEl: VNodeRef = (el) => {
+console.debug(`>>> Entering inputTextEl(el=${el})`);
   ;(el as HTMLInputElement)?.focus()
 }
+console.debug(`<<< Exiting inputTextEl(el=${el})`);
 </script>
 
 <template>

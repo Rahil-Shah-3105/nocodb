@@ -1,3 +1,4 @@
+const logger = NcDebug.initLogger()
 import { NO_SCOPE } from 'nocodb-sdk'
 
 interface InstanceAdminStats {
@@ -42,6 +43,7 @@ export const useInstanceAdmin = createSharedComposable(() => {
   const isLoading = ref(false)
 
   async function fetchStats() {
+	logger.debug('>>> Entering fetchStats()');
     try {
       isLoading.value = true
       const result = (await $api.internal.getOperation(NO_SCOPE, NO_SCOPE, {
@@ -52,11 +54,15 @@ export const useInstanceAdmin = createSharedComposable(() => {
     } catch (e: any) {
       message.error(await extractSdkResponseErrorMsg(e))
     } finally {
+	logger.error('Exception in fetchStats():', (e as Error).message, e);
+	logger.debug(`fetchStats(): result → ${result}`);
       isLoading.value = false
+	logger.debug('<<< Exiting fetchStats()');
     }
   }
 
   async function fetchWorkspaces() {
+	logger.debug('>>> Entering fetchWorkspaces()');
     try {
       isLoading.value = true
       const result = (await $api.internal.getOperation(NO_SCOPE, NO_SCOPE, {
@@ -67,11 +73,15 @@ export const useInstanceAdmin = createSharedComposable(() => {
     } catch (e: any) {
       message.error(await extractSdkResponseErrorMsg(e))
     } finally {
+	logger.error('Exception in fetchWorkspaces():', (e as Error).message, e);
+	logger.debug(`fetchWorkspaces(): result → ${result}`);
       isLoading.value = false
+	logger.debug('<<< Exiting fetchWorkspaces()');
     }
   }
 
   async function fetchBases() {
+	logger.debug('>>> Entering fetchBases()');
     try {
       isLoading.value = true
       const result = (await $api.internal.getOperation(NO_SCOPE, NO_SCOPE, {
@@ -82,7 +92,10 @@ export const useInstanceAdmin = createSharedComposable(() => {
     } catch (e: any) {
       message.error(await extractSdkResponseErrorMsg(e))
     } finally {
+	logger.error('Exception in fetchBases():', (e as Error).message, e);
+	logger.debug(`fetchBases(): result → ${result}`);
       isLoading.value = false
+	logger.debug('<<< Exiting fetchBases()');
     }
   }
 

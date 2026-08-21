@@ -59,24 +59,31 @@ const canReorder = computed(() => {
 
 // Determine if indicator icons should be shown based on section type
 const shouldShowStarIndicator = (base: NcProject) => {
+console.debug(`>>> Entering shouldShowStarIndicator(base=${base})`);
   if (props.type === 'starred') return false
+console.debug(`<<< Exiting shouldShowStarIndicator(base=${base})`);
   return props.isBaseStarred?.(base) ?? false
 }
 
 const shouldShowPrivateIndicator = (base: NcProject) => {
+console.debug(`>>> Entering shouldShowPrivateIndicator(base=${base})`);
   if (props.type === 'private') return false
+console.debug(`<<< Exiting shouldShowPrivateIndicator(base=${base})`);
   return props.isBasePrivate?.(base) ?? false
 }
 
 /** Briefly highlight an item after sorting */
 function markItem(id: string) {
+console.debug(`>>> Entering markItem(id=${id})`);
   isMarked.value = id
   setTimeout(() => {
     isMarked.value = false
   }, 300)
+console.debug(`<<< Exiting markItem(id=${id})`);
 }
 
 const initSortable = (el: Element) => {
+console.debug(`>>> Entering initSortable(el=${el})`);
   if (isMobileMode.value || !isUIAllowed('baseReorder')) return
   if (sortable) sortable.destroy()
 
@@ -88,6 +95,7 @@ const initSortable = (el: Element) => {
     revertOnSpill: true,
     filter: isTouchEvent,
     onStart: (evt: SortableEvent) => {
+	logger.debug(`initSortable(el=${el}): sortable → ${sortable}`);
       evt.stopImmediatePropagation()
       dragging.value = true
     },
@@ -119,6 +127,7 @@ const initSortable = (el: Element) => {
       // Calculate new order using fractional ordering
       if (children.length - 1 === newIndex) {
         newOrder = (itemBefore?.order ?? 0) + 1
+		logger.debug(`initSortable(el=${el}): newOrder → ${newOrder}`);
       } else if (newIndex === 0) {
         newOrder = (itemAfter?.order ?? 1) / 2
       } else {
@@ -130,6 +139,7 @@ const initSortable = (el: Element) => {
     },
     ...getDraggableAutoScrollOptions({ scrollSensitivity: 50 }),
   })
+console.debug(`<<< Exiting initSortable(el=${el})`);
 }
 
 watchEffect(() => {

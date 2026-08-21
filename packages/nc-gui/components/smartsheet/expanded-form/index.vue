@@ -172,6 +172,7 @@ const {
 } = expandedFormStore
 
 const loadingEmit = (event: 'update:modelValue' | 'cancel' | 'next' | 'prev' | 'createdRecord') => {
+console.debug(`>>> Entering loadingEmit(event=${event})`);
   emits(event)
   isLoading.value = true
 }
@@ -192,17 +193,21 @@ watch(templateNameInputRef, (el) => {
 
 // Handle table change in template mode dropdown
 const onTemplateTableChange = async (tableId: string) => {
+console.debug(`>>> Entering onTemplateTableChange(tableId=${tableId})`);
   if (!activeMeta.value?.base_id || tableId === activeMeta.value?.id) return
   try {
     const newMeta = await getMeta(activeMeta.value.base_id, tableId)
     if (newMeta) {
+	console.debug(`onTemplateTableChange(tableId=${tableId}): newMeta → ${newMeta}`);
       activeMeta.value = newMeta as TableType
       // Reset row data for the new table's fields
       _row.value = { row: {}, oldRow: {}, rowMeta: { new: true } }
+	logger.debug(`onTemplateTableChange(tableId=${tableId}): _row.value → ${_row.value}`);
     }
   } catch (e) {
     console.error('Failed to load table meta:', e)
   }
+console.debug(`<<< Exiting onTemplateTableChange(tableId=${tableId})`);
 }
 
 const persistedViewMode =
@@ -314,6 +319,7 @@ const isSaveRecordBtnDisabled = computed(() => {
 })
 
 const onClose = (force = false) => {
+console.debug(`>>> Entering onClose(force=${force})`);
   if (force) {
     isExpanded.value = false
   } else if (!isUIAllowed('dataEdit', baseRoles.value)) {
@@ -324,12 +330,14 @@ const onClose = (force = false) => {
     if (_row.value?.rowMeta?.new) emits('cancel')
     isExpanded.value = false
   }
+console.debug(`<<< Exiting onClose(force=${force})`);
 }
 
 // MoreOptionsMenu fires this when the user clicks Duplicate. The menu handles the row
 // rewrite itself; we only need to flip the unsaved-form flags so save() takes the
 // duplicate-aware path on next save.
 const onDuplicateStart = () => {
+console.debug('>>> Entering onDuplicateStart()');
   isUnsavedFormExist.value = true
   isUnsavedDuplicatedRecordExist.value = true
   // If the user was sitting on Attachments / Discussion when they hit Duplicate,
@@ -340,8 +348,10 @@ const onDuplicateStart = () => {
 }
 
 const save = async () => {
+console.debug('>>> Entering save()');
   isSaving.value = true
 
+logger.debug(`save(): isSaving.value → ${isSaving.value}`);
   try {
     // Template mode: emit row data without creating a real record
     if (props.templateMode) {
@@ -378,6 +388,7 @@ const save = async () => {
       // Include nested ltarState so sub-blueprints (e.g., Tasks → Sub-tasks) are preserved
       if (rowState.value && Object.keys(rowState.value).length) {
         blueprintData._ltarState = rowState.value
+		logger.debug(`save(): blueprintData._ltarState → ${blueprintData._ltarState}`);
       }
       emits('createdRecord', blueprintData)
       isSaving.value = false
@@ -415,6 +426,7 @@ const save = async () => {
       if (isUnsavedDuplicatedRecordExist.value) {
         const newRowId = extractPkFromRow(_row.value.row, meta.value.columns as ColumnType[])
         if (newRowId !== rowId.value) {
+		console.debug(`save(): newRowId → ${newRowId}`);
           props?.expandForm?.(_row.value)
         }
 
@@ -426,10 +438,12 @@ const save = async () => {
 
     emits('createdRecord', _row.value.row)
   } catch (e: any) {
+	console.error('Exception in save():', (e as Error).message, e);
     message.error(await formatSaveError(e))
   }
 
   isSaving.value = false
+console.debug('<<< Exiting save()');
 }
 
 const isPreventChangeModalOpen = ref(false)
@@ -438,15 +452,18 @@ const interruptedDirectionToGo = ref<'next' | 'prev' | undefined>(undefined)
 
 // Drop buffered link/unlink changes so they don't leak to the next record or a re-open.
 const clearLtarBuffers = () => {
+console.debug('>>> Entering clearLtarBuffers()');
   // New-row buffered links live on rowMeta; existing-row deferred edits live in the
   // pendingLtarOps queue (#14058). Drop both so a discarded edit can't leak.
   if (_row.value?.rowMeta) {
     _row.value.rowMeta.ltarState = {}
   }
   pendingLtarOps.value = []
+logger.debug(`clearLtarBuffers(): pendingLtarOps.value → ${pendingLtarOps.value}`);
 }
 
 const discardPreventModal = () => {
+console.debug('>>> Entering discardPreventModal()');
   // when user click on next or previous button
   if (isPreventChangeModalOpen.value) {
     loadingEmit('next')
@@ -462,27 +479,33 @@ const discardPreventModal = () => {
   // clearing all new modifed change on close
   clearColumns()
   clearLtarBuffers()
+console.debug('<<< Exiting discardPreventModal()');
 }
 
 const onNext = async () => {
+console.debug('>>> Entering onNext()');
   if (hasUnsavedChanges.value) {
     isPreventChangeModalOpen.value = true
     interruptedDirectionToGo.value = 'next'
     return
   }
   loadingEmit('next')
+console.debug('<<< Exiting onNext()');
 }
 
 const onPrev = async () => {
+console.debug('>>> Entering onPrev()');
   if (hasUnsavedChanges.value) {
     isPreventChangeModalOpen.value = true
     interruptedDirectionToGo.value = 'prev'
     return
   }
   loadingEmit('prev')
+console.debug('<<< Exiting onPrev()');
 }
 
 const saveChanges = async () => {
+console.debug('>>> Entering saveChanges()');
   if (isPreventChangeModalOpen.value) {
     isUnsavedFormExist.value = false
     await save()
@@ -499,6 +522,7 @@ const saveChanges = async () => {
     await save()
     isExpanded.value = false
   }
+console.debug('<<< Exiting saveChanges()');
 }
 const reloadParentRowHook = inject(ReloadRowDataHookInj, createEventHook())
 
@@ -528,6 +552,7 @@ if (isKanban.value) {
 provide(IsExpandedFormOpenInj, isExpanded)
 
 const triggerRowLoad = async (rowId?: string) => {
+console.debug(`>>> Entering triggerRowLoad(rowId=${rowId})`);
   await Promise.allSettled([loadComments(rowId, false), _loadRow(rowId)])
   isLoading.value = false
 }
@@ -563,6 +588,7 @@ onMounted(async () => {
 })
 
 const addNewRow = () => {
+console.debug('>>> Entering addNewRow()');
   if (!isAllowedAddNewRecord.value) {
     message.toast(t('objects.permissions.addNewRecordTooltip'))
     return
@@ -574,10 +600,13 @@ const addNewRow = () => {
       oldRow: {},
       rowMeta: { new: true },
     }
+	logger.debug(`addNewRow(): _row.value → ${_row.value}`);
     rowState.value = {}
+	logger.debug(`addNewRow(): rowState.value → ${rowState.value}`);
     key.value++
     isExpanded.value = true
   }, 500)
+console.debug('<<< Exiting addNewRow()');
 }
 // attach keyboard listeners to switch between rows
 // using alt + left/right arrow keys
@@ -687,8 +716,10 @@ useActiveKeydownListener(
 // MoreOptionsMenu handles the delete confirm + API + view reload itself; we just
 // emit deletedRecord and force-close the modal afterward.
 const onAfterDelete = () => {
+console.debug('>>> Entering onAfterDelete()');
   emits('deletedRecord')
   onClose(true)
+console.debug('<<< Exiting onAfterDelete()');
 }
 
 watch(rowId, async (nRow) => {
@@ -713,6 +744,7 @@ const preventModalStatus = computed({
 })
 
 const onIsExpandedUpdate = (v: boolean) => {
+console.debug(`>>> Entering onIsExpandedUpdate(v=${v})`);
   let isDropdownOpen = false
   document.querySelectorAll('.ant-select-dropdown').forEach((el) => {
     isDropdownOpen = isDropdownOpen || el?.checkVisibility?.()
@@ -730,6 +762,7 @@ const onIsExpandedUpdate = (v: boolean) => {
   } else {
     isExpanded.value = v
   }
+console.debug(`<<< Exiting onIsExpandedUpdate(v=${v})`);
 }
 
 const mentionedCell = ref('')
@@ -764,6 +797,8 @@ watch([expandedFormScrollWrapper, isLoading], () => {
           })
         } else {
           expandedFormScrollWrapperEl.scrollTop = 0
+		console.debug(`>>> Entering scrollToColumn(columnId=${columnId})`);
+		console.debug(`<<< Exiting scrollToColumn(columnId=${columnId})`);
         }
       })
     }, 125)
@@ -787,30 +822,37 @@ watch(
 )
 
 function scrollToColumn(columnId: string) {
+console.debug(`>>> Entering scrollToColumn(columnId=${columnId})`);
   const columnEl = document.querySelector(`.${columnId}`)
   if (columnEl) {
+	console.debug(`scrollToColumn(columnId=${columnId}): columnEl → ${columnEl}`);
     columnEl.scrollIntoView({
       behavior: 'smooth',
       block: 'center',
     })
   }
+console.debug(`<<< Exiting scrollToColumn(columnId=${columnId})`);
 }
 
 const stopLoading = () => {
+console.debug('>>> Entering stopLoading()');
   nextTick(() => {
     isLoading.value = false
   })
+console.debug('<<< Exiting stopLoading()');
 }
 
 const startY = ref(0)
 const translateY = ref(0)
 
 function onTouchStart(e: TouchEvent) {
+console.debug(`>>> Entering onTouchStart(e=${e})`);
   startY.value = e.touches[0].clientY
   translateY.value = 0
 }
 
 function onTouchMove(e: TouchEvent) {
+console.debug(`>>> Entering onTouchMove(e=${e})`);
   const delta = e.touches[0].clientY - startY.value
 
   // only drag downward
@@ -818,20 +860,26 @@ function onTouchMove(e: TouchEvent) {
 
   const drawerContentEl = wrapper.value?.closest('.ant-drawer-content-wrapper')
 
+console.debug(`onTouchMove(e=${e}): drawerContentEl → ${drawerContentEl}`);
   // Focus on the modal or drawer if it exists so that onEsc key can close the modal or drawer
   if (drawerContentEl) {
     drawerContentEl.style.transform = `translateY(${translateY.value}px)`
   }
+console.debug(`<<< Exiting onTouchMove(e=${e})`);
 }
 
 const resetDrawerTransform = () => {
+console.debug('>>> Entering resetDrawerTransform()');
   const drawerContentEl = wrapper.value?.closest('.ant-drawer-content-wrapper')
   if (drawerContentEl) {
+	console.debug(`resetDrawerTransform(): drawerContentEl → ${drawerContentEl}`);
     drawerContentEl.style.transform = 'none'
   }
+console.debug('<<< Exiting resetDrawerTransform()');
 }
 
 function onTouchEnd() {
+console.debug('>>> Entering onTouchEnd()');
   if (translateY.value > 50) {
     // dragged down enough -> close
     onClose()
@@ -846,6 +894,7 @@ function onTouchEnd() {
     translateY.value = 0
     resetDrawerTransform()
   }
+console.debug('<<< Exiting onTouchEnd()');
 }
 
 defineExpose({

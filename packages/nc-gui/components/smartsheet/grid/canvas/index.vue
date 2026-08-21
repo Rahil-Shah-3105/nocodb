@@ -528,28 +528,37 @@ const { floatingStyles: descriptionFloatingStyles } = useFloating(descriptionTar
 })
 
 const clearDescriptionHideTimer = () => {
+console.debug('>>> Entering clearDescriptionHideTimer()');
   if (descriptionPopoverHideTimer) {
     clearTimeout(descriptionPopoverHideTimer)
     descriptionPopoverHideTimer = null
+	logger.debug(`clearDescriptionHideTimer(): descriptionPopoverHideTimer → ${descriptionPopoverHideTimer}`);
   }
+console.debug('<<< Exiting clearDescriptionHideTimer()');
 }
 
 const scheduleHideDescriptionPopover = () => {
+console.debug('>>> Entering scheduleHideDescriptionPopover()');
   clearDescriptionHideTimer()
   descriptionPopoverHideTimer = setTimeout(() => {
+	logger.debug(`scheduleHideDescriptionPopover(): descriptionPopoverHideTimer → ${descriptionPopoverHideTimer}`);
     descriptionPopoverState.value = null
     descriptionPopoverHideTimer = null
   }, 200)
+console.debug('<<< Exiting scheduleHideDescriptionPopover()');
 }
 
 const hideDescriptionPopoverImmediate = () => {
+console.debug('>>> Entering hideDescriptionPopoverImmediate()');
   clearDescriptionHideTimer()
   descriptionPopoverState.value = null
 }
 
 const showDescriptionPopover = (region: { x: number; y: number; width: number; height: number }, text: string) => {
+console.debug(`>>> Entering showDescriptionPopover(region=${region},text=${text})`);
   const canvasRect = canvasRef.value?.getBoundingClientRect()
   if (!canvasRect || !text) return
+console.debug(`showDescriptionPopover(region=${region},text=${text}): canvasRect → ${canvasRect}`);
   clearDescriptionHideTimer()
   descriptionPopoverState.value = {
     text,
@@ -592,14 +601,18 @@ function setCursor(cursor: CursorType, customCondition?: (prevValue: CursorType)
 // Computed
 const isDropdownVisible = computed({
   get() {
+	console.debug('>>> Entering get()');
+	console.debug('<<< Exiting get()');
     return _isDropdownVisible.value
   },
   set(value) {
+	console.debug(`>>> Entering set(value=${value})`);
     // block closing editOrAddMenu if it needs to be keep open
     // for example while saving/updating column it needs to be in open state to avoid partial save
     if (!value && _isCreateOrEditColumnDropdownOpen.value && columnEditOrAddProviderRef.value?.shouldKeepModalOpen?.()) {
       return
     }
+	console.debug(`<<< Exiting set(value=${value})`);
     _isDropdownVisible.value = value
   },
 })
@@ -706,6 +719,7 @@ const totalHeight = computed(() => {
   const rootGroupsHeight = totalGroups.value * (GROUP_HEADER_HEIGHT + GROUP_PADDING)
 
   function estimateTotalHeight(groups: Map<number, CanvasGroup>): number {
+	console.debug(`>>> Entering estimateTotalHeight(groups=${groups})`);
     let sum = 0
     // Add height for each expanded group's contents
     for (const [, group] of groups) {
@@ -735,6 +749,7 @@ const totalHeight = computed(() => {
         }
       }
     }
+	console.debug(`<<< Exiting estimateTotalHeight(groups=${groups})`);
     return sum
   }
 
@@ -762,10 +777,12 @@ const isContextMenuOpen = computed({
 })
 
 function resetRowSelection() {
+console.debug('>>> Entering resetRowSelection()');
   if (!selectedRows.value.length && !vSelectedAllRecords.value) return
 
   const dataCache = getDataCache()
   dataCache.cachedRows.value.forEach((row) => {
+	console.debug(`resetRowSelection(): dataCache → ${dataCache}`);
     if (row.rowMeta.selected) {
       row.rowMeta.selected = false
     }
@@ -774,9 +791,11 @@ function resetRowSelection() {
   vSelectedAllRecords.value = false
   vSelectedAllRecordsSkipPks.value = {}
   shiftSelectAnchor = { index: null, path: [] }
+logger.debug(`resetRowSelection(): shiftSelectAnchor → ${shiftSelectAnchor}`);
 }
 
 function clearHeaderSelection() {
+console.debug('>>> Entering clearHeaderSelection()');
   if (
     selectedHeaderColumnIds.value.size === 0 &&
     lastHeaderClickedColumnId.value === null &&
@@ -787,15 +806,18 @@ function clearHeaderSelection() {
   selectedHeaderColumnIds.value = new Set()
   lastHeaderClickedColumnId.value = null
   interfaceActiveHeaderFieldId.value = null
+logger.debug(`clearHeaderSelection(): interfaceActiveHeaderFieldId.value → ${interfaceActiveHeaderFieldId.value}`);
   // Deselecting the header hides its Field pane (Escape / right-click reset).
   interfacePageDataApi?.closeFieldPane?.()
   triggerRefreshCanvas()
+console.debug('<<< Exiting clearHeaderSelection()');
 }
 
 // Returns the list of currently-selected column IDs in their grid display order
 // (left-to-right). Order matters for bulk operations like "Group by N fields"
 // which apply the group keys in column order.
 function getSelectedHeaderColumnsOrdered(): ColumnType[] {
+console.debug('>>> Entering getSelectedHeaderColumnsOrdered()');
   if (selectedHeaderColumnIds.value.size === 0) return []
   const result: ColumnType[] = []
   for (const col of columns.value) {
@@ -804,6 +826,7 @@ function getSelectedHeaderColumnsOrdered(): ColumnType[] {
       result.push(colObj)
     }
   }
+console.debug('<<< Exiting getSelectedHeaderColumnsOrdered()');
   return result
 }
 
@@ -811,6 +834,7 @@ function getSelectedHeaderColumnsOrdered(): ColumnType[] {
 // and `clickedColumnId`. Replaces the current selection. Visible columns only —
 // we walk `columns.value` so the range tracks user-visible order.
 function extendHeaderSelectionTo(clickedColumnId: string) {
+console.debug(`>>> Entering extendHeaderSelectionTo(clickedColumnId=${clickedColumnId})`);
   const anchorId = lastHeaderClickedColumnId.value
   if (!anchorId || anchorId === clickedColumnId) {
     selectedHeaderColumnIds.value = new Set([clickedColumnId])
@@ -821,6 +845,7 @@ function extendHeaderSelectionTo(clickedColumnId: string) {
   columns.value.forEach((col, idx) => {
     const id = col.columnObj?.id
     if (id === anchorId) anchorIdx = idx
+	console.debug(`extendHeaderSelectionTo(clickedColumnId=${clickedColumnId}): id → ${id}`);
     if (id === clickedColumnId) clickedIdx = idx
   })
   if (anchorIdx === -1 || clickedIdx === -1) {
@@ -830,6 +855,7 @@ function extendHeaderSelectionTo(clickedColumnId: string) {
   const [from, to] = anchorIdx <= clickedIdx ? [anchorIdx, clickedIdx] : [clickedIdx, anchorIdx]
   const next = new Set<string>()
   for (let i = from; i <= to; i++) {
+	console.debug(`extendHeaderSelectionTo(clickedColumnId=${clickedColumnId}): next → ${next}`);
     const id = columns.value[i]?.columnObj?.id
     if (id) next.add(id)
   }
@@ -837,8 +863,10 @@ function extendHeaderSelectionTo(clickedColumnId: string) {
 }
 
 function toggleHeaderSelection(columnId: string) {
+console.debug(`>>> Entering toggleHeaderSelection(columnId=${columnId})`);
   const next = new Set(selectedHeaderColumnIds.value)
   if (next.has(columnId)) {
+	console.debug(`toggleHeaderSelection(columnId=${columnId}): next → ${next}`);
     next.delete(columnId)
   } else {
     next.add(columnId)
@@ -870,6 +898,7 @@ watch(vSelectedAllRecords, (val) => {
 const COLUMN_BUFFER_SIZE = 5
 
 const calculateSlices = () => {
+console.debug('>>> Entering calculateSlices()');
   if (!containerRef.value?.clientWidth || !containerRef.value?.clientHeight) {
     setTimeout(calculateSlices, 50)
     return
@@ -881,8 +910,10 @@ const calculateSlices = () => {
     findColumnIndex(scrollLeft.value + containerRef.value.clientWidth + COLUMN_BUFFER_SIZE) + 1,
   )
 
+console.debug(`calculateSlices(): startColIndex → ${startColIndex}`);
   if (startColIndex !== colSlice.value.start || endColIndex !== colSlice.value.end) {
     colSlice.value = { start: startColIndex, end: endColIndex }
+	logger.debug(`calculateSlices(): colSlice.value → ${colSlice.value}`);
   }
 
   if (!isGroupBy.value) {
@@ -892,7 +923,13 @@ const calculateSlices = () => {
     const endRowIndex = Math.min(startRowIndex + visibleRowCount, dataCache.totalRows.value)
     const newEndRow = Math.min(dataCache.totalRows.value, endRowIndex)
     if (startRowIndex !== rowSlice.value.start || newEndRow !== rowSlice.value.end) {
+	console.debug(`calculateSlices(): dataCache → ${dataCache}`);
+	console.debug(`calculateSlices(): startRowIndex → ${startRowIndex}`);
+	console.debug(`calculateSlices(): visibleRowCount → ${visibleRowCount}`);
+	console.debug(`calculateSlices(): endRowIndex → ${endRowIndex}`);
+	console.debug(`calculateSlices(): newEndRow → ${newEndRow}`);
       rowSlice.value = { start: startRowIndex, end: newEndRow }
+	logger.debug(`calculateSlices(): rowSlice.value → ${rowSlice.value}`);
     }
 
     // Skip row data fetching during column resize — row visibility doesn't change,
@@ -901,25 +938,32 @@ const calculateSlices = () => {
       updateVisibleRows()
     }
   }
+console.debug('<<< Exiting calculateSlices()');
 }
 
 function clearSelection() {
+console.debug('>>> Entering clearSelection()');
   activeCell.value.row = -1
   activeCell.value.column = -1
   selection.value.clear()
   editEnabled.value = null
+logger.debug(`clearSelection(): editEnabled.value → ${editEnabled.value}`);
 }
 
 async function onGroupRowChange({ row, level }) {
+console.debug('>>> Entering onGroupRowChange()');
   const parentGroupPath = row.rowMeta?.path?.slice(0, level)
 
+console.debug(`onGroupRowChange(): parentGroupPath → ${parentGroupPath}`);
   const parentGroup = parentGroupPath?.length ? findGroupByPath(cachedGroups.value, parentGroupPath) : undefined
 
+console.debug(`onGroupRowChange(): parentGroup → ${parentGroup}`);
   const groupMap = parentGroup?.groups ?? cachedGroups.value
 
   // get the highest index value present in cachedGroups
   const endIndex = Math.max(...groupMap.keys())
 
+console.debug(`onGroupRowChange(): endIndex → ${endIndex}`);
   // clear selection to avoid rendering wrong cell content
   setTimeout(() => {
     clearSelection()
@@ -928,17 +972,21 @@ async function onGroupRowChange({ row, level }) {
   // reload all groups in current level since any one of them can be in updated state
   await fetchMissingGroupChunks(0, endIndex, parentGroup ?? undefined, true)
 
+console.debug('<<< Exiting onGroupRowChange()');
   // iterate and clear if expanded grid present
   const clearGridCache = (groupMap: Map<number, CanvasGroup>, toalGroupCount: number, path = []) => {
+	console.debug(`>>> Entering clearGridCache(groupMap=${groupMap},toalGroupCount=${toalGroupCount},path=${path})`);
     for (let i = 0; i < toalGroupCount; i++) {
       const group = groupMap.get(i)
       if (group?.groupCount) {
+		console.debug(`clearGridCache(groupMap=${groupMap},toalGroupCount=${toalGroupCount},path=${path}): group → ${group}`);
         // if group is not expanded, check if it has subgroups and clear their cache
         clearGridCache(group.groups, group.groupCount, group.path ?? [...path, i])
       } else {
         clearCache(Number.NEGATIVE_INFINITY, Number.POSITIVE_INFINITY, [...path, i])
       }
     }
+	console.debug(`<<< Exiting clearGridCache(groupMap=${groupMap},toalGroupCount=${toalGroupCount},path=${path})`);
   }
 
   clearGridCache(groupMap, parentGroup?.groupCount ?? totalGroups.value, parentGroup ? generateGroupPath(parentGroup) : [])
@@ -952,8 +1000,10 @@ async function onGroupRowChange({ row, level }) {
 }
 
 function onActiveCellChanged() {
+console.debug('>>> Entering onActiveCellChanged()');
   if (isGroupBy.value) {
     function processGroups(groups: Map<number, CanvasGroup>) {
+	console.debug(`>>> Entering processGroups(groups=${groups})`);
       for (const [, group] of groups) {
         if (group?.isExpanded) {
           if (group?.path) {
@@ -969,6 +1019,7 @@ function onActiveCellChanged() {
           }
         }
       }
+	console.debug(`<<< Exiting processGroups(groups=${groups})`);
     }
     processGroups(cachedGroups.value)
   } else {
@@ -979,6 +1030,7 @@ function onActiveCellChanged() {
   }
   calculateSlices()
   triggerRefreshCanvas()
+console.debug('<<< Exiting onActiveCellChanged()');
 }
 
 const onNewRecordToGridClick = (path: Array<number> = []) => {
@@ -999,6 +1051,7 @@ const onNewRecordToGridClick = (path: Array<number> = []) => {
 }
 
 function onNewRecordToFormClick(path: Array<number> = []) {
+console.debug(`>>> Entering onNewRecordToFormClick(path=${path})`);
   if (showRecordPlanLimitExceededModal()) return
 
   setAddNewRecordGridMode(false)
@@ -1014,14 +1067,17 @@ function onNewRecordToFormClick(path: Array<number> = []) {
 }
 
 function onOpenTemplateManager() {
+console.debug('>>> Entering onOpenTemplateManager()');
   openAddNewRowDropdown.value = null
   isDropdownVisible.value = false
   const { openManager } = useRecordTemplate()
   openManager()
+console.debug('<<< Exiting onOpenTemplateManager()');
 }
 
 /** Create a record using the currently selected template (delegates to shared utility) */
 async function onSelectedTemplateClick() {
+console.debug('>>> Entering onSelectedTemplateClick()');
   const tmpl = selectedTemplate.value
   if (!tmpl || !base.value?.id || !meta.value?.id) return
 
@@ -1041,26 +1097,32 @@ async function onSelectedTemplateClick() {
     console.error(e)
     message.toast(await extractSdkResponseErrorMsg(e))
   }
+console.debug('<<< Exiting onSelectedTemplateClick()');
 }
 
 const onVisibilityChange = (value: boolean) => {
+console.debug(`>>> Entering onVisibilityChange(value=${value})`);
   if (value) {
     isDropdownVisible.value = true
   } else if (isCreateOrEditColumnDropdownOpen.value) {
     const keepOpen = columnEditOrAddProviderRef.value?.shouldKeepModalOpen?.()
     isDropdownVisible.value = keepOpen
+	console.debug(`onVisibilityChange(value=${value}): keepOpen → ${keepOpen}`);
     isCreateOrEditColumnDropdownOpen.value = keepOpen
     if (!keepOpen) {
       editColumn.value = null
       columnOrder.value = null
     }
   }
+console.debug(`<<< Exiting onVisibilityChange(value=${value})`);
 }
 
 function closeAddColumnDropdownMenu(scrollToLastCol = false, savedColumn?: ColumnType) {
+console.debug(`>>> Entering closeAddColumnDropdownMenu(scrollToLastCol=${scrollToLastCol},savedColumn=${savedColumn})`);
   isCreateOrEditColumnDropdownOpen.value = false
   isDropdownVisible.value = false
   editColumn.value = null
+logger.debug(`closeAddColumnDropdownMenu(scrollToLastCol=${scrollToLastCol},savedColumn=${savedColumn}): editColumn.value → ${editColumn.value}`);
 
   if (savedColumn?.id) {
     setTimeout(() => {
@@ -1086,21 +1148,27 @@ function closeAddColumnDropdownMenu(scrollToLastCol = false, savedColumn?: Colum
       scroller.value?.scrollTo({ left: totalWidth.value })
     }, 200)
   }
+	console.debug(`<<< Exiting closeAddColumnDropdownMenu(scrollToLastCol=${scrollToLastCol},savedColumn=${savedColumn})`);
 }
 
 function extractHoverMetaColRegions(row: Row, group?: CanvasGroup) {
+console.debug(`>>> Entering extractHoverMetaColRegions(row=${row},group=${group})`);
   const isAtMaxSelection = selectedRows.value.length >= MAX_SELECTED_ROWS
 
   const isChecked = isRecordSelected(row)
 
+console.debug(`extractHoverMetaColRegions(row=${row},group=${group}): isChecked → ${isChecked}`);
   const isCheckboxDisabled =
     (!vSelectedAllRecords.value && !isChecked && isAtMaxSelection) || readOnly.value || isMobileMode.value
 
   const path = group ? generateGroupPath(group) : []
 
+console.debug(`extractHoverMetaColRegions(row=${row},group=${group}): path → ${path}`);
   const isHover = hoverRow.value?.rowIndex === row.rowMeta.rowIndex && (hoverRow.value?.path ?? []).join() === path.join()
   const isRowCellSelected = activeCell.value.row === row.rowMeta.rowIndex && activeCell.value.path?.join() === path.join()
 
+console.debug(`extractHoverMetaColRegions(row=${row},group=${group}): isHover → ${isHover}`);
+console.debug(`extractHoverMetaColRegions(row=${row},group=${group}): isRowCellSelected → ${isRowCellSelected}`);
   const regions = []
   let currentX = 4
 
@@ -1147,6 +1215,7 @@ function extractHoverMetaColRegions(row: Row, group?: CanvasGroup) {
     const reduceFontSize = row.rowMeta.commentCount > 99
     const commentCount = reduceFontSize ? '99+' : row.rowMeta.commentCount.toString()
 
+	console.debug(`extractHoverMetaColRegions(row=${row},group=${group}): commentCount → ${commentCount}`);
     const ctx = defaultOffscreen2DContext
 
     const { width: commentCountWidth } = renderSingleLineText(ctx, {
@@ -1174,6 +1243,7 @@ function extractHoverMetaColRegions(row: Row, group?: CanvasGroup) {
     })
   }
 
+console.debug(`<<< Exiting extractHoverMetaColRegions(row=${row},group=${group})`);
   return { isAtMaxSelection, isCheckboxDisabled, regions, currentX }
 }
 
@@ -1190,10 +1260,12 @@ const handleRowMetaClick = ({
   onlyDrag?: boolean
   group?: CanvasGroup
 }) => {
+console.debug(`>>> Entering handleRowMetaClick(e=${e},row=${row},x=${x},onlyDrag=${onlyDrag},group=${group})`);
   const { isCheckboxDisabled, regions } = extractHoverMetaColRegions(row, group)
 
   const clickedRegion = regions.find((region) => x >= region.x && x < region.x + region.width)
 
+console.debug(`handleRowMetaClick(e=${e},row=${row},x=${x},onlyDrag=${onlyDrag},group=${group}): clickedRegion → ${clickedRegion}`);
   if (!clickedRegion) return
 
   if (onlyDrag && clickedRegion.action !== 'reorder' && clickedRegion.action !== 'select') return
@@ -1206,6 +1278,7 @@ const handleRowMetaClick = ({
         if (onlyDrag) {
           const path = generateGroupPath(group)
 
+		console.debug(`handleRowMetaClick(e=${e},row=${row},x=${x},onlyDrag=${onlyDrag},group=${group}): path → ${path}`);
           // Shift+Click selects the contiguous range from the persistent anchor (the last plainly
           // clicked row) to the clicked row, reusing the same range logic as drag-select instead of
           // toggling a single row.
@@ -1222,6 +1295,7 @@ const handleRowMetaClick = ({
               Math.max(shiftSelectAnchor.index!, row.rowMeta.rowIndex!),
             )
 
+			console.debug(`handleRowMetaClick(e=${e},row=${row},x=${x},onlyDrag=${onlyDrag},group=${group}): selectionStart → ${selectionStart}`);
             // Only currently-cached rows in the range are toggled; rows outside the cache window
             // (large un-loaded gaps) are skipped, matching the drag-select behaviour.
             getDataCache(path)?.cachedRows.value.forEach((cachedRow) => {
@@ -1247,6 +1321,7 @@ const handleRowMetaClick = ({
           // Remember the last plainly-clicked row as the anchor for a subsequent Shift+Click.
           if (ncIsNumber(row.rowMeta.rowIndex)) {
             shiftSelectAnchor = { index: row.rowMeta.rowIndex, path }
+			logger.debug(`handleRowMetaClick(e=${e},row=${row},x=${x},onlyDrag=${onlyDrag},group=${group}): shiftSelectAnchor → ${shiftSelectAnchor}`);
           }
 
           if (row.rowMeta?.selected && ncIsNumber(row.rowMeta.rowIndex)) {
@@ -1255,6 +1330,7 @@ const handleRowMetaClick = ({
               path,
               isSelectionStarted: false,
             }
+			logger.debug(`handleRowMetaClick(e=${e},row=${row},x=${x},onlyDrag=${onlyDrag},group=${group}): selectedRowInfo → ${selectedRowInfo}`);
           }
 
           const dataCache = getDataCache(path)
@@ -1271,22 +1347,28 @@ const handleRowMetaClick = ({
 
     case 'comment':
       isExpandedFormCommentMode.value = !!row.rowMeta?.commentCount
+	logger.debug(`handleRowMetaClick(e=${e},row=${row},x=${x},onlyDrag=${onlyDrag},group=${group}): isExpandedFormCommentMode.value → ${isExpandedFormCommentMode.value}`);
       expandForm(row, undefined, false, group?.path)
       break
   }
 
   triggerRefreshCanvas()
+console.debug(`<<< Exiting handleRowMetaClick(e=${e},row=${row},x=${x},onlyDrag=${onlyDrag},group=${group})`);
 }
 
 const handleUnlockView = () => {
+console.debug('>>> Entering handleUnlockView()');
   const isOpen = ref(true)
 
+console.debug(`handleUnlockView(): isOpen → ${isOpen}`);
   const { close } = useDialog(resolveComponent('DlgLockView'), {
     'modelValue': isOpen,
     'onUpdate:modelValue': closeDialog,
   })
 
+console.debug('<<< Exiting handleUnlockView()');
   function closeDialog() {
+	console.debug('>>> Entering closeDialog()');
     isOpen.value = false
     close(1000)
   }
@@ -1294,10 +1376,12 @@ const handleUnlockView = () => {
 
 // check exact row meta region hovered and return the cursor type
 const getRowMetaCursor = ({ row, x, group }: { row: Row; x: number; group?: CanvasGroup }): CSSProperties['cursor'] => {
+console.debug('>>> Entering getRowMetaCursor()');
   const { regions } = extractHoverMetaColRegions(row, group)
 
   const clickedRegion = regions.find((region) => x >= region.x && x < region.x + region.width)
 
+console.debug(`getRowMetaCursor(): clickedRegion → ${clickedRegion}`);
   if (!clickedRegion) return
   switch (clickedRegion.action) {
     case 'select':
@@ -1308,6 +1392,7 @@ const getRowMetaCursor = ({ row, x, group }: { row: Row; x: number; group?: Canv
       }
       break
     case 'comment':
+console.debug('<<< Exiting getRowMetaCursor()');
       return 'pointer'
   }
 }
@@ -1327,10 +1412,13 @@ let prevMenuState: {
 
 let mouseUpListener = null
 async function handleMouseDown(e: MouseEvent) {
+console.debug(`>>> Entering handleMouseDown(e=${e})`);
   const _elementMap = new CanvasElement(elementMap.elements)
   mouseUpListener = (e) => handleMouseUp(e, _elementMap)
   document.addEventListener('mouseup', mouseUpListener)
 
+console.debug(`handleMouseDown(e=${e}): _elementMap → ${_elementMap}`);
+logger.debug(`handleMouseDown(e=${e}): mouseUpListener → ${mouseUpListener}`);
   // keep it for later use inside mouseup event for showing/hiding dropdown based on the previous state
   prevMenuState = {
     isCreateOrEditColumnDropdownOpen: isCreateOrEditColumnDropdownOpen.value,
@@ -1343,9 +1431,14 @@ async function handleMouseDown(e: MouseEvent) {
     isDropdownVisible: isDropdownVisible.value,
     editColumn: editColumn.value,
     columnOrder: columnOrder.value,
+	console.debug(`>>> Entering handleMouseUp(e=${e},_elementMap=${_elementMap})`);
+	logger.debug(`handleMouseUp(e=${e},_elementMap=${_elementMap}): selectedRowInfo → ${selectedRowInfo}`);
+	logger.debug(`handleMouseUp(e=${e},_elementMap=${_elementMap}): interfaceActiveHeaderFieldId.value → ${interfaceActiveHeaderFieldId.value}`);
+	console.debug(`<<< Exiting handleMouseUp(e=${e},_elementMap=${_elementMap})`);
   }
 
   editEnabled.value = null
+logger.debug(`handleMouseDown(e=${e}): editEnabled.value → ${editEnabled.value}`);
   openAggregationField.value = null
   openAddNewRowDropdown.value = null
   openGroupContextMenuDropdown.value = null
@@ -1360,15 +1453,18 @@ async function handleMouseDown(e: MouseEvent) {
   }
   contextMenuTarget.value = null
   prevActiveCell = null
+logger.debug(`handleMouseDown(e=${e}): prevActiveCell → ${prevActiveCell}`);
 
   const rect = canvasRef.value?.getBoundingClientRect()
   if (!rect) return
+console.debug(`handleMouseDown(e=${e}): rect → ${rect}`);
 
   const y = e.clientY - rect.top
   const x = e.clientX - rect.left
 
   const clickType = getMouseClickType(e)
   if (!clickType) return
+console.debug(`handleMouseDown(e=${e}): clickType → ${clickType}`);
 
   // Freeze divider drag (or too-narrow reset modal) — consumes the event
   // before any cell/selection handling; its own document listeners drive the drag.
@@ -1425,6 +1521,7 @@ async function handleMouseDown(e: MouseEvent) {
   const rowIndex = element?.rowIndex
   const groupPath = group ? generateGroupPath(group) : []
 
+console.debug(`handleMouseDown(e=${e}): groupPath → ${groupPath}`);
   if (!row) return
   // onMouseDown event, we only handle the fillHandler and selectionHandler
   // and rowReorder. Other events should be handled in onMouseUp
@@ -1445,6 +1542,7 @@ async function handleMouseDown(e: MouseEvent) {
   if (!clickedColumn?.columnObj) {
     selection.value.clear()
     activeCell.value = { row: -1, column: -1, path: [] }
+	logger.debug(`handleMouseDown(e=${e}): activeCell.value → ${activeCell.value}`);
     editEnabled.value = null
   }
 
@@ -1472,6 +1570,8 @@ async function handleMouseDown(e: MouseEvent) {
     const columnIndex = columns.value.findIndex((col) => col.id === clickedColumn.id)
     const isWithinSelection = selection.value.isCellInRange({ row: rowIndex, col: columnIndex })
     // If right-clicked cell is not within the selection, clear the selection and set the new cell as the selection
+	console.debug(`handleMouseDown(e=${e}): columnIndex → ${columnIndex}`);
+	console.debug(`handleMouseDown(e=${e}): isWithinSelection → ${isWithinSelection}`);
     if (!isWithinSelection) {
       selection.value.clear()
       selection.value.startRange({ row: rowIndex, col: columnIndex })
@@ -1493,6 +1593,7 @@ async function handleMouseDown(e: MouseEvent) {
   }
 
   triggerRefreshCanvas()
+console.debug(`<<< Exiting handleMouseDown(e=${e})`);
 }
 
 const PADDING_BOTTOM = 96
@@ -1506,12 +1607,15 @@ const FIXED_COLUMN_PADDING = 128
  * snap targets out from under a pointer that is already down.
  */
 function scrollToLeftEdge(): void {
+console.debug('>>> Entering scrollToLeftEdge()');
   if (!scrollLeft.value) return
 
   scroller.value?.scrollTo({ left: 0 })
+console.debug('<<< Exiting scrollToLeftEdge()');
 }
 
 function scrollToCell(row?: number, column?: number, path?: Array<number>, horizontalScroll: boolean = true): void {
+console.debug(`>>> Entering scrollToCell(row=${row},column=${column},path=${path},horizontalScroll=${horizontalScroll})`);
   const currentRow = row ?? activeCell.value.row ?? -1
   const currentColumn = column ?? activeCell.value.column ?? -1
   const currentPath = path ?? activeCell.value.path ?? []
@@ -1529,6 +1633,7 @@ function scrollToCell(row?: number, column?: number, path?: Array<number>, horiz
 
   const scrollTop = scroller.value?.getScrollPosition().top ?? 0
   const viewportHeight = height.value
+console.debug(`scrollToCell(row=${row},column=${column},path=${path},horizontalScroll=${horizontalScroll}): scrollTop → ${scrollTop}`);
 
   if (cellTop < scrollTop) {
     scroller.value?.scrollTo({
@@ -1563,12 +1668,14 @@ function scrollToCell(row?: number, column?: number, path?: Array<number>, horiz
   const currentColumnWidth = columns.value[currentColumn]?.width
   const parsedWidth = parseCellWidth(currentColumnWidth)
   let cellRight = cellLeft + parsedWidth
+console.debug(`scrollToCell(row=${row},column=${column},path=${path},horizontalScroll=${horizontalScroll}): parsedWidth → ${parsedWidth}`);
 
   cellLeft += fixedWidth
   cellRight += fixedWidth
 
   const scrollLeft = scroller.value?.getScrollPosition().left ?? 0
   const viewportWidth = width.value
+console.debug(`scrollToCell(row=${row},column=${column},path=${path},horizontalScroll=${horizontalScroll}): scrollLeft → ${scrollLeft}`);
 
   if (cellLeft < scrollLeft + fixedWidth) {
     scroller.value?.scrollTo({
@@ -1579,6 +1686,7 @@ function scrollToCell(row?: number, column?: number, path?: Array<number>, horiz
       left: cellRight - viewportWidth,
     })
   }
+	console.debug(`<<< Exiting scrollToCell(row=${row},column=${column},path=${path},horizontalScroll=${horizontalScroll})`);
 }
 
 // Follow mode: keep the followed collaborator's cursor scrolled into view as it
@@ -1597,13 +1705,17 @@ watch(followedFocus, (focus, prev) => {
 })
 
 function clearColAutoScrollTimer() {
+console.debug('>>> Entering clearColAutoScrollTimer()');
   if (colAutoScrollTimerId) {
     clearInterval(colAutoScrollTimerId)
     colAutoScrollTimerId = null
+	logger.debug(`clearColAutoScrollTimer(): colAutoScrollTimerId → ${colAutoScrollTimerId}`);
   }
+console.debug('<<< Exiting clearColAutoScrollTimer()');
 }
 
 async function handleMouseUp(e: MouseEvent, _elementMap: CanvasElement) {
+console.debug(`>>> Entering handleMouseUp(e=${e},_elementMap=${_elementMap})`);
   e.preventDefault()
 
   clearColAutoScrollTimer()
@@ -1611,6 +1723,7 @@ async function handleMouseUp(e: MouseEvent, _elementMap: CanvasElement) {
   if (mouseUpListener) {
     document.removeEventListener('mouseup', mouseUpListener)
     mouseUpListener = null
+	logger.debug(`handleMouseUp(e=${e},_elementMap=${_elementMap}): mouseUpListener → ${mouseUpListener}`);
     selectedRowInfo = { index: null, path: [], isSelectionStarted: false }
   }
 
@@ -1627,6 +1740,7 @@ async function handleMouseUp(e: MouseEvent, _elementMap: CanvasElement) {
   await onMouseUpFillHandlerEnd()
   const rect = canvasRef.value?.getBoundingClientRect()
   if (!rect) return
+console.debug(`handleMouseUp(e=${e},_elementMap=${_elementMap}): rect → ${rect}`);
   const y = e.clientY - rect.top
   const x = e.clientX - rect.left
 
@@ -1644,11 +1758,13 @@ async function handleMouseUp(e: MouseEvent, _elementMap: CanvasElement) {
 
   const clickType = getMouseClickType(e)
   if (!clickType) return
+console.debug(`handleMouseUp(e=${e},_elementMap=${_elementMap}): clickType → ${clickType}`);
 
   if (isMobileMode.value) {
     if (y > headerRowHeight.value && y < height.value - 36) {
       const element = _elementMap.findElementAt(x, y, [ElementTypes.ROW, ElementTypes.GROUP, ElementTypes.ADD_NEW_ROW])
       const group = element?.group
+	console.debug(`handleMouseUp(e=${e},_elementMap=${_elementMap}): element → ${element}`);
       const row = element?.row
       const rowIndex = row?.rowMeta?.rowIndex ?? -1
 
@@ -1710,6 +1826,7 @@ async function handleMouseUp(e: MouseEvent, _elementMap: CanvasElement) {
       const { column: clickedColumn, xOffset } = findClickedColumn(x, scrollLeft.value)
       const isFieldNotEditable = !isUIAllowed('fieldEdit') || !isFieldEditAllowed.value
 
+	console.debug(`handleMouseUp(e=${e},_elementMap=${_elementMap}): isFieldNotEditable → ${isFieldNotEditable}`);
       if (clickedColumn) {
         const clickedColumnId = clickedColumn.columnObj?.id as string | undefined
 
@@ -1744,6 +1861,7 @@ async function handleMouseUp(e: MouseEvent, _elementMap: CanvasElement) {
           const rightPadding = 8
           const columnWidth = parseCellWidth(clickedColumn.width)
           const triggerWidth = interfacePageDataApi ? 22 : 14
+		console.debug(`handleMouseUp(e=${e},_elementMap=${_elementMap}): columnWidth → ${columnWidth}`);
           let rightOffset = xOffset + columnWidth - rightPadding
           rightOffset -= interfacePageDataApi ? 22 : 16
           // TODO: remove this once the issue is fixed
@@ -2341,6 +2459,7 @@ const getHeaderTooltipRegions = (
 }
 
 const handleMouseMove = (e: MouseEvent) => {
+console.debug(`>>> Entering handleMouseMove(e=${e})`);
   clearColAutoScrollTimer()
 
   const rect = canvasRef.value?.getBoundingClientRect()
@@ -2353,6 +2472,7 @@ const handleMouseMove = (e: MouseEvent) => {
 
   let cursor = colResizeHoveredColIds.value.size ? 'col-resize' : 'auto'
   // Hover tooltips are re-published by the render pass, so clearing per move is
+console.debug(`handleMouseMove(e=${e}): cursor → ${cursor}`);
   // what makes them appear only once the pointer settles. The freeze-drag label
   // has to stay put while the pointer moves — renderFreezeDivider owns showing
   // and hiding that one.
@@ -2371,6 +2491,7 @@ const handleMouseMove = (e: MouseEvent) => {
 
   const fixedCols = columns.value.filter((col) => col.fixed)
 
+console.debug(`handleMouseMove(e=${e}): fixedCols → ${fixedCols}`);
   if (mousePosition.y < headerRowHeight.value) {
     // check if it's hovering add new column
     const plusColumnX = totalColumnsWidth.value - scrollLeft.value + groupByColumns.value?.length * 13
@@ -2388,6 +2509,7 @@ const handleMouseMove = (e: MouseEvent) => {
         (region) => mousePosition.x >= region.x && mousePosition.x <= region.x + region.width,
       )
 
+	console.debug(`handleMouseMove(e=${e}): fixedRegions → ${fixedRegions}`);
       if (['title', 'columnChevron', 'synced'].includes(activeFixedRegion?.type) && isFieldEditAllowed.value) {
         cursor = 'pointer'
       }
@@ -2405,6 +2527,7 @@ const handleMouseMove = (e: MouseEvent) => {
     // Now we check if the mouse is over the x positions of the fixed columns
     const fixedWidth = fixedCols.reduce((sum, col) => sum + parseCellWidth(col.width), 0)
     const isMouseOverFixedRegions = mousePosition.x >= 0 && mousePosition.x <= fixedWidth
+	console.debug(`handleMouseMove(e=${e}): fixedWidth → ${fixedWidth}`);
 
     // We do not want to process the tooltip & pointer for the non-fixed columns if the mouse is over the fixed columns
     // If the mouse is not over the fixed columns, we show the tooltip for the non-fixed columns
@@ -2420,6 +2543,7 @@ const handleMouseMove = (e: MouseEvent) => {
           (region) => mousePosition.x >= region.x && mousePosition.x <= region.x + region.width,
         )
 
+		console.debug(`handleMouseMove(e=${e}): tooltipRegions → ${tooltipRegions}`);
         if (['title', 'columnChevron', 'synced'].includes(activeRegion?.type) && isFieldEditAllowed.value) {
           cursor = 'pointer'
         }
@@ -2446,6 +2570,7 @@ const handleMouseMove = (e: MouseEvent) => {
     // fire for every pointer move — and targets can't cross the divider anyway.
     const canAutoScroll = !isDragging.value || !columns.value.find((c) => c.id === dragStart.value?.id)?.fixed
 
+	console.debug(`handleMouseMove(e=${e}): canAutoScroll → ${canAutoScroll}`);
     if (canAutoScroll && mousePosition.x >= width.value - 200) {
       scroller.value?.scrollTo({
         left: scrollLeft.value + 10,
@@ -2453,6 +2578,7 @@ const handleMouseMove = (e: MouseEvent) => {
 
       if (isDragging.value) {
         colAutoScrollTimerId = setInterval(() => {
+		logger.debug(`handleMouseMove(e=${e}): colAutoScrollTimerId → ${colAutoScrollTimerId}`);
           if (scrollLeft.value + 200 >= scroller.value?.scrollBounds.right) {
             clearColAutoScrollTimer()
             return
@@ -2472,6 +2598,7 @@ const handleMouseMove = (e: MouseEvent) => {
               id: col.id,
               index: columns.value.findIndex((c) => c.id === col.id),
             }
+			logger.debug(`handleMouseMove(e=${e}): dragOver.value → ${dragOver.value}`);
           }
         }, 0)
       }
@@ -2519,6 +2646,7 @@ const handleMouseMove = (e: MouseEvent) => {
     } else {
       const element = elementMap.findElementAt(mousePosition.x, mousePosition.y, [ElementTypes.ADD_NEW_ROW, ElementTypes.ROW])
       if (element) {
+		console.debug(`handleMouseMove(e=${e}): element → ${element}`);
         if (
           removeInlineAddRecord.value &&
           !element?.group &&
@@ -2531,6 +2659,7 @@ const handleMouseMove = (e: MouseEvent) => {
           rowIndex: element?.rowIndex,
           path: generateGroupPath(element?.group),
         }
+		logger.debug(`handleMouseMove(e=${e}): hoverRow.value → ${hoverRow.value}`);
       }
 
       onMouseMoveSelectionHandler(e)
@@ -2543,6 +2672,7 @@ const handleMouseMove = (e: MouseEvent) => {
     const rowIndex = element?.rowIndex
     const groupPath = generateGroupPath(element?.group)
 
+	console.debug(`handleMouseMove(e=${e}): groupPath → ${groupPath}`);
     const { column } = findClickedColumn(mousePosition.x, scrollLeft.value)
     if (!row || !column) {
       if (element?.type === ElementTypes.ADD_NEW_ROW && mousePosition.x < totalColumnsWidth.value - scrollLeft.value) {
@@ -2555,6 +2685,7 @@ const handleMouseMove = (e: MouseEvent) => {
     const pk = extractPkFromRow(row?.row ?? {}, meta.value?.columns as ColumnType[])
     const colIndex = columns.value.findIndex((col) => col.id === column.id)
     handleCellHover({
+	console.debug(`handleMouseMove(e=${e}): pk → ${pk}`);
       event: e,
       row: row!,
       column,
@@ -2594,10 +2725,12 @@ const handleMouseMove = (e: MouseEvent) => {
 
       const clickedRegion = regions.find((region) => mousePosition.x >= region.x && mousePosition.x < region.x + region.width)
 
+	console.debug(`handleMouseMove(e=${e}): clickedRegion → ${clickedRegion}`);
       if (!clickedRegion || clickedRegion.action !== 'select') return
 
       const selectionStart = Math.min(selectedRowInfo.index, row.rowMeta.rowIndex)
 
+	console.debug(`handleMouseMove(e=${e}): selectionStart → ${selectionStart}`);
       const selectionEnd = Math.min(
         selectionStart + (MAX_SELECTED_ROWS - 1),
         Math.max(selectedRowInfo.index, row.rowMeta.rowIndex),
@@ -2612,6 +2745,7 @@ const handleMouseMove = (e: MouseEvent) => {
 
       const dataCache = getDataCache(element.groupPath)
 
+	console.debug(`handleMouseMove(e=${e}): dataCache → ${dataCache}`);
       dataCache.cachedRows.value.forEach((row) => {
         if (row.rowMeta.rowIndex >= selectionStart && row.rowMeta.rowIndex <= selectionEnd) {
           row.rowMeta.selected = true
@@ -2625,14 +2759,17 @@ const handleMouseMove = (e: MouseEvent) => {
 
       if (!selectedRowInfo.isSelectionStarted) {
         selectedRowInfo.isSelectionStarted = true
+		logger.debug(`handleMouseMove(e=${e}): selectedRowInfo.isSelectionStarted → ${selectedRowInfo.isSelectionStarted}`);
       }
 
       triggerRefreshCanvas()
     }
   }
+console.debug(`<<< Exiting handleMouseMove(e=${e})`);
 }
 
 const handleMouseLeave = () => {
+console.debug('>>> Entering handleMouseLeave()');
   setCursor('auto')
   hideTooltip()
   scheduleHideDescriptionPopover()
@@ -2642,8 +2779,10 @@ const handleMouseLeave = () => {
     path: [],
     rowIndex: -2,
   }
+logger.debug(`handleMouseLeave(): hoverRow.value → ${hoverRow.value}`);
 
   triggerRefreshCanvas()
+console.debug('<<< Exiting handleMouseLeave()');
 }
 
 const reloadViewDataHookHandler = withLoading(async (params) => {
@@ -2701,11 +2840,13 @@ const isRestoringScrollPosition = ref(false)
 const lastScrollState = ref<{ baseId?: string; viewId?: string; scrollTop: number; scrollLeft: number } | null>(null)
 
 const handleScroll = (e: { left: number; top: number }) => {
+console.debug(`>>> Entering handleScroll(e=${e})`);
   hideDescriptionPopoverImmediate()
   if (rafId) cancelAnimationFrame(rafId)
 
   rafId = requestAnimationFrame(() => {
     rafId = null
+	logger.debug(`handleScroll(e=${e}): rafId → ${rafId}`);
     scrollTop.value = Math.max(0, e.top)
     if (totalWidth.value < width.value) {
       scrollLeft.value = 0
@@ -2724,6 +2865,7 @@ const handleScroll = (e: { left: number; top: number }) => {
       lastScrollState.value = { baseId, viewId, scrollTop: scrollTop.value, scrollLeft: scrollLeft.value }
       persistScrollPosition(baseId, viewId, scrollTop.value, scrollLeft.value)
     }
+	console.debug(`<<< Exiting handleScroll(e=${e})`);
   })
 }
 
@@ -2732,6 +2874,7 @@ const handleScroll = (e: { left: number; top: number }) => {
 // every view switch must explicitly set the scroll offset — otherwise the
 // previous view's offset leaks into the next one.
 function applyScrollPosition(top: number, left: number) {
+console.debug(`>>> Entering applyScrollPosition(top=${top},left=${left})`);
   isRestoringScrollPosition.value = true
   scrollTop.value = Math.max(0, top)
   scrollLeft.value = Math.max(0, left)
@@ -2749,19 +2892,23 @@ function applyScrollPosition(top: number, left: number) {
       isRestoringScrollPosition.value = false
     })
   })
+console.debug(`<<< Exiting applyScrollPosition(top=${top},left=${left})`);
 }
 
 // Restore the saved scroll position for the current view (or top if none).
 // Deferred via applyScrollPosition's nextTick so totalHeight/totalWidth — and
 // thus the Scroller's clamp bounds — reflect the freshly-loaded data.
 function restoreScrollPosition() {
+console.debug('>>> Entering restoreScrollPosition()');
   if (isPublicView.value || isGroupBy.value) return
 
   const saved = viewScrollPositionManager.get(meta.value?.base_id, view.value?.id)
   applyScrollPosition(saved?.scrollTop ?? 0, saved?.scrollLeft ?? 0)
+console.debug(`restoreScrollPosition(): saved → ${saved}`);
 }
 
 const triggerReload = () => {
+console.debug('>>> Entering triggerReload()');
   calculateSlices()
 
   if (isResizing.value) {
@@ -2774,6 +2921,7 @@ const triggerReload = () => {
     // Only call explicitly for group-by (where calculateSlices skips it).
     updateVisibleRows()
   }
+console.debug('<<< Exiting triggerReload()');
 }
 
 async function expandRows({
@@ -2805,11 +2953,13 @@ async function expandRows({
   })
 
   function closeDlg() {
+	console.debug('>>> Entering closeDlg()');
     isExpandTableModalOpen.value = false
     close(1000)
   }
 
   async function closeDialog(expand: boolean) {
+	console.debug(`>>> Entering closeDialog(expand=${expand})`);
     options.continue = true
     options.expand = expand
     close(1000)
@@ -2820,10 +2970,13 @@ async function expandRows({
 }
 
 async function saveEmptyRow(rowObj: Row, before?: string, path: Array<number> = []) {
+console.debug(`>>> Entering saveEmptyRow(rowObj=${rowObj},before=${before},path=${path})`);
   await updateOrSaveRow?.(rowObj, null, null, { metaValue: meta.value, viewMetaValue: view.value }, before, path)
+console.debug(`<<< Exiting saveEmptyRow(rowObj=${rowObj},before=${before},path=${path})`);
 }
 
 function addEmptyColumn(columnOrderData: Pick<ColumnReqType, 'column_order'> | null = null, renderAtCurrentPosition = false) {
+console.debug(`>>> Entering addEmptyColumn(columnOrderData=${columnOrderData},renderAtCurrentPosition=${renderAtCurrentPosition})`);
   columnOrder.value = columnOrderData
   editColumn.value = null
   openColumnDropdownField.value = null
@@ -2838,6 +2991,7 @@ function addEmptyColumn(columnOrderData: Pick<ColumnReqType, 'column_order'> | n
   } else {
     const rect = canvasRef.value?.getBoundingClientRect()
     if (!rect) return
+	console.debug(`addEmptyColumn(columnOrderData=${columnOrderData},renderAtCurrentPosition=${renderAtCurrentPosition}): rect → ${rect}`);
 
     scroller.value?.scrollTo({
       left: totalColumnsWidth.value,
@@ -2856,18 +3010,22 @@ function addEmptyColumn(columnOrderData: Pick<ColumnReqType, 'column_order'> | n
 
     triggerRefreshCanvas()
   }
+console.debug(`<<< Exiting addEmptyColumn(columnOrderData=${columnOrderData},renderAtCurrentPosition=${renderAtCurrentPosition})`);
 }
 
 /** Interface header menu — Edit field rides the standard edit-column flow. */
 function onInterfaceEditField(e: MouseEvent) {
+console.debug(`>>> Entering onInterfaceEditField(e=${e})`);
   const column = openColumnDropdownField.value
   if (!column) return
 
   handleEditColumn(e, false, column)
+console.debug(`<<< Exiting onInterfaceEditField(e=${e})`);
 }
 
 /** Interface header menu — Hide field writes the viz's visible fields via the adapter. */
 function onInterfaceHideField() {
+console.debug('>>> Entering onInterfaceHideField()');
   const column = openColumnDropdownField.value
 
   if (column?.id) interfacePageDataApi?.hideField?.(column.id)
@@ -2875,9 +3033,11 @@ function onInterfaceHideField() {
   isDropdownVisible.value = false
   openColumnDropdownField.value = null
   triggerRefreshCanvas()
+console.debug('<<< Exiting onInterfaceHideField()');
 }
 
 function handleEditColumn(_e: MouseEvent, isDescription = false, column: ColumnType, clickedXOffset?: number) {
+console.debug(`>>> Entering handleEditColumn(_e=${_e},isDescription=${isDescription},column=${column},clickedXOffset=${clickedXOffset})`);
   // Interface pages allow field edits only for the builder in edit mode
   if (interfacePageDataApi && !interfacePageDataApi.canConfigureFields?.value) return
 
@@ -2889,6 +3049,7 @@ function handleEditColumn(_e: MouseEvent, isDescription = false, column: ColumnT
   ) {
     const rect = canvasRef.value?.getBoundingClientRect()
     if (isDescription) {
+	console.debug(`handleEditColumn(_e=${_e},isDescription=${isDescription},column=${column},clickedXOffset=${clickedXOffset}): rect → ${rect}`);
       isEditColumnDescription.value = true
     }
 
@@ -2909,14 +3070,17 @@ function handleEditColumn(_e: MouseEvent, isDescription = false, column: ColumnT
     isDropdownVisible.value = true
     isCreateOrEditColumnDropdownOpen.value = true
   }
+console.debug(`<<< Exiting handleEditColumn(_e=${_e},isDescription=${isDescription},column=${column},clickedXOffset=${clickedXOffset})`);
 }
 
 function openColumnCreate(data: any) {
+console.debug(`>>> Entering openColumnCreate(data=${data})`);
   scroller.value?.scrollTo({
     left: totalWidth.value,
   })
   const rect = canvasRef.value?.getBoundingClientRect()
   if (!rect) return
+console.debug(`openColumnCreate(data=${data}): rect → ${rect}`);
   setTimeout(() => {
     // if menu already in open state then close it on second click
     if (prevMenuState.isCreateOrEditColumnDropdownOpen && !prevMenuState.editColumn) {
@@ -2938,9 +3102,11 @@ function openColumnCreate(data: any) {
     isCreateOrEditColumnDropdownOpen.value = true
     triggerRefreshCanvas()
   }, 500)
+console.debug(`<<< Exiting openColumnCreate(data=${data})`);
 }
 
 async function addEmptyRow(row?: number, skipUpdate = false, before?: string, overwrite = {}, path: Array<number> = []) {
+console.debug(`>>> Entering addEmptyRow(row=${row},skipUpdate=${skipUpdate},before=${before},overwrite=${overwrite},path=${path})`);
   if (showRecordPlanLimitExceededModal({ focusBtn: null })) return
 
   if (removeInlineAddRecord.value && !skipUpdate && !before && !row && !path.length) {
@@ -2949,6 +3115,7 @@ async function addEmptyRow(row?: number, skipUpdate = false, before?: string, ov
 
   const dataCache = getDataCache(path)
 
+console.debug(`addEmptyRow(row=${row},skipUpdate=${skipUpdate},before=${before},overwrite=${overwrite},path=${path}): dataCache → ${dataCache}`);
   clearInvalidRows?.(path, {
     onGroupRowChange,
   })
@@ -2958,6 +3125,7 @@ async function addEmptyRow(row?: number, skipUpdate = false, before?: string, ov
 
   const rowObj = callAddEmptyRow?.(row, undefined, overwrite, path)
 
+console.debug(`addEmptyRow(row=${row},skipUpdate=${skipUpdate},before=${before},overwrite=${overwrite},path=${path}): rowObj → ${rowObj}`);
   if (!skipUpdate && rowObj) {
     saveEmptyRow(rowObj, before, path)
   }
@@ -2967,72 +3135,95 @@ async function addEmptyRow(row?: number, skipUpdate = false, before?: string, ov
 
   nextTick().then(() => {
     activeCell.value = { row: row ?? dataCache.totalRows.value - 1, column: contextMenuTarget.value?.col ?? 1, path }
+	logger.debug(`addEmptyRow(row=${row},skipUpdate=${skipUpdate},before=${before},overwrite=${overwrite},path=${path}): activeCell.value → ${activeCell.value}`);
     selection.value.startRange({ row: row ?? dataCache.totalRows.value - 1, col: contextMenuTarget.value?.col ?? 1 })
     selection.value.endRange({ row: row ?? dataCache.totalRows.value - 1, col: contextMenuTarget.value?.col ?? 1 })
     scrollToCell()
   })
 
+console.debug(`<<< Exiting addEmptyRow(row=${row},skipUpdate=${skipUpdate},before=${before},overwrite=${overwrite},path=${path})`);
   return rowObj
 }
 
 async function openNewRecordHandler({ overwrite, path }) {
+console.debug('>>> Entering openNewRecordHandler()');
   // Add an empty row
   const newRow = await addEmptyRow(undefined, true, undefined, overwrite, path)
   // Expand the form
+console.debug(`openNewRecordHandler(): newRow → ${newRow}`);
   if (newRow) expandForm?.(newRow, undefined, true, path)
+console.debug('<<< Exiting openNewRecordHandler()');
 }
 
 const callAddNewRow = (context: { row: number; col: number; path: Array<number> }, direction: 'above' | 'below') => {
+console.debug(`>>> Entering callAddNewRow(context=${context},direction=${direction})`);
   const dataCache = getDataCache(context?.path)
 
+console.debug(`callAddNewRow(context=${context},direction=${direction}): dataCache → ${dataCache}`);
   const { cachedRows } = dataCache
 
   const row = cachedRows.value.get(direction === 'above' ? context.row : context.row + 1)
   if (row) {
+	console.debug(`callAddNewRow(context=${context},direction=${direction}): row → ${row}`);
     const rowId = extractPkFromRow(row.row, meta.value?.columns as ColumnType[])
     addEmptyRow(context.row + (direction === 'above' ? 0 : 1), false, rowId!, {}, context?.path)
   } else {
+	console.debug(`callAddNewRow(context=${context},direction=${direction}): rowId → ${rowId}`);
     addEmptyRow(undefined, false, undefined, {}, context?.path)
   }
+	console.debug(`<<< Exiting callAddNewRow(context=${context},direction=${direction})`);
 }
 
 const duplicateRow = async (context: { row: number; col: number; path: Array<number> }) => {
+console.debug(`>>> Entering duplicateRow(context=${context})`);
   const dataCache = getDataCache(context?.path)
 
+console.debug(`duplicateRow(context=${context}): dataCache → ${dataCache}`);
   const { cachedRows } = dataCache
 
   const sourceRow = cachedRows.value.get(context.row)
   if (!sourceRow) return
+console.debug(`duplicateRow(context=${context}): sourceRow → ${sourceRow}`);
 
   // Clone the record's values (identity markers + system columns stripped) so the
   // insert creates a brand-new record. Prompts when the record holds links the copy
   // can't share, and returns null if that prompt was dismissed.
   const clonedRow = await prepareDuplicateRowData(sourceRow.row, meta.value?.columns as ColumnType[])
   if (!clonedRow) return
+console.debug(`duplicateRow(context=${context}): clonedRow → ${clonedRow}`);
 
   // Insert immediately below the source row. `before` is the pk of the row
   // currently one position down, so the copy lands right after the original
   // (same mechanism as the Insert below action).
   const rowBelow = cachedRows.value.get(context.row + 1)
   const beforeRowId = rowBelow ? extractPkFromRow(rowBelow.row, meta.value?.columns as ColumnType[]) : undefined
+console.debug(`duplicateRow(context=${context}): rowBelow → ${rowBelow}`);
+console.debug(`duplicateRow(context=${context}): beforeRowId → ${beforeRowId}`);
 
   const rowObj = await addEmptyRow(context.row + 1, false, beforeRowId ?? undefined, clonedRow, context?.path)
 
+console.debug(`duplicateRow(context=${context}): rowObj → ${rowObj}`);
   if (rowObj) message.toast(t('msg.success.rowDuplicated'))
+console.debug(`<<< Exiting duplicateRow(context=${context})`);
 }
 
 const onNavigate = async (dir: NavigateDir) => {
+console.debug(`>>> Entering onNavigate(dir=${dir})`);
   if (ncIsNullOrUndefined(activeCell.value?.row) || ncIsNullOrUndefined(activeCell.value?.column)) return
 
   const path = editEnabled.value?.path || activeCell.value.path
 
   const group = findGroupByPath(cachedGroups.value, path)
 
+console.debug(`onNavigate(dir=${dir}): group → ${group}`);
   const defaultData = getDefaultGroupData(group)
 
+console.debug(`onNavigate(dir=${dir}): defaultData → ${defaultData}`);
   const dataCache = getDataCache(path)
 
+console.debug(`onNavigate(dir=${dir}): dataCache → ${dataCache}`);
   editEnabled.value = null
+logger.debug(`onNavigate(dir=${dir}): editEnabled.value → ${editEnabled.value}`);
   selection.value.clear()
 
   switch (dir) {
@@ -3064,10 +3255,12 @@ const onNavigate = async (dir: NavigateDir) => {
   nextTick(() => {
     scrollToCell(undefined, undefined, undefined, false)
   })
+console.debug(`<<< Exiting onNavigate(dir=${dir})`);
 }
 
 const bulkUpdataContext = (path: Array<number>) => {
   emits('bulkUpdateDlg', path)
+console.debug(`<<< Exiting bulkUpdataContext(path=${path})`);
 }
 
 const showSendRecordModal = ref(false)
@@ -3191,10 +3384,13 @@ watch([() => activeCell.value.row, () => activeCell.value.path], ([newRow, newPa
 })
 
 function selectCell() {
+console.debug('>>> Entering selectCell()');
   editEnabled.value = null
   selection.value.startRange({ row: activeCell.value.row, col: activeCell.value.column })
   selection.value.endRange({ row: activeCell.value.row, col: activeCell.value.column })
   triggerRefreshCanvas()
+logger.debug(`selectCell(): editEnabled.value → ${editEnabled.value}`);
+console.debug('<<< Exiting selectCell()');
 }
 
 reloadViewDataHook.on(reloadViewDataHookHandler)
@@ -3239,6 +3435,7 @@ watch(
 )
 
 const smartsheetEvents = async (event: SmartsheetStoreEvents, payload) => {
+console.debug(`>>> Entering smartsheetEvents(event=${event},payload=${payload})`);
   if (event === SmartsheetStoreEvents.CLEAR_NEW_ROW) {
     selection.value.clear()
     activeCell.value.row = -1
@@ -3250,6 +3447,7 @@ const smartsheetEvents = async (event: SmartsheetStoreEvents, payload) => {
     calculateSlices()
     triggerRefreshCanvas()
   }
+console.debug(`<<< Exiting smartsheetEvents(event=${event},payload=${payload})`);
 }
 
 eventBus.on(smartsheetEvents)
@@ -3259,16 +3457,21 @@ eventBus.on(smartsheetEvents)
 const smartTextStoreForActive = useSmartText()
 
 const syncActiveCellFromPanel = (rowIndex: number | null | undefined, columnId: string | null | undefined) => {
+console.debug(`>>> Entering syncActiveCellFromPanel(rowIndex=${rowIndex},columnId=${columnId})`);
   if (rowIndex == null || !columnId) return
   const colIdx = columns.value.findIndex((c) => c.id === columnId)
   if (colIdx < 0) return
+console.debug(`syncActiveCellFromPanel(rowIndex=${rowIndex},columnId=${columnId}): colIdx → ${colIdx}`);
   if (activeCell.value.row === rowIndex && activeCell.value.column === colIdx) return
   activeCell.value = { row: rowIndex, column: colIdx, path: activeCell.value.path ?? [] }
+logger.debug(`syncActiveCellFromPanel(rowIndex=${rowIndex},columnId=${columnId}): activeCell.value → ${activeCell.value}`);
   // Clear leftover selection range + fill handle anchored to the previously
   // clicked cell so they don't visually trail behind during panel navigation.
   selection.value.clear()
   isFillHandlerActive.value = false
+logger.debug(`syncActiveCellFromPanel(rowIndex=${rowIndex},columnId=${columnId}): isFillHandlerActive.value → ${isFillHandlerActive.value}`);
   triggerRefreshCanvas()
+console.debug(`<<< Exiting syncActiveCellFromPanel(rowIndex=${rowIndex},columnId=${columnId})`);
 }
 
 if (smartTextStoreForActive) {
@@ -3300,23 +3503,30 @@ onBeforeUnmount(() => {
 })
 
 function resetActiveCell(path?: Array<number>, force = false) {
+console.debug(`>>> Entering resetActiveCell(path=${path},force=${force})`);
   if (!activeCell.value) return
 
   if (activeCell.value.row >= 0 || activeCell.value.column >= 0 || force) {
     activeCell.value = { row: -1, column: -1, path: path ?? [] }
+	logger.debug(`resetActiveCell(path=${path},force=${force}): activeCell.value → ${activeCell.value}`);
+	logger.debug(`resetActiveCell(path=${path},force=${force}): isFillHandlerActive.value → ${isFillHandlerActive.value}`);
     editEnabled.value = null
+	logger.debug(`resetActiveCell(path=${path},force=${force}): editEnabled.value → ${editEnabled.value}`);
     isFillHandlerActive.value = false
     selection.value.clear()
     onActiveCellChanged()
     triggerRefreshCanvas()
   }
+console.debug(`<<< Exiting resetActiveCell(path=${path},force=${force})`);
 }
 
 function toggleGroupExpand(group: CanvasGroup) {
+console.debug(`>>> Entering toggleGroupExpand(group=${group})`);
   toggleExpand(group)
   isDropdownVisible.value = false
   openGroupContextMenuDropdown.value = null
   triggerRefreshCanvas()
+console.debug(`<<< Exiting toggleGroupExpand(group=${group})`);
 }
 
 const toggleGroupExpandAll = (path: number[], isExpand?: boolean) => {
@@ -3324,6 +3534,7 @@ const toggleGroupExpandAll = (path: number[], isExpand?: boolean) => {
   openGroupContextMenuDropdown.value = null
   toggleExpandAll(path, isExpand)
   triggerRefreshCanvas()
+console.debug(`<<< Exiting toggleGroupExpandAll(path=${path},isExpand=${isExpand})`);
 }
 
 onClickOutside(
@@ -3414,11 +3625,14 @@ const increaseMinHeightBy: Record<string, number> = {
 }
 
 function updateValue(val: any) {
+console.debug(`>>> Entering updateValue(val=${val})`);
   const title = editEnabled.value?.column?.title ?? ''
   if (!title) return
+console.debug(`updateValue(val=${val}): title → ${title}`);
   if (editEnabled.value?.row?.row) {
     editEnabled.value.row.row[title] = val
   }
+console.debug(`<<< Exiting updateValue(val=${val})`);
 }
 
 const isEditableCellVisible = computed(() => !!editEnabled.value?.row)
@@ -3435,14 +3649,18 @@ useActiveKeydownListener(
 )
 
 const resetAttachmentCellDropOver = () => {
+console.debug('>>> Entering resetAttachmentCellDropOver()');
   if (!attachmentCellDropOver.value) return
 
   attachmentCellDropOver.value = null
+logger.debug(`resetAttachmentCellDropOver(): attachmentCellDropOver.value → ${attachmentCellDropOver.value}`);
 
   triggerRefreshCanvas()
+console.debug('<<< Exiting resetAttachmentCellDropOver()');
 }
 
 const onDrop = (files: File[] | null) => {
+console.debug(`>>> Entering onDrop(files=${files})`);
   // Capture whether the bottom drop zone was showing before clearing it
   const wasDropZoneVisible = showFileDropZone.value
 
@@ -3468,6 +3686,7 @@ const onDrop = (files: File[] | null) => {
 
   const dataCache = getDataCache(attachmentCellDropOver.value.path)
 
+console.debug(`onDrop(files=${files}): dataCache → ${dataCache}`);
   const row =
     attachmentCellDropOver.value.rowIndex !== null
       ? dataCache.cachedRows.value.get(attachmentCellDropOver.value.rowIndex)
@@ -3482,11 +3701,13 @@ const onDrop = (files: File[] | null) => {
 
   selection.value.clear()
   editEnabled.value = null
+logger.debug(`onDrop(files=${files}): editEnabled.value → ${editEnabled.value}`);
   activeCell.value = {
     row: attachmentCellDropOver.value.rowIndex,
     column: attachmentCellDropOver.value.colIndex,
     path: attachmentCellDropOver.value.path,
   }
+logger.debug(`onDrop(files=${files}): activeCell.value → ${activeCell.value}`);
   resetRowSelection()
   onActiveCellChanged()
 
@@ -3495,9 +3716,11 @@ const onDrop = (files: File[] | null) => {
   } finally {
     resetAttachmentCellDropOver()
   }
+console.debug(`<<< Exiting onDrop(files=${files})`);
 }
 
 const onOver = (_files: File[] | null, e: DragEvent) => {
+console.debug(`>>> Entering onOver(_files=${_files},e=${e})`);
   if (!isDataEditAllowed.value) return
 
   if (e.dataTransfer?.items) {
@@ -3506,6 +3729,7 @@ const onOver = (_files: File[] | null, e: DragEvent) => {
 
   const rect = canvasRef.value?.getBoundingClientRect()
   if (!rect) return
+console.debug(`onOver(_files=${_files},e=${e}): rect → ${rect}`);
 
   if (
     clientMousePosition.clientX === e.clientX &&
@@ -3528,14 +3752,17 @@ const onOver = (_files: File[] | null, e: DragEvent) => {
 
   const element = elementMap.findElementAt(mousePosition.x, mousePosition.y, [ElementTypes.ROW])
   if (!element?.row) return
+console.debug(`onOver(_files=${_files},e=${e}): element → ${element}`);
 
   const rowIndex = element?.rowIndex
   const groupPath = generateGroupPath(element?.group)
 
+console.debug(`onOver(_files=${_files},e=${e}): groupPath → ${groupPath}`);
   const { column } = findClickedColumn(mousePosition.x, scrollLeft.value)
 
   const colIndex = column ? columns.value.findIndex((col) => col.id === column.id) : -1
 
+console.debug(`onOver(_files=${_files},e=${e}): colIndex → ${colIndex}`);
   // If hover column is not attachment or is readonly, show bottom drop zone instead
   if (ncIsUndefined(rowIndex) || !column || colIndex === -1 || column.uidt !== UITypes.Attachment || column.readonly) {
     if (canDropFilesToCreateRecords.value) {
@@ -3556,8 +3783,10 @@ const onOver = (_files: File[] | null, e: DragEvent) => {
   }
 
   attachmentCellDropOver.value = { rowIndex, colIndex, columnId: column.id, path: groupPath }
+logger.debug(`onOver(_files=${_files},e=${e}): attachmentCellDropOver.value → ${attachmentCellDropOver.value}`);
 
   triggerRefreshCanvas()
+console.debug(`<<< Exiting onOver(_files=${_files},e=${e})`);
 }
 
 useDropZone(canvasRef, {

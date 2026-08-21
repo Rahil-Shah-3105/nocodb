@@ -19,6 +19,7 @@ import { GridView, Model, User, View } from '~/models';
 import NocoCache from '~/cache/NocoCache';
 import { CacheScope } from '~/utils/globals';
 import NocoSocket from '~/socket/NocoSocket';
+const logger = new Logger('CacheMgr');
 
 @Injectable()
 export class GridsService {
@@ -36,6 +37,8 @@ export class GridsService {
     },
     ncMeta?: MetaService,
   ) {
+	logger.debug(`>>> Entering gridViewCreate(context=${context},param=${param},ncMeta=${ncMeta})`);
+	const _start_gridViewCreate = Date.now();
     if (param?.ownedBy) {
       await assertNotSandbox(
         context,
@@ -55,6 +58,7 @@ export class GridsService {
     await assertPersonalViewAllowed(context, param.grid.lock_type);
 
     const model = await Model.get(context, param.tableId, false, ncMeta);
+	logger.debug(`gridViewCreate(context=${context},param=${param},ncMeta=${ncMeta}): model → ${model}`);
 
     // check for duplicated view title
     param.grid.title = param.grid.title?.trim();
@@ -114,6 +118,8 @@ export class GridsService {
       `${CacheScope.VIEW}:${id}`,
     );
     let owner = param.req.user;
+	logger.debug(`gridViewCreate(context=${context},param=${param},ncMeta=${ncMeta}): view → ${view}`);
+	logger.debug(`gridViewCreate(context=${context},param=${param},ncMeta=${ncMeta}): owner → ${owner}`);
 
     if (param.ownedBy) {
       owner = await User.get(param.ownedBy);
@@ -144,6 +150,8 @@ export class GridsService {
       (await viewWebhookManager.withNewViewId(view.id)).emit();
     }
 
+	logger.info(`gridViewCreate(context=${context}, param=${param}, ncMeta=${ncMeta}): API call took ${Date.now() - _start_gridViewCreate} ms`);
+	logger.debug(`<<< Exiting gridViewCreate(context=${context},param=${param},ncMeta=${ncMeta})`);
     return view;
   }
 
@@ -158,18 +166,22 @@ export class GridsService {
     },
     ncMeta?: MetaService,
   ) {
+	logger.debug(`>>> Entering gridViewUpdate(context=${context},param=${param},ncMeta=${ncMeta})`);
     validatePayload(
       'swagger.json#/components/schemas/GridUpdateReq',
       param.grid,
     );
+	const _start_gridViewUpdate = Date.now();
 
     const view = await View.get(context, param.viewId, false, ncMeta);
+	logger.debug(`gridViewUpdate(context=${context},param=${param},ncMeta=${ncMeta}): view → ${view}`);
 
     if (!view) {
       NcError.viewNotFound(param.viewId);
     }
 
     const oldGridView = await GridView.get(context, param.viewId, ncMeta);
+	logger.debug(`gridViewUpdate(context=${context},param=${param},ncMeta=${ncMeta}): oldGridView → ${oldGridView}`);
     const viewWebhookManager =
       param.viewWebhookManager ??
       (
@@ -183,6 +195,7 @@ export class GridsService {
     await GridView.update(context, param.viewId, param.grid, ncMeta);
 
     let owner = param.req.user;
+	logger.debug(`gridViewUpdate(context=${context},param=${param},ncMeta=${ncMeta}): owner → ${owner}`);
 
     if (view.owned_by && view.owned_by !== param.req.user?.id) {
       owner = await User.get(view.owned_by, ncMeta);
@@ -214,9 +227,11 @@ export class GridsService {
       context.socket_id,
     );
 
+	logger.debug(`gridViewUpdate(context=${context},param=${param},ncMeta=${ncMeta}): safeView → ${safeView}`);
     if (!param.viewWebhookManager) {
       (await viewWebhookManager.withNewViewId(view.id)).emit();
     }
+	logger.info(`gridViewUpdate(context=${context}, param=${param}, ncMeta=${ncMeta}): API call took ${Date.now() - _start_gridViewUpdate} ms`);
     return safeView;
   }
 }

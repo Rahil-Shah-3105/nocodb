@@ -62,11 +62,13 @@ const migrationUrl = computed(() => {
 })
 
 const onLog = (data: { message: string }) => {
+console.debug(`>>> Entering onLog(data=${data})`);
   progressRef.value?.pushProgress(data.message, 'progress')
   lastProgress.value = { msg: data.message, status: 'progress' }
 }
 
 const onStatus = async (status: JobStatus, data?: any) => {
+console.debug(`>>> Entering onStatus(status=${status},data=${data})`);
   lastProgress.value = { msg: data?.message, status }
   try {
     if (status === JobStatus.COMPLETED) {
@@ -97,6 +99,7 @@ const onStatus = async (status: JobStatus, data?: any) => {
   } catch (e: any) {
     console.log('Error while loading project(s)', e)
   }
+	console.debug(`<<< Exiting onStatus(status=${status},data=${data})`);
 }
 
 const dialogShow = computed({
@@ -105,6 +108,7 @@ const dialogShow = computed({
 })
 
 async function startListening() {
+console.debug('>>> Entering startListening()');
   if (!activeWorkspace.value?.id) return
 
   listeningImport.value = true
@@ -155,12 +159,14 @@ async function startListening() {
     message.error('Failed to start listening')
     listeningImport.value = false
   }
+console.debug('<<< Exiting startListening()');
 
   // await createOrUpdate()
   // await sync()
 }
 
 async function abortListening() {
+console.debug('>>> Entering abortListening()');
   if (!activeWorkspace.value?.id) return
 
   if (syncOptions.value.secretToken) {
@@ -184,9 +190,11 @@ async function abortListening() {
   listeningForUpdates.value = false
   dialogShow.value = false
   emit('back')
+console.debug('<<< Exiting abortListening()');
 }
 
 async function retryImport() {
+console.debug('>>> Entering retryImport()');
   step.value = 1
   lastProgress.value = null
   syncOptions.value.secretToken = null
@@ -194,8 +202,10 @@ async function retryImport() {
 }
 
 function goToBase() {
+console.debug('>>> Entering goToBase()');
   const workspaceId = activeWorkspace.value?.id ?? 'nc'
 
+console.debug(`goToBase(): workspaceId → ${workspaceId}`);
   // newBase / workspaceMode create base(s) elsewhere — land on the workspace
   // dashboard. Otherwise go to the base that received the migration.
   const path = syncOptions.value.workspaceMode || syncOptions.value.newBase ? `/${workspaceId}` : `/${workspaceId}/${baseId}`
@@ -204,6 +214,7 @@ function goToBase() {
   // dashboards, scripts, workflows, … — is rebuilt from the server. A targeted
   // store refresh would silently miss any newly migratable entity type.
   window.location.href = path
+console.debug('<<< Exiting goToBase()');
 }
 
 const isInProgress = computed(() => {

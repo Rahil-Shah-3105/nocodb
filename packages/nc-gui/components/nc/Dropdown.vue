@@ -82,6 +82,7 @@ onClickOutside(overlayWrapperDomRef, () => {
 })
 
 const onVisibleUpdate = (event: boolean) => {
+console.debug(`>>> Entering onVisibleUpdate(event=${event})`);
   localIsVisible.value = event
 
   if (visible.value !== undefined) {
@@ -89,6 +90,7 @@ const onVisibleUpdate = (event: boolean) => {
   } else {
     emits('update:visible', event)
   }
+console.debug(`<<< Exiting onVisibleUpdate(event=${event})`);
 }
 
 /**
@@ -97,6 +99,7 @@ const onVisibleUpdate = (event: boolean) => {
  * @param isVisible - the new visibility state of the dropdown
  */
 const onVisibilityChange = (isVisible: boolean) => {
+console.debug(`>>> Entering onVisibilityChange(isVisible=${isVisible})`);
   props.onVisibleChange?.(isVisible)
 
   if (!ncIsUndefined(props.visible)) return
@@ -105,6 +108,7 @@ const onVisibilityChange = (isVisible: boolean) => {
 }
 
 const onBackdropMouseDown = () => {
+console.debug('>>> Entering onBackdropMouseDown()');
   visible.value = false
 }
 

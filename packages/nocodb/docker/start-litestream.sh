@@ -20,6 +20,8 @@ fi
 
 
 use_litestream() {
+	echo ">>> Entering use_litestream()" >&2
+	echo "<<< Exiting use_litestream()" >&2
      [ -z "${NC_DB}" ] \
   && [ -z "${NC_DB_JSON}" ] \
   && [ -z "${NC_DB_JSON_FILE}" ] \

@@ -1,8 +1,11 @@
+const logger = NcDebug.initLogger()
 import { getI18n } from '~/plugins/a.i18n'
 
 export const tableColumns: NcTableColumnProps[] = [
   {
     get title() {
+	logger.debug('>>> Entering title()');
+	logger.debug('<<< Exiting title()');
       return getI18n().global.t('general.enabled')
     },
     key: 'enabled',

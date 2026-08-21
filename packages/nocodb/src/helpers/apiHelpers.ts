@@ -10,9 +10,12 @@ import {
   formatAjvErrors,
 } from '~/helpers/ajvErrorFormatter';
 import swagger, { swaggerV3Validation } from '~/schema';
+const logger = new Logger('CacheMgr');
 
 export function parseHrtimeToMilliSeconds(hrtime) {
+logger.debug(`>>> Entering parseHrtimeToMilliSeconds(hrtime=${hrtime})`);
   const milliseconds = (hrtime[0] * 1000 + hrtime[1] / 1e6).toFixed(3);
+logger.debug(`<<< Exiting parseHrtimeToMilliSeconds(hrtime=${hrtime})`);
   return milliseconds;
 }
 
@@ -24,8 +27,11 @@ ajvErrors(ajv);
 
 // A middleware generator to validate the request body
 export const getAjvValidatorMw = (schema: string) => {
+logger.debug(`>>> Entering getAjvValidatorMw(schema=${schema})`);
   return (req: Request, res: Response, next: NextFunction) => {
+logger.debug('>>> Entering milliseconds()');
     const validate = ajv.getSchema(schema);
+	logger.debug(`<<< Exiting getAjvValidatorMw(schema=${schema})`);
     // Validate the request body against the schema
     const valid = validate(req.body);
 
@@ -51,15 +57,19 @@ export const validatePayload = (
   humanReadableError = false,
   context: { api_version?: NcApiVersion } = undefined,
 ) => {
+logger.debug(`>>> Entering validatePayload(schema=${schema},payload=${payload},humanReadableError=${humanReadableError},context=${context})`);
   const validate = ajv.getSchema(schema);
   if (!validate) {
+	logger.debug(`validatePayload(schema=${schema},payload=${payload},humanReadableError=${humanReadableError},context=${context}): validate → ${validate}`);
     NcError.get(context).genericNotFound('Validation schema', schema);
   }
 
   const valid = validate(payload);
+logger.debug(`validatePayload(schema=${schema},payload=${payload},humanReadableError=${humanReadableError},context=${context}): valid → ${valid}`);
 
   if (!valid) {
     const errors: ErrorObject[] = ajv.errors || validate.errors || [];
+	logger.debug(`<<< Exiting validatePayload(schema=${schema},payload=${payload},humanReadableError=${humanReadableError},context=${context})`);
     const formatted = formatAjvErrors(errors);
 
     NcError.get(context).ajvValidationError({

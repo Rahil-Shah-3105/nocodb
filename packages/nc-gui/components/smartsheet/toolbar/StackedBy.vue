@@ -37,9 +37,11 @@ watch(
 )
 
 const updateGroupingField = async (v: string) => {
+console.debug(`>>> Entering updateGroupingField(v=${v})`);
   await updateKanbanMeta({
     fk_grp_col_id: v,
   })
+console.debug(`<<< Exiting updateGroupingField(v=${v})`);
 }
 
 const groupingFieldColumnId = computed({
@@ -52,6 +54,7 @@ const groupingFieldColumnId = computed({
 })
 
 const updateHideEmptyStack = async (v: boolean) => {
+console.debug(`>>> Entering updateHideEmptyStack(v=${v})`);
   const payload = {
     ...parseProp(kanbanMetaData.value?.meta),
     hide_empty_stack: v,
@@ -61,9 +64,11 @@ const updateHideEmptyStack = async (v: boolean) => {
     meta: payload,
   })
   ;(activeView.value?.view as KanbanType).meta = payload
+console.debug(`<<< Exiting updateHideEmptyStack(v=${v})`);
 }
 
 const updateAutoCollapseEmptyStack = async (v: boolean) => {
+console.debug(`>>> Entering updateAutoCollapseEmptyStack(v=${v})`);
   const payload = {
     ...parseProp(kanbanMetaData.value?.meta),
     auto_collapse_empty_stack: v,
@@ -73,6 +78,7 @@ const updateAutoCollapseEmptyStack = async (v: boolean) => {
     meta: payload,
   })
   ;(activeView.value?.view as KanbanType).meta = payload
+console.debug(`<<< Exiting updateAutoCollapseEmptyStack(v=${v})`);
 }
 
 const isLoading = ref<'hideEmptyStack' | 'autoCollapseEmptyStack' | null>(null)
@@ -113,6 +119,7 @@ const singleSelectFieldOptions = computed<SelectProps['options']>(() => {
 })
 
 const handleChange = () => {
+console.debug('>>> Entering handleChange()');
   open.value = false
 }
 </script>

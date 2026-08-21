@@ -83,7 +83,9 @@ onClickOutside(
 const { isRtl } = useRtl()
 
 const handleChatToggle = () => {
+console.debug('>>> Entering handleChatToggle()');
   toggleChatPanel()
+console.debug('<<< Exiting handleChatToggle()');
 }
 
 const isBaseOpen = computed(() => {
@@ -101,34 +103,41 @@ watch(
 const isBaseListModalOpen = ref(false)
 
 const navigateToProjectPage = () => {
+console.debug('>>> Entering navigateToProjectPage()');
   if (route.value.name?.toString().startsWith('index-typeOrId-baseId-')) {
     return
   }
 
   const lastVisitedBase = ncLastVisitedBase().get()
 
+console.debug(`navigateToProjectPage(): lastVisitedBase → ${lastVisitedBase}`);
   const baseToNavigate = lastVisitedBase
     ? basesList.value?.find((b) => b.id === lastVisitedBase) ?? basesList.value[0]
     : basesList.value[0]
 
   navigateToProject({ workspaceId: isEeUI ? activeWorkspaceId.value : undefined, baseId: baseToNavigate?.id })
+console.debug('<<< Exiting navigateToProjectPage()');
 }
 
 const hasAvailableBases = computed(() => !!basesList.value?.length)
 
 const getBasePath = () => {
+console.debug('>>> Entering getBasePath()');
   const wsId = route.value.params.typeOrId || activeWorkspaceId.value
   const baseId = route.value.params.baseId
   if (baseId) return `/${wsId}/${baseId}`
 
+console.debug('<<< Exiting getBasePath()');
   return resolvedProject.value?.id ? `/${wsId}/${resolvedProject.value.id}` : ''
 }
 
 const onTabClick = async (tabKey: string) => {
+console.debug(`>>> Entering onTabClick(tabKey=${tabKey})`);
   if (isChatFullScreen.value) isChatFullScreen.value = false
 
   if (tabKey === 'settings') {
     activeSidebarTab.value = 'settings'
+	logger.debug(`onTabClick(tabKey=${tabKey}): activeSidebarTab.value → ${activeSidebarTab.value}`);
     // If a base is open, navigate to base settings; otherwise ws-level settings
     if (isBaseOpen.value) {
       navigateTo(`${getBasePath()}/settings`)
@@ -142,6 +151,7 @@ const onTabClick = async (tabKey: string) => {
   // Navigate first, then update tab — avoids stale API calls from the current page
   const basePath = getBasePath()
   if (!basePath) return
+console.debug(`onTabClick(tabKey=${tabKey}): basePath → ${basePath}`);
 
   if (tabKey === 'workflows') {
     await navigateTo(`${basePath}/workflows`)
@@ -157,6 +167,7 @@ const onTabClick = async (tabKey: string) => {
   }
 
   activeSidebarTab.value = tabKey as typeof activeSidebarTab.value
+console.debug(`<<< Exiting onTabClick(tabKey=${tabKey})`);
 }
 
 useEventListener(document, 'keydown', async (e: KeyboardEvent) => {
@@ -251,11 +262,13 @@ const mainItems = computed<NavItem[]>(() => [
 ])
 
 const handleOpenBookmarkPanel = () => {
+console.debug('>>> Entering handleOpenBookmarkPanel()');
   if (isEEFeatureBlocked.value) {
     showUpgradeToUseBookmarks({ triggerSource: 'minisidebar-bookmarks' })
   } else {
     isBookmarksFlyoutOpen.value = !isBookmarksFlyoutOpen.value
   }
+console.debug('<<< Exiting handleOpenBookmarkPanel()');
 }
 </script>
 

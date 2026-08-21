@@ -29,16 +29,19 @@ const router = useRouter()
 const allTabs = ['baseType', 'snapshots', 'visibility', 'migrateToV3', 'migrate']
 
 const getDefaultTab = () => {
+console.debug('>>> Entering getDefaultTab()');
   if (hasPermissionForBaseAccess.value) return 'baseType'
   if (hasPermissionForVisibility.value) return 'visibility'
   if (hasPermissionForMigrateToV3.value) return 'migrateToV3'
   if (hasPermissionForMigrate.value) return 'migrate'
+console.debug('<<< Exiting getDefaultTab()');
   return 'baseType'
 }
 
 const activeMenu = ref('')
 
 const selectMenu = (option: string, updateQuery = true) => {
+console.debug(`>>> Entering selectMenu(option=${option},updateQuery=${updateQuery})`);
   if (!hasPermissionForBaseAccess.value && option === 'baseType') {
     return
   }

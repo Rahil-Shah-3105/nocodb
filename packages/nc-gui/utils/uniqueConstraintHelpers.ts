@@ -1,3 +1,4 @@
+const logger = NcDebug.initLogger()
 import { type ColumnType, UITypes, UNIQUE_CONSTRAINT_SUPPORTED_TYPES, isUniqueConstraintSupportedType } from 'nocodb-sdk'
 
 // Re-export from SDK
@@ -12,6 +13,7 @@ export { isUniqueConstraintSupportedType, UNIQUE_CONSTRAINT_SUPPORTED_TYPES }
 export function canEnableUniqueConstraint(column: ColumnType, isXcdbBase: boolean): { canEnable: boolean; reason?: string } {
   // Check if source is NC-DB
   if (!isXcdbBase) {
+	logger.debug(`>>> Entering canEnableUniqueConstraint(column=${column},isXcdbBase=${isXcdbBase})`);
     return {
       canEnable: false,
       reason: 'Unique constraint is only supported for NC-DB (not external databases)',

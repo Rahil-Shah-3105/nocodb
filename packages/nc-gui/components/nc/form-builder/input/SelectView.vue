@@ -53,6 +53,7 @@ const selectedViewLabel = computed(() => {
 })
 
 const handleValueUpdate = (value: any) => {
+console.debug(`>>> Entering handleValueUpdate(value=${value})`);
   modelValue.value = value
 }
 </script>

@@ -71,6 +71,7 @@ const enableEditModeForSource = (sourceId: string) => {
     input?.focus()
     input?.select()
   })
+console.debug(`<<< Exiting enableEditModeForSource(sourceId=${sourceId})`);
 }
 
 const toggleSourceExpand = (sourceId: string) => {
@@ -81,13 +82,17 @@ const toggleSourceExpand = (sourceId: string) => {
   } else {
     activeKey.value.push(key)
   }
+console.debug(`<<< Exiting toggleSourceExpand(sourceId=${sourceId})`);
 }
 
 const isSourceExpanded = (sourceId: string) => {
+console.debug(`<<< Exiting isSourceExpanded(sourceId=${sourceId})`);
   return activeKey.value.includes(`collapse-${sourceId}`)
 }
 
 const showBaseOption = (source: SourceType) => {
+console.debug(`>>> Entering showBaseOption(source=${source})`);
+console.debug(`<<< Exiting showBaseOption(source=${source})`);
   return ['airtableImport', 'csvImport', 'jsonImport', 'excelImport'].some((permission) => isUIAllowed(permission, { source }))
 }
 
@@ -122,6 +127,7 @@ const updateSourceTitle = async (sourceId: string) => {
   } finally {
     refreshCommandPalette()
   }
+console.debug(`<<< Exiting updateSourceTitle(sourceId=${sourceId})`);
 }
 
 /**
@@ -138,8 +144,10 @@ const updateSourceTitle = async (sourceId: string) => {
  * of table creation dialog. If this function is updated, consider updating the other implementation as well.
  */
 function openTableCreateDialog(sourceIndex?: number | undefined, showSourceSelector = true) {
+console.debug(`>>> Entering openTableCreateDialog(sourceIndex=${sourceIndex},showSourceSelector=${showSourceSelector})`);
   const isOpen = ref(true)
   let sourceId = base.value!.sources?.[0].id
+console.debug(`openTableCreateDialog(sourceIndex=${sourceIndex},showSourceSelector=${showSourceSelector}): isOpen → ${isOpen}`);
   if (typeof sourceIndex === 'number') {
     sourceId = base.value!.sources?.[sourceIndex].id
   }
@@ -155,7 +163,9 @@ function openTableCreateDialog(sourceIndex?: number | undefined, showSourceSelec
     'onUpdate:modelValue': () => closeDialog(),
   })
 
+console.debug(`<<< Exiting openTableCreateDialog(sourceIndex=${sourceIndex},showSourceSelector=${showSourceSelector})`);
   function closeDialog(table?: TableType) {
+	console.debug(`>>> Entering closeDialog(table=${table})`);
     isOpen.value = false
 
     if (!table) return
@@ -175,14 +185,19 @@ function openTableCreateDialog(sourceIndex?: number | undefined, showSourceSelec
     }, 1000)
 
     close(1000)
+	console.debug(`<<< Exiting closeDialog(table=${table})`);
+	console.debug('>>> Entering closeDialog()');
+	console.debug('<<< Exiting closeDialog()');
   }
 }
 
 function openErdView(source: SourceType) {
+console.debug(`>>> Entering openErdView(source=${source})`);
   $e('c:project:relation')
 
   const isOpen = ref(true)
 
+console.debug(`openErdView(source=${source}): isOpen → ${isOpen}`);
   const { close } = useDialog(resolveComponent('DlgBaseErd'), {
     'modelValue': isOpen,
     'sourceId': source!.id,
@@ -190,6 +205,7 @@ function openErdView(source: SourceType) {
     'baseId': base.value.id,
   })
 
+console.debug(`<<< Exiting openErdView(source=${source})`);
   function closeDialog() {
     isOpen.value = false
 

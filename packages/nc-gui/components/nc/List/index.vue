@@ -117,14 +117,18 @@ const listGroups = computed(() => {
  * @returns {boolean} - True if the item matches the search query, false otherwise
  */
 const defaultFilter = (item: NcListItemType, i: number, _array: NcListItemType[], query: string) => {
+console.debug(`>>> Entering defaultFilter(item=${item},i=${i},_array=${_array},query=${query})`);
   if (props?.filterOption) {
     return props.filterOption(query, item, i)
   }
 
+console.debug(`<<< Exiting defaultFilter(item=${item},i=${i},_array=${_array},query=${query})`);
   return searchCompare(item[optionLabelKey], query)
 }
 
 const applyFilterOnList = (listToFilter: NcListItemType[], query: string) => {
+console.debug(`>>> Entering applyFilterOnList(listToFilter=${listToFilter},query=${query})`);
+console.debug(`<<< Exiting applyFilterOnList(listToFilter=${listToFilter},query=${query})`);
   return listToFilter.filter((item, i, array) => {
     // Step 1: apply default filter
     if (defaultFilter(item, i, array, query)) return true
@@ -237,12 +241,14 @@ const revisedWrapperProps = computed(() => {
  * @returns {boolean} - True if the value matches the vModel value, false otherwise.
  */
 function compareVModel(value: string | number, isGroupHeader = false): boolean {
+console.debug(`>>> Entering compareVModel(value=${value},isGroupHeader=${isGroupHeader})`);
   if (isGroupHeader) return false
 
   if (props.isMultiSelect) {
     return (vModel.value as MultiSelectRawValueType).includes(value)
   }
 
+console.debug(`<<< Exiting compareVModel(value=${value},isGroupHeader=${isGroupHeader})`);
   return vModel.value === value
 }
 
@@ -251,6 +257,7 @@ function compareVModel(value: string | number, isGroupHeader = false): boolean {
  * @param clearActiveOption - Whether to clear the active option index
  */
 const handleResetHoverEffect = (clearActiveOption = false, newActiveIndex?: number) => {
+console.debug(`>>> Entering handleResetHoverEffect(clearActiveOption=${clearActiveOption},newActiveIndex=${newActiveIndex})`);
   if ((clearActiveOption && keyDown.value) || (clearActiveOption && activeOptionIndex.value === newActiveIndex)) {
     return
   }
@@ -277,6 +284,7 @@ const handleResetHoverEffect = (clearActiveOption = false, newActiveIndex?: numb
  * It updates the model value, emits a change event, and optionally closes the dropdown.
  */
 const handleSelectOption = (option: NcListItemType, index?: number, e?: MouseEvent) => {
+console.debug(`>>> Entering handleSelectOption(option=${option},index=${index},e=${e})`);
   if (e && props.stopPropagationOnItemClick) {
     e.stopPropagation()
   }
@@ -285,6 +293,7 @@ const handleSelectOption = (option: NcListItemType, index?: number, e?: MouseEve
   if (!ncIsObject(option) || !(optionValueKey in option) || option.ncItemDisabled || option.ncGroupHeader) return
   if (index !== undefined) {
     activeOptionIndex.value = index
+	logger.debug(`handleSelectOption(option=${option},index=${index},e=${e}): activeOptionIndex.value → ${activeOptionIndex.value}`);
   }
 
   if (props.isMultiSelect) {
@@ -307,6 +316,7 @@ const handleSelectOption = (option: NcListItemType, index?: number, e?: MouseEve
  * Automatically scrolls to the active option in the list
  */
 const handleAutoScrollOption = (useDelay = false) => {
+console.debug(`>>> Entering handleAutoScrollOption(useDelay=${useDelay})`);
   if (activeOptionIndex.value === -1) return
 
   if (!useDelay) {
@@ -317,6 +327,7 @@ const handleAutoScrollOption = (useDelay = false) => {
   setTimeout(() => {
     scrollTo(activeOptionIndex.value)
   }, 150)
+console.debug(`<<< Exiting handleAutoScrollOption(useDelay=${useDelay})`);
 }
 
 /**
@@ -333,6 +344,7 @@ const handleAutoScrollOption = (useDelay = false) => {
  * - If current option is the first option, then return the last enabled option index
  */
 const getNextEnabledOptionIndex = (currentIndex: number, increment = true) => {
+console.debug(`>>> Entering getNextEnabledOptionIndex(currentIndex=${currentIndex},increment=${increment})`);
   const listLength = list.value.length
 
   let nextIndex = -1
@@ -347,10 +359,12 @@ const getNextEnabledOptionIndex = (currentIndex: number, increment = true) => {
     return getNextEnabledOptionIndex(nextIndex, increment)
   }
 
+console.debug(`<<< Exiting getNextEnabledOptionIndex(currentIndex=${currentIndex},increment=${increment})`);
   return nextIndex
 }
 
 const onArrowDown = () => {
+console.debug('>>> Entering onArrowDown()');
   keyDown.value = true
   handleResetHoverEffect()
 
@@ -360,9 +374,11 @@ const onArrowDown = () => {
   ncDelay(100).then(() => {
     keyDown.value = false
   })
+console.debug('<<< Exiting onArrowDown()');
 }
 
 const onArrowUp = () => {
+console.debug('>>> Entering onArrowUp()');
   keyDown.value = true
   handleResetHoverEffect()
 
@@ -372,9 +388,11 @@ const onArrowUp = () => {
   ncDelay(100).then(() => {
     keyDown.value = false
   })
+console.debug('<<< Exiting onArrowUp()');
 }
 
 const handleKeydownEnter = (event: KeyboardEvent) => {
+console.debug(`>>> Entering handleKeydownEnter(event=${event})`);
   event.preventDefault()
   event.stopPropagation()
 
@@ -383,12 +401,14 @@ const handleKeydownEnter = (event: KeyboardEvent) => {
   } else if (list.value[0]) {
     handleSelectOption(list.value[activeOptionIndex.value])
   }
+console.debug(`<<< Exiting handleKeydownEnter(event=${event})`);
 }
 
 /**
  * Focuses the input box when the list is opened
  */
 const focusInputBox = () => {
+console.debug('>>> Entering focusInputBox()');
   if (!vOpen.value || !isSearchEnabled.value) return
 
   until(() => !!inputRef.value?.input)
@@ -398,6 +418,7 @@ const focusInputBox = () => {
         inputRef.value?.focus()
       })
     })
+	console.debug('<<< Exiting focusInputBox()');
 }
 
 /**
@@ -408,11 +429,13 @@ const focusInputBox = () => {
  * This allows for proper rendering and improves accessibility.
  */
 const focusListWrapper = () => {
+console.debug('>>> Entering focusListWrapper()');
   if (!vOpen.value || isSearchEnabled.value) return
 
   setTimeout(() => {
     listRef.value?.focus()
   }, 100)
+console.debug('<<< Exiting focusListWrapper()');
 }
 
 watch(
@@ -462,13 +485,17 @@ defineExpose({
 })
 
 const handleEscape = (event: KeyboardEvent) => {
+console.debug(`>>> Entering handleEscape(event=${event})`);
   emits('escape', event)
+console.debug(`<<< Exiting handleEscape(event=${event})`);
 }
 
 const handleResetHoverEffectOnMouseLeave = () => {
+console.debug('>>> Entering handleResetHoverEffectOnMouseLeave()');
   if (!props.resetHoverEffectOnMouseLeave) return
 
   handleResetHoverEffect(true, -1)
+console.debug('<<< Exiting handleResetHoverEffectOnMouseLeave()');
 }
 </script>
 

@@ -63,18 +63,22 @@ const { appInfo } = useGlobal()
 const creatingSource = ref(false)
 
 const _getDefaultConnectionConfig = (client = ClientType.MYSQL) => {
+console.debug(`>>> Entering _getDefaultConnectionConfig(client=${client})`);
   const config = getDefaultConnectionConfig(client)
   if ('database' in config.connection) {
+	console.debug(`_getDefaultConnectionConfig(client=${client}): config → ${config}`);
     config.connection.database = ''
   }
 
   if (client === ClientType.SQLITE && config.connection?.connection?.filename) {
     config.connection.connection.filename = ''
   }
+console.debug(`<<< Exiting _getDefaultConnectionConfig(client=${client})`);
   return config
 }
 
 const defaultFormState = (client = ClientType.MYSQL) => {
+console.debug(`>>> Entering defaultFormState(client=${client})`);
   return {
     title: '',
     dataSource: { ..._getDefaultConnectionConfig(client) },
@@ -82,6 +86,7 @@ const defaultFormState = (client = ClientType.MYSQL) => {
     extraParameters: [],
     is_private: false,
   }
+console.debug(`<<< Exiting defaultFormState(client=${client})`);
 }
 
 const formState = ref<ProjectCreateForm>(defaultFormState())
@@ -116,10 +121,12 @@ const isDisabledSubmitBtn = computed(() => {
 })
 
 const onEasterEgg = () => {
+console.debug('>>> Entering onEasterEgg()');
   easterEggCount.value += 1
   if (easterEggCount.value >= 2) {
     easterEgg.value = true
   }
+console.debug('<<< Exiting onEasterEgg()');
 }
 
 const clientTypes = computed(() => {
@@ -190,6 +197,7 @@ const validators = computed(() => {
 const { validate, validateInfos } = useForm(formState, validators)
 
 const onClientChange = () => {
+console.debug('>>> Entering onClientChange()');
   // MSSQL is sold as a paid add-on (FEATURE_MSSQL). The backend enforces it on
   // source create; surface the upgrade prompt here so a blocked user isn't left
   // to hit a 402 after filling the form. Edit mode is exempt — never nag an
@@ -203,6 +211,7 @@ const onClientChange = () => {
     showUpgradeToUseOracle({ triggerSource: 'integrations-oracle' })
   }
   formState.value.dataSource = { ..._getDefaultConnectionConfig(formState.value.dataSource.client) }
+console.debug('<<< Exiting onClientChange()');
 }
 
 const onSSLModeChange = ((mode: SSLUsage) => {
@@ -227,6 +236,7 @@ const onSSLModeChange = ((mode: SSLUsage) => {
 }) as SelectHandler
 
 const updateSSLUse = (updateActiveIntegrationFormState = false) => {
+console.debug(`>>> Entering updateSSLUse(updateActiveIntegrationFormState=${updateActiveIntegrationFormState})`);
   if (formState.value.dataSource.client !== ClientType.SQLITE) {
     const connection = formState.value.dataSource.connection as DefaultConnection
     if (connection.ssl) {
@@ -244,14 +254,19 @@ const updateSSLUse = (updateActiveIntegrationFormState = false) => {
       useSslExpansionPanel.value = formState.value.sslUse !== SSLUsage.No ? ['1'] : []
     }
   }
+console.debug(`<<< Exiting updateSSLUse(updateActiveIntegrationFormState=${updateActiveIntegrationFormState})`);
 }
 
 const addNewParam = () => {
+console.debug('>>> Entering addNewParam()');
   formState.value.extraParameters.push({ key: '', value: '' })
+console.debug('<<< Exiting addNewParam()');
 }
 
 const removeParam = (index: number) => {
+console.debug(`>>> Entering removeParam(index=${index})`);
   formState.value.extraParameters.splice(index, 1)
+console.debug(`<<< Exiting removeParam(index=${index})`);
 }
 
 const importURL = ref('')
@@ -262,12 +277,14 @@ const keyFileInput = ref<HTMLInputElement>()
 const certFileInput = ref<HTMLInputElement>()
 
 const onFileSelect = (key: CertTypes, el?: HTMLInputElement) => {
+console.debug(`>>> Entering onFileSelect(key=${key},el=${el})`);
   if (!el) return
 
   readFile(el, (content) => {
     if ('ssl' in formState.value.dataSource.connection && typeof formState.value.dataSource.connection.ssl === 'object')
       formState.value.dataSource.connection.ssl[key] = content ?? ''
     el.value = null
+	logger.debug(`onFileSelect(key=${key},el=${el}): el.value → ${el.value}`);
   })
 }
 
@@ -276,6 +293,7 @@ const sslFilesRequired = computed(
 )
 
 function getConnectionConfig() {
+console.debug('>>> Entering getConnectionConfig()');
   const extraParameters = Object.fromEntries(
     new Map(formState.value.extraParameters.filter((object) => object.key?.trim()).map((object) => [object.key, object.value])),
   )
@@ -286,11 +304,14 @@ function getConnectionConfig() {
   }
 
   connection.ssl = validateAndExtractSSLProp(connection, formState.value.sslUse, formState.value.dataSource.client)
+console.debug('<<< Exiting getConnectionConfig()');
   return connection
 }
 
 const focusInvalidInput = () => {
+console.debug('>>> Entering focusInvalidInput()');
   form.value?.$el.querySelector('.ant-form-item-explain-error')?.parentNode?.parentNode?.querySelector('input')?.focus()
+console.debug('<<< Exiting focusInvalidInput()');
 }
 
 // PG/MSSQL schema is optional: an empty searchPath (`['']`, `[]`, …) means "use
@@ -306,12 +327,14 @@ const stripEmptySearchPath = <T extends { searchPath?: any }>(config: T): T => {
 }
 
 const createOrUpdateIntegration = async () => {
+console.debug('>>> Entering createOrUpdateIntegration()');
   // if it is edit mode and activeIntegration id is not present then return
   if (isEditMode.value && !activeIntegration.value?.id) return
 
   try {
     await validate()
   } catch (e) {
+	console.error('Exception in createOrUpdateIntegration():', (e as Error).message, e);
     focusInvalidInput()
     return
   }
@@ -321,8 +344,10 @@ const createOrUpdateIntegration = async () => {
 
     const connection = getConnectionConfig()
 
+	console.debug(`createOrUpdateIntegration(): connection → ${connection}`);
     const config = stripEmptySearchPath({ ...formState.value.dataSource, connection })
 
+	console.debug(`createOrUpdateIntegration(): config → ${config}`);
     if (!isEditMode.value) {
       await saveIntegration(
         {
@@ -354,10 +379,12 @@ const createOrUpdateIntegration = async () => {
   } finally {
     creatingSource.value = false
   }
+console.debug('<<< Exiting createOrUpdateIntegration()');
 }
 
 // apply fix to config
 function applyConfigFix(fix: any) {
+console.debug(`>>> Entering applyConfigFix(fix=${fix})`);
   if (!fix) return
 
   formState.value.dataSource = {
@@ -368,14 +395,17 @@ function applyConfigFix(fix: any) {
       ...fix.connection,
     },
   }
+console.debug(`<<< Exiting applyConfigFix(fix=${fix})`);
 }
 
 const testConnectionError = ref()
 
 const testConnection = async (retry = 0, initialConfig = null, initialError = null) => {
+console.debug(`>>> Entering testConnection(retry=${retry},initialConfig=${initialConfig},initialError=${initialError})`);
   try {
     await validate()
   } catch (e: any) {
+	console.error(`Exception in testConnection(retry=${retry},initialConfig=${initialConfig},initialError=${initialError}): ${(e as Error).message}`, e);
     if (e?.errorFields?.length) {
       focusInvalidInput()
       return
@@ -393,6 +423,7 @@ const testConnection = async (retry = 0, initialConfig = null, initialError = nu
     } else {
       const connection = getConnectionConfig()
 
+	console.debug(`testConnection(retry=${retry},initialConfig=${initialConfig},initialError=${initialError}): connection → ${connection}`);
       connection.database = getTestDatabaseName(formState.value.dataSource)!
 
       const testConnectionConfig = stripEmptySearchPath({
@@ -402,6 +433,7 @@ const testConnection = async (retry = 0, initialConfig = null, initialError = nu
 
       const result = await api.utils.testConnection(testConnectionConfig)
 
+	console.debug(`testConnection(retry=${retry},initialConfig=${initialConfig},initialError=${initialError}): result → ${result}`);
       if (result.code === 0) {
         testSuccess.value = true
         isEnabledSaveChangesBtn.value = true
@@ -416,16 +448,20 @@ const testConnection = async (retry = 0, initialConfig = null, initialError = nu
     const config = initialConfig || JSON.parse(JSON.stringify(formState.value.dataSource))
     await handleConnectionError(e, retry, config, initialError || e)
   } finally {
+	console.debug(`testConnection(retry=${retry},initialConfig=${initialConfig},initialError=${initialError}): config → ${config}`);
     testingConnection.value = false
   }
+console.debug(`<<< Exiting testConnection(retry=${retry},initialConfig=${initialConfig},initialError=${initialError})`);
 }
 
 const MAX_CONNECTION_RETRIES = 3
 
 async function handleConnectionError(e: any, retry: number, initialConfig: any, initialError: any): Promise<void> {
+console.debug(`>>> Entering handleConnectionError(e=${e},retry=${retry},initialConfig=${initialConfig},initialError=${initialError})`);
   if (retry < MAX_CONNECTION_RETRIES) {
     const fix = generateConfigFix(e)
     if (fix) {
+	console.debug(`handleConnectionError(e=${e},retry=${retry},initialConfig=${initialConfig},initialError=${initialError}): fix → ${fix}`);
       applyConfigFix(fix)
       // Retry the connection after applying the fix
       return testConnection(retry + 1, initialConfig, initialError)
@@ -438,13 +474,16 @@ async function handleConnectionError(e: any, retry: number, initialConfig: any, 
   testSuccess.value = false
   // extract error message from initial call
   testConnectionError.value = await extractSdkResponseErrorMsg(initialError || e)
+console.debug(`<<< Exiting handleConnectionError(e=${e},retry=${retry},initialConfig=${initialConfig},initialError=${initialError})`);
 }
 
 const handleImportURL = async () => {
+console.debug('>>> Entering handleImportURL()');
   if (!importURL.value || importURL.value === '') return
 
   const connectionConfig = await api.utils.urlToConfig({ url: importURL.value })
 
+console.debug(`handleImportURL(): connectionConfig → ${connectionConfig}`);
   if (connectionConfig) {
     formState.value.dataSource.client = connectionConfig.client
     formState.value.dataSource.connection = {
@@ -462,6 +501,7 @@ const handleImportURL = async () => {
   }
   importURLDlg.value = false
   updateSSLUse()
+console.debug('<<< Exiting handleImportURL()');
 }
 
 const customJsonFormState = computed({
@@ -477,33 +517,42 @@ const customJsonFormState = computed({
 })
 
 function checkDifference() {
+console.debug('>>> Entering checkDifference()');
   const difference = diff(activeIntegrationformState.value, formState.value)
 
+console.debug(`checkDifference(): difference → ${difference}`);
   if (typeof difference === 'object' && Object.keys(difference).length === 1 && difference?.title !== undefined) {
     return false
   }
 
+console.debug('<<< Exiting checkDifference()');
   return true
 }
 
 const handleUpdateUseSslExpannsionPanel = (open: boolean) => {
+console.debug(`>>> Entering handleUpdateUseSslExpannsionPanel(open=${open})`);
   if (open) {
     useSslExpansionPanel.value = ['1']
+	logger.debug(`handleUpdateUseSslExpannsionPanel(open=${open}): useSslExpansionPanel.value → ${useSslExpansionPanel.value}`);
   } else {
     useSslExpansionPanel.value = []
     // reset only on collapse use ssl panel
     formState.value.sslUse = SSLUsage.No
     onSSLModeChange(formState.value.sslUse, {})
   }
+console.debug(`<<< Exiting handleUpdateUseSslExpannsionPanel(open=${open})`);
 }
 
 const handleUpdateAdvancedOptionsExpansionPanel = (open: boolean) => {
+console.debug(`>>> Entering handleUpdateAdvancedOptionsExpansionPanel(open=${open})`);
   if (open) {
     advancedOptionsExpansionPanel.value = ['1']
+	logger.debug(`handleUpdateAdvancedOptionsExpansionPanel(open=${open}): advancedOptionsExpansionPanel.value → ${advancedOptionsExpansionPanel.value}`);
     handleAutoScroll(true, 'nc-connection-advanced-options')
   } else {
     advancedOptionsExpansionPanel.value = []
   }
+console.debug(`<<< Exiting handleUpdateAdvancedOptionsExpansionPanel(open=${open})`);
 }
 
 let timer: any
@@ -535,10 +584,12 @@ const activeIntegrationIcon = computed(() => {
 })
 
 const onFocusPassword = () => {
+console.debug('>>> Entering onFocusPassword()');
   if (maskedPassword.value) {
     formState.value.dataSource.connection.password = ''
     maskedPassword.value = false
   }
+console.debug('<<< Exiting onFocusPassword()');
 }
 
 // reset test status on config change

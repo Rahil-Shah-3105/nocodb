@@ -1,4 +1,5 @@
 import path from 'path';
+const logger = new Logger('CacheMgr');
 import { NcError } from '~/helpers/catchError';
 import { getToolDir } from '~/utils/nc-config';
 
@@ -9,30 +10,36 @@ import { getToolDir } from '~/utils/nc-config';
  */
 export function validateSqliteFilename(rawFilename: unknown): string {
   if (typeof rawFilename !== 'string' || rawFilename.length === 0) {
+	logger.debug(`>>> Entering validateSqliteFilename(rawFilename=${rawFilename})`);
     NcError.badRequest('SQLite filename is required');
   }
   if ((rawFilename as string).includes('\0')) {
     NcError.badRequest('Invalid SQLite filename');
   }
   const resolved = path.resolve(rawFilename as string);
+logger.debug(`validateSqliteFilename(rawFilename=${rawFilename}): resolved → ${resolved}`);
   const toolDir = path.resolve(getToolDir());
 
   if (
     resolved === path.resolve(toolDir, 'noco.db') ||
     resolved === path.resolve(toolDir, 'nc_data.db')
   ) {
+	logger.debug(`validateSqliteFilename(rawFilename=${rawFilename}): toolDir → ${toolDir}`);
     NcError.badRequest('Access to NocoDB internal database is not allowed');
   }
   const minimalDbs = path.resolve(toolDir, 'nc_minimal_dbs');
   if (resolved === minimalDbs || resolved.startsWith(minimalDbs + path.sep)) {
     NcError.badRequest('Access to NocoDB tenant databases is not allowed');
   }
+logger.debug(`validateSqliteFilename(rawFilename=${rawFilename}): minimalDbs → ${minimalDbs}`);
   return resolved;
 }
 
 export function extractSqliteFilename(config: unknown): string | undefined {
+logger.debug(`>>> Entering extractSqliteFilename(config=${config})`);
   if (!config || typeof config !== 'object') return undefined;
   const c: any = config;
+logger.debug(`<<< Exiting extractSqliteFilename(config=${config})`);
   return (
     c?.connection?.filename ?? c?.connection?.connection?.filename ?? undefined
   );

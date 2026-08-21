@@ -31,7 +31,9 @@ export default class RowColorCondition implements IRowColorCondition {
   fk_target_column_id?: string;
 
   constructor(data: RowColorCondition) {
+	logger.debug(`>>> Entering constructor(data=${data})`);
     Object.assign(this, data);
+	logger.debug(`<<< Exiting constructor(data=${data})`);
   }
 
   static async insert(
@@ -62,10 +64,12 @@ export default class RowColorCondition implements IRowColorCondition {
       insertObj,
     );
 
+	logger.debug(`<<< Exiting insert(context=${context},condition=${condition},ncMeta=${ncMeta})`);
     return new RowColorCondition(row);
   }
 
   static async getById(context: NcContext, id: string, ncMeta = Noco.ncMeta) {
+	logger.debug(`>>> Entering getById(context=${context},id=${id},ncMeta=${ncMeta})`);
     const condition = await ncMeta.metaGet(
       context.workspace_id,
       context.base_id,
@@ -75,6 +79,7 @@ export default class RowColorCondition implements IRowColorCondition {
     if (condition) {
       return new RowColorCondition(condition);
     } else {
+	logger.debug(`<<< Exiting getById(context=${context},id=${id},ncMeta=${ncMeta})`);
       return undefined;
     }
   }
@@ -84,6 +89,7 @@ export default class RowColorCondition implements IRowColorCondition {
     fk_view_id: string,
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering getByViewId(context=${context},fk_view_id=${fk_view_id},ncMeta=${ncMeta})`);
     return (
       await ncMeta.metaList2(
         context.workspace_id,
@@ -96,11 +102,14 @@ export default class RowColorCondition implements IRowColorCondition {
         },
       )
     ).map((row) => new RowColorCondition(row));
+	logger.debug(`<<< Exiting getByViewId(context=${context},fk_view_id=${fk_view_id},ncMeta=${ncMeta})`);
   }
 
   static async delete(context: NcContext, id: string, ncMeta = Noco.ncMeta) {
+	logger.debug(`>>> Entering delete(context=${context},id=${id},ncMeta=${ncMeta})`);
     const ncMetaTrans = await ncMeta.startTransaction();
 
+	logger.debug(`delete(context=${context},id=${id},ncMeta=${ncMeta}): ncMetaTrans → ${ncMetaTrans}`);
     try {
       await ncMetaTrans.metaDelete(
         context.workspace_id,
@@ -123,6 +132,7 @@ export default class RowColorCondition implements IRowColorCondition {
     } catch (ex) {
       await ncMetaTrans.rollback();
       if (ex instanceof NcError || ex instanceof NcBaseError) throw ex;
+	logger.debug(`<<< Exiting delete(context=${context},id=${id},ncMeta=${ncMeta})`);
       logger.error('Failed to remove Row Colouring', ex);
       NcError.get(context).internalServerError(
         'Failed to remove Row Colouring',

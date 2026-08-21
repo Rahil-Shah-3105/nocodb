@@ -6,7 +6,9 @@ const { orgRoles } = useRoles()
 const route = useRoute()
 
 const saveBackRoute = () => {
+console.debug('>>> Entering saveBackRoute()');
   ncBackRoute().set(route.fullPath)
+console.debug('<<< Exiting saveBackRoute()');
 }
 </script>
 

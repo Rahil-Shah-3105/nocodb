@@ -1,6 +1,7 @@
 import { forwardRef, Inject, Injectable } from '@nestjs/common';
 import PQueue from 'p-queue';
 import Emittery from 'emittery';
+const logger = new Logger('CacheMgr');
 import { CronExpressionParser } from 'cron-parser';
 import { JobsEventService } from '~/modules/jobs/jobs-event.service';
 import { JobStatus } from '~/interface/Jobs';
@@ -53,6 +54,7 @@ export class QueueService {
       const job = this.queueMemory.find((j) => j.id === data.job.id);
       if (!job) return;
       job.status = JobStatus.ACTIVE;
+	logger.debug(`constructor(jobsEventService=${jobsEventService},jobsMap=${jobsMap}): job.status → ${job.status}`);
       this.jobsEventService.onActive.apply(this.jobsEventService, [job as any]);
     });
     this.emitter.on(
@@ -77,6 +79,7 @@ export class QueueService {
       JobStatus.FAILED,
       (data: { job: Job; error: Error; skipEvent?: boolean }) => {
         const job = this.queueMemory.find((j) => j.id === data.job.id);
+		logger.debug(`constructor(jobsEventService=${jobsEventService},jobsMap=${jobsMap}): job → ${job}`);
         if (!job) return;
         job.status = JobStatus.FAILED;
 
@@ -94,6 +97,7 @@ export class QueueService {
   }
 
   async jobWrapper(job: Job) {
+	logger.debug(`>>> Entering jobWrapper(job=${job})`);
     this.emitter.emit(JobStatus.ACTIVE, { job });
 
     try {
@@ -104,10 +108,13 @@ export class QueueService {
 
       const { this: processor, fn = 'job' } = this.jobsMap.jobs[job.name];
       const result = await processor[fn](job);
+	logger.debug(`jobWrapper(job=${job}): result → ${result}`);
       this.emitter.emit(JobStatus.COMPLETED, { job, result });
     } catch (error) {
+	logger.error(`Exception in jobWrapper(job=${job}): ${(error as Error).message}`, error);
       this.emitter.emit(JobStatus.FAILED, { job, error });
     }
+	logger.debug(`<<< Exiting jobWrapper(job=${job})`);
   }
 
   get emitter(): Emittery {
@@ -115,14 +122,20 @@ export class QueueService {
   }
 
   get queue() {
+	logger.debug('>>> Entering queue()');
+	logger.debug('<<< Exiting queue()');
     return QueueService.queue;
   }
 
   get queueMemory() {
+	logger.debug('>>> Entering queueMemory()');
+	logger.debug('<<< Exiting queueMemory()');
     return QueueService.queueMemory;
   }
 
   get queueIndex() {
+	logger.debug('>>> Entering queueIndex()');
+	logger.debug('<<< Exiting queueIndex()');
     return QueueService.queueIdCounter;
   }
 
@@ -141,6 +154,7 @@ export class QueueService {
     let job;
 
     const helperFns = (timeoutRef = null) => {
+	logger.debug(`>>> Entering helperFns(timeoutRef=${timeoutRef})`);
       return {
         getState: () => Promise.resolve(job.status),
         moveToCompleted: (returnValue?: string, _ignoreLock?: boolean) => {
@@ -166,6 +180,7 @@ export class QueueService {
           this.removeJob(job);
         },
       };
+	logger.debug(`<<< Exiting helperFns(timeoutRef=${timeoutRef})`);
     };
 
     if (existingJob) {
@@ -176,6 +191,7 @@ export class QueueService {
 
       if (existingJob.status !== JobStatus.WAITING) {
         existingJob.status = JobStatus.WAITING;
+		logger.debug(`add(name=${name},data=${data},opts=${opts}): existingJob.status → ${existingJob.status}`);
       }
       job = existingJob;
     } else {
@@ -194,12 +210,17 @@ export class QueueService {
     if (opts?.repeat) {
       // Initialize recurring job execution based on cron pattern
       const scheduleNextExecution = () => {
+		logger.debug('>>> Entering scheduleNextExecution()');
         try {
           const cron = CronExpressionParser.parse(opts.repeat.cron);
+		logger.debug(`scheduleNextExecution(): cron → ${cron}`);
           const nextExecutionTime = cron.next().toDate();
+		logger.debug(`scheduleNextExecution(): nextExecutionTime → ${nextExecutionTime}`);
           const delayMs = Math.max(0, nextExecutionTime.getTime() - Date.now());
+		logger.debug(`scheduleNextExecution(): delayMs → ${delayMs}`);
 
           const recurringJobId = `${id}-${Date.now()}`;
+		logger.debug(`scheduleNextExecution(): recurringJobId → ${recurringJobId}`);
           const childJob = { ...job, id: recurringJobId };
 
           setTimeout(() => {
@@ -222,6 +243,7 @@ export class QueueService {
           }, delayMs);
         } catch (error) {
           console.error(`Invalid cron expression for job ${name}:`, error);
+		logger.debug('<<< Exiting scheduleNextExecution()');
         }
       };
 
@@ -257,19 +279,26 @@ export class QueueService {
   async removeRepeatable(_opts: { jobId: string; cron?: string }) {}
 
   getJobs(types: string[] | string) {
+	logger.debug(`>>> Entering getJobs(types=${types})`);
     types = Array.isArray(types) ? types : [types];
+	logger.debug(`getJobs(types=${types}): types → ${types}`);
     return this.queueMemory.filter((q) => types.includes(q.status));
   }
 
   getJob(id: string) {
+	logger.debug(`>>> Entering getJob(id=${id})`);
+	logger.debug(`<<< Exiting getJob(id=${id})`);
     return this.queueMemory.find((q) => q.id === id);
   }
 
   // remove job from memory
   private removeJob(job: Job) {
+	logger.debug(`>>> Entering removeJob(job=${job})`);
     const fIndex = this.queueMemory.findIndex((q) => q.id === job.id);
     if (fIndex !== -1) {
+	logger.debug(`removeJob(job=${job}): fIndex → ${fIndex}`);
       this.queueMemory.splice(fIndex, 1);
+	logger.debug(`<<< Exiting removeJob(job=${job})`);
     }
   }
 
@@ -277,6 +306,7 @@ export class QueueService {
   // Does NOT clear emitter listeners — they are registered once in the
   // constructor and must survive across test runs.
   static reset() {
+	logger.debug('>>> Entering reset()');
     QueueService.queue.clear();
     // Cancel pending delayed-job timers before dropping the memory refs —
     // otherwise their setTimeout fires after cleanup, executing a stale job
@@ -289,6 +319,8 @@ export class QueueService {
     }
     QueueService.queueMemory.length = 0;
     QueueService.queueIdCounter = 1;
+	logger.debug(`reset(): QueueService.queueIdCounter → ${QueueService.queueIdCounter}`);
     QueueService.processed = 0;
+	logger.debug(`reset(): QueueService.processed → ${QueueService.processed}`);
   }
 }

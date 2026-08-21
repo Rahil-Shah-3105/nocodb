@@ -14,6 +14,7 @@ import type {
   SortOptions,
 } from '~/db/field-handler/field-handler.interface';
 import type { Column, Filter } from '~/models';
+const logger = new Logger('CacheMgr');
 import {
   ncIsKnexRawOrRef,
   ncIsStringHasValue,
@@ -37,6 +38,7 @@ const isEmptyStringIncompatible = (uidt: UITypes): boolean =>
     UITypes.Time,
     UITypes.Checkbox,
   ].includes(uidt);
+	logger.info(`isEmptyStringIncompatible(uidt)=${uidt}: database operation took ${Date.now() - startTime} ms`);
 
 // Oracle has no empty-string value — '' IS NULL there — so `= ''` / `!= ''`
 // terms degenerate into NULL comparisons (never true) and would flip the
@@ -54,6 +56,7 @@ export class GenericFieldHandler
     column: Column,
     options: FilterOptions,
   ): Promise<void> {
+	logger.debug(`>>> Entering select(qb=${qb},column=${column},options=${options})`);
     const { alias, context, baseModel, tnPath } = options;
 
     const columnName = await getColumnName(
@@ -63,14 +66,18 @@ export class GenericFieldHandler
     );
 
     const tableName = alias || tnPath || '';
+	logger.debug(`select(qb=${qb},column=${column},options=${options}): tableName → ${tableName}`);
     const fullColumnName = tableName
       ? `${tableName}.${columnName}`
       : columnName;
 
     const selectAlias = sanitize(getAs(column) || columnName);
+	logger.debug(`select(qb=${qb},column=${column},options=${options}): selectAlias → ${selectAlias}`);
     const selectColumn = sanitize(fullColumnName);
+	logger.debug(`select(qb=${qb},column=${column},options=${options}): selectColumn → ${selectColumn}`);
 
     qb.select({ [selectAlias]: selectColumn });
+	logger.debug(`<<< Exiting select(qb=${qb},column=${column},options=${options})`);
   }
 
   /**
@@ -85,9 +92,11 @@ export class GenericFieldHandler
     direction: 'asc' | 'desc',
     options: SortOptions,
   ): Promise<void> {
+	logger.debug(`>>> Entering applySort(qb=${qb},column=${column},direction=${direction},options=${options})`);
     const { alias, nulls } = options;
     const field = alias ? `${alias}.${column.column_name}` : column.column_name;
     qb.orderBy(sanitize(field), direction, nulls);
+	logger.debug(`<<< Exiting applySort(qb=${qb},column=${column},direction=${direction},options=${options})`);
   }
 
   async filter(
@@ -96,11 +105,13 @@ export class GenericFieldHandler
     column: Column,
     options: FilterOptions,
   ): Promise<FilterOperationResult> {
+	logger.debug(`>>> Entering filter(knex=${knex},filter=${filter},column=${column},options=${options})`);
     const { alias } = options;
     const val = filter.value;
     const field =
       options.customWhereClause ??
       (alias ? `${alias}.${column.column_name}` : column.column_name);
+	logger.debug(`<<< Exiting filter(knex=${knex},filter=${filter},column=${column},options=${options})`);
     return await this.handleFilter(
       { val, sourceField: field },
       { knex, filter, column },
@@ -123,6 +134,7 @@ export class GenericFieldHandler
     const { sourceField, val } = args;
     const { filter } = rootArgs;
     let filterOperation: FilterOperation;
+	logger.debug(`>>> Entering handleFilter(args=${args},rootArgs=${rootArgs},options=${options})`);
     switch (filter.comparison_op) {
       case 'eq':
         filterOperation = this.filterEq;
@@ -237,6 +249,7 @@ export class GenericFieldHandler
       rootArgs,
       options,
     );
+	logger.debug(`<<< Exiting handleFilter(args=${args},rootArgs=${rootArgs},options=${options})`);
   }
 
   // region filter comparisons
@@ -252,12 +265,14 @@ export class GenericFieldHandler
     },
     _options: FilterOptions,
   ) {
+	logger.debug(`>>> Entering filterEq(args=${args},rootArgs=${rootArgs},_options=${_options})`);
     const { val, sourceField } = args;
     const { knex } = rootArgs;
 
     return {
       rootApply: undefined,
       clause: (qb: Knex.QueryBuilder) => {
+		logger.debug(`<<< Exiting filterEq(args=${args},rootArgs=${rootArgs},_options=${_options})`);
         if (!ncIsStringHasValue(val)) {
           qb.where((nestedQb) => {
             nestedQb.whereNull(sourceField as any);
@@ -267,6 +282,7 @@ export class GenericFieldHandler
         }
       },
     };
+const startTime: number = Date.now();
   }
 
   async filterNeq(
@@ -281,19 +297,23 @@ export class GenericFieldHandler
     },
     _options: FilterOptions,
   ) {
+	logger.debug(`>>> Entering filterNeq(args=${args},rootArgs=${rootArgs},_options=${_options})`);
     const { val, sourceField } = args;
     const { knex, column } = rootArgs;
     // Native PG enum cells can't be '' — `IS NOT NULL` already covers
     // "any non-empty value"; the explicit `!= ''` check would error.
     // Oracle can't store '' either ('' IS NULL) — same reduction.
+	logger.info(`emptyStringIsNull(knex)=${knex}: database operation took ${Date.now() - startTime} ms`);
     const isNativePgEnum = !!column?.internal_meta?.pg_enum_type_name;
     const emptyAsNull = isNativePgEnum || emptyStringIsNull(knex);
 
     return {
       rootApply: undefined,
       clause: (qb: Knex.QueryBuilder) => {
+		logger.debug(`<<< Exiting filterNeq(args=${args},rootArgs=${rootArgs},_options=${_options})`);
         if (!ncIsStringHasValue(val)) {
           qb.where((nestedQb) => {
+			logger.debug(`filterNeq(args=${args},rootArgs=${rootArgs},_options=${_options}): emptyAsNull → ${emptyAsNull}`);
             if (emptyAsNull) {
               nestedQb.whereNotNull(sourceField as any);
             } else {
@@ -325,6 +345,8 @@ export class GenericFieldHandler
     },
     options: FilterOptions,
   ) {
+	logger.debug(`>>> Entering filterNot(args=${args},rootArgs=${rootArgs},options=${options})`);
+	logger.debug(`<<< Exiting filterNot(args=${args},rootArgs=${rootArgs},options=${options})`);
     return this.filterNeq(args, rootArgs, options);
   }
 
@@ -340,6 +362,7 @@ export class GenericFieldHandler
     },
     _options: FilterOptions,
   ) {
+	logger.debug(`>>> Entering filterLike(args=${args},rootArgs=${rootArgs},_options=${_options})`);
     const { val, sourceField } = args;
     const { knex, column } = rootArgs;
     const isNativePgEnum = !!column?.internal_meta?.pg_enum_type_name;
@@ -347,11 +370,13 @@ export class GenericFieldHandler
     return {
       rootApply: undefined,
       clause: (qb: Knex.QueryBuilder) => {
+		logger.debug(`<<< Exiting filterLike(args=${args},rootArgs=${rootArgs},_options=${_options})`);
         if (ncIsKnexRawOrRef(val)) {
           // Dynamic field-to-field: val is a column reference. Concatenate the
           // wildcards in SQL so the reference isn't stringified into a literal.
           const pattern = ncLikePatternForRef(knex, val);
           if (knex.clientType() === 'oracledb') {
+			logger.debug(`filterLike(args=${args},rootArgs=${rootArgs},_options=${_options}): pattern → ${pattern}`);
             qb.where(
               knex.raw('UPPER(??) like UPPER(?)', [sourceField, pattern]),
             );
@@ -376,6 +401,7 @@ export class GenericFieldHandler
         }
       },
     };
+logger.info(`filterLike(args,rootArgs,_options)=${args},${rootArgs},${_options}: database operation took ${Date.now() - startTime} ms`);
   }
 
   async filterNlike(
@@ -390,6 +416,7 @@ export class GenericFieldHandler
     },
     _options: FilterOptions,
   ) {
+	logger.debug(`>>> Entering filterNlike(args=${args},rootArgs=${rootArgs},_options=${_options})`);
     const { sourceField } = args;
     let { val } = args;
     const { knex, column } = rootArgs;
@@ -398,12 +425,15 @@ export class GenericFieldHandler
     return {
       rootApply: undefined,
       clause: (qb: Knex.QueryBuilder) => {
+		logger.debug(`<<< Exiting filterNlike(args=${args},rootArgs=${rootArgs},_options=${_options})`);
         const emptyAsNull = isNativePgEnum || emptyStringIsNull(knex);
+		logger.debug(`filterNlike(args=${args},rootArgs=${rootArgs},_options=${_options}): emptyAsNull → ${emptyAsNull}`);
         if (ncIsKnexRawOrRef(val)) {
           // Dynamic field-to-field: val is a column reference. Concatenate the
           // wildcards in SQL so the reference isn't stringified into a literal.
           const pattern = ncLikePatternForRef(knex, val);
           if (knex.clientType() === 'oracledb') {
+			logger.debug(`filterNlike(args=${args},rootArgs=${rootArgs},_options=${_options}): pattern → ${pattern}`);
             qb.whereNot(
               knex.raw('UPPER(??) like UPPER(?)', [sourceField, pattern]),
             );
@@ -448,6 +478,7 @@ export class GenericFieldHandler
         }
       },
     };
+logger.info(`filterNlike(args,rootArgs,_options)=${args},${rootArgs},${_options}: database operation took ${Date.now() - startTime} ms`);
   }
 
   async filterBlank(
@@ -462,6 +493,7 @@ export class GenericFieldHandler
     },
     _options: FilterOptions,
   ) {
+	logger.debug(`>>> Entering filterBlank(args=${args},rootArgs=${rootArgs},_options=${_options})`);
     const { sourceField } = args;
     const { knex, column } = rootArgs;
     const isNativePgEnum = !!column?.internal_meta?.pg_enum_type_name;
@@ -473,6 +505,8 @@ export class GenericFieldHandler
     return {
       rootApply: undefined,
       clause: (qb: Knex.QueryBuilder) => {
+		logger.debug(`<<< Exiting filterBlank(args=${args},rootArgs=${rootArgs},_options=${_options})`);
+		logger.debug(`filterBlank(args=${args},rootArgs=${rootArgs},_options=${_options}): skipEmptyStringCompare → ${skipEmptyStringCompare}`);
         qb.where((nestedQb) => {
           nestedQb.whereNull(sourceField as any);
           if (
@@ -485,6 +519,7 @@ export class GenericFieldHandler
         });
       },
     };
+	logger.info(`filterBlank(args,rootArgs,_options)=${args},${rootArgs},${_options}: database operation took ${Date.now() - startTime} ms`);
   }
 
   /**
@@ -506,10 +541,12 @@ export class GenericFieldHandler
     },
     _options: FilterOptions,
   ) {
+	logger.debug(`>>> Entering filterNull(args=${args},_rootArgs=${_rootArgs},_options=${_options})`);
     const { sourceField } = args;
     return {
       rootApply: undefined,
       clause: (qb: Knex.QueryBuilder) => {
+		logger.debug(`<<< Exiting filterNull(args=${args},_rootArgs=${_rootArgs},_options=${_options})`);
         qb.whereNull(sourceField as any);
       },
     };
@@ -531,10 +568,12 @@ export class GenericFieldHandler
     },
     _options: FilterOptions,
   ) {
+	logger.debug(`>>> Entering filterNotnull(args=${args},_rootArgs=${_rootArgs},_options=${_options})`);
     const { sourceField } = args;
     return {
       rootApply: undefined,
       clause: (qb: Knex.QueryBuilder) => {
+		logger.debug(`<<< Exiting filterNotnull(args=${args},_rootArgs=${_rootArgs},_options=${_options})`);
         qb.whereNotNull(sourceField as any);
       },
     };
@@ -559,10 +598,12 @@ export class GenericFieldHandler
     },
     _options: FilterOptions,
   ) {
+	logger.debug(`>>> Entering filterEmpty(args=${args},_rootArgs=${_rootArgs},_options=${_options})`);
     const { sourceField } = args;
     return {
       rootApply: undefined,
       clause: (qb: Knex.QueryBuilder) => {
+		logger.debug(`<<< Exiting filterEmpty(args=${args},_rootArgs=${_rootArgs},_options=${_options})`);
         qb.where(sourceField as any, '');
       },
     };
@@ -584,11 +625,13 @@ export class GenericFieldHandler
     },
     _options: FilterOptions,
   ) {
+	logger.debug(`>>> Entering filterNotempty(args=${args},rootArgs=${rootArgs},_options=${_options})`);
     const { sourceField } = args;
     const { knex } = rootArgs;
     return {
       rootApply: undefined,
       clause: (qb: Knex.QueryBuilder) => {
+		logger.debug(`<<< Exiting filterNotempty(args=${args},rootArgs=${rootArgs},_options=${_options})`);
         // Oracle: no row can hold '' ('' IS NULL), so excluding the empty
         // string excludes nothing — every row matches. The generic
         // `<> '' OR IS NULL` shape would instead match only NULL rows
@@ -617,6 +660,7 @@ export class GenericFieldHandler
     },
     _options: FilterOptions,
   ) {
+	logger.debug(`>>> Entering filterNotblank(args=${args},rootArgs=${rootArgs},_options=${_options})`);
     const { sourceField } = args;
     const { knex, column } = rootArgs;
     const isNativePgEnum = !!column?.internal_meta?.pg_enum_type_name;
@@ -629,6 +673,8 @@ export class GenericFieldHandler
     return {
       rootApply: undefined,
       clause: (qb: Knex.QueryBuilder) => {
+		logger.debug(`<<< Exiting filterNotblank(args=${args},rootArgs=${rootArgs},_options=${_options})`);
+		logger.debug(`filterNotblank(args=${args},rootArgs=${rootArgs},_options=${_options}): skipEmptyStringCompare → ${skipEmptyStringCompare}`);
         qb.where((nestedQb) => {
           nestedQb.whereNotNull(sourceField as any);
           if (
@@ -655,6 +701,7 @@ export class GenericFieldHandler
     },
     options: FilterOptions,
   ) {
+	logger.debug(`>>> Entering filterIs(args=${args},rootArgs=${rootArgs},options=${options})`);
     const { val, sourceField } = args;
 
     // Legacy conditionV2 differentiated `is/empty` (= '' only) from
@@ -682,6 +729,7 @@ export class GenericFieldHandler
         return {
           rootApply: undefined,
           clause: (qb: Knex.QueryBuilder) => {
+			logger.debug(`<<< Exiting filterIs(args=${args},rootArgs=${rootArgs},options=${options})`);
             qb.whereNotNull(sourceField as any);
           },
         };
@@ -701,6 +749,7 @@ export class GenericFieldHandler
     },
     options: FilterOptions,
   ) {
+	logger.debug(`>>> Entering filterIsnot(args=${args},rootArgs=${rootArgs},options=${options})`);
     const { val, sourceField } = args;
 
     // Each `isnot/X` is the complement of `is/X` (see filterIs above).
@@ -726,6 +775,7 @@ export class GenericFieldHandler
         return {
           rootApply: undefined,
           clause: (qb: Knex.QueryBuilder) => {
+			logger.debug(`<<< Exiting filterIsnot(args=${args},rootArgs=${rootArgs},options=${options})`);
             qb.whereNull(sourceField as any);
           },
         };
@@ -744,11 +794,13 @@ export class GenericFieldHandler
     },
     _options: FilterOptions,
   ) {
+	logger.debug(`>>> Entering filterGt(args=${args},_rootArgs=${_rootArgs},_options=${_options})`);
     const { val, sourceField } = args;
 
     return {
       rootApply: undefined,
       clause: (qb: Knex.QueryBuilder) => {
+		logger.debug(`<<< Exiting filterGt(args=${args},_rootArgs=${_rootArgs},_options=${_options})`);
         qb.where(sourceField as any, '>', val);
       },
     };
@@ -766,11 +818,13 @@ export class GenericFieldHandler
     },
     _options: FilterOptions,
   ) {
+	logger.debug(`>>> Entering filterGte(args=${args},_rootArgs=${_rootArgs},_options=${_options})`);
     const { val, sourceField } = args;
 
     return {
       rootApply: undefined,
       clause: (qb: Knex.QueryBuilder) => {
+		logger.debug(`<<< Exiting filterGte(args=${args},_rootArgs=${_rootArgs},_options=${_options})`);
         qb.where(sourceField as any, '>=', val);
       },
     };
@@ -788,11 +842,13 @@ export class GenericFieldHandler
     },
     _options: FilterOptions,
   ) {
+	logger.debug(`>>> Entering filterLt(args=${args},_rootArgs=${_rootArgs},_options=${_options})`);
     const { val, sourceField } = args;
 
     return {
       rootApply: undefined,
       clause: (qb: Knex.QueryBuilder) => {
+		logger.debug(`<<< Exiting filterLt(args=${args},_rootArgs=${_rootArgs},_options=${_options})`);
         qb.where(sourceField as any, '<', val);
       },
     };
@@ -810,11 +866,13 @@ export class GenericFieldHandler
     },
     _options: FilterOptions,
   ) {
+	logger.debug(`>>> Entering filterLte(args=${args},_rootArgs=${_rootArgs},_options=${_options})`);
     const { val, sourceField } = args;
 
     return {
       rootApply: undefined,
       clause: (qb: Knex.QueryBuilder) => {
+		logger.debug(`<<< Exiting filterLte(args=${args},_rootArgs=${_rootArgs},_options=${_options})`);
         qb.where(sourceField as any, '<=', val);
       },
     };
@@ -832,11 +890,13 @@ export class GenericFieldHandler
     rootArgs: { knex: CustomKnex; filter: Filter; column: Column },
     _options: FilterOptions,
   ) {
+	logger.debug(`>>> Entering filterBtw(args=${args},rootArgs=${rootArgs},_options=${_options})`);
     const { sourceField } = args;
     const [lower, upper] = String(rootArgs.filter.value ?? '').split(',');
     return {
       rootApply: undefined,
       clause: (qb: Knex.QueryBuilder) => {
+		logger.debug(`<<< Exiting filterBtw(args=${args},rootArgs=${rootArgs},_options=${_options})`);
         qb.whereBetween(sourceField as any, [lower, upper]);
       },
     };
@@ -850,11 +910,13 @@ export class GenericFieldHandler
     rootArgs: { knex: CustomKnex; filter: Filter; column: Column },
     _options: FilterOptions,
   ) {
+	logger.debug(`>>> Entering filterNbtw(args=${args},rootArgs=${rootArgs},_options=${_options})`);
     const { sourceField } = args;
     const [lower, upper] = String(rootArgs.filter.value ?? '').split(',');
     return {
       rootApply: undefined,
       clause: (qb: Knex.QueryBuilder) => {
+		logger.debug(`<<< Exiting filterNbtw(args=${args},rootArgs=${rootArgs},_options=${_options})`);
         qb.whereNotBetween(sourceField as any, [lower, upper]);
       },
     };
@@ -872,20 +934,25 @@ export class GenericFieldHandler
     },
     _options: FilterOptions,
   ) {
+	logger.debug(`>>> Entering innerFilterAllAnyOf(args=${args},rootArgs=${rootArgs},_options=${_options})`);
     const { val, sourceField } = args;
     const { filter, knex } = rootArgs;
 
     // Oracle's CONCAT() is two-arg only (ORA-00909) — use the `||` operator
     // there; every other dialect keeps the n-ary CONCAT().
+	const startTime: number = Date.now();
     const concatSql =
       knex.clientType() === 'oracledb'
         ? "((',' || ?? || ',') like ? OR (',' || ?? || ',') like ?)"
         : "(CONCAT(',', ??, ',') like ? OR CONCAT(',', ??, ',') like ?)";
+		logger.info(`innerFilterAllAnyOf(args,rootArgs,_options)=${args},${rootArgs},${_options}: database operation took ${Date.now() - startTime} ms`);
 
     // Condition for filter, without negation
     const condition = (builder: Knex.QueryBuilder) => {
+	logger.debug(`>>> Entering condition(builder=${builder})`);
       const items = Array.isArray(val) ? val : val?.split(',');
       for (let i = 0; i < items?.length; i++) {
+		logger.debug(`condition(builder=${builder}): items → ${items}`);
         const bindings = [
           sourceField,
           `%,${items[i]},%`,
@@ -903,6 +970,7 @@ export class GenericFieldHandler
             builder = builder.andWhere(knex.raw(sql, bindings));
           } else {
             builder = builder.orWhere(knex.raw(sql, bindings));
+			logger.debug(`<<< Exiting condition(builder=${builder})`);
           }
         }
       }
@@ -911,6 +979,7 @@ export class GenericFieldHandler
     return {
       rootApply: undefined,
       clause: (qb: Knex.QueryBuilder) => {
+		logger.debug(`<<< Exiting innerFilterAllAnyOf(args=${args},rootArgs=${rootArgs},_options=${_options})`);
         qb.where((subQb) => {
           if (
             filter.comparison_op === 'allof' ||
@@ -937,6 +1006,8 @@ export class GenericFieldHandler
     },
     options: FilterOptions,
   ) {
+	logger.debug(`>>> Entering filterAllof(args=${args},rootArgs=${rootArgs},options=${options})`);
+	logger.debug(`<<< Exiting filterAllof(args=${args},rootArgs=${rootArgs},options=${options})`);
     return this.innerFilterAllAnyOf(args, rootArgs, options);
   }
 
@@ -952,6 +1023,8 @@ export class GenericFieldHandler
     },
     options: FilterOptions,
   ) {
+	logger.debug(`>>> Entering filterNallof(args=${args},rootArgs=${rootArgs},options=${options})`);
+	logger.debug(`<<< Exiting filterNallof(args=${args},rootArgs=${rootArgs},options=${options})`);
     return this.innerFilterAllAnyOf(args, rootArgs, options);
   }
 
@@ -967,6 +1040,8 @@ export class GenericFieldHandler
     },
     options: FilterOptions,
   ) {
+	logger.debug(`>>> Entering filterAnyof(args=${args},rootArgs=${rootArgs},options=${options})`);
+	logger.debug(`<<< Exiting filterAnyof(args=${args},rootArgs=${rootArgs},options=${options})`);
     return this.innerFilterAllAnyOf(args, rootArgs, options);
   }
   async filterNanyof(
@@ -981,6 +1056,8 @@ export class GenericFieldHandler
     },
     options: FilterOptions,
   ) {
+	logger.debug(`>>> Entering filterNanyof(args=${args},rootArgs=${rootArgs},options=${options})`);
+	logger.debug(`<<< Exiting filterNanyof(args=${args},rootArgs=${rootArgs},options=${options})`);
     return this.innerFilterAllAnyOf(args, rootArgs, options);
   }
 
@@ -996,11 +1073,13 @@ export class GenericFieldHandler
     },
     _options: FilterOptions,
   ) {
+	logger.debug(`>>> Entering filterIn(args=${args},_rootArgs=${_rootArgs},_options=${_options})`);
     const { val, sourceField } = args;
 
     return {
       rootApply: undefined,
       clause: (qb: Knex.QueryBuilder) => {
+		logger.debug(`<<< Exiting filterIn(args=${args},_rootArgs=${_rootArgs},_options=${_options})`);
         qb.whereIn(
           sourceField as any,
           Array.isArray(val) ? val : val?.split?.(','),
@@ -1017,6 +1096,8 @@ export class GenericFieldHandler
     rootArgs: { knex: CustomKnex; filter: Filter; column: Column },
     options: FilterOptions,
   ): Promise<FilterOperationResult> {
+	logger.debug(`>>> Entering filterChecked(args=${args},rootArgs=${rootArgs},options=${options})`);
+	logger.debug(`<<< Exiting filterChecked(args=${args},rootArgs=${rootArgs},options=${options})`);
     return unsupportedFilter(args, rootArgs, options) as any;
   }
 
@@ -1028,6 +1109,8 @@ export class GenericFieldHandler
     rootArgs: { knex: CustomKnex; filter: Filter; column: Column },
     options: FilterOptions,
   ): Promise<FilterOperationResult> {
+	logger.debug(`>>> Entering filterNotchecked(args=${args},rootArgs=${rootArgs},options=${options})`);
+	logger.debug(`<<< Exiting filterNotchecked(args=${args},rootArgs=${rootArgs},options=${options})`);
     return unsupportedFilter(args, rootArgs, options) as any;
   }
   // endregion filter comparisons
@@ -1036,9 +1119,11 @@ export class GenericFieldHandler
     _filter: Filter,
     _column: Column,
   ): Promise<FilterVerificationResult> {
+	logger.debug(`>>> Entering verifyFilter(_filter=${_filter},_column=${_column})`);
     return {
       isValid: true,
     };
+	logger.debug(`<<< Exiting verifyFilter(_filter=${_filter},_column=${_column})`);
   }
 
   async parseUserInput(params: {
@@ -1051,6 +1136,8 @@ export class GenericFieldHandler
       metaService?: MetaService;
     };
   }): Promise<{ value: any }> {
+	logger.debug(`>>> Entering parseUserInput(params=${params})`);
+	logger.debug(`<<< Exiting parseUserInput(params=${params})`);
     return { value: params.value };
   }
   async parseDbValue(params: {
@@ -1064,6 +1151,8 @@ export class GenericFieldHandler
       logger?: Logger;
     };
   }): Promise<{ value: any }> {
+	logger.debug(`>>> Entering parseDbValue(params=${params})`);
+	logger.debug(`<<< Exiting parseDbValue(params=${params})`);
     return { value: params.value };
   }
 }

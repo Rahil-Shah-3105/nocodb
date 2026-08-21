@@ -48,7 +48,9 @@ const dropdownInitialHeight = ref(0)
 
 // Helper to get the correct base ID for related table (handles cross-base links)
 const getRelatedBaseId = (col: ColumnType | undefined) => {
+console.debug(`>>> Entering getRelatedBaseId(col=${col})`);
   if (!col) return parentMeta.value?.base_id
+console.debug(`<<< Exiting getRelatedBaseId(col=${col})`);
   return (col.colOptions as any)?.fk_related_base_id || parentMeta.value?.base_id
 }
 
@@ -352,18 +354,22 @@ const dropdownOverlayRef = ref<HTMLInputElement | null>(null)
 const active = inject(ActiveCellInj, ref(false))
 
 function toggleDropdown(e: Event) {
+console.debug(`>>> Entering toggleDropdown(e=${e})`);
   if (e.type !== 'click') return
   if (isExpandedForm.value || isForm.value || active.value) {
     dropdownVisible.value = !dropdownVisible.value
   }
+console.debug(`<<< Exiting toggleDropdown(e=${e})`);
 }
 
 const onCellEvent = (event?: Event) => {
+console.debug(`>>> Entering onCellEvent(event=${event})`);
   if (!(event instanceof KeyboardEvent) || !event.target || isActiveInputElementExist(event)) return
 
   if (isExpandCellKey(event)) {
     dropdownVisible.value = !dropdownVisible.value
 
+console.debug(`<<< Exiting onCellEvent(event=${event})`);
     return true
   }
 }
@@ -439,10 +445,12 @@ const cellHeight = computed(() =>
 )
 
 const handleCloseDropdown = (e: MouseEvent) => {
+console.debug(`>>> Entering handleCloseDropdown(e=${e})`);
   if (e.target && e.target.closest('.nc-attachment-item')) {
     e.stopPropagation()
     dropdownVisible.value = false
   }
+console.debug(`<<< Exiting handleCloseDropdown(e=${e})`);
 }
 
 const badgedVirtualColumns = [UITypes.Rollup, UITypes.Formula]

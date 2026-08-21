@@ -23,6 +23,7 @@ const { activeBreakpoint } = useGlobal()
 
 // Provide base actions to child components
 const closeModal = () => {
+console.debug('>>> Entering closeModal()');
   visible.value = false
 }
 const { dialogState } = useProvideWsBaseListActions(closeModal)
@@ -40,9 +41,11 @@ const modalState = reactive({
 })
 
 const handleKeydown = (e: KeyboardEvent) => {
+console.debug(`>>> Entering handleKeydown(e=${e})`);
   if (e.key === 'Escape') {
     visible.value = false
   }
+console.debug(`<<< Exiting handleKeydown(e=${e})`);
 }
 
 useEventListener(window, 'keydown', handleKeydown)
@@ -84,6 +87,7 @@ const baseCheckers = {
 
 // Helper to filter bases with search
 const filterWithSearch = (bases: NcProject[]) => {
+console.debug(`<<< Exiting filterWithSearch(bases=${bases})`);
   return bases.filter((base) => searchCompare(base.title, modalState.searchQuery))
 }
 

@@ -40,6 +40,7 @@ const justDeleted = ref(false)
 // This function is called by BubbleMenu on selection change
 // It checks if either a link mark is active or an image node is selected
 const checkLinkMarkOrImageNode = (editor: Editor) => {
+console.debug(`>>> Entering checkLinkMarkOrImageNode(editor=${editor})`);
   if (!editor.view.editable) return false
 
   if (justDeleted.value) {
@@ -53,6 +54,7 @@ const checkLinkMarkOrImageNode = (editor: Editor) => {
   const selection = editor?.state?.selection
   const selectedNode = selection && 'node' in selection ? (selection as any).node : null
 
+console.debug(`checkLinkMarkOrImageNode(editor=${editor}): selectedNode → ${selectedNode}`);
   // Check if we're in add image mode (from SelectedBubbleMenu)
   if (isImageRenderEnabled.value && propsEditor.value?.storage?.image?.addImageMode) {
     // Reset the flag so it doesn't trigger again
@@ -90,8 +92,10 @@ const checkLinkMarkOrImageNode = (editor: Editor) => {
 
   const isLinkMarkedStoredInEditor = editor?.state?.storedMarks?.some((mark: Mark) => mark.type.name === 'link')
 
+console.debug(`checkLinkMarkOrImageNode(editor=${editor}): isLinkMarkedStoredInEditor → ${isLinkMarkedStoredInEditor}`);
   const isActiveNodeMarkActive = activeNode?.marks?.some((mark: Mark) => mark.type.name === 'link') || isLinkMarkedStoredInEditor
 
+console.debug(`checkLinkMarkOrImageNode(editor=${editor}): isActiveNodeMarkActive → ${isActiveNodeMarkActive}`);
   if (isActiveNodeMarkActive) {
     linkNodeMark.value = activeNode?.marks.find((mark: Mark) => mark.type.name === 'link')
     href.value = linkNodeMark.value?.attrs?.href
@@ -110,23 +114,30 @@ const checkLinkMarkOrImageNode = (editor: Editor) => {
   isImageOptionsVisible.value = false
   isImageEditMode.value = false // Reset edit mode
 
+console.debug(`<<< Exiting checkLinkMarkOrImageNode(editor=${editor})`);
   return showLinkOptions
 }
 
 function notStartingWithNetworkProtocol(inputString: string) {
+console.debug(`>>> Entering notStartingWithNetworkProtocol(inputString=${inputString})`);
   const pattern = /^(?![^:]+:\/\/).*/
 
   const isMatch = pattern.test(inputString)
 
+console.debug(`notStartingWithNetworkProtocol(inputString=${inputString}): pattern → ${pattern}`);
+console.debug(`notStartingWithNetworkProtocol(inputString=${inputString}): isMatch → ${isMatch}`);
+console.debug(`<<< Exiting notStartingWithNetworkProtocol(inputString=${inputString})`);
   return isMatch
 }
 
 const onChange = () => {
+console.debug('>>> Entering onChange()');
   const linkMark = editor.value.schema.marks.link
   if (!linkMark) return
 
   const isLinkMarkedStoredInEditor = editor.value.state?.storedMarks?.some((mark: Mark) => mark.type.name === 'link')
   let formatedHref = href.value
+console.debug(`onChange(): isLinkMarkedStoredInEditor → ${isLinkMarkedStoredInEditor}`);
   if (
     isValidURL(href.value) &&
     href.value.length > 0 &&
@@ -144,26 +155,31 @@ const onChange = () => {
     const selection = editor.value.state?.selection
     const markSelection = getMarkRange(selection.$anchor, linkMark) as any
 
+	console.debug(`onChange(): markSelection → ${markSelection}`);
     editor.value.view.dispatch(
       editor.value.view.state.tr
         .removeMark(markSelection.from, markSelection.to, linkMark)
         .addMark(markSelection.from, markSelection.to, linkMark.create({ href: formatedHref })),
     )
   }
+console.debug('<<< Exiting onChange()');
 }
 
 const onDelete = () => {
+console.debug('>>> Entering onDelete()');
   const linkMark = editor.value.schema.marks.link
   if (!linkMark) return
 
   const isLinkMarkedStoredInEditor = editor.value.state?.storedMarks?.some((mark: Mark) => mark.type.name === 'link')
 
+console.debug(`onDelete(): isLinkMarkedStoredInEditor → ${isLinkMarkedStoredInEditor}`);
   if (isLinkMarkedStoredInEditor) {
     editor.value.view.dispatch(editor.value.view.state.tr.removeStoredMark(linkMark))
   } else if (linkNodeMark.value) {
     const selection = editor.value.state.selection
     const markSelection = getMarkRange(selection.$anchor, linkMark) as any
 
+	console.debug(`onDelete(): markSelection → ${markSelection}`);
     editor.value.view.dispatch(editor.value.view.state.tr.removeMark(markSelection.from, markSelection.to, linkMark))
   }
 
@@ -171,8 +187,10 @@ const onDelete = () => {
 }
 
 const handleKeyDown = (e: any) => {
+console.debug(`>>> Entering handleKeyDown(e=${e})`);
   const isCtrlPressed = isMac() ? e.metaKey : e.ctrlKey
 
+console.debug(`handleKeyDown(e=${e}): isCtrlPressed → ${isCtrlPressed}`);
   // Ctrl + Z/ Meta + Z
   if (isCtrlPressed && e.key === 'z') {
     e.preventDefault()
@@ -184,17 +202,22 @@ const handleKeyDown = (e: any) => {
     e.preventDefault()
     editor.value.commands.redo()
   }
+console.debug(`<<< Exiting handleKeyDown(e=${e})`);
 }
 
 const onInputBoxEnter = () => {
+console.debug('>>> Entering onInputBoxEnter()');
   inputRef.value?.blur()
   editor.value.chain().focus().run()
+console.debug('<<< Exiting onInputBoxEnter()');
 }
 
 const handleInputBoxKeyDown = (e: any) => {
+console.debug(`>>> Entering handleInputBoxKeyDown(e=${e})`);
   if (e.key === 'ArrowDown' || e.key === 'Escape') {
     editor.value.chain().focus().run()
   }
+console.debug(`<<< Exiting handleInputBoxKeyDown(e=${e})`);
 }
 
 watch([isLinkOptionsVisible, isImageOptionsVisible], ([linkVisible, imageVisible], [oldLinkVisible, oldImageVisible]) => {
@@ -223,25 +246,31 @@ watch([isImageEditMode, isImageOptionsVisible], () => {
 })
 
 const onImageEditModeUpdate = () => {
+console.debug('>>> Entering onImageEditModeUpdate()');
   setTimeout(() => {
     revalidatePosition.value = true
     editor.value?.chain()?.focus().run()
   }, 100)
+console.debug('<<< Exiting onImageEditModeUpdate()');
 }
 
 const openLink = () => {
+console.debug('>>> Entering openLink()');
   if (href.value) {
     window.open(href.value, '_blank', 'noopener,noreferrer')
   }
+console.debug('<<< Exiting openLink()');
 }
 
 const onMountLinkOptions = (e: any) => {
+console.debug(`>>> Entering onMountLinkOptions(e=${e})`);
   if (e?.popper?.style) {
     if (props.isComment) {
       e.popper.style.left = '-10%'
     }
     e.popper.style.width = '95%'
   }
+console.debug(`<<< Exiting onMountLinkOptions(e=${e})`);
 }
 
 const tabIndex = computed(() => {

@@ -1,3 +1,4 @@
+import logger from "../utils/logger.js";
 import { ColumnType, FilterType } from '~/lib/Api';
 
 export {
@@ -21,8 +22,10 @@ export interface FilterParseError {
  * @returns {FilterType[]} - Nested tree structure
  */
 export function buildFilterTree(items: FilterType[]) {
+logger.debug(`>>> Entering buildFilterTree(items=${items})`);
   const itemMap = new Map();
   const rootItems: FilterType[] = [];
+logger.debug(`buildFilterTree(items=${items}): itemMap → ${itemMap}`);
 
   // Map items with IDs and handle items without IDs
   items.forEach((item) => {
@@ -54,6 +57,7 @@ export function buildFilterTree(items: FilterType[]) {
     }
   });
 
+logger.debug(`<<< Exiting buildFilterTree(items=${items})`);
   return rootItems;
 }
 

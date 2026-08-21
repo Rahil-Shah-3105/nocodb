@@ -27,11 +27,14 @@ onMounted(async () => {
 })
 
 async function showNullAndEmptyInFilterOnChange(evt: boolean) {
+console.debug(`>>> Entering showNullAndEmptyInFilterOnChange(evt=${evt})`);
   const base = basesStore.bases.get(baseId.value!)
   if (!base) throw new Error(`Base ${baseId.value} not found`)
+console.debug(`showNullAndEmptyInFilterOnChange(evt=${evt}): base → ${base}`);
 
   const meta = basesStore.getProjectMeta(baseId.value!) ?? {}
 
+console.debug(`showNullAndEmptyInFilterOnChange(evt=${evt}): meta → ${meta}`);
   // users cannot hide null & empty option if there is existing null / empty filters
   if (!evt) {
     if (await hasEmptyOrNullFilters()) {
@@ -45,10 +48,12 @@ async function showNullAndEmptyInFilterOnChange(evt: boolean) {
   }
   // update local state
   base.meta = newProjectMeta
+logger.debug(`showNullAndEmptyInFilterOnChange(evt=${evt}): base.meta → ${base.meta}`);
   // update db
   await basesStore.updateProject(baseId.value!, {
     meta: JSON.stringify(newProjectMeta),
   })
+console.debug(`<<< Exiting showNullAndEmptyInFilterOnChange(evt=${evt})`);
 }
 </script>
 

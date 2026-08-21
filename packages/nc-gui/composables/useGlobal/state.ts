@@ -2,38 +2,45 @@ import { useStorage } from '@vueuse/core'
 import type { JwtPayload } from 'jwt-decode'
 import { MapProvider, NC_DEFAULT_ORG_ID } from 'nocodb-sdk'
 import type { AppInfo, State, StoredState } from './types'
+const logger = NcDebug.initLogger()
 import { INITIAL_LEFT_SIDEBAR_WIDTH } from '~/lib/constants'
 
 export function useGlobalState(storageKey = 'nocodb-gui-v2'): State {
   /** get the preferred languages of a user, according to browser settings */
   const preferredLanguages = usePreferredLanguages()
   /** todo: reimplement; get the preferred dark mode setting, according to browser settings */
+logger.debug(`useGlobalState(storageKey=${storageKey}): preferredLanguages → ${preferredLanguages}`);
   //   const prefersDarkMode = $(usePreferredDark())
   const prefersDarkMode = false
 
   /** reactive timestamp to check token expiry against */
   const timestamp = useTimestamp({ immediate: true, interval: 100 })
 
+logger.debug(`useGlobalState(storageKey=${storageKey}): timestamp → ${timestamp}`);
   const {
     vueApp: { i18n },
   } = useNuxtApp()
 
   const router = useRouter()
 
+logger.debug(`useGlobalState(storageKey=${storageKey}): router → ${router}`);
   const isSharedBaseOrErdOrView = computed(() => isSharedBaseOrErdOrViewRoute(router.currentRoute.value))
 
+logger.debug(`useGlobalState(storageKey=${storageKey}): isSharedBaseOrErdOrView → ${isSharedBaseOrErdOrView}`);
   /**
    * Set initial language based on browser settings.
    * If the user has not set a preferred language, we fall back to 'en'.
    * If the user has set a preferred language, we try to find a matching locale in the available locales.
    */
   const preferredLanguage = preferredLanguages.value.reduce<keyof typeof Language>((locale, language) => {
+	logger.debug(`>>> Entering useGlobalState(storageKey=${storageKey})`);
     /** split language to language and code, e.g. en-GB -> [en, GB] */
     const [lang, code] = language.split(/[_-]/)
 
     /** find all locales that match the language */
     let availableLocales = i18n.global.availableLocales.filter((locale) => locale.startsWith(lang))
 
+	logger.debug(`useGlobalState(storageKey=${storageKey}): availableLocales → ${availableLocales}`);
     /** If we can match more than one locale, we check if the code of the language matches as well */
     if (availableLocales.length > 1) {
       availableLocales = availableLocales.filter((locale) => locale.endsWith(code))
@@ -45,11 +52,14 @@ export function useGlobalState(storageKey = 'nocodb-gui-v2'): State {
     /** if we found a matching locale, return it */
     if (availableLocale) locale = availableLocale as keyof typeof Language
 
+	logger.debug(`<<< Exiting useGlobalState(storageKey=${storageKey})`);
     return locale
   }, 'en' /** fallback locale */)
 
   const { width } = useWindowSize()
   const isViewPortMobile = () => {
+	logger.debug('>>> Entering isViewPortMobile()');
+	logger.debug('<<< Exiting isViewPortMobile()');
     return width.value < NC_BREAKPOINTS.sm
   }
 
@@ -82,6 +92,7 @@ export function useGlobalState(storageKey = 'nocodb-gui-v2'): State {
   /** saves a reactive state, any change to these values will write/delete to localStorage */
   const storage = useStorage<StoredState>(storageKey, initialState, localStorage, { mergeDefaults: true })
 
+logger.debug(`useGlobalState(storageKey=${storageKey}): storage → ${storage}`);
   /** force turn off of dark mode, regardless of previously stored settings */
   storage.value.darkMode = false
 
@@ -167,18 +178,22 @@ export function useGlobalState(storageKey = 'nocodb-gui-v2'): State {
     defaultOrgId: NC_DEFAULT_ORG_ID,
   })
 
+logger.debug(`useGlobalState(storageKey=${storageKey}): config → ${config}`);
   /** reactive token payload */
   const { payload } = useJwt<JwtPayload & User>(token)
 
   /** currently running requests */
   const runningRequests = useCounter()
 
+logger.debug(`useGlobalState(storageKey=${storageKey}): runningRequests → ${runningRequests}`);
   /** global error */
   const error = ref()
 
+logger.debug(`useGlobalState(storageKey=${storageKey}): error → ${error}`);
   /** our local user object */
   const user = ref<User | null>(null)
 
+logger.debug(`useGlobalState(storageKey=${storageKey}): user → ${user}`);
   /** tracks appInfo API call status: 'idle' → 'loading' → 'loaded' | 'error' */
   const appInfoStatus = ref<'idle' | 'loading' | 'loaded' | 'error'>('idle')
 

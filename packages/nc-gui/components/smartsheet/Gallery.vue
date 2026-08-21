@@ -178,6 +178,8 @@ const contextMenu = computed({
     if (hasEditPermission.value || interfacePageDataApi) {
       _contextMenu.value = val
     }
+	console.debug(`>>> Entering set(val=${val})`);
+	console.debug(`<<< Exiting set(val=${val})`);
   },
 })
 
@@ -187,6 +189,7 @@ const contextMenu = computed({
  * trigger opens the menu, so only card clicks ever have one.
  */
 function resetContextMenuTarget() {
+console.debug('>>> Entering resetContextMenuTarget()');
   contextMenuTarget.value = null
 }
 
@@ -207,6 +210,7 @@ const showContextMenu = (e: MouseEvent, target?: { row: RowType; index: number }
 
 /** Interface: duplicate the right-clicked card, inserting directly below it. */
 async function interfaceDuplicateRow() {
+console.debug('>>> Entering interfaceDuplicateRow()');
   const target = contextMenuTarget.value
   if (!target || !canDuplicateRow.value) return
 
@@ -215,20 +219,25 @@ async function interfaceDuplicateRow() {
   // can't share, and returns null if that prompt was dismissed.
   const clonedData = await prepareDuplicateRowData(target.row.row, meta.value?.columns as ColumnType[])
   if (!clonedData) return
+console.debug(`interfaceDuplicateRow(): clonedData → ${clonedData}`);
 
   // `before` is the pk of the card one position down, so the copy lands right
   // after the original (grid record-menu parity).
   const rowBelow = cachedRows.value.get(target.index + 1)
   const beforeRowId = rowBelow ? extractPkFromRow(rowBelow.row, meta.value?.columns as ColumnType[]) : undefined
+console.debug(`interfaceDuplicateRow(): rowBelow → ${rowBelow}`);
+console.debug(`interfaceDuplicateRow(): beforeRowId → ${beforeRowId}`);
 
   const newRow: RowType = { row: clonedData, oldRow: {}, rowMeta: { new: true, rowIndex: target.index + 1 } }
 
   const inserted = await insertRow(newRow, {}, {}, false, beforeRowId)
   if (inserted) message.toast(t('msg.success.rowDuplicated'))
+console.debug(`interfaceDuplicateRow(): inserted → ${inserted}`);
 }
 
 /** Interface: deep link to this record — the current page URL with its rowId. */
 async function interfaceCopyRecordUrl() {
+console.debug('>>> Entering interfaceCopyRecordUrl()');
   if (!contextMenuRowId.value) return
 
   const [origin, hash = ''] = window.location.href.split('#')
@@ -238,9 +247,11 @@ async function interfaceCopyRecordUrl() {
 
   await copy(`${origin}#${hashPath}?${params.toString()}`)
   message.toast(t('msg.info.copiedToClipboard'))
+console.debug('<<< Exiting interfaceCopyRecordUrl()');
 }
 
 const attachments = (record: any): Attachment[] => {
+console.debug(`>>> Entering attachments(record=${record})`);
   if (!coverImageColumn.value?.title || !record.row[coverImageColumn.value.title]) return []
 
   try {
@@ -258,12 +269,16 @@ const attachments = (record: any): Attachment[] => {
 
     return []
   } catch (e) {
+	console.error(`Exception in attachments(record=${record}): ${(e as Error).message}`, e);
+console.debug(`<<< Exiting attachments(record=${record})`);
     return []
   }
 }
 
 const expandedFormOnRowIdDlg = computed({
   get() {
+	console.debug('>>> Entering get()');
+	console.debug('<<< Exiting get()');
     return !!route.query.rowId
   },
   set(val) {
@@ -281,12 +296,15 @@ const expandedFormOnRowIdDlg = computed({
 const selectedCardId = ref<string | null>(null)
 
 function isCardSelected(record: RowType) {
+console.debug(`>>> Entering isCardSelected(record=${record})`);
   if (!selectedCardId.value || !meta.value?.columns) return false
 
+console.debug(`<<< Exiting isCardSelected(record=${record})`);
   return selectedCardId.value === extractPkFromRow(record.row, meta.value.columns)
 }
 
 const expandForm = (row: RowType, state?: Record<string, any>) => {
+console.debug(`>>> Entering expandForm(row=${row},state=${state})`);
   if (interfaceExpandRecord?.(row)) {
     // Click-into-details off — the swallowed click still lands visibly by
     // selecting the card.
@@ -299,6 +317,7 @@ const expandForm = (row: RowType, state?: Record<string, any>) => {
 
   const rowId = extractPkFromRow(row.row, meta.value!.columns!)
   expandedFormRowState.value = state
+console.debug(`expandForm(row=${row},state=${state}): rowId → ${rowId}`);
 
   if (rowId && !isPublic.value) {
     expandedFormRow.value = undefined
@@ -316,12 +335,15 @@ const expandForm = (row: RowType, state?: Record<string, any>) => {
 }
 
 const expandFormClick = async (e: MouseEvent, row: RowType) => {
+console.debug(`>>> Entering expandFormClick(e=${e},row=${row})`);
   const target = e.target as HTMLElement
   if (target.closest('.arrow') || target.closest('.slick-dots')) return
   expandForm(row)
+console.debug(`<<< Exiting expandFormClick(e=${e},row=${row})`);
 }
 
 const openNewRecordFormHookHandler = async () => {
+console.debug('>>> Entering openNewRecordFormHookHandler()');
   const rowFilters = getPlaceholderNewRow(
     [...allFilters.value, ...validFiltersFromUrlParams.value],
     meta.value?.columns as ColumnType[],
@@ -335,12 +357,15 @@ const openNewRecordFormHookHandler = async () => {
     oldRow: {},
     rowMeta: { new: true },
   })
+console.debug('<<< Exiting openNewRecordFormHookHandler()');
 }
 
 const handleClick = (col, event) => {
+console.debug(`>>> Entering handleClick(col=${col},event=${event})`);
   if (isButton(col)) {
     event.stopPropagation()
   }
+console.debug(`<<< Exiting handleClick(col=${col},event=${event})`);
 }
 
 openNewRecordFormHook?.on(openNewRecordFormHookHandler)
@@ -348,11 +373,13 @@ openNewRecordFormHook?.on(openNewRecordFormHookHandler)
 const reloadAttachments = ref(false)
 
 const reloadViewMetaListener = async () => {
+console.debug('>>> Entering reloadViewMetaListener()');
   reloadAttachments.value = true
 
   await nextTick(() => {
     reloadAttachments.value = false
   })
+console.debug('<<< Exiting reloadViewMetaListener()');
 }
 
 reloadViewMetaHook?.on(reloadViewMetaListener)
@@ -443,8 +470,10 @@ const {
 } = useViewRowColorRender()
 
 function getCardColorStyle(record: RowType): Record<string, string> {
+console.debug(`>>> Entering getCardColorStyle(record=${record})`);
   const colorStyle = extractRowBackgroundColorStyle(record)
 
+console.debug(`getCardColorStyle(record=${record}): colorStyle → ${colorStyle}`);
   if (galleryCardTheme.value === 'card') {
     return { ...colorStyle.rowBgColor, ...colorStyle.rowBorderColor }
   }
@@ -453,10 +482,12 @@ function getCardColorStyle(record: RowType): Record<string, string> {
   // the host CSS (the coverless wash tile) via a custom property.
   const rawColor = record.rowMeta?.rowLeftBorderColor
 
+console.debug(`<<< Exiting getCardColorStyle(record=${record})`);
   return rawColor ? { '--nc-record-color': rawColor } : {}
 }
 
 const getCellColorStyle = (record: Row, columnId: string) => {
+console.debug(`>>> Entering getCellColorStyle(record=${record},columnId=${columnId})`);
   // Access pre-computed cell colors from rowMeta (optimized - no function calls)
   const cellColorInfo = record.rowMeta?.cellColors?.[columnId]
   if (!cellColorInfo) return {}
@@ -464,36 +495,48 @@ const getCellColorStyle = (record: Row, columnId: string) => {
   const style: Record<string, string> = {}
   if (cellColorInfo.cellBgColor) {
     style.backgroundColor = cellColorInfo.cellBgColor
+	logger.debug(`getCellColorStyle(record=${record},columnId=${columnId}): style.backgroundColor → ${style.backgroundColor}`);
   }
+console.debug(`<<< Exiting getCellColorStyle(record=${record},columnId=${columnId})`);
   return style
 }
 
 const getCellLeftBorderStyle = (record: Row, columnId: string) => {
+console.debug(`>>> Entering getCellLeftBorderStyle(record=${record},columnId=${columnId})`);
   // Access pre-computed cell colors from rowMeta (optimized - no function calls)
   const cellColorInfo = record.rowMeta?.cellColors?.[columnId]
   if (!cellColorInfo || cellColorInfo.is_set_as_background || !cellColorInfo.cellLeftBorderColor) return null
 
+console.debug(`<<< Exiting getCellLeftBorderStyle(record=${record},columnId=${columnId})`);
   return { backgroundColor: cellColorInfo.cellLeftBorderColor }
 }
 
 const getCellColorClass = (record: Row, columnId: string) => {
+console.debug(`>>> Entering getCellColorClass(record=${record},columnId=${columnId})`);
   const bgStyle = getCellColorStyle(record, columnId)
+console.debug(`getCellColorClass(record=${record},columnId=${columnId}): bgStyle → ${bgStyle}`);
   return bgStyle?.backgroundColor ? 'has-cell-bg-color' : ''
 }
 
 const getCellColorBgVar = (record: Row, columnId: string) => {
+console.debug(`>>> Entering getCellColorBgVar(record=${record},columnId=${columnId})`);
   const bgStyle = getCellColorStyle(record, columnId)
+console.debug(`getCellColorBgVar(record=${record},columnId=${columnId}): bgStyle → ${bgStyle}`);
   return bgStyle?.backgroundColor ? { '--cell-bg-color': bgStyle.backgroundColor } : {}
 }
 
 const updateVisibleRows = async () => {
+console.debug('>>> Entering updateVisibleRows()');
   const { start, end } = rowSlice
 
   const firstChunkId = Math.floor(start / CHUNK_SIZE)
   const lastChunkId = Math.floor((end - 1) / CHUNK_SIZE)
 
+console.debug(`updateVisibleRows(): firstChunkId → ${firstChunkId}`);
+console.debug(`updateVisibleRows(): lastChunkId → ${lastChunkId}`);
   const chunksToFetch = new Set()
 
+console.debug(`updateVisibleRows(): chunksToFetch → ${chunksToFetch}`);
   for (let chunkId = firstChunkId; chunkId <= lastChunkId; chunkId++) {
     if (!chunkStates.value[chunkId]) chunksToFetch.add(chunkId)
   }
@@ -513,11 +556,13 @@ const updateVisibleRows = async () => {
   }
 
   clearCache(Math.max(0, start - BUFFER_SIZE), Math.min(totalRows.value, end + BUFFER_SIZE))
+console.debug('<<< Exiting updateVisibleRows()');
 }
 
 const containerTransformY = ref(0)
 
 const calculateSlices = () => {
+console.debug('>>> Entering calculateSlices()');
   if (!scrollContainer.value) {
     setTimeout(calculateSlices, 50)
     return
@@ -527,21 +572,27 @@ const calculateSlices = () => {
 
   const visibleRowStart = Math.floor(scrollTop.value / (cardHeight.value + 12))
 
+console.debug(`calculateSlices(): visibleRowStart → ${visibleRowStart}`);
   const rowsVisible = Math.ceil((clientHeight - 12) / (cardHeight.value + 12))
 
+console.debug(`calculateSlices(): rowsVisible → ${rowsVisible}`);
   const BUFFER_ROWS = 2
 
   const startRecordIndex = Math.max(0, visibleRowStart - BUFFER_ROWS) * columnsPerRow.value
   const endRecordIndex = Math.min((visibleRowStart + rowsVisible + BUFFER_ROWS) * columnsPerRow.value, totalRows.value)
 
+console.debug(`calculateSlices(): startRecordIndex → ${startRecordIndex}`);
+console.debug(`calculateSlices(): endRecordIndex → ${endRecordIndex}`);
   rowSlice.start = startRecordIndex
   rowSlice.end = endRecordIndex
 
   const val = Math.ceil(rowSlice.start / columnsPerRow.value) * (cardHeight.value + 12)
 
+console.debug(`calculateSlices(): val → ${val}`);
   containerTransformY.value = val
 
   updateVisibleRows()
+console.debug('<<< Exiting calculateSlices()');
 }
 
 const containerHeight = computed(() => {
@@ -638,9 +689,11 @@ const reloadViewDataListener = withLoading(async () => {
 reloadViewDataHook?.on(reloadViewDataListener)
 
 const smartsheetEventHandler = (event: SmartsheetStoreEvents) => {
+console.debug(`>>> Entering smartsheetEventHandler(event=${event})`);
   if (event === SmartsheetStoreEvents.DATA_RELOAD) {
     reloadViewDataHook?.trigger()
   }
+console.debug(`<<< Exiting smartsheetEventHandler(event=${event})`);
 }
 
 eventBus.on(smartsheetEventHandler)
@@ -653,12 +706,16 @@ onBeforeUnmount(() => {
 })
 
 const handleOpenNewRecordForm = () => {
+console.debug('>>> Entering handleOpenNewRecordForm()');
   if (showRecordPlanLimitExceededModal()) return
 
   openNewRecordFormHook.trigger()
+console.debug('<<< Exiting handleOpenNewRecordForm()');
 }
 
 const resetPointerEvent = (record: RowType, col: ColumnType) => {
+console.debug(`>>> Entering resetPointerEvent(record=${record},col=${col})`);
+console.debug(`<<< Exiting resetPointerEvent(record=${record},col=${col})`);
   return isButton(col) || (isRowEmpty(record, col) && isAllowToRenderRowEmptyField(col))
 }
 
@@ -667,14 +724,18 @@ const resetPointerEvent = (record: RowType, col: ColumnType) => {
 const hideEmptyCardFields = computed(() => !!parseProp(galleryData.value?.meta)?.hide_empty_card_fields)
 
 const cardFields = (record: RowType) => {
+console.debug(`>>> Entering cardFields(record=${record})`);
   if (!hideEmptyCardFields.value) return fieldsWithoutDisplay.value
 
+console.debug(`<<< Exiting cardFields(record=${record})`);
   return fieldsWithoutDisplay.value.filter((col) => !isRowEmpty(record, col) || isAllowToRenderRowEmptyField(col))
 }
 
 // Poster tiles with a cover attachment render the image + scrim overlay;
 // coverless records fall back to the record-color wash with a centered title.
 function hasPosterCover(record: RowType) {
+console.debug(`>>> Entering hasPosterCover(record=${record})`);
+console.debug(`<<< Exiting hasPosterCover(record=${record})`);
   return isMounted.value && !reloadAttachments.value && attachments(record).length > 0
 }
 </script>

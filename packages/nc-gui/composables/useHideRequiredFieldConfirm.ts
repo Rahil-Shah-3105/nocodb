@@ -1,4 +1,5 @@
 import type { ColumnType } from 'nocodb-sdk'
+const logger = NcDebug.initLogger()
 
 /**
  * Wraps a field-hide action with a warning modal when the column is a
@@ -17,6 +18,7 @@ import type { ColumnType } from 'nocodb-sdk'
  * immediately — call sites don't need to repeat the predicate.
  */
 export function useHideRequiredFieldConfirm() {
+logger.debug('>>> Entering useHideRequiredFieldConfirm()');
   const { t } = useI18n()
   const { showWarningModal } = useNcConfirmModal()
 
@@ -44,5 +46,6 @@ export function useHideRequiredFieldConfirm() {
     })
   }
 
+logger.debug('<<< Exiting useHideRequiredFieldConfirm()');
   return { confirmHide }
 }

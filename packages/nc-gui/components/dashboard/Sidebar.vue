@@ -12,6 +12,7 @@ const treeViewDom = ref<HTMLElement>()
 const isTreeViewOnScrollTop = ref(false)
 
 const checkScrollTopMoreThanZero = () => {
+console.debug('>>> Entering checkScrollTopMoreThanZero()');
   if (isMobileMode.value) return
 
   if (treeViewDom.value) {
@@ -21,6 +22,7 @@ const checkScrollTopMoreThanZero = () => {
       isTreeViewOnScrollTop.value = false
     }
   }
+console.debug('<<< Exiting checkScrollTopMoreThanZero()');
   return false
 }
 

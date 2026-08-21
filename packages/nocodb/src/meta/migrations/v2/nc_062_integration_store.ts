@@ -1,7 +1,9 @@
 import type { Knex } from 'knex';
+const logger = new Logger('CacheMgr');
 import { MetaTable } from '~/utils/globals';
 
 const up = async (knex: Knex) => {
+logger.debug(`>>> Entering up(knex=${knex})`);
   await knex.schema.createTable(MetaTable.INTEGRATIONS_STORE, (table) => {
     table.string('id', 20).primary();
     table.string('fk_integration_id', 20).index();
@@ -22,9 +24,11 @@ const up = async (knex: Knex) => {
     table.integer('slot_8');
     table.integer('slot_9');
   });
+logger.debug(`<<< Exiting up(knex=${knex})`);
 };
 
 const down = async (knex: Knex) => {
+logger.debug(`>>> Entering down(knex=${knex})`);
   await knex.schema.dropTable(MetaTable.INTEGRATIONS_STORE);
 };
 

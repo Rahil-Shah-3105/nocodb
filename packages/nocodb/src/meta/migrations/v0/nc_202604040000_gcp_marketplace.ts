@@ -1,7 +1,9 @@
 import type { Knex } from 'knex';
+const logger = new Logger('CacheMgr');
 import { MetaTable } from '~/utils/globals';
 
 const up = async (knex: Knex) => {
+logger.debug(`>>> Entering up(knex=${knex})`);
   // GCP Marketplace accounts — maps GCP procurement accounts to NocoDB users
   await knex.schema.createTable(MetaTable.GCP_MARKETPLACE_ACCOUNTS, (table) => {
     table.string('id', 20).primary().notNullable();
@@ -34,13 +36,16 @@ const up = async (knex: Knex) => {
 
       table.index(['fk_gcp_account_id'], 'nc_gcp_mp_ent_account_idx');
       table.index(['fk_installation_id'], 'nc_gcp_mp_ent_install_idx');
+	logger.debug(`<<< Exiting up(knex=${knex})`);
     },
   );
 };
 
 const down = async (knex: Knex) => {
+logger.debug(`>>> Entering down(knex=${knex})`);
   await knex.schema.dropTable(MetaTable.GCP_MARKETPLACE_ENTITLEMENTS);
   await knex.schema.dropTable(MetaTable.GCP_MARKETPLACE_ACCOUNTS);
+const startTime: number = Date.now();
 };
 
 export { up, down };

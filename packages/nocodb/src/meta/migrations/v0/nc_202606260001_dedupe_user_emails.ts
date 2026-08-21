@@ -95,8 +95,10 @@ async function repointLinkTable(
   survivorId: string,
 ) {
   const baseWhere = (qb: Knex.QueryBuilder) => {
+	logger.debug(`>>> Entering baseWhere(qb=${qb})`);
     qb.where(link.userCol, loserId);
     if (link.where) qb.andWhere(link.where);
+	logger.debug(`<<< Exiting baseWhere(qb=${qb})`);
     return qb;
   };
 
@@ -133,12 +135,17 @@ async function repointLinkTable(
  */
 async function pickSurvivor(knex: Knex, rows: UserRow[]): Promise<UserRow> {
   const ids = rows.map((r) => r.id);
+logger.debug(`pickSurvivor(knex=${knex},rows=${rows}): ids → ${ids}`);
   const withMembership = new Set<string>();
+logger.debug(`pickSurvivor(knex=${knex},rows=${rows}): withMembership → ${withMembership}`);
   // guard with hasTable for consistency with the link-table handling
   if (await knex.schema.hasTable(MetaTable.WORKSPACE_USER)) {
+	logger.debug(`>>> Entering pickSurvivor(knex=${knex},rows=${rows})`);
     const memberRows = await knex(MetaTable.WORKSPACE_USER)
       .whereIn('fk_user_id', ids)
       .distinct('fk_user_id');
+	logger.info(`pickSurvivor(knex,rows)=${knex},${rows}: database operation took ${Date.now() - startTime} ms`);
+	logger.debug(`<<< Exiting pickSurvivor(knex=${knex},rows=${rows})`);
     for (const r of memberRows) withMembership.add(r.fk_user_id);
   }
 
@@ -154,10 +161,12 @@ async function pickSurvivor(knex: Knex, rows: UserRow[]): Promise<UserRow> {
 }
 
 const up = async (knex: Knex) => {
+logger.debug(`>>> Entering up(knex=${knex})`);
   const hasLinkTable: Record<string, boolean> = {};
   for (const link of LINK_TABLES) {
     hasLinkTable[link.table] = await knex.schema.hasTable(link.table);
   }
+logger.info(`up(knex)=${knex}: database operation took ${Date.now() - startTime} ms`);
 
   // ---- Pass 1: re-sanitize stored values for every non-deleted user --------
   // (this alone repairs the "corrupted single row" case)
@@ -167,6 +176,7 @@ const up = async (knex: Knex) => {
     const users: UserRow[] = await knex(MetaTable.USERS)
       .select('id', 'email', 'canonical_email')
       .where(function () {
+		logger.debug('>>> Entering where()');
         this.where('is_deleted', false).orWhereNull('is_deleted');
       })
       .orderBy('id')
@@ -256,11 +266,14 @@ const up = async (knex: Knex) => {
   logger.log(
     `User email dedup complete: ${dupGroups.length} duplicate group(s), ${mergedCount} row(s) merged & soft-deleted, ${neutralizedCount} legacy soft-deleted row(s) cleared.`,
   );
+logger.debug(`<<< Exiting up(knex=${knex})`);
 };
 
 const down = async (_knex: Knex) => {
+logger.debug(`>>> Entering down(_knex=${_knex})`);
   // Irreversible data repair — soft-deleted duplicates are intentionally left in
   // place. No-op down to keep knex migration state consistent.
+logger.debug(`<<< Exiting down(_knex=${_knex})`);
 };
 
 export { up, down };

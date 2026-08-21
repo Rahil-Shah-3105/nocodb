@@ -56,6 +56,7 @@ const nonPvColumns = computed(() => props.columns.filter((col) => !col.pv))
 const fieldDeleteReason = computed(() => sandboxRestrictionReason('fieldDelete'))
 
 const closeAndClear = () => {
+console.debug('>>> Entering closeAndClear()');
   isOpen.value = false
   props.onCleared?.()
 }
@@ -63,6 +64,7 @@ const closeAndClear = () => {
 // --- Hide ---------------------------------------------------------------
 
 const hideAllSelected = async () => {
+console.debug('>>> Entering hideAllSelected()');
   if (!nonPvColumns.value.length || !view.value?.id) return
   isHiding.value = true
   const hiddenColIds: string[] = []
@@ -81,6 +83,7 @@ const hideAllSelected = async () => {
       if (!col.id) continue
       const viewCol = gridViewCols.value[col.id] ?? viewColumnList.find((f: any) => f.fk_column_id === col.id)
       if (!viewCol?.id) continue
+	console.debug(`hideAllSelected(): viewCol → ${viewCol}`);
       columnVisibility[viewCol.id] = false
     }
 
@@ -117,6 +120,7 @@ const hideAllSelected = async () => {
     reloadDataHook?.trigger()
     $e('a:field:hide:multi', { count: Object.keys(columnVisibility).length })
   } catch (e: any) {
+	console.error('Exception in hideAllSelected():', (e as Error).message, e);
     // Roll back optimistic flips for exactly the IDs we set.
     for (const id of hiddenColIds) {
       if (hidingViewColumnsMap.value[id]) {
@@ -129,6 +133,7 @@ const hideAllSelected = async () => {
     isHiding.value = false
     closeAndClear()
   }
+console.debug('<<< Exiting hideAllSelected()');
 }
 
 // --- Filter -------------------------------------------------------------
@@ -137,23 +142,31 @@ const isFilterSupportedFor = (col: ColumnType) => ![UITypes.QrCode, UITypes.Barc
 
 const filterableColumns = computed(() => props.columns.filter(isFilterSupportedFor))
 
+console.debug(`isFilterSupportedFor(col=${col}): filterableColumns → ${filterableColumns}`);
 const isAnyFilterable = computed(() => filterableColumns.value.length > 0)
 
+console.debug(`isFilterSupportedFor(col=${col}): isAnyFilterable → ${isAnyFilterable}`);
 const filterPerViewLimit = computed(() => getPlanLimit(PlanLimitTypes.LIMIT_FILTER_PER_VIEW))
 
+console.debug(`isFilterSupportedFor(col=${col}): filterPerViewLimit → ${filterPerViewLimit}`);
 const currentFilterCount = computed(() => allFilters.value.filter((f) => !(f.is_group || f.status === 'delete')).length)
 
+console.debug(`isFilterSupportedFor(col=${col}): currentFilterCount → ${currentFilterCount}`);
 const filterRemainingSlots = computed(() => Math.max(0, filterPerViewLimit.value - currentFilterCount.value))
 
+console.debug(`isFilterSupportedFor(col=${col}): filterRemainingSlots → ${filterRemainingSlots}`);
 const isFilterLimitBlocking = computed(() => filterableColumns.value.length > filterRemainingSlots.value)
 
+console.debug(`isFilterSupportedFor(col=${col}): isFilterLimitBlocking → ${isFilterLimitBlocking}`);
 const filterByAllSelected = () => {
+console.debug('>>> Entering filterByAllSelected()');
   if (!isAnyFilterable.value || isFilterLimitBlocking.value) return
   // Single event with a `columns` payload — ColumnFilterMenu's listener
   // commits one draft at a time and waits for each addFilter to resolve.
   eventBus.emit(SmartsheetStoreEvents.FILTER_ADD, { columns: filterableColumns.value })
   $e('a:field:filter:multi', { count: filterableColumns.value.length })
   closeAndClear()
+console.debug('<<< Exiting filterByAllSelected()');
 }
 
 // --- Group by -----------------------------------------------------------
@@ -170,17 +183,20 @@ const groupRemainingSlots = computed(() => Math.max(0, groupByLimit - groupBy.va
 const isGroupLimitBlocking = computed(() => groupableColumns.value.length > groupRemainingSlots.value)
 
 const groupByAllSelected = () => {
+console.debug('>>> Entering groupByAllSelected()');
   if (!isAnyGroupable.value || isGroupLimitBlocking.value) return
   // Single event with a `columns` payload — GroupByMenu's listener pushes them
   // all and persists once, avoiding saveGroupBy races.
   eventBus.emit(SmartsheetStoreEvents.GROUP_BY_ADD, { columns: groupableColumns.value })
   $e('a:field:groupby:multi', { count: groupableColumns.value.length })
   closeAndClear()
+console.debug('<<< Exiting groupByAllSelected()');
 }
 
 // --- Delete -------------------------------------------------------------
 
 const onDelete = () => {
+console.debug('>>> Entering onDelete()');
   isOpen.value = false
   showMultiDeleteModal.value = true
 }
@@ -188,18 +204,23 @@ const onDelete = () => {
 // --- Permissions --------------------------------------------------------
 
 const onPermissions = () => {
+console.debug('>>> Entering onPermissions()');
   isOpen.value = false
   showMultiPermissionsModal.value = true
 }
 
 const onDeleted = () => {
+console.debug('>>> Entering onDeleted()');
   eventBus.emit(SmartsheetStoreEvents.FIELD_RELOAD)
   reloadDataHook?.trigger()
   props.onCleared?.()
+console.debug('<<< Exiting onDeleted()');
 }
 
 const onPermissionsSaved = () => {
+console.debug('>>> Entering onPermissionsSaved()');
   props.onCleared?.()
+console.debug('<<< Exiting onPermissionsSaved()');
 }
 </script>
 

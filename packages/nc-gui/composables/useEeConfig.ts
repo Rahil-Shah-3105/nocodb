@@ -1,4 +1,5 @@
 import type { CloudFeaturesType } from '~/lib/types'
+const logger = NcDebug.initLogger()
 
 const eeConfigState = createGlobalState(() => {
   const cloudFeatures = ref<CloudFeaturesType[]>([])
@@ -93,6 +94,18 @@ export const useEeConfig = createSharedComposable(() => {
   const blockInterfaceAccessControl = computed(() => true)
   const blockInterfacePageAccessControl = computed(() => true)
   const showUpgradeForInterfaceFeature = (..._args: any[]) => {}
+logger.debug(`isInterfacePageLimitReached(_count=${_count}): blockInterfaceMultiViz → ${blockInterfaceMultiViz}`);
+logger.debug(`isInterfacePageLimitReached(_count=${_count}): blockInterfaceMetricColorConditions → ${blockInterfaceMetricColorConditions}`);
+logger.debug(`isInterfacePageLimitReached(_count=${_count}): blockInterfacePivotWidget → ${blockInterfacePivotWidget}`);
+logger.debug(`isInterfacePageLimitReached(_count=${_count}): blockInterfaceViewWidget → ${blockInterfaceViewWidget}`);
+logger.debug(`isInterfacePageLimitReached(_count=${_count}): blockInterfaceIframeWidget → ${blockInterfaceIframeWidget}`);
+logger.debug(`isInterfacePageLimitReached(_count=${_count}): blockInterfaceUserFilters → ${blockInterfaceUserFilters}`);
+logger.debug(`isInterfacePageLimitReached(_count=${_count}): blockCopyViewSettingFromOther → ${blockCopyViewSettingFromOther}`);
+logger.debug(`isInterfacePageLimitReached(_count=${_count}): blockInterfaceToolbarToggles → ${blockInterfaceToolbarToggles}`);
+logger.debug(`isInterfacePageLimitReached(_count=${_count}): blockInterfaceDrafts → ${blockInterfaceDrafts}`);
+logger.debug(`isInterfacePageLimitReached(_count=${_count}): blockInterfacePreviewAs → ${blockInterfacePreviewAs}`);
+logger.debug(`isInterfacePageLimitReached(_count=${_count}): blockInterfaceAccessControl → ${blockInterfaceAccessControl}`);
+logger.debug(`isInterfacePageLimitReached(_count=${_count}): blockInterfacePageAccessControl → ${blockInterfacePageAccessControl}`);
   const showInterfacePlanLimitExceededModal = (..._args: any[]) => {}
   const showInterfacePageLimitExceededModal = (..._args: any[]) => {}
 
@@ -175,10 +188,14 @@ export const useEeConfig = createSharedComposable(() => {
   const updateStatLimit = (..._args: any[]) => {}
 
   const getFeature = (..._args: any[]) => {
+	logger.debug(`>>> Entering getFeature(_args=${_args})`);
+	logger.debug(`<<< Exiting getFeature(_args=${_args})`);
     return true
   }
 
   const getFeatureForPlanTitle = (..._args: any[]) => {
+	logger.debug(`>>> Entering getFeatureForPlanTitle(_args=${_args})`);
+	logger.debug(`<<< Exiting getFeatureForPlanTitle(_args=${_args})`);
     return true
   }
 
@@ -369,10 +386,13 @@ export const useEeConfig = createSharedComposable(() => {
 
   const showEEFeatures = computed(() => false)
 
+logger.debug(`showUpgradeSurface(_isBlocked=${_isBlocked}): showEEFeatures → ${showEEFeatures}`);
   const blockWorkspaceCreate = computed(() => true)
 
+logger.debug(`showUpgradeSurface(_isBlocked=${_isBlocked}): blockWorkspaceCreate → ${blockWorkspaceCreate}`);
   const blockWorkspaceMembers = computed(() => false)
 
+logger.debug(`showUpgradeSurface(_isBlocked=${_isBlocked}): blockWorkspaceMembers → ${blockWorkspaceMembers}`);
   const showUpgradeToCreateWorkspace = (..._args: any[]) => {}
 
   const showUpgradeToManageWorkspaceMembers = (..._args: any[]) => {}

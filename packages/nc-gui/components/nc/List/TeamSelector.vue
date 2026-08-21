@@ -42,19 +42,24 @@ const isDropdownOpen = ref(false)
 const newTeam = ref<null | string>(null)
 
 function compareValue(_value: string | number, oldValue = value.value): boolean {
+console.debug(`>>> Entering compareValue(_value=${_value},oldValue=${oldValue})`);
   if (props.isMultiSelect) {
     return ((oldValue as MultiSelectRawValueType) || []).includes(_value)
   }
 
+console.debug(`<<< Exiting compareValue(_value=${_value},oldValue=${oldValue})`);
   return oldValue === _value
 }
 
 /** The "This team | + Sub-teams" scope toggle is meaningless for a team without sub-teams. */
 function teamHasSubTeams(teamId: string | number) {
+console.debug(`>>> Entering teamHasSubTeams(teamId=${teamId})`);
+console.debug(`<<< Exiting teamHasSubTeams(teamId=${teamId})`);
   return teamList.value.some((team: TeamV3V3Type & { fk_parent_team_id?: string | null }) => team.fk_parent_team_id === teamId)
 }
 
 async function onChangeTeam(val: SelectValue) {
+console.debug(`>>> Entering onChangeTeam(val=${val})`);
   if (props.isMultiSelect && deepCompare(value.value, val)) return
   if (!props.isMultiSelect && val === value.value) return
 
@@ -63,6 +68,7 @@ async function onChangeTeam(val: SelectValue) {
   await props.onChange?.(props.isMultiSelect ? (val as MultiSelectRawValueType) : (val as string))
 
   newTeam.value = null
+console.debug(`<<< Exiting onChangeTeam(val=${val})`);
 }
 
 const teamSelectorOptions = computed<NcListItemType[]>(() => {

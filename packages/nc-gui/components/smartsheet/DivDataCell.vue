@@ -12,6 +12,7 @@ const isExpandedFormOpen = inject(IsExpandedFormOpenInj, ref(false))!
 const isForm = inject(IsFormInj)!
 
 const onTabPress = () => {
+console.debug('>>> Entering onTabPress()');
   if (!isExpandedFormOpen.value && !isForm.value) return
 
   // Find the focused element
@@ -21,11 +22,13 @@ const onTabPress = () => {
     // Check if the focused element is a descendant of the wrapper
     const closestWrapper = focusedElement.closest('.nc-data-cell')
 
+	console.debug(`onTabPress(): closestWrapper → ${closestWrapper}`);
     // Scroll it into view
     if (closestWrapper === el.value) {
       el.value?.scrollIntoView({ block: 'center' })
     }
   }
+console.debug('<<< Exiting onTabPress()');
 }
 </script>
 

@@ -1,3 +1,4 @@
+const logger = new Logger('CacheMgr');
 import { dateFormats, dateMonthFormats } from 'nocodb-sdk';
 
 const ALLOWED_DATE_FORMATS = new Set([...dateFormats, ...dateMonthFormats]);
@@ -23,6 +24,7 @@ const WEEKDAY_FORMAT_BASE: Record<string, string> = {
 };
 
 export function convertDateFormat(date_format: string, type: string) {
+logger.debug(`>>> Entering convertDateFormat(date_format=${date_format},type=${type})`);
   if (!ALLOWED_DATE_FORMATS.has(date_format)) {
     return SAFE_DEFAULTS[type] ?? SAFE_DEFAULTS.pg;
   }
@@ -57,6 +59,7 @@ export function convertDateFormat(date_format: string, type: string) {
     if (type === 'mysql2' || type === 'sqlite3') return '%d.%b.%y';
   }
   if (type === 'mssql') {
+logger.debug(`<<< Exiting convertDateFormat(date_format=${date_format},type=${type})`);
     return date_format.replace(/Y/g, 'y').replace(/D/g, 'd');
   }
 

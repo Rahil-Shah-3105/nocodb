@@ -98,12 +98,16 @@ const columns = computed<ColumnType[]>(() => {
 
 const limitRecToCond = computed({
   get() {
+	console.debug('>>> Entering get()');
+	console.debug('<<< Exiting get()');
     return !!vModel.value.meta?.enableConditions
   },
   set(value) {
+	console.debug(`>>> Entering set(value=${value})`);
     vModel.value.meta = vModel.value.meta || {}
     vModel.value.meta.enableConditions = value
     $e('c:rollup:limit-record-by-filter', { status: value })
+	console.debug(`<<< Exiting set(value=${value})`);
   },
 })
 
@@ -148,19 +152,24 @@ watch(
 )
 
 const getNextColumnId = () => {
+console.debug('>>> Entering getNextColumnId()');
   const usedLookupColumnIds = (meta.value?.columns || [])
     .filter((c) => c.uidt === UITypes.Rollup)
     .map((c) => (c.colOptions as RollupType)?.fk_rollup_column_id)
 
+	console.debug(`getNextColumnId(): usedLookupColumnIds → ${usedLookupColumnIds}`);
+console.debug('<<< Exiting getNextColumnId()');
   return columns.value.find((c) => !usedLookupColumnIds.includes(c.id))?.id
 }
 
 const onRelationColChange = async () => {
+console.debug('>>> Entering onRelationColChange()');
   if (selectedTable.value) {
     await getMeta(selectedTable.value.base_id, selectedTable.value.id)
   }
   vModel.value.fk_rollup_column_id = getNextColumnId() || columns.value?.[0]?.id
   onDataTypeChange()
+console.debug('<<< Exiting onRelationColChange()');
 }
 
 const aggFunctionsList: Ref<Record<string, string>[]> = ref([])
@@ -188,12 +197,15 @@ const filteredColumns = computed(() => {
 })
 
 const onRollupFunctionChange = () => {
+console.debug('>>> Entering onRollupFunctionChange()');
   const rollupFun = aggFunctionsList.value.find((func) => func.value === vModel.value.rollup_function)
   if (rollupFun && rollupFun?.text) {
+	console.debug(`onRollupFunctionChange(): rollupFun → ${rollupFun}`);
     vModel.value.rollup_function_name = rollupFun.text
   }
   onDataTypeChange()
   updateFieldName()
+console.debug('<<< Exiting onRollupFunctionChange()');
 }
 
 watch(
@@ -244,7 +256,9 @@ watch(
 // avoid downgrading precision if the new value is less than the current precision
 // to avoid fractional part data loss(eg. 1.2345 -> 1.23)
 const onPrecisionChange = (value: number) => {
+console.debug(`>>> Entering onPrecisionChange(value=${value})`);
   vModel.value.dtxs = Math.max(value, vModel.value.dtxs)
+console.debug(`<<< Exiting onPrecisionChange(value=${value})`);
 }
 
 // set default value
@@ -301,17 +315,20 @@ watch(
 )
 
 const onFilterLabelClick = () => {
+console.debug('>>> Entering onFilterLabelClick()');
   if (!selectedTable.value) return
 
   limitRecToCond.value = !limitRecToCond.value
 }
 
 const handleScrollIntoView = () => {
+console.debug('>>> Entering handleScrollIntoView()');
   filterRef.value?.$el?.scrollIntoView({
     behavior: 'smooth',
     block: 'start',
     inline: 'nearest',
   })
+console.debug('<<< Exiting handleScrollIntoView()');
 }
 </script>
 

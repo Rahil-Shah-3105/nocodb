@@ -42,6 +42,7 @@ const isLinksColumn = computed(() => (props.column ? isLink(props.column) : fals
 const willAlterExternalSchema = computed(() => isExternalSource.value && colOptions.value?.version !== LinksVersion.V2)
 
 async function handleConvert() {
+console.debug('>>> Entering handleConvert()');
   if (!props.column?.id || !meta.value) return
 
   isConverting.value = true
@@ -73,10 +74,12 @@ async function handleConvert() {
     emit('converted')
     visible.value = false
   } catch (e: any) {
+	console.error('Exception in handleConvert():', (e as Error).message, e);
     message.error(await extractSdkResponseErrorMsg(e))
   } finally {
     isConverting.value = false
   }
+console.debug('<<< Exiting handleConvert()');
 }
 </script>
 

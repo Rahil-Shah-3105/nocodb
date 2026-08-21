@@ -1,3 +1,4 @@
+const logger = new Logger('CacheMgr');
 import {
   Controller,
   HttpCode,
@@ -31,19 +32,27 @@ export class AtImportController {
   @Acl('airtableImport')
   @HttpCode(200)
   async triggerSync(@TenantContext() context: NcContext, @Req() req: Request) {
+	logger.debug(`>>> Entering triggerSync(context=${context},req=${req})`);
     const jobs = await this.jobsService.jobList();
     const fnd = jobs.find((j) => j.data.syncId === req.params.syncId);
+	logger.debug(`triggerSync(context=${context},req=${req}): jobs → ${jobs}`);
+	logger.debug(`triggerSync(context=${context},req=${req}): fnd → ${fnd}`);
 
     if (fnd) {
       NcError.badRequest('Sync already in progress');
     }
 
     const syncSource = await SyncSource.get(context, req.params.syncId);
+	const _startApi_triggerSync = Date.now();
+	logger.info(`triggerSync(context=${context}, req=${req}): API call took ${Date.now() - _startApi_triggerSync} ms`);
+	logger.debug(`triggerSync(context=${context},req=${req}): syncSource → ${syncSource}`);
 
     const user = await syncSource.getUser();
 
+	logger.debug(`triggerSync(context=${context},req=${req}): user → ${user}`);
     // Treat default baseUrl as siteUrl from req object
     let baseURL = (req as any).ncSiteUrl;
+	logger.debug(`triggerSync(context=${context},req=${req}): baseURL → ${baseURL}`);
 
     // if environment value avail use it
     // or if it's docker construct using `PORT`
@@ -62,6 +71,8 @@ export class AtImportController {
       user: user,
     });
 
+	logger.debug(`triggerSync(context=${context},req=${req}): job → ${job}`);
+	logger.debug(`<<< Exiting triggerSync(context=${context},req=${req})`);
     return { id: job.id };
   }
 
@@ -72,6 +83,8 @@ export class AtImportController {
   @Acl('airtableImport')
   @HttpCode(200)
   async abortImport() {
+	logger.debug('>>> Entering abortImport()');
+	logger.debug('<<< Exiting abortImport()');
     return {};
   }
 }

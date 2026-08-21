@@ -48,6 +48,7 @@ export class ViewColumnsService {
     param: { viewId: string },
     ncMeta?: MetaService,
   ) {
+	logger.debug(`<<< Exiting columnList(context=${context},param=${param},ncMeta=${ncMeta})`);
     return await View.getColumns(context, param.viewId, ncMeta);
   }
 
@@ -65,6 +66,7 @@ export class ViewColumnsService {
       'swagger.json#/components/schemas/ViewColumnReq',
       param.column,
     );
+	const _start_columnAdd = Date.now();
 
     const view = await View.get(context, param.viewId, false, ncMeta);
 
@@ -113,6 +115,7 @@ export class ViewColumnsService {
       ).emit();
     }
 
+	logger.debug(`<<< Exiting columnAdd(context=${context},param=${param},ncMeta=${ncMeta})`);
     return viewColumn;
   }
 
@@ -128,6 +131,7 @@ export class ViewColumnsService {
     },
     ncMeta?: MetaService,
   ) {
+	const _start_columnUpdate = Date.now();
     if (context.schema_locked) {
       NcError.get(context).schemaLocked();
     }
@@ -221,6 +225,7 @@ export class ViewColumnsService {
       ).emit();
     }
 
+	logger.debug(`<<< Exiting columnUpdate(context=${context},param=${param},ncMeta=${ncMeta})`);
     return result;
   }
 
@@ -249,17 +254,21 @@ export class ViewColumnsService {
       viewWebhookManager?: ViewWebhookManager;
     },
   ) {
+	logger.debug(`>>> Entering columnsUpdate(context=${context},param=${param})`);
+	const _start_columnsUpdate = Date.now();
     const { viewId } = param;
 
     const columns = Array.isArray(param.columns)
       ? param.columns
       : param.columns?.[APIContext.VIEW_COLUMNS];
 
+	logger.debug(`columnsUpdate(context=${context},param=${param}): columns → ${columns}`);
     if (!columns) {
       NcError.get(context).badRequest('Invalid request - fields not found');
     }
 
     const view = await View.get(context, viewId);
+	logger.debug(`columnsUpdate(context=${context},param=${param}): view → ${view}`);
 
     if (!view) {
       NcError.get(context).viewNotFound('View not found');
@@ -285,9 +294,11 @@ export class ViewColumnsService {
 
     let result: any;
     const ncMeta = await Noco.ncMeta.startTransaction();
+	logger.debug(`columnsUpdate(context=${context},param=${param}): ncMeta → ${ncMeta}`);
 
     try {
       const table = View.extractViewColumnsTableName(view);
+	logger.debug(`columnsUpdate(context=${context},param=${param}): table → ${table}`);
 
       // iterate over view columns and update/insert accordingly
       for (const [indexOrId, column] of Object.entries(columns)) {
@@ -312,6 +323,7 @@ export class ViewColumnsService {
               column,
             );
             if (existingCol) {
+			logger.debug(`columnsUpdate(context=${context},param=${param}): columnId → ${columnId}`);
               updateOrInsertOptions.push(
                 GridViewColumn.update(context, existingCol.id, column, ncMeta),
               );
@@ -523,6 +535,8 @@ export class ViewColumnsService {
         ).emit();
       }
 
+	logger.info(`columnsUpdate(context=${context}, param=${param}): API call took ${Date.now() - _start_columnsUpdate} ms`);
+	logger.debug(`<<< Exiting columnsUpdate(context=${context},param=${param})`);
       return result;
     } catch (e) {
       await ncMeta.rollback();
@@ -536,14 +550,17 @@ export class ViewColumnsService {
     context: NcContext,
     param: { viewId: string; req: any },
   ) {
+	logger.debug(`>>> Entering viewColumnList(context=${context},param=${param})`);
     const columnList = await View.getColumns(context, param.viewId, undefined);
 
     // generate key-value pair of column id and column
     const columnMap = columnList.reduce((acc, column) => {
       acc[column.fk_column_id] = column;
+	logger.debug(`viewColumnList(context=${context},param=${param}): columnMap → ${columnMap}`);
       return acc;
     }, {});
 
+	logger.debug(`<<< Exiting viewColumnList(context=${context},param=${param})`);
     return columnMap;
   }
 }

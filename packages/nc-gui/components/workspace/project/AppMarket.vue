@@ -70,6 +70,7 @@ const filteredManagedApps = computed(() => {
 })
 
 const loadManagedApps = async () => {
+console.debug('>>> Entering loadManagedApps()');
   if (!props.workspaceId) {
     console.error('WorkspaceId is required')
     return
@@ -86,6 +87,7 @@ const loadManagedApps = async () => {
       operation: 'managedAppStoreList',
     })
 
+	console.debug(`loadManagedApps(): response → ${response}`);
     managedApps.value = response?.list || []
   } catch (e: any) {
     console.error('API error:', e)
@@ -93,9 +95,11 @@ const loadManagedApps = async () => {
   } finally {
     loading.value = false
   }
+console.debug('<<< Exiting loadManagedApps()');
 }
 
 const installManagedApp = async (managedApp: ManagedAppType) => {
+console.debug(`>>> Entering installManagedApp(managedApp=${managedApp})`);
   installing.value = managedApp.id
   try {
     const response = (await $api.internal.postOperation(
@@ -110,6 +114,7 @@ const installManagedApp = async (managedApp: ManagedAppType) => {
       },
     )) as any
 
+	console.debug(`installManagedApp(managedApp=${managedApp}): response → ${response}`);
     message.success(t('msg.success.baseInstalled'))
     emit('installed', managedApp)
     visible.value = false
@@ -122,13 +127,16 @@ const installManagedApp = async (managedApp: ManagedAppType) => {
       isVariableSetupVisible.value = true
     }
   } catch (e: any) {
+	console.error(`Exception in installManagedApp(managedApp=${managedApp}): ${(e as Error).message}`, e);
     message.error(await extractSdkResponseErrorMsg(e))
   } finally {
     installing.value = null
   }
+console.debug(`<<< Exiting installManagedApp(managedApp=${managedApp})`);
 }
 
 const formatInstallCount = (count: number | null | undefined): string => {
+console.debug(`>>> Entering formatInstallCount(count=${count})`);
   const num = count || 0
   if (num >= 1000000) {
     return `${(num / 1000000).toFixed(1)}M`
@@ -136,6 +144,7 @@ const formatInstallCount = (count: number | null | undefined): string => {
   if (num >= 1000) {
     return `${(num / 1000).toFixed(1)}k`
   }
+console.debug(`<<< Exiting formatInstallCount(count=${count})`);
   return num.toString()
 }
 

@@ -17,7 +17,9 @@ const { clearError } = useSsoError()
 const supportCode = computed(() => [props.code, props.errorRef].filter(Boolean).join(' · '))
 
 const handleRetry = () => {
+console.debug('>>> Entering handleRetry()');
   clearError()
+console.debug('<<< Exiting handleRetry()');
 }
 </script>
 

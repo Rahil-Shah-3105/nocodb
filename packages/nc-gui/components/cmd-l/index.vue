@@ -62,11 +62,14 @@ onKeyUp('Enter', async () => {
 })
 
 function scrollToTarget() {
+console.debug('>>> Entering scrollToTarget()');
   const element = document.querySelector('.cmdk-action.cmd-l.selected')
   element?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+console.debug(`scrollToTarget(): element → ${element}`);
 }
 
 const moveUp = () => {
+console.debug('>>> Entering moveUp()');
   if (!filteredViews.value.length) return
   const index = filteredViews.value.findIndex((v) => v.tableID + v.viewName === selected.value)
   if (index === 0) {
@@ -82,6 +85,7 @@ const moveUp = () => {
     document.querySelector('.actions')?.scrollTo({ top: 99999, behavior: 'smooth' })
   } else {
     selected.value = filteredViews.value[index - 1].tableID + filteredViews.value[index - 1].viewName
+	logger.debug(`moveUp(): selected.value → ${selected.value}`);
     const cmdOption = filteredViews.value[index - 1]
 
     newView.value = {
@@ -91,13 +95,16 @@ const moveUp = () => {
     }
     nextTick(() => scrollToTarget())
   }
+console.debug('<<< Exiting moveUp()');
 }
 
 const moveDown = () => {
+console.debug('>>> Entering moveDown()');
   if (!filteredViews.value.length) return
   const index = filteredViews.value.findIndex((v) => v.tableID + v.viewName === selected.value)
   if (index === filteredViews.value.length - 1) {
     selected.value = filteredViews.value[0].tableID + filteredViews.value[0].viewName
+	logger.debug(`moveDown(): selected.value → ${selected.value}`);
 
     const cmdOption = filteredViews.value[0]
     newView.value = {
@@ -117,9 +124,11 @@ const moveDown = () => {
     }
     nextTick(() => scrollToTarget())
   }
+console.debug('<<< Exiting moveDown()');
 }
 
 const hide = () => {
+console.debug('>>> Entering hide()');
   vOpen.value = false
   search.value = ''
 }

@@ -1,3 +1,4 @@
+const logger = NcDebug.initLogger()
 export const onboardingFlowColoursMapping: Record<string, { lightBg: string; content: string }> = {
   brand: {
     lightBg: 'bg-nc-bg-brand',
@@ -80,6 +81,7 @@ export const roleColorsMapping: Record<
 }
 
 export const getTableAndFieldPermissionsColors = (color: string) => {
+logger.debug(`>>> Entering getTableAndFieldPermissionsColors(color=${color})`);
   switch (color) {
     case 'purple':
       return 'text-purple-700'
@@ -97,6 +99,7 @@ export const getTableAndFieldPermissionsColors = (color: string) => {
       return 'text-maroon-700'
     case 'gray':
     default:
+logger.debug(`<<< Exiting getTableAndFieldPermissionsColors(color=${color})`);
       return 'text-gray-700 dark:text-nc-gray-600'
   }
 }

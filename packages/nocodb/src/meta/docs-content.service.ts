@@ -1,5 +1,6 @@
 import { Injectable, Optional } from '@nestjs/common';
 import type { knex } from 'knex';
+const logger = new Logger('CacheMgr');
 import { MetaService } from '~/meta/meta.service';
 import { NcConfig } from '~/utils/nc-config';
 

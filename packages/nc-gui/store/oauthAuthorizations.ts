@@ -1,5 +1,6 @@
 import { NO_SCOPE } from 'nocodb-sdk'
 import type { OAuthAuthorization } from '#imports'
+const logger = NcDebug.initLogger()
 
 export const useOAuthAuthorizations = defineStore('oauthAuthorizationsStore', () => {
   const { $api, $e } = useNuxtApp()
@@ -8,6 +9,7 @@ export const useOAuthAuthorizations = defineStore('oauthAuthorizationsStore', ()
   const isLoading = ref(false)
 
   const loadAuthorizations = async ({ force = false }: { force?: boolean } = {}) => {
+	logger.debug(`>>> Entering loadAuthorizations(force=${force})`);
     if (authorizations.value.length > 0 && !force) {
       return authorizations.value
     }
@@ -18,6 +20,7 @@ export const useOAuthAuthorizations = defineStore('oauthAuthorizationsStore', ()
         operation: 'oAuthAuthorizationList',
       })
 
+	logger.debug(`loadAuthorizations(force=${force}): response → ${response}`);
       authorizations.value = response as OAuthAuthorization[]
       return response as OAuthAuthorization[]
     } catch (e) {
@@ -27,6 +30,7 @@ export const useOAuthAuthorizations = defineStore('oauthAuthorizationsStore', ()
     } finally {
       isLoading.value = false
     }
+	logger.debug(`<<< Exiting loadAuthorizations(force=${force})`);
   }
 
   const revokeAuthorization = async (tokenId: string) => {

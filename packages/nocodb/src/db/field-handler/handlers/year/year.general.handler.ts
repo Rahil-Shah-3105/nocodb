@@ -4,6 +4,7 @@ import { NumberGeneralHandler } from '../number/number.general.handler';
 import type { IBaseModelSqlV2 } from 'src/db/IBaseModelSqlV2';
 import type { MetaService } from 'src/meta/meta.service';
 import type { Column } from 'src/models';
+const logger = new Logger('CacheMgr');
 
 export class YearGeneralHandler extends NumberGeneralHandler {
   override async parseUserInput(params: {
@@ -17,7 +18,9 @@ export class YearGeneralHandler extends NumberGeneralHandler {
     };
   }): Promise<{ value: any }> {
     const value = (await super.parseUserInput(params))?.value;
+	logger.debug(`parseUserInput(params=${params}): value → ${value}`);
     if (typeof value === 'number') {
+	logger.debug(`>>> Entering parseUserInput(params=${params})`);
       if (value < 1000 || value > 9999) {
         NcError.invalidValueForField({
           value: value.toString(),
@@ -26,6 +29,7 @@ export class YearGeneralHandler extends NumberGeneralHandler {
         });
       }
     }
+	logger.debug(`<<< Exiting parseUserInput(params=${params})`);
     return { value };
   }
 }

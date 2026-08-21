@@ -34,6 +34,7 @@ export class ColumnUpdateCoverImageDependencyHandler
     param: MetaDependencyEventRequest,
     _ncMeta = Noco.ncMeta,
   ): Promise<AffectedDependencyResult | undefined> {
+	logger.debug(`>>> Entering getAffectedDependency(_context=${_context},param=${param},_ncMeta=${_ncMeta})`);
     const oldCol = param.oldEntity;
     const newCol = param.newEntity;
     if (!oldCol?.id || !newCol?.id) return undefined;
@@ -42,6 +43,7 @@ export class ColumnUpdateCoverImageDependencyHandler
     if (oldCol.uidt !== UITypes.Attachment) return undefined;
     if (newCol.uidt === UITypes.Attachment) return undefined;
 
+	logger.debug(`<<< Exiting getAffectedDependency(_context=${_context},param=${param},_ncMeta=${_ncMeta})`);
     return {};
   }
 
@@ -63,6 +65,7 @@ export class ColumnUpdateCoverImageDependencyHandler
       MetaTable.GALLERY_VIEW,
       { condition: { fk_cover_image_col_id: columnId } },
     )) {
+	logger.debug(`>>> Entering handle(context=${context},param=${param},ncMeta=${ncMeta})`);
       await GalleryView.update(
         context,
         v.fk_view_id,
@@ -85,6 +88,7 @@ export class ColumnUpdateCoverImageDependencyHandler
         ncMeta,
       );
       affectedViewIds.add(v.fk_view_id);
+	logger.debug(`<<< Exiting handle(context=${context},param=${param},ncMeta=${ncMeta})`);
     }
 
     this.broadcastViewUpdates(context, affectedViewIds).catch((e) =>
@@ -99,9 +103,13 @@ export class ColumnUpdateCoverImageDependencyHandler
     context: NcContext,
     viewIds: Set<string>,
   ): Promise<void> {
+	const _start_broadcastViewUpdates = Date.now();
     for (const viewId of viewIds) {
+	logger.debug(`>>> Entering broadcastViewUpdates(context=${context},viewIds=${viewIds})`);
       const view = await View.get(context, viewId, false, Noco.ncMeta);
       if (!view) continue;
+	logger.debug(`broadcastViewUpdates(context=${context},viewIds=${viewIds}): view → ${view}`);
+	logger.info(`broadcastViewUpdates(context=${context}, viewIds=${viewIds}): API call took ${Date.now() - _start_broadcastViewUpdates} ms`);
       await view.getView(context, Noco.ncMeta);
       NocoSocket.broadcastEvent(context, {
         event: EventType.META_EVENT,

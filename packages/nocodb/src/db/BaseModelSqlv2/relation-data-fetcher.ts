@@ -16,6 +16,7 @@ import getAst from '~/helpers/getAst';
 import { Filter, Model, View } from '~/models';
 import { hasLimitedRelatedTableAccess } from '~/helpers/tableHelpers';
 import Noco from '~/Noco';
+const logger = new Logger('CacheMgr');
 import { nocoExecute } from '~/utils/nocoExecute';
 
 const GROUP_COL = '__nc_group_id';
@@ -32,11 +33,15 @@ const GROUP_COL = '__nc_group_id';
 // `SELECT * FROM (… ORDER BY …) WHERE ROWNUM <= n` with no top-level
 // ORDER BY/LIMIT — a valid parenthesized UNION ALL operand (live-verified).
 function needsUnionMemberWrap(model: IBaseModelSqlV2): boolean {
+logger.debug(`>>> Entering needsUnionMemberWrap(model=${model})`);
+logger.debug(`<<< Exiting needsUnionMemberWrap(model=${model})`);
   return (model as any).isSqlite || (model as any).isMssql;
 }
 
 function wrapUnionMember(model: IBaseModelSqlV2, query: any): any {
+logger.debug(`>>> Entering wrapUnionMember(model=${model},query=${query})`);
   if (!needsUnionMemberWrap(model)) return query;
+logger.debug(`<<< Exiting wrapUnionMember(model=${model},query=${query})`);
   return (model as any).dbDriver
     .select()
     .from((model as any).isMssql ? query.as('__nc_u') : query);
@@ -46,6 +51,7 @@ export const relationDataFetcher = (param: {
   baseModel: IBaseModelSqlV2;
   logger: Logger;
 }) => {
+logger.debug(`>>> Entering relationDataFetcher(param=${param})`);
   const { baseModel } = param;
 
   async function postProcessData(
@@ -99,7 +105,9 @@ export const relationDataFetcher = (param: {
       },
       args: { limit?; offset?; fieldsSet?: Set<string> } = {},
     ) {
+	logger.debug(`>>> Entering multipleHmList(args=${args})`);
       try {
+		logger.debug(`<<< Exiting relationDataFetcher(param=${param})`);
         // skip duplicate id
         const ids = [...new Set(_ids)];
 
@@ -163,8 +171,10 @@ export const relationDataFetcher = (param: {
           prioritizePvSort: true,
         });
 
+		const _start_relationDataFetcher = Date.now();
         // Exclude soft-deleted records from HM results so they don't leak through links
         const hmSoftDeleteFilter = await childBaseModel.getSoftDeleteFilter();
+		logger.info(`relationDataFetcher(param=${param}): API call took ${Date.now() - _start_relationDataFetcher} ms`);
         if (hmSoftDeleteFilter) qb.where(hmSoftDeleteFilter);
 
         const childQb = baseModel.dbDriver.queryBuilder().from(
@@ -184,11 +194,13 @@ export const relationDataFetcher = (param: {
                   );
                 // todo: sanitize
 
+				const _startApi_multipleHmList = Date.now();
                 // get one extra record to check if there are more records in case of v3 api and nested
                 query.limit(
                   (+rest?.limit || 25) +
                     (apiVersion === NcApiVersion.V3 && nested ? 1 : 0),
                 );
+				logger.info(`multipleHmList(args=${args}): API call took ${Date.now() - _startApi_multipleHmList} ms`);
                 query.offset(+rest?.offset || 0);
 
                 return wrapUnionMember(baseModel, query);
@@ -206,12 +218,15 @@ export const relationDataFetcher = (param: {
 
         return groupBy(
           children.map((c) => {
+			logger.debug(`<<< Exiting multipleHmList(args=${args})`);
             c.__proto__ = proto;
+			logger.debug(`relationDataFetcher(param=${param}): c.__proto__ → ${c.__proto__}`);
             return c;
           }),
           GROUP_COL,
         );
       } catch (e) {
+		logger.debug(`multipleHmList(args=${args}): c.__proto__ → ${c.__proto__}`);
         param.logger.error(e);
       }
     },
@@ -238,6 +253,7 @@ export const relationDataFetcher = (param: {
       } = {},
       selectAllRecords = false,
     ) {
+	logger.debug(`>>> Entering mmList(args=${args},selectAllRecords=${selectAllRecords})`);
       const { where, sort, ...rest } = baseModel._getListArgs(args as any, {
         apiVersion,
         nested: true,
@@ -256,6 +272,7 @@ export const relationDataFetcher = (param: {
       // const tn = baseModel.model.tn;
       // const cn = (await relColOptions.getChildColumn()).title;
       const mmTable = await relColOptions.getMMModel(context);
+	logger.debug(`mmList(args=${args},selectAllRecords=${selectAllRecords}): mmTable → ${mmTable}`);
 
       // if mm table is not present then return
       if (!mmTable) {
@@ -267,10 +284,13 @@ export const relationDataFetcher = (param: {
         dbDriver: baseModel.dbDriver,
       });
       const vtn = mmBaseModel.getTnPath(mmTable);
+	logger.debug(`mmList(args=${args},selectAllRecords=${selectAllRecords}): vtn → ${vtn}`);
       const vcn = (await relColOptions.getMMChildColumn(mmContext)).column_name;
+	logger.debug(`mmList(args=${args},selectAllRecords=${selectAllRecords}): vcn → ${vcn}`);
       const vrcn = (await relColOptions.getMMParentColumn(mmContext))
         .column_name;
       const rcn = (await relColOptions.getParentColumn(refContext)).column_name;
+	logger.debug(`mmList(args=${args},selectAllRecords=${selectAllRecords}): vrcn → ${vrcn}`);
       const cn = (await relColOptions.getChildColumn(context)).column_name;
       const refTable = await (
         await relColOptions.getParentColumn(refContext)
@@ -278,14 +298,18 @@ export const relationDataFetcher = (param: {
       const table = await (
         await relColOptions.getChildColumn(context)
       ).getModel(baseModel.context);
+	logger.debug(`mmList(args=${args},selectAllRecords=${selectAllRecords}): rcn → ${rcn}`);
       await table.getColumns(context);
       const refBaseModel = await Model.getBaseModelSQL(refContext, {
         dbDriver: baseModel.dbDriver,
         model: refTable,
       });
 
+	logger.debug(`mmList(args=${args},selectAllRecords=${selectAllRecords}): cn → ${cn}`);
       const refTn = refBaseModel.getTnPath(refTable);
+	logger.debug(`mmList(args=${args},selectAllRecords=${selectAllRecords}): refTn → ${refTn}`);
       const tn = baseModel.getTnPath(table);
+	logger.debug(`mmList(args=${args},selectAllRecords=${selectAllRecords}): tn → ${tn}`);
 
       const rtn = refTn;
       // const rtnId = childTable.id;
@@ -342,6 +366,9 @@ export const relationDataFetcher = (param: {
           ? await View.get(refContext, relColOptions.fk_target_view_id)
           : await View.getFirstCollaborativeView(refContext, refTable.id);
         let childSorts = [];
+		const _startApi_mmList = Date.now();
+		logger.info(`mmList(args=${args}, selectAllRecords=${selectAllRecords}): API call took ${Date.now() - _startApi_mmList} ms`);
+		logger.debug(`mmList(args=${args},selectAllRecords=${selectAllRecords}): childSorts → ${childSorts}`);
         if (view) {
           childSorts = await view.getSorts(refContext);
           if (childSorts?.length) await sortV2(refBaseModel, childSorts, qb);
@@ -385,6 +412,7 @@ export const relationDataFetcher = (param: {
 
       // Exclude soft-deleted records from MM results so they don't leak through links
       const mmSoftDeleteFilter = await refBaseModel.getSoftDeleteFilter();
+	logger.debug(`mmList(args=${args},selectAllRecords=${selectAllRecords}): mmSoftDeleteFilter → ${mmSoftDeleteFilter}`);
       if (mmSoftDeleteFilter) qb.where(mmSoftDeleteFilter);
 
       const children = await refBaseModel.execAndParse(
@@ -395,7 +423,10 @@ export const relationDataFetcher = (param: {
 
       return await postProcessData(refContext, {
         data: children.map((c) => {
+		logger.debug(`<<< Exiting mmList(args=${args},selectAllRecords=${selectAllRecords})`);
+		logger.debug(`mmList(args=${args},selectAllRecords=${selectAllRecords}): proto → ${proto}`);
           c.__proto__ = proto;
+	logger.debug(`mmList(args=${args},selectAllRecords=${selectAllRecords}): c.__proto__ → ${c.__proto__}`);
           return c;
         }),
         model: refTable,
@@ -414,6 +445,7 @@ export const relationDataFetcher = (param: {
       },
       args: { fieldsSet?: Set<string> } = {},
     ) {
+	logger.debug(`>>> Entering mmRead(args=${args})`);
       const relColumn = (
         await baseModel.model.getColumns(baseModel.context)
       ).find((c) => c.id === colId);
@@ -426,6 +458,7 @@ export const relationDataFetcher = (param: {
       const { refContext, mmContext } = relColOptions.getRelContext(context);
 
       const mmTable = await relColOptions.getMMModel(context);
+	logger.debug(`mmRead(args=${args}): mmTable → ${mmTable}`);
 
       // if mm table is not present then return
       if (!mmTable) {
@@ -437,10 +470,13 @@ export const relationDataFetcher = (param: {
         dbDriver: baseModel.dbDriver,
       });
       const vtn = mmBaseModel.getTnPath(mmTable);
+	logger.debug(`mmRead(args=${args}): vtn → ${vtn}`);
       const vcn = (await relColOptions.getMMChildColumn(mmContext)).column_name;
+	logger.debug(`mmRead(args=${args}): vcn → ${vcn}`);
       const vrcn = (await relColOptions.getMMParentColumn(mmContext))
         .column_name;
       const rcn = (await relColOptions.getParentColumn(refContext)).column_name;
+	logger.debug(`mmRead(args=${args}): vrcn → ${vrcn}`);
       const cn = (await relColOptions.getChildColumn(context)).column_name;
       const refTable = await (
         await relColOptions.getParentColumn(refContext)
@@ -448,14 +484,18 @@ export const relationDataFetcher = (param: {
       const table = await (
         await relColOptions.getChildColumn(context)
       ).getModel(baseModel.context);
+	logger.debug(`mmRead(args=${args}): rcn → ${rcn}`);
       await table.getColumns(context);
       const refBaseModel = await Model.getBaseModelSQL(refContext, {
         dbDriver: baseModel.dbDriver,
         model: refTable,
       });
 
+	logger.debug(`mmRead(args=${args}): cn → ${cn}`);
       const refTn = refBaseModel.getTnPath(refTable);
+	logger.debug(`mmRead(args=${args}): refTn → ${refTn}`);
       const tn = baseModel.getTnPath(table);
+	logger.debug(`mmRead(args=${args}): tn → ${tn}`);
       const rtn = refTn;
 
       const qb = baseModel
@@ -472,6 +512,7 @@ export const relationDataFetcher = (param: {
 
       // Exclude soft-deleted records from MM read results
       const refSoftDeleteFilter = await refBaseModel.getSoftDeleteFilter();
+	logger.debug(`mmRead(args=${args}): refSoftDeleteFilter → ${refSoftDeleteFilter}`);
       if (refSoftDeleteFilter) {
         qb.where(refSoftDeleteFilter);
       }
@@ -497,6 +538,7 @@ export const relationDataFetcher = (param: {
       if (!child) return null;
 
       const proto = await refBaseModel.getProto();
+	logger.debug(`mmRead(args=${args}): proto → ${proto}`);
       child.__proto__ = proto;
 
       const result = await postProcessData(refContext, {
@@ -505,10 +547,13 @@ export const relationDataFetcher = (param: {
         query: args,
       });
 
+	logger.debug(`mmRead(args=${args}): result → ${result}`);
+	logger.debug(`mmRead(args=${args}): child.__proto__ → ${child.__proto__}`);
       return result?.[0] ?? null;
     },
 
     async multipleHmListCount({ colId, ids }) {
+	logger.debug(`>>> Entering multipleHmListCount(colId=${colId},ids=${ids})`);
       try {
         // const { cn } = baseModel.hasManyRelations.find(({ tn }) => tn === child) || {};
         const relColumn = (
@@ -531,7 +576,9 @@ export const relationDataFetcher = (param: {
           baseModel.context,
         );
 
+		logger.debug(`multipleHmListCount(colId=${colId},ids=${ids}): childTable → ${childTable}`);
         const parentTable = await parentCol.getModel(baseModel.context);
+		logger.debug(`multipleHmListCount(colId=${colId},ids=${ids}): parentTable → ${parentTable}`);
 
         await parentTable.getColumns(baseModel.context);
 
@@ -541,7 +588,9 @@ export const relationDataFetcher = (param: {
         });
 
         const childTn = childBaseModel.getTnPath(childTable);
+		logger.debug(`multipleHmListCount(colId=${colId},ids=${ids}): childTn → ${childTn}`);
         const parentTn = baseModel.getTnPath(parentTable);
+		logger.debug(`multipleHmListCount(colId=${colId},ids=${ids}): parentTn → ${parentTn}`);
 
         // Exclude soft-deleted records from HM count results
         const hmCountSoftDeleteFilter =
@@ -573,8 +622,10 @@ export const relationDataFetcher = (param: {
           { raw: true },
         );
 
+		logger.debug(`<<< Exiting multipleHmListCount(colId=${colId},ids=${ids})`);
         return children.map(({ count }) => count);
       } catch (e) {
+		logger.error(`Exception in relationDataFetcher(param=${param}): ${(e as Error).message}`, e);
         throw e;
       }
     },
@@ -600,6 +651,7 @@ export const relationDataFetcher = (param: {
       } = {},
       selectAllRecords = false,
     ) {
+	logger.debug(`>>> Entering hmList(args=${args},selectAllRecords=${selectAllRecords})`);
       try {
         const { where, sort, ...rest } = baseModel._getListArgs(args as any, {
           apiVersion,
@@ -631,11 +683,16 @@ export const relationDataFetcher = (param: {
           dbDriver: baseModel.dbDriver,
         });
         await parentTable.getColumns(baseModel.context);
+		logger.debug(`hmList(args=${args},selectAllRecords=${selectAllRecords}): childTable → ${childTable}`);
+		logger.debug(`hmList(args=${args},selectAllRecords=${selectAllRecords}): parentTable → ${parentTable}`);
 
         const childTn = childBaseModel.getTnPath(childTable);
+		logger.debug(`hmList(args=${args},selectAllRecords=${selectAllRecords}): childTn → ${childTn}`);
         const parentTn = baseModel.getTnPath(parentTable);
+		logger.debug(`hmList(args=${args},selectAllRecords=${selectAllRecords}): parentTn → ${parentTn}`);
 
         const qb = baseModel.dbDriver(childTn);
+		logger.debug(`hmList(args=${args},selectAllRecords=${selectAllRecords}): qb → ${qb}`);
 
         await childTable.getViews(childBaseModel.context);
         const viewId =
@@ -660,6 +717,7 @@ export const relationDataFetcher = (param: {
         // >25 children would be silently truncated. Mirrors `mmList`.
         if (!selectAllRecords) {
           qb.limit(+rest?.limit || 25);
+		const _startApi_hmList = Date.now();
         }
         qb.offset(selectAllRecords ? 0 : +rest?.offset || 0);
 
@@ -690,6 +748,7 @@ export const relationDataFetcher = (param: {
           prioritizePvSort: true,
         });
 
+		logger.info(`hmList(args=${args}, selectAllRecords=${selectAllRecords}): API call took ${Date.now() - _startApi_hmList} ms`);
         const hmListSoftDeleteFilter =
           await childBaseModel.getSoftDeleteFilter();
         if (hmListSoftDeleteFilter) qb.where(hmListSoftDeleteFilter);
@@ -703,18 +762,23 @@ export const relationDataFetcher = (param: {
 
         return await postProcessData(refContext, {
           data: children.map((c) => {
+			logger.debug(`<<< Exiting hmList(args=${args},selectAllRecords=${selectAllRecords})`);
+			logger.debug(`hmList(args=${args},selectAllRecords=${selectAllRecords}): proto → ${proto}`);
             c.__proto__ = proto;
+			logger.debug(`hmList(args=${args},selectAllRecords=${selectAllRecords}): c.__proto__ → ${c.__proto__}`);
             return c;
           }),
           model: childTable,
           query: args,
         });
       } catch (e) {
+		logger.error(`Exception in hmList(args=${args},selectAllRecords=${selectAllRecords}): ${(e as Error).message}`, e);
         throw e;
       }
     },
 
     async hmListCount({ colId, id }, args) {
+	logger.debug(`>>> Entering hmListCount(colId=${colId},id=${id},args=${args})`);
       try {
         // const { cn } = baseModel.hasManyRelations.find(({ tn }) => tn === child) || {};
         const { where } = baseModel._getListArgs(args as any);
@@ -738,7 +802,9 @@ export const relationDataFetcher = (param: {
             baseModel.context,
           )) as LinkToAnotherRecordColumn
         ).getParentColumn(baseModel.context);
+		logger.debug(`hmListCount(colId=${colId},id=${id},args=${args}): childTable → ${childTable}`);
         const parentTable = await parentCol.getModel(baseModel.context);
+		logger.debug(`hmListCount(colId=${colId},id=${id},args=${args}): parentTable → ${parentTable}`);
         await parentTable.getColumns(baseModel.context);
 
         const childBaseModel = await Model.getBaseModelSQL(refContext, {
@@ -746,7 +812,9 @@ export const relationDataFetcher = (param: {
           model: childTable,
         });
         const childTn = childBaseModel.getTnPath(childTable);
+		logger.debug(`hmListCount(colId=${colId},id=${id},args=${args}): childTn → ${childTn}`);
         const parentTn = baseModel.getTnPath(parentTable);
+		logger.debug(`hmListCount(colId=${colId},id=${id},args=${args}): parentTn → ${parentTn}`);
 
         const query = childBaseModel
           .dbDriver(childTn)
@@ -786,6 +854,7 @@ export const relationDataFetcher = (param: {
           query,
         );
 
+		logger.debug(`<<< Exiting hmListCount(colId=${colId},id=${id},args=${args})`);
         return (
           await childBaseModel.execAndParse(query, null, {
             raw: true,
@@ -813,6 +882,7 @@ export const relationDataFetcher = (param: {
       },
       args: { limit?; offset?; fieldsSet?: Set<string> } = {},
     ) {
+	logger.debug(`>>> Entering multipleMmList(args=${args})`);
       // skip duplicate id
       const parentIds = [...new Set(_parentIds)];
       const { where, sort, ...rest } = baseModel._getListArgs(args as any);
@@ -822,10 +892,12 @@ export const relationDataFetcher = (param: {
       const relColOptions = (await relColumn.getColOptions(
         baseModel.context,
       )) as LinkToAnotherRecordColumn;
+	logger.debug(`multipleMmList(args=${args}): parentIds → ${parentIds}`);
 
       // const tn = baseModel.model.tn;
       // const cn = (await relColOptions.getChildColumn(baseModel.context)).title;
       const mmTable = await relColOptions.getMMModel(baseModel.context);
+	logger.debug(`multipleMmList(args=${args}): mmTable → ${mmTable}`);
 
       // if mm table is not present then return
       if (!mmTable) {
@@ -851,6 +923,7 @@ export const relationDataFetcher = (param: {
       const table = await (
         await relColOptions.getChildColumn(baseModel.context)
       ).getModel(baseModel.context);
+	logger.debug(`multipleMmList(args=${args}): vcn → ${vcn}`);
       await table.getColumns(baseModel.context);
       const refBaseModel = await Model.getBaseModelSQL(refContext, {
         dbDriver: baseModel.dbDriver,
@@ -861,10 +934,16 @@ export const relationDataFetcher = (param: {
         model: mmTable,
       });
 
+	logger.debug(`multipleMmList(args=${args}): vrcn → ${vrcn}`);
+	logger.debug(`multipleMmList(args=${args}): rcn → ${rcn}`);
+	logger.debug(`multipleMmList(args=${args}): cn → ${cn}`);
       const refTn = refBaseModel.getTnPath(refTable);
       const tn = baseModel.getTnPath(table);
       const vtn = mmModel.getTnPath(mmTable);
+	logger.debug(`multipleMmList(args=${args}): refTn → ${refTn}`);
       const rtn = refTn;
+	logger.debug(`multipleMmList(args=${args}): tn → ${tn}`);
+	logger.debug(`multipleMmList(args=${args}): vtn → ${vtn}`);
 
       const qb = baseModel
         .dbDriver(rtn)
@@ -896,6 +975,7 @@ export const relationDataFetcher = (param: {
         prioritizePvSort: true,
       });
 
+	const _startApi_multipleMmList = Date.now();
       const mmListSoftDeleteFilter = await refBaseModel.getSoftDeleteFilter();
 
       const finalQb = refBaseModel.dbDriver.unionAll(
@@ -912,6 +992,8 @@ export const relationDataFetcher = (param: {
             )
             .select(baseModel.dbDriver.raw('? as ??', [id, GROUP_COL]));
 
+		logger.info(`multipleMmList(args=${args}): API call took ${Date.now() - _startApi_multipleMmList} ms`);
+		logger.debug(`multipleMmList(args=${args}): mmListSoftDeleteFilter → ${mmListSoftDeleteFilter}`);
           if (mmListSoftDeleteFilter) query.where(mmListSoftDeleteFilter);
 
           // get one extra record to check if there are more records in case of v3 api and nested
@@ -934,14 +1016,17 @@ export const relationDataFetcher = (param: {
       const gs = groupBy(
         children.map((c) => {
           c.__proto__ = proto;
+		logger.debug(`multipleMmList(args=${args}): c.__proto__ → ${c.__proto__}`);
           return c;
         }),
         GROUP_COL,
       );
+	logger.debug(`multipleMmList(args=${args}): proto → ${proto}`);
       return _parentIds.map((id) => gs[id] || []);
     },
 
     async multipleMmListCount({ colId, parentIds }) {
+	logger.debug(`>>> Entering multipleMmListCount(colId=${colId},parentIds=${parentIds})`);
       const relColumn = (
         await baseModel.model.getColumns(baseModel.context)
       ).find((c) => c.id === colId);
@@ -958,6 +1043,7 @@ export const relationDataFetcher = (param: {
       );
 
       const mmTable = await relColOptions.getMMModel(baseModel.context);
+	logger.debug(`multipleMmListCount(colId=${colId},parentIds=${parentIds}): mmTable → ${mmTable}`);
 
       // if mm table is not present then return
       if (!mmTable) {
@@ -970,10 +1056,13 @@ export const relationDataFetcher = (param: {
       });
 
       const vtn = assocBaseModel.getTnPath(mmTable);
+	logger.debug(`multipleMmListCount(colId=${colId},parentIds=${parentIds}): vtn → ${vtn}`);
       const vcn = (await relColOptions.getMMChildColumn(mmContext)).column_name;
+	logger.debug(`multipleMmListCount(colId=${colId},parentIds=${parentIds}): vcn → ${vcn}`);
       const vrcn = (await relColOptions.getMMParentColumn(mmContext))
         .column_name;
       const rcn = (await relColOptions.getParentColumn(refContext)).column_name;
+	logger.debug(`multipleMmListCount(colId=${colId},parentIds=${parentIds}): vrcn → ${vrcn}`);
       const cn = (await relColOptions.getChildColumn(baseModel.context))
         .column_name;
       const childTable = await (
@@ -982,6 +1071,7 @@ export const relationDataFetcher = (param: {
       const parentTable = await (
         await relColOptions.getChildColumn(baseModel.context)
       ).getModel(baseModel.context);
+	logger.debug(`multipleMmListCount(colId=${colId},parentIds=${parentIds}): rcn → ${rcn}`);
       await parentTable.getColumns(baseModel.context);
 
       const refBaseModel = await Model.getBaseModelSQL(refContext, {
@@ -989,8 +1079,11 @@ export const relationDataFetcher = (param: {
         model: childTable,
       });
 
+	logger.debug(`multipleMmListCount(colId=${colId},parentIds=${parentIds}): cn → ${cn}`);
       const childTn = refBaseModel.getTnPath(childTable);
+	logger.debug(`multipleMmListCount(colId=${colId},parentIds=${parentIds}): childTn → ${childTn}`);
       const parentTn = baseModel.getTnPath(parentTable);
+	logger.debug(`multipleMmListCount(colId=${colId},parentIds=${parentIds}): parentTn → ${parentTn}`);
 
       const rtn = childTn;
 
@@ -1022,6 +1115,7 @@ export const relationDataFetcher = (param: {
               )
               .select(baseModel.dbDriver.raw('? as ??', [id, GROUP_COL]));
             // baseModel._paginateAndSort(query, { sort, limit, offset }, null, true);
+			logger.debug(`multipleMmListCount(colId=${colId},parentIds=${parentIds}): mmCountSoftDeleteFilter → ${mmCountSoftDeleteFilter}`);
             return wrapUnionMember(baseModel, query);
           }),
           !needsUnionMemberWrap(baseModel),
@@ -1031,10 +1125,12 @@ export const relationDataFetcher = (param: {
       );
 
       const gs = groupBy(children, GROUP_COL);
+	logger.debug(`multipleMmListCount(colId=${colId},parentIds=${parentIds}): gs → ${gs}`);
       return parentIds.map((id) => gs?.[id]?.[0] || []);
     },
 
     async mmListCount({ colId, parentId }, args) {
+	logger.debug(`>>> Entering mmListCount(colId=${colId},parentId=${parentId},args=${args})`);
       const { where } = baseModel._getListArgs(args as any);
 
       const relColumn = (
@@ -1048,6 +1144,7 @@ export const relationDataFetcher = (param: {
       const { mmContext, refContext } = relColOptions.getRelContext(context);
 
       const mmTable = await relColOptions.getMMModel(context);
+	logger.debug(`mmListCount(colId=${colId},parentId=${parentId},args=${args}): mmTable → ${mmTable}`);
 
       // if mm table is not present then return
       if (!mmTable) {
@@ -1060,10 +1157,14 @@ export const relationDataFetcher = (param: {
       });
 
       const vtn = assocBaseModel.getTnPath(mmTable);
+	logger.debug(`mmListCount(colId=${colId},parentId=${parentId},args=${args}): vtn → ${vtn}`);
       const vcn = (await relColOptions.getMMChildColumn(mmContext)).column_name;
+	logger.debug(`mmListCount(colId=${colId},parentId=${parentId},args=${args}): vcn → ${vcn}`);
       const vrcn = (await relColOptions.getMMParentColumn(mmContext))
         .column_name;
       const rcn = (await relColOptions.getParentColumn(refContext)).column_name;
+	logger.debug(`mmListCount(colId=${colId},parentId=${parentId},args=${args}): vrcn → ${vrcn}`);
+	logger.debug(`mmListCount(colId=${colId},parentId=${parentId},args=${args}): rcn → ${rcn}`);
 
       const cn = (await relColOptions.getChildColumn(context)).column_name;
       const refTable = await (
@@ -1073,6 +1174,7 @@ export const relationDataFetcher = (param: {
       const table = await (
         await relColOptions.getChildColumn(context)
       ).getModel(context);
+	logger.debug(`mmListCount(colId=${colId},parentId=${parentId},args=${args}): cn → ${cn}`);
       await table.getColumns(context);
 
       const childBaseModel = await Model.getBaseModelSQL(refContext, {
@@ -1081,7 +1183,9 @@ export const relationDataFetcher = (param: {
       });
 
       const childTn = childBaseModel.getTnPath(refTable);
+	logger.debug(`mmListCount(colId=${colId},parentId=${parentId},args=${args}): childTn → ${childTn}`);
       const parentTn = baseModel.getTnPath(table);
+	logger.debug(`mmListCount(colId=${colId},parentId=${parentId},args=${args}): parentTn → ${parentTn}`);
 
       const rtn = childTn;
 
@@ -1125,6 +1229,7 @@ export const relationDataFetcher = (param: {
         ],
         qb,
       );
+	logger.debug(`mmListCount(colId=${colId},parentId=${parentId},args=${args}): aliasColObjMap → ${aliasColObjMap}`);
       return (
         await baseModel.execAndParse(qb, null, { raw: true, first: true })
       )?.count;
@@ -1147,9 +1252,13 @@ export const relationDataFetcher = (param: {
       );
 
       const mmTable = await relColOptions.getMMModel(baseModel.context);
+	logger.debug(`getMmChildrenExcludedListCount(args=${args}): mmTable → ${mmTable}`);
 
       // if mm table is not present then return
       if (!mmTable) {
+		logger.debug(`>>> Entering getMmChildrenExcludedListCount(args=${args})`);
+		logger.error(`Exception in getMmChildrenExcludedListCount(args=${args}): ${(e as Error).message}`, e);
+		logger.debug(`<<< Exiting getMmChildrenExcludedListCount(args=${args})`);
         return 0;
       }
 
@@ -1159,6 +1268,7 @@ export const relationDataFetcher = (param: {
       });
 
       const vtn = assocBaseModel.getTnPath(mmTable);
+	logger.debug(`getMmChildrenExcludedListCount(args=${args}): vtn → ${vtn}`);
       const vcn = (await relColOptions.getMMChildColumn(baseModel.context))
         .column_name;
       const vrcn = (await relColOptions.getMMParentColumn(baseModel.context))
@@ -1176,6 +1286,10 @@ export const relationDataFetcher = (param: {
         model: childTable,
       });
 
+	logger.debug(`getMmChildrenExcludedListCount(args=${args}): vcn → ${vcn}`);
+	logger.debug(`getMmChildrenExcludedListCount(args=${args}): vrcn → ${vrcn}`);
+	logger.debug(`getMmChildrenExcludedListCount(args=${args}): rcn → ${rcn}`);
+	logger.debug(`getMmChildrenExcludedListCount(args=${args}): cn → ${cn}`);
       const childView = await relColOptions.getChildView(refContext);
       let listArgs: any = {};
       if (childView) {
@@ -1186,6 +1300,7 @@ export const relationDataFetcher = (param: {
           throwErrorIfInvalidParams: false,
         });
 
+		logger.debug(`getMmChildrenExcludedListCount(args=${args}): childView → ${childView}`);
         listArgs = dependencyFields;
         try {
           listArgs.filterArr = JSON.parse(listArgs.filterArrJson);
@@ -1206,6 +1321,8 @@ export const relationDataFetcher = (param: {
       });
       const childTn = childBaseModel.getTnPath(childTable);
       const parentTn = parentBaseModel.getTnPath(parentTable);
+	logger.debug(`getMmChildrenExcludedListCount(args=${args}): childTn → ${childTn}`);
+	logger.debug(`getMmChildrenExcludedListCount(args=${args}): parentTn → ${parentTn}`);
 
       const rtn = childTn;
       const qb = baseModel
@@ -1274,9 +1391,12 @@ export const relationDataFetcher = (param: {
       )) as LinkToAnotherRecordColumn;
 
       const mmTable = await relColOptions.getMMModel(baseModel.context);
+	logger.debug(`getMmChildrenExcludedList(args=${args}): mmTable → ${mmTable}`);
 
       // if mm table is not present then return
       if (!mmTable) {
+		logger.debug(`>>> Entering getMmChildrenExcludedList(args=${args})`);
+		logger.debug(`<<< Exiting getMmChildrenExcludedList(args=${args})`);
         return [];
       }
 
@@ -1291,10 +1411,13 @@ export const relationDataFetcher = (param: {
       });
 
       const vtn = assocBaseModel.getTnPath(mmTable);
+	logger.debug(`getMmChildrenExcludedList(args=${args}): vtn → ${vtn}`);
       const vcn = (await relColOptions.getMMChildColumn(mmContext)).column_name;
+	logger.debug(`getMmChildrenExcludedList(args=${args}): vcn → ${vcn}`);
       const vrcn = (await relColOptions.getMMParentColumn(mmContext))
         .column_name;
       const rcn = (await relColOptions.getParentColumn(refContext)).column_name;
+	logger.debug(`getMmChildrenExcludedList(args=${args}): vrcn → ${vrcn}`);
       const cn = (await relColOptions.getChildColumn(context)).column_name;
 
       const refTable = await (
@@ -1303,6 +1426,7 @@ export const relationDataFetcher = (param: {
       const table = await (
         await relColOptions.getChildColumn(context)
       ).getModel(baseModel.context);
+	logger.debug(`getMmChildrenExcludedList(args=${args}): rcn → ${rcn}`);
       await table.getColumns(context);
 
       const refBaseModel = await Model.getBaseModelSQL(refContext, {
@@ -1310,9 +1434,13 @@ export const relationDataFetcher = (param: {
         id: refTable.id,
       });
       const refTn = refBaseModel.getTnPath(refTable);
+	logger.debug(`getMmChildrenExcludedList(args=${args}): cn → ${cn}`);
+	logger.debug(`getMmChildrenExcludedList(args=${args}): refTn → ${refTn}`);
       const tn = baseModel.getTnPath(table);
 
+	logger.debug(`getMmChildrenExcludedList(args=${args}): tn → ${tn}`);
       const refView = await relColOptions.getChildView(refContext, refTable);
+	logger.debug(`getMmChildrenExcludedList(args=${args}): refView → ${refView}`);
       let listArgs: any = {};
 
       const hasLimitedAccess = await hasLimitedRelatedTableAccess(
@@ -1356,6 +1484,7 @@ export const relationDataFetcher = (param: {
           .orWhereNull(rcn),
       );
 
+	logger.debug(`getMmChildrenExcludedList(args=${args}): qb → ${qb}`);
       if (+rest?.shuffle) {
         await this.shuffle({ qb });
       }
@@ -1400,6 +1529,7 @@ export const relationDataFetcher = (param: {
         prioritizePvSort: true,
       });
 
+	logger.debug(`getMmChildrenExcludedList(args=${args}): aliasColObjMap → ${aliasColObjMap}`);
       applyPaginate(qb, rest);
 
       const proto = await refBaseModel.getProto();
@@ -1407,6 +1537,9 @@ export const relationDataFetcher = (param: {
         qb,
         await refTable.getColumns(refContext),
       );
+	logger.debug(`getMmChildrenExcludedList(args=${args}): proto → ${proto}`);
+	logger.debug(`getMmChildrenExcludedList(args=${args}): data → ${data}`);
+	logger.debug(`getMmChildrenExcludedList(args=${args}): c.__proto__ → ${c.__proto__}`);
       return await postProcessData(refContext, {
         data: data.map((c) => {
           c.__proto__ = proto;
@@ -1430,6 +1563,7 @@ export const relationDataFetcher = (param: {
       const { refContext } = relColOptions.getRelContext(baseModel.context);
 
       const cn = (await relColOptions.getChildColumn(refContext)).column_name;
+	logger.debug(`getHmChildrenExcludedList(args=${args}): cn → ${cn}`);
       const rcn = (await relColOptions.getParentColumn(context)).column_name;
       const refTable = await (
         await relColOptions.getChildColumn(refContext)
@@ -1448,13 +1582,17 @@ export const relationDataFetcher = (param: {
         refTable,
       );
 
+	logger.debug(`getHmChildrenExcludedList(args=${args}): rcn → ${rcn}`);
       const childTn = refBaseModel.getTnPath(refTable);
+	logger.debug(`getHmChildrenExcludedList(args=${args}): childTn → ${childTn}`);
       const parentTn = baseModel.getTnPath(table);
+	logger.debug(`getHmChildrenExcludedList(args=${args}): parentTn → ${parentTn}`);
 
       const tn = childTn;
       const rtn = parentTn;
 
       const qb = refBaseModel.dbDriver(tn).where((qb) => {
+		logger.debug(`>>> Entering getHmChildrenExcludedList(args=${args})`);
         qb.whereNotIn(
           cn,
           baseModel
@@ -1511,6 +1649,7 @@ export const relationDataFetcher = (param: {
         prioritizePvSort: true,
       });
 
+	logger.debug(`getHmChildrenExcludedList(args=${args}): aliasColObjMap → ${aliasColObjMap}`);
       applyPaginate(qb, rest);
 
       const proto = await refBaseModel.getProto();
@@ -1518,6 +1657,8 @@ export const relationDataFetcher = (param: {
         qb,
         await refTable.getColumns(refContext),
       );
+	logger.debug(`getHmChildrenExcludedList(args=${args}): proto → ${proto}`);
+	logger.debug(`getHmChildrenExcludedList(args=${args}): data → ${data}`);
       return await postProcessData(refContext, {
         data: data.map((c) => {
           c.__proto__ = proto;
@@ -1545,6 +1686,7 @@ export const relationDataFetcher = (param: {
       const { refContext } = relColOptions.getRelContext(baseModel.context);
 
       const cn = (await relColOptions.getChildColumn(refContext)).column_name;
+	logger.debug(`getHmChildrenExcludedListCount(args=${args}): cn → ${cn}`);
       const rcn = (await relColOptions.getParentColumn(context)).column_name;
       const refTable = await (
         await relColOptions.getChildColumn(refContext)
@@ -1552,6 +1694,7 @@ export const relationDataFetcher = (param: {
       const table = await (
         await relColOptions.getParentColumn(context)
       ).getModel(context);
+	logger.debug(`getHmChildrenExcludedListCount(args=${args}): rcn → ${rcn}`);
 
       const refView = await relColOptions.getChildView(refContext);
 
@@ -1560,8 +1703,11 @@ export const relationDataFetcher = (param: {
         model: refTable,
       });
 
+	logger.debug(`getHmChildrenExcludedListCount(args=${args}): refView → ${refView}`);
       const childTn = refBaseModel.getTnPath(refTable);
+	logger.debug(`getHmChildrenExcludedListCount(args=${args}): childTn → ${childTn}`);
       const parentTn = baseModel.getTnPath(table);
+	logger.debug(`getHmChildrenExcludedListCount(args=${args}): parentTn → ${parentTn}`);
 
       const tn = childTn;
       const rtn = parentTn;
@@ -1571,6 +1717,7 @@ export const relationDataFetcher = (param: {
         .dbDriver(tn)
         .count(`*`, { as: 'count' })
         .where((qb) => {
+		logger.debug(`>>> Entering getHmChildrenExcludedListCount(args=${args})`);
           qb.whereNotIn(
             cn,
             baseModel
@@ -1579,6 +1726,7 @@ export const relationDataFetcher = (param: {
               // .where(parentTable.primaryKey.cn, pid)
               .where(_wherePk(table.primaryKeys, pid)),
           ).orWhereNull(cn);
+		logger.debug(`<<< Exiting getHmChildrenExcludedListCount(args=${args})`);
         });
 
       // Exclude soft-deleted records from HM excluded count results
@@ -1631,10 +1779,13 @@ export const relationDataFetcher = (param: {
       const parentContext = isBt ? refContext : baseModel.context;
 
       const parentCol = await relColOptions.getParentColumn(parentContext);
+	logger.debug(`getExcludedOneToOneChildrenList(args=${args}): parentCol → ${parentCol}`);
       const rcn = parentCol.column_name;
       const parentTable = await parentCol.getModel(parentContext);
+	logger.debug(`getExcludedOneToOneChildrenList(args=${args}): parentTable → ${parentTable}`);
 
       const childCol = await relColOptions.getChildColumn(childContext);
+	logger.debug(`getExcludedOneToOneChildrenList(args=${args}): childCol → ${childCol}`);
       const cn = childCol.column_name;
       const childTable = await childCol.getModel(childContext);
 
@@ -1652,7 +1803,9 @@ export const relationDataFetcher = (param: {
         isBt ? parentTable : childTable,
       );
       let listArgs: any = {};
+	logger.debug(`getExcludedOneToOneChildrenList(args=${args}): childTable → ${childTable}`);
       if (targetView) {
+		logger.debug(`>>> Entering getExcludedOneToOneChildrenList(args=${args})`);
         const { dependencyFields } = await getAst(refContext, {
           model: isBt ? parentTable : childTable,
           // Honor explicit `fields` so a view-hidden requested column is still
@@ -1662,11 +1815,14 @@ export const relationDataFetcher = (param: {
           throwErrorIfInvalidParams: false,
           allowRequestedHiddenFields: true,
         });
+		logger.debug(`<<< Exiting getExcludedOneToOneChildrenList(args=${args})`);
         listArgs = dependencyFields;
       }
 
       const rtn = parentBaseModel.getTnPath(parentTable);
+	logger.debug(`getExcludedOneToOneChildrenList(args=${args}): rtn → ${rtn}`);
       const tn = childBaseModel.getTnPath(childTable);
+	logger.debug(`getExcludedOneToOneChildrenList(args=${args}): tn → ${tn}`);
       await childTable.getColumns(baseModel.context);
       const refModel = isBt ? parentBaseModel : childBaseModel;
 
@@ -1681,6 +1837,7 @@ export const relationDataFetcher = (param: {
         ).orWhereNull(isBt ? rcn : cn);
       });
 
+	logger.debug(`getExcludedOneToOneChildrenList(args=${args}): qb → ${qb}`);
       if (+rest?.shuffle) {
         await this.shuffle({ qb });
       }
@@ -1748,6 +1905,8 @@ export const relationDataFetcher = (param: {
 
       return await postProcessData(refContext, {
         data: data.map((c) => {
+		logger.debug(`getExcludedOneToOneChildrenList(args=${args}): proto → ${proto}`);
+		logger.debug(`getExcludedOneToOneChildrenList(args=${args}): data → ${data}`);
           c.__proto__ = proto;
           return c;
         }),
@@ -1775,6 +1934,7 @@ export const relationDataFetcher = (param: {
       const parentTable = await (
         await relColOptions.getParentColumn(baseModel.context)
       ).getModel(refContext);
+	logger.debug(`getBtChildrenExcludedListCount(args=${args}): rcn → ${rcn}`);
       const cn = (await relColOptions.getChildColumn(baseModel.context))
         .column_name;
       const childTable = await (
@@ -1786,8 +1946,11 @@ export const relationDataFetcher = (param: {
         model: parentTable,
       });
 
+	logger.debug(`getBtChildrenExcludedListCount(args=${args}): cn → ${cn}`);
       const childTn = baseModel.getTnPath(childTable);
+	logger.debug(`getBtChildrenExcludedListCount(args=${args}): childTn → ${childTn}`);
       const parentTn = parentBaseModel.getTnPath(parentTable);
+	logger.debug(`getBtChildrenExcludedListCount(args=${args}): parentTn → ${parentTn}`);
 
       const rtn = parentTn;
       const tn = childTn;
@@ -1796,6 +1959,7 @@ export const relationDataFetcher = (param: {
       const qb = parentBaseModel
         .dbDriver(rtn)
         .where((qb) => {
+		logger.debug(`>>> Entering getBtChildrenExcludedListCount(args=${args})`);
           qb.whereNotIn(
             rcn,
             baseModel
@@ -1860,10 +2024,12 @@ export const relationDataFetcher = (param: {
       const parentTable = await (
         await relColOptions.getParentColumn(parentContext)
       ).getModel(parentContext);
+	logger.debug(`countExcludedOneToOneChildren(args=${args}): rcn → ${rcn}`);
       const cn = (await relColOptions.getChildColumn(childContext)).column_name;
       const childTable = await (
         await relColOptions.getChildColumn(childContext)
       ).getModel(childContext);
+	logger.debug(`countExcludedOneToOneChildren(args=${args}): cn → ${cn}`);
 
       const childView = await relColOptions.getChildView(childContext);
       const parentBaseModel = await Model.getBaseModelSQL(parentContext, {
@@ -1875,8 +2041,11 @@ export const relationDataFetcher = (param: {
         model: childTable,
       });
       const childTn = childBaseModel.getTnPath(childTable);
+	logger.debug(`countExcludedOneToOneChildren(args=${args}): childView → ${childView}`);
+	logger.debug(`countExcludedOneToOneChildren(args=${args}): childTn → ${childTn}`);
       const parentTn = parentBaseModel.getTnPath(parentTable);
 
+	logger.debug(`countExcludedOneToOneChildren(args=${args}): parentTn → ${parentTn}`);
       const rtn = parentTn;
       const tn = childTn;
 
@@ -1891,6 +2060,7 @@ export const relationDataFetcher = (param: {
       const qb = baseModel
         .dbDriver(isBt ? rtn : tn)
         .where((qb) => {
+		logger.debug(`>>> Entering countExcludedOneToOneChildren(args=${args})`);
           qb.whereNotIn(
             isBt ? rcn : cn,
             baseModel
@@ -1954,6 +2124,7 @@ export const relationDataFetcher = (param: {
       const parentTable = await (
         await relColOptions.getParentColumn(baseModel.context)
       ).getModel(refContext);
+	logger.debug(`getBtChildrenExcludedList(args=${args}): rcn → ${rcn}`);
       const cn = (await relColOptions.getChildColumn(baseModel.context))
         .column_name;
       const childTable = await (
@@ -1964,14 +2135,18 @@ export const relationDataFetcher = (param: {
         model: parentTable,
       });
 
+	logger.debug(`getBtChildrenExcludedList(args=${args}): cn → ${cn}`);
       const childTn = baseModel.getTnPath(childTable);
+	logger.debug(`getBtChildrenExcludedList(args=${args}): childTn → ${childTn}`);
       const parentTn = parentBaseModel.getTnPath(parentTable);
+	logger.debug(`getBtChildrenExcludedList(args=${args}): parentTn → ${parentTn}`);
 
       const rtn = parentTn;
       const tn = childTn;
       await childTable.getColumns(baseModel.context);
 
       const qb = parentBaseModel.dbDriver(rtn).where((qb) => {
+		logger.debug(`>>> Entering getBtChildrenExcludedList(args=${args})`);
         qb.whereNotIn(
           rcn,
           baseModel
@@ -2044,6 +2219,8 @@ export const relationDataFetcher = (param: {
         await parentTable.getColumns(parentBaseModel.context),
       );
 
+	logger.debug(`getBtChildrenExcludedList(args=${args}): proto → ${proto}`);
+	logger.debug(`getBtChildrenExcludedList(args=${args}): data → ${data}`);
       return await postProcessData(refContext, {
         data: data.map((c) => {
           c.__proto__ = proto;

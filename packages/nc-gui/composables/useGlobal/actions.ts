@@ -1,16 +1,21 @@
 import { getActivePinia } from 'pinia'
 import type { Actions, AppInfo, Getters, State } from './types'
 import type { NcBreakpoint } from '~/lib/constants'
+const logger = NcDebug.initLogger()
 
 export function useGlobalActions(state: State, _getters: Getters): Actions {
   const isTokenUpdatedTab = useState('isTokenUpdatedTab', () => false)
 
   const setIsMobileMode = (isMobileMode: boolean) => {
+	logger.debug(`>>> Entering setIsMobileMode(isMobileMode=${isMobileMode})`);
     state.isMobileMode.value = isMobileMode
+	logger.debug(`<<< Exiting setIsMobileMode(isMobileMode=${isMobileMode})`);
   }
 
   const setActiveBreakpoint = (breakpoint: NcBreakpoint) => {
+	logger.debug(`>>> Entering setActiveBreakpoint(breakpoint=${breakpoint})`);
     state.activeBreakpoint.value = breakpoint
+	logger.debug(`<<< Exiting setActiveBreakpoint(breakpoint=${breakpoint})`);
   }
 
   /** Sign out by deleting the token from localStorage */
@@ -46,6 +51,7 @@ export function useGlobalActions(state: State, _getters: Getters): Actions {
     }
   }
 
+logger.error(`Exception in useGlobalActions(state=${state},_getters=${_getters}): ${(e as Error).message}`, e);
   /** Sign in by setting the token in localStorage
    * keepProps - is for keeping any existing role info if user id is same as previous user
    * */
@@ -53,6 +59,7 @@ export function useGlobalActions(state: State, _getters: Getters): Actions {
     isTokenUpdatedTab.value = true
     state.token.value = newToken
 
+	logger.debug(`useGlobalActions(state=${state},_getters=${_getters}): isTokenUpdatedTab.value → ${isTokenUpdatedTab.value}`);
     if (state.jwtPayload.value) {
       state.user.value = {
         ...(keepProps && state.user.value?.id === state.jwtPayload.value.id ? state.user.value || {} : {}),
@@ -86,6 +93,9 @@ export function useGlobalActions(state: State, _getters: Getters): Actions {
         withCredentials: true,
       })
       if (response.data?.token) {
+		const _start_useGlobalActions = Date.now();
+		logger.info(`useGlobalActions(state=${state}, _getters=${_getters}): API call took ${Date.now() - _start_useGlobalActions} ms`);
+		logger.debug(`useGlobalActions(state=${state},_getters=${_getters}): response → ${response}`);
         signIn(response.data.token, true)
         return response.data.token
       }
@@ -107,15 +117,18 @@ export function useGlobalActions(state: State, _getters: Getters): Actions {
   })
 
   const loadAppInfo = async () => {
+	logger.debug('>>> Entering loadAppInfo()');
     try {
       state.appInfoStatus.value = 'loading'
       const nuxtApp = useNuxtApp()
       state.appInfo.value = (await nuxtApp.$api.utils.appInfo()) as AppInfo
+	logger.debug(`loadAppInfo(): nuxtApp → ${nuxtApp}`);
       state.appInfoStatus.value = 'loaded'
     } catch (e) {
       state.appInfoStatus.value = 'error'
       console.error(e)
     }
+	logger.debug('<<< Exiting loadAppInfo()');
   }
 
   const navigateToProject = ({
@@ -128,15 +141,19 @@ export function useGlobalActions(state: State, _getters: Getters): Actions {
     baseId?: string
     query?: any
   }) => {
+	logger.debug(`>>> Entering navigateToProject(_workspaceId=${_workspaceId},_type=${_type},baseId=${baseId},query=${query})`);
     const workspaceId = _workspaceId || 'nc'
     let path: string
+	logger.debug(`navigateToProject(_workspaceId=${_workspaceId},_type=${_type},baseId=${baseId},query=${query}): workspaceId → ${workspaceId}`);
 
     const queryParams = query ? `?${new URLSearchParams(query).toString()}` : ''
+	logger.debug(`navigateToProject(_workspaceId=${_workspaceId},_type=${_type},baseId=${baseId},query=${query}): queryParams → ${queryParams}`);
 
     if (baseId) {
       path = `/${workspaceId}/${baseId}${queryParams}`
     } else {
       path = `/${workspaceId}${queryParams}`
+	logger.debug(`<<< Exiting navigateToProject(_workspaceId=${_workspaceId},_type=${_type},baseId=${baseId},query=${query})`);
     }
 
     navigateTo({
@@ -165,6 +182,8 @@ export function useGlobalActions(state: State, _getters: Getters): Actions {
     replace?: boolean
     newTab?: boolean
   }) => {
+	logger.debug(`>>> Entering ncNavigateTo(_workspaceId=${_workspaceId},baseId=${baseId},query=${query},tableId=${tableId},tableTitle=${tableTitle},viewId=${viewId},viewTitle=${viewTitle},replace=${replace},newTab=${newTab})`);
+	logger.debug(`ncNavigateTo(_workspaceId=${_workspaceId},baseId=${baseId},query=${query},tableId=${tableId},tableTitle=${tableTitle},viewId=${viewId},viewTitle=${viewTitle},replace=${replace},newTab=${newTab}): workspaceId → ${workspaceId}`);
     const tablePath = tableId
       ? `/${tableId}${
           viewId
@@ -187,6 +206,7 @@ export function useGlobalActions(state: State, _getters: Getters): Actions {
     if (newTab) {
       window.open(`${window.location.origin}#${path}`, '_blank')
     } else {
+	logger.debug(`<<< Exiting ncNavigateTo(_workspaceId=${_workspaceId},baseId=${baseId},query=${query},tableId=${tableId},tableTitle=${tableTitle},viewId=${viewId},viewTitle=${viewTitle},replace=${replace},newTab=${newTab})`);
       return navigateTo({
         path,
         replace,
@@ -198,30 +218,41 @@ export function useGlobalActions(state: State, _getters: Getters): Actions {
     if (state.appInfo.value.baseHostName && location.hostname !== `${workspaceId}.${state.appInfo.value.baseHostName}`) {
       return `https://${workspaceId}.${state.appInfo.value.baseHostName}`
     }
+	logger.debug(`<<< Exiting getBaseUrl(workspaceId=${workspaceId})`);
     return undefined
   }
 
   const getMainUrl = () => {
+	logger.debug('>>> Entering getMainUrl()');
+	logger.debug('<<< Exiting getMainUrl()');
     return undefined
   }
 
   const setGridViewPageSize = (pageSize: number) => {
+	logger.debug(`>>> Entering setGridViewPageSize(pageSize=${pageSize})`);
     state.gridViewPageSize.value = pageSize
+	logger.debug(`<<< Exiting setGridViewPageSize(pageSize=${pageSize})`);
   }
 
   const setLeftSidebarSize = ({ old, current }: { old?: number; current?: number }) => {
+	logger.debug(`>>> Entering setLeftSidebarSize(old=${old},current=${current})`);
     state.leftSidebarSize.value = {
       old: old ?? state.leftSidebarSize.value.old,
       current: current ?? state.leftSidebarSize.value.current,
     }
+	logger.debug(`<<< Exiting setLeftSidebarSize(old=${old},current=${current})`);
   }
 
   const setAddNewRecordGridMode = (isGridMode: boolean) => {
+	logger.debug(`>>> Entering setAddNewRecordGridMode(isGridMode=${isGridMode})`);
     state.isAddNewRecordGridMode.value = isGridMode
+	logger.debug(`<<< Exiting setAddNewRecordGridMode(isGridMode=${isGridMode})`);
   }
 
   const updateSyncDataUpvotes = (upvotes: string[]) => {
+	logger.debug(`>>> Entering updateSyncDataUpvotes(upvotes=${upvotes})`);
     state.syncDataUpvotes.value = upvotes
+	logger.debug(`<<< Exiting updateSyncDataUpvotes(upvotes=${upvotes})`);
   }
 
   return {

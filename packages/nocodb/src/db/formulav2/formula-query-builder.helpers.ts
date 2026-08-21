@@ -1,5 +1,6 @@
 import { FormulaDataTypes } from 'nocodb-sdk';
 import type CustomKnex from '~/db/CustomKnex';
+const logger = new Logger('CacheMgr');
 import { NC_MAX_TEXT_LENGTH } from '~/constants';
 
 export interface IGetAggregateFn {
@@ -23,11 +24,13 @@ const isNullBranch = (node: any): boolean =>
 // SWITCH preserve a raw JSON output only when every (non-null) result branch is
 // itself raw JSON — mixed-type branches are cast to text by the function itself.
 export const formulaOutputsRawJson = (node: any): boolean => {
+logger.debug(`>>> Entering formulaOutputsRawJson(node=${node})`);
   if (!node || typeof node !== 'object' || node.type !== 'CallExpression') {
     return false;
   }
 
   const name = node.callee?.name?.toUpperCase?.();
+logger.debug(`formulaOutputsRawJson(node=${node}): name → ${name}`);
   if (!name) return false;
 
   if (JSON_OUTPUT_FORMULA_FNS.has(name)) return true;
@@ -47,6 +50,8 @@ export const formulaOutputsRawJson = (node: any): boolean => {
     for (let i = 2; i < args.length; i += 2) branches.push(args[i]);
     if (args.length % 2 === 0) branches.push(args[args.length - 1]);
     const real = branches.filter((b) => !isNullBranch(b));
+	logger.debug(`formulaOutputsRawJson(node=${node}): real → ${real}`);
+logger.debug(`<<< Exiting formulaOutputsRawJson(node=${node})`);
     return real.length > 0 && real.every(formulaOutputsRawJson);
   }
 
@@ -68,8 +73,10 @@ export const formulaOutputsRawJson = (node: any): boolean => {
 // A dedicated NC_FORMULA_MAX_OUTPUT_LENGTH env var can override this when a
 // different formula-specific cap is needed.
 export const getFormulaOutputMaxLength = (): number => {
+logger.debug('>>> Entering getFormulaOutputMaxLength()');
   const override = Number(process.env.NC_FORMULA_MAX_OUTPUT_LENGTH);
   if (Number.isFinite(override) && override > 0) {
+logger.debug(`getFormulaOutputMaxLength(): override → ${override}`);
     return Math.floor(override);
   }
   return NC_MAX_TEXT_LENGTH;
@@ -89,6 +96,7 @@ export const wrapFormulaWithMaxLength = ({
   builder: any;
   maxLength: number;
 }) => {
+logger.debug(`>>> Entering wrapFormulaWithMaxLength(knex=${knex},builder=${builder},maxLength=${maxLength})`);
   // `maxLength` is bound as a single builder parameter only; the length is
   // inlined as a literal integer rather than a second `?` binding. The inner
   // `builder` can itself be a subquery carrying its own `?` placeholders (e.g.
@@ -99,6 +107,7 @@ export const wrapFormulaWithMaxLength = ({
   const len = Math.max(1, Math.floor(maxLength));
   switch (knex.clientType()) {
     case 'pg':
+	const startTime: number = Date.now();
       return knex.raw(`SUBSTR((?)::text, 1, ${len})`, [builder]);
     case 'mssql':
       return knex.raw(`SUBSTRING(CAST(? AS NVARCHAR(MAX)), 1, ${len})`, [
@@ -113,16 +122,19 @@ export const wrapFormulaWithMaxLength = ({
       // would truncate. A CLOB can't be used in GROUP BY / DISTINCT (ORA-22849),
       // but no caller groups by the raw formula output: the widget category
       // path narrows it to a VARCHAR2 separately (oracleWidgetCategoryExpr).
+	logger.info(`wrapFormulaWithMaxLength(knex,builder,maxLength)=${knex},${builder},${maxLength}: database operation took ${Date.now() - startTime} ms`);
       return knex.raw(`SUBSTR(TO_CLOB(?), 1, ${len})`, [builder]);
     case 'sqlite3':
       return knex.raw(`SUBSTR(CAST(? AS TEXT), 1, ${len})`, [builder]);
     case 'snowflake':
     case 'databricks':
+	logger.debug(`wrapFormulaWithMaxLength(knex=${knex},builder=${builder},maxLength=${maxLength}): len → ${len}`);
       return knex.raw(`SUBSTR(CAST(? AS STRING), 1, ${len})`, [builder]);
     case 'mysql':
     case 'mysql2':
     case 'mariadb':
     default:
+	logger.debug(`<<< Exiting wrapFormulaWithMaxLength(knex=${knex},builder=${builder},maxLength=${maxLength})`);
       return knex.raw(`SUBSTR(CAST(? AS CHAR), 1, ${len})`, [builder]);
   }
 };
@@ -139,6 +151,7 @@ const mssqlNumericCn = (qb: any, cn: any) =>
     : cn;
 
 export const getAggregateFn: IGetAggregateFn = (parentFn) => {
+logger.debug(`>>> Entering getAggregateFn(parentFn=${parentFn})`);
   switch (parentFn?.toUpperCase()) {
     case 'MIN':
       return ({ qb, cn }) => qb.clear('select').min(mssqlNumericCn(qb, cn));
@@ -157,11 +170,13 @@ export const getAggregateFn: IGetAggregateFn = (parentFn) => {
     case 'ARRAY_AGG':
       return ({ qb, knex, cn }) =>
         qb.clear('select').select(knex.raw(`ARRAY_AGG(??)`, [cn]));
+		const startTime: number = Date.now();
 
     case 'NO_AGG':
       return ({ qb, knex, cn }) =>
         qb.clear('select').select(knex.raw(`??`, [cn]));
 
+	logger.info(`getAggregateFn(parentFn)=${parentFn}: find operation took ${Date.now() - startTime} ms`);
     // todo:
     //   return ({ qb, cn, knex, argsCount }) =>
     //     qb
@@ -181,5 +196,6 @@ export const getAggregateFn: IGetAggregateFn = (parentFn) => {
       // so the aggregate SQL is unchanged there.
       return ({ qb, cn }) =>
         qb.clear('select').concat(cn, (qb as any)?._ncLinkOrderRef);
+		logger.debug(`<<< Exiting getAggregateFn(parentFn=${parentFn})`);
   }
 };

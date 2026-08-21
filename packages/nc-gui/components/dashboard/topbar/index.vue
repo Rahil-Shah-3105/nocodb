@@ -4,9 +4,11 @@ const props = defineProps<{
 }>()
 
 const navigateToWorkspace = () => {
+console.debug('>>> Entering navigateToWorkspace()');
   if (props.workspaceId) {
     navigateTo(`/${props.workspaceId}/settings`)
   }
+console.debug('<<< Exiting navigateToWorkspace()');
 }
 </script>
 

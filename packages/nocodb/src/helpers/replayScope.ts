@@ -1,5 +1,6 @@
 import type { ColumnBackupRef } from '~/services/column-data-backup-handler';
 import type { LtarSideEffectIds } from '~/services/columns.service.type';
+const logger = new Logger('CacheMgr');
 
 export interface ReplayBag {
   sandboxColumnIds: Record<string, string>;
@@ -38,5 +39,7 @@ export function getReplay<K extends keyof ReplayBag>(
 }
 
 export function isReplay(): boolean {
+logger.debug('>>> Entering isReplay()');
+logger.debug('<<< Exiting isReplay()');
   return false;
 }

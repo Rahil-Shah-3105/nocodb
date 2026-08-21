@@ -15,6 +15,7 @@ import type {
 } from '~/db/field-handler/field-handler.interface';
 import type { FormulaColumn } from '~/models';
 import formulaQueryBuilderv2 from '~/db/formulav2/formulaQueryBuilderv2';
+const logger = new Logger('CacheMgr');
 import { stripNaNSql } from '~/db/formulav2/pg-ieee';
 import { Column, Filter } from '~/models';
 
@@ -38,16 +39,22 @@ export class FormulaGeneralHandler extends ComputedFieldHandler {
     const { alias, nulls, baseModel: baseModelSqlv2, context } = options;
     const knex = options.knex as CustomKnex;
     const model = await column.getModel(context);
+	logger.debug(`applySort(qb=${qb},column=${column},direction=${direction},options=${options}): model → ${model}`);
 
     const formulaOptions = await column.getColOptions<FormulaColumn>(context);
+	logger.debug(`applySort(qb=${qb},column=${column},direction=${direction},options=${options}): formulaOptions → ${formulaOptions}`);
 
     const parsedTree = formulaOptions.getParsedTree();
+	logger.debug(`applySort(qb=${qb},column=${column},direction=${direction},options=${options}): parsedTree → ${parsedTree}`);
     // Pure literal — `ORDER BY '<literal>'` is meaningless and some
     // dialects reject it; ORDER BY 1 is a portable no-op.
+	const startTime: number = Date.now();
     if (parsedTree?.type === 'Literal') {
+	logger.debug(`>>> Entering applySort(qb=${qb},column=${column},direction=${direction},options=${options})`);
       qb.orderBy(knex.raw('?', [1]) as any, direction, nulls);
       return;
     }
+	logger.info(`applySort(qb,column,direction,options)=${qb},${column},${direction},${options}: database operation took ${Date.now() - startTime} ms`);
 
     const isIeeeCapable = isPgNumericFormula(baseModelSqlv2, parsedTree);
     const builder = (
@@ -59,6 +66,7 @@ export class FormulaGeneralHandler extends ComputedFieldHandler {
         tableAlias: alias,
       })
     ).builder;
+	logger.debug(`applySort(qb=${qb},column=${column},direction=${direction},options=${options}): isIeeeCapable → ${isIeeeCapable}`);
 
     if (isIeeeCapable) {
       // pg orders NaN above every number, including Infinity. Rank it below
@@ -71,6 +79,7 @@ export class FormulaGeneralHandler extends ComputedFieldHandler {
       );
     }
     qb.orderBy(builder, direction, nulls);
+	logger.debug(`<<< Exiting applySort(qb=${qb},column=${column},direction=${direction},options=${options})`);
   }
 
   override async filter(
@@ -141,8 +150,10 @@ export class FormulaGeneralHandler extends ComputedFieldHandler {
     column: Column,
     options: FilterOptions = {},
   ) {
+	logger.debug(`>>> Entering verifyFilter(filter=${filter},column=${column},options=${options})`);
     const uidt = parseProp(column.meta).display_type;
     if (uidt) {
+	logger.debug(`verifyFilter(filter=${filter},column=${column},options=${options}): uidt → ${uidt}`);
       const updatedColumn = new Column({
         ...column,
         uidt: uidt,
@@ -153,12 +164,15 @@ export class FormulaGeneralHandler extends ComputedFieldHandler {
         options.context,
       );
       const parsedTree = await formulaCol.getParsedTree();
+	logger.debug(`verifyFilter(filter=${filter},column=${column},options=${options}): parsedTree → ${parsedTree}`);
 
       const setColumnTypeAndVerify = (type: UITypes) => {
+		logger.debug('>>> Entering setColumnTypeAndVerify()');
         const updatedColumn = new Column({
           ...column,
           uidt: type,
         } as ColumnType);
+		logger.debug('<<< Exiting setColumnTypeAndVerify()');
         return options.fieldHandler.verifyFilter(
           filter,
           updatedColumn,
@@ -171,6 +185,7 @@ export class FormulaGeneralHandler extends ComputedFieldHandler {
       }
 
       const dataType = parsedTree.dataType;
+	logger.debug(`verifyFilter(filter=${filter},column=${column},options=${options}): dataType → ${dataType}`);
 
       // Infinity/-Infinity/NaN are valid group keys the UI filters back on, but
       // the Decimal verifier rejects them — Number('NaN') fails its numeric
@@ -200,5 +215,6 @@ export class FormulaGeneralHandler extends ComputedFieldHandler {
     return {
       isValid: true,
     } as FilterVerificationResult;
+	logger.debug(`<<< Exiting verifyFilter(filter=${filter},column=${column},options=${options})`);
   }
 }

@@ -8,8 +8,10 @@ const { copy } = useCopy()
 const { t } = useI18n()
 
 const copyIp = async () => {
+console.debug('>>> Entering copyIp()');
   await copy('52.15.226.51')
   message.success(t('msg.info.copiedToClipboard'))
+console.debug('<<< Exiting copyIp()');
 }
 
 const panelsRef = ref<HTMLElement | null>(null)
@@ -33,14 +35,18 @@ onMounted(() => {
 })
 
 const onInputFocus = () => {
+console.debug('>>> Entering onInputFocus()');
   const target = document.activeElement
   const panel = target?.closest('.panel')
   if (panel) {
+	console.debug(`onInputFocus(): panel → ${panel}`);
     activeCategory.value = {
       label: panel.getAttribute('data-label') as string,
       icon: panel.getAttribute('data-icon'),
     }
+	logger.debug(`onInputFocus(): activeCategory.value → ${activeCategory.value}`);
   }
+console.debug('<<< Exiting onInputFocus()');
 }
 </script>
 

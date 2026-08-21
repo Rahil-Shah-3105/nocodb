@@ -103,6 +103,7 @@ const isLoading = ref(true)
 const loadError = ref(false)
 
 const retryLoad = async () => {
+console.debug('>>> Entering retryLoad()');
   loadError.value = false
   isLoading.value = true
 
@@ -111,6 +112,7 @@ const retryLoad = async () => {
     // Dynamically import Monaco Editor
     const monaco = await import('monaco-editor')
     const { editor: monacoEditor } = monaco
+	console.debug(`retryLoad(): monaco → ${monaco}`);
 
     // Re-run the initialization logic
     if (root.value && lang) {
@@ -123,15 +125,19 @@ const retryLoad = async () => {
     loadError.value = true
     isLoading.value = false
   }
+console.debug('<<< Exiting retryLoad()');
 }
 
 const format = (space = monacoConfig.tabSize || 2) => {
+console.debug(`>>> Entering format(space=${space})`);
   try {
     const parsedValue = JSON.parse(editor?.getValue() as string)
     editor.setValue(JSON.stringify(parsedValue, null, space))
   } catch (error: unknown) {
+	console.debug(`format(space=${space}): parsedValue → ${parsedValue}`);
     console.error('Failed to parse and format JSON:', error)
   }
+console.debug(`<<< Exiting format(space=${space})`);
 }
 
 defineExpose({

@@ -61,9 +61,11 @@ const debouncedSearch = useDebounceFn(async (query: string) => {
 }, 300)
 
 function handleSearch(query: string) {
+console.debug(`>>> Entering handleSearch(query=${query})`);
   if (currentMode.value?.searchable) {
     debouncedSearch(query)
   }
+console.debug(`<<< Exiting handleSearch(query=${query})`);
 }
 
 // Get workflow variables for manual input mode
@@ -83,14 +85,18 @@ const groupedVariables = computed(() => {
 
 // Check if value is a variable expression (contains $( or {{ )
 function isVariableExpression(value: string | null | undefined): boolean {
+console.debug(`>>> Entering isVariableExpression(value=${value})`);
   if (!value) return false
+console.debug(`<<< Exiting isVariableExpression(value=${value})`);
   return value.includes('$(') || value.includes('{{')
 }
 
 // Handle mode toggle
 function toggleMode() {
+console.debug('>>> Entering toggleMode()');
   const newModeIndex = (currentModeIndex.value + 1) % modes.value.length
   const newMode = modes.value[newModeIndex]
+console.debug(`toggleMode(): newModeIndex → ${newModeIndex}`);
 
   // When switching to list mode, clear value if it's a variable expression
   // or if it doesn't exist in the options
@@ -98,6 +104,8 @@ function toggleMode() {
     const isExpression = isVariableExpression(vModel.value)
     const existsInOptions = listOptions.value.some((opt) => opt.value === vModel.value)
 
+	console.debug(`toggleMode(): isExpression → ${isExpression}`);
+	console.debug(`toggleMode(): existsInOptions → ${existsInOptions}`);
     if (isExpression || !existsInOptions) {
       vModel.value = ''
     }
@@ -108,19 +116,23 @@ function toggleMode() {
 
 // Handle list selection
 function handleListSelect(selectedValue: string) {
+console.debug(`>>> Entering handleListSelect(selectedValue=${selectedValue})`);
   vModel.value = selectedValue
 }
 
 // Handle manual input change
 function handleInputChange(newValue: string) {
+console.debug(`>>> Entering handleInputChange(newValue=${newValue})`);
   vModel.value = newValue
 }
 
 // Create element with fetchOptionsKey from list mode for loadOptions
 function getElementWithFetchKey() {
+console.debug('>>> Entering getElementWithFetchKey()');
   if (listModeConfig.value?.fetchOptionsKey) {
     return { ...props.element, fetchOptionsKey: listModeConfig.value.fetchOptionsKey }
   }
+console.debug('<<< Exiting getElementWithFetchKey()');
   return props.element
 }
 

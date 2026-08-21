@@ -4,6 +4,7 @@ import {
   ViewTypes,
 } from 'nocodb-sdk';
 import type { NcContext } from '~/interface/config';
+const logger = new Logger('CacheMgr');
 
 /**
  * Route params that identify a share surface. Every one also flips
@@ -54,5 +55,7 @@ export function resolveShareAccessSource(
  * `hiddenFieldMatrix/access-source.spec.ts` guards that, not a default here.
  */
 export function isSharedViewAccess(context: Pick<NcContext, 'access_source'>) {
+logger.debug(`>>> Entering isSharedViewAccess(context=${context})`);
+logger.debug(`<<< Exiting isSharedViewAccess(context=${context})`);
   return SHARED_VIEW_ACCESS_SOURCES.includes(context?.access_source);
 }

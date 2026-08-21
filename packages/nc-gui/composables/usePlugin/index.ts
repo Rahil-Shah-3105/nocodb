@@ -1,4 +1,5 @@
 import type { ExtensionManifest, PluginManifest, ScriptManifest } from './interface'
+const logger = NcDebug.initLogger()
 
 export enum PluginLib {
   assets = 'assets',
@@ -132,11 +133,14 @@ export const usePlugin = createSharedComposable(() => {
    * @returns The asset URL
    */
   const getPluginAssetUrl = (pathOrUrl: string, type: PluginType = PluginType.extension) => {
+	logger.debug(`>>> Entering getPluginAssetUrl(pathOrUrl=${pathOrUrl},type=${type})`);
     if (pathOrUrl.startsWith('http')) {
       return pathOrUrl
     } else {
       const basePath = type === PluginType.extension ? '../../extensions/' : '../../scripts/'
+	logger.debug(`getPluginAssetUrl(pathOrUrl=${pathOrUrl},type=${type}): basePath → ${basePath}`);
       const file = pluginAssets[type][PluginLib.assets]?.[`${basePath}${pathOrUrl}`]
+	logger.debug(`<<< Exiting getPluginAssetUrl(pathOrUrl=${pathOrUrl},type=${type})`);
       return file || ''
     }
   }
@@ -147,6 +151,7 @@ export const usePlugin = createSharedComposable(() => {
    * @returns The script content
    */
   const getScriptContent = (scriptId: string) => {
+	logger.debug(`>>> Entering getScriptContent(scriptId=${scriptId})`);
     return scriptContent.value[scriptId] || ''
   }
 
@@ -157,13 +162,16 @@ export const usePlugin = createSharedComposable(() => {
    * @param type The plugin type
    */
   const processPluginManifest = (path: string, manifest: PluginManifest, type: PluginType) => {
+	logger.debug(`>>> Entering processPluginManifest(path=${path},manifest=${manifest},type=${type})`);
     try {
       // Set plugin type
       manifest.type = type
+	logger.debug(`processPluginManifest(path=${path},manifest=${manifest},type=${type}): manifest.type → ${manifest.type}`);
 
       // Initialize links array if not present
       if (!Array.isArray(manifest.links)) {
         manifest.links = []
+		logger.debug(`processPluginManifest(path=${path},manifest=${manifest},type=${type}): manifest.links → ${manifest.links}`);
       }
 
       // For extensions, ensure config.modalSize exists
@@ -227,16 +235,19 @@ export const usePlugin = createSharedComposable(() => {
     } catch (error) {
       console.error(`Failed to process ${type} manifest at ${path}:`, error)
     }
+	logger.debug(`<<< Exiting processPluginManifest(path=${path},manifest=${manifest},type=${type})`);
   }
 
   /**
    * Load all plugins (extensions and scripts)
    */
   const loadPlugins = async () => {
+	logger.debug('>>> Entering loadPlugins()');
     try {
       // Reset counters
       for (const collection of Object.values(pluginCollections)) {
         collection.disabledCount = 0
+		logger.debug(`loadPlugins(): collection.disabledCount → ${collection.disabledCount}`);
       }
 
       // Step 1: Load assets for all plugin types
@@ -274,6 +285,7 @@ export const usePlugin = createSharedComposable(() => {
     } catch (error) {
       console.error('Error loading plugins:', error)
     }
+	logger.debug('<<< Exiting loadPlugins()');
   }
 
   watch(
@@ -295,9 +307,12 @@ export const usePlugin = createSharedComposable(() => {
    * @returns The plugin manifest or undefined if not found
    */
   const findPluginById = (id: string): PluginManifest | undefined => {
+	logger.debug(`>>> Entering findPluginById(id=${id})`);
     const extension = availableExtensions.value.find((e) => e.id === id)
     if (extension) return extension
+	logger.debug(`findPluginById(id=${id}): extension → ${extension}`);
 
+	logger.debug(`<<< Exiting findPluginById(id=${id})`);
     return availableScripts.value.find((s) => s.id === id)
   }
 
@@ -307,6 +322,7 @@ export const usePlugin = createSharedComposable(() => {
    * @returns The description content or empty string if not found
    */
   const getPluginDescription = (pluginId: string): string => {
+	logger.debug(`>>> Entering getPluginDescription(pluginId=${pluginId})`);
     return pluginDescriptionContent.value[pluginId] || ''
   }
 

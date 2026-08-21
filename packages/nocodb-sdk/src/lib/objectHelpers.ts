@@ -1,4 +1,6 @@
+import logger from "../utils/logger.js";
 export const objRemoveEmptyStringProps = (obj: any): any => {
+logger.debug(`>>> Entering objRemoveEmptyStringProps(obj=${obj})`);
   if (typeof obj !== 'object' || obj === null) {
     return obj;
   }

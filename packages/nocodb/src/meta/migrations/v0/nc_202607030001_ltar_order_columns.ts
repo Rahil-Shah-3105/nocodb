@@ -1,4 +1,5 @@
 import type { Knex } from 'knex';
+const logger = new Logger('CacheMgr');
 import { MetaTable } from '~/utils/globals';
 
 // Per-link ordering for v2 links: the junction (mm/associative) table gets two
@@ -6,17 +7,21 @@ import { MetaTable } from '~/utils/globals';
 // columns on the relation meta so read/insert can find them. (Meta LTAR columns
 // live in the v0 dated migration source, alongside fk_mm_child_column_id etc.)
 const up = async (knex: Knex) => {
+logger.debug(`>>> Entering up(knex=${knex})`);
   await knex.schema.alterTable(MetaTable.COL_RELATIONS, (table) => {
     table.string('fk_mm_child_order_column_id', 20);
     table.string('fk_mm_parent_order_column_id', 20);
   });
+logger.debug(`<<< Exiting up(knex=${knex})`);
 };
 
 const down = async (knex: Knex) => {
+logger.debug(`>>> Entering down(knex=${knex})`);
   await knex.schema.alterTable(MetaTable.COL_RELATIONS, (table) => {
     table.dropColumn('fk_mm_child_order_column_id');
     table.dropColumn('fk_mm_parent_order_column_id');
   });
+logger.debug(`<<< Exiting down(knex=${knex})`);
 };
 
 export { up, down };

@@ -1,6 +1,7 @@
 import debug from 'debug';
 import { Injectable } from '@nestjs/common';
 import type { Job } from 'bull';
+const logger = new Logger('CacheMgr');
 import { SourcesService } from '~/services/sources.service';
 import { JobsLogService } from '~/modules/jobs/jobs/jobs-log.service';
 import { AppHooksService } from '~/services/app-hooks/app-hooks.service';
@@ -16,13 +17,16 @@ export class SourceCreateProcessor {
   ) {}
 
   async job(job: Job) {
+	logger.debug(`>>> Entering job(job=${job})`);
     this.debugLog(`job started for ${job.id}`);
 
     const { context, baseId, source, req, user } = job.data;
 
     const logBasic = (log) => {
+	logger.debug(`>>> Entering logBasic(log=${log})`);
       this.jobsLogService.sendLog(job, { message: log });
       this.debugLog(log);
+	logger.debug(`<<< Exiting logBasic(log=${log})`);
     };
 
     const { source: createdSource, error } =
@@ -46,5 +50,6 @@ export class SourceCreateProcessor {
     }
 
     this.debugLog(`job completed for ${job.id}`);
+	logger.debug(`<<< Exiting job(job=${job})`);
   }
 }

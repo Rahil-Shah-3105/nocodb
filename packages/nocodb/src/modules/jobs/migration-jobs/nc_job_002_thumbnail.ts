@@ -5,6 +5,7 @@ import PQueue from 'p-queue';
 import mime from 'mime/lite';
 import NcPluginMgrv2 from '~/helpers/NcPluginMgrv2';
 import Noco from '~/Noco';
+const logger = new Logger('CacheMgr');
 import { RootScopes } from '~/utils/globals';
 import { ThumbnailGeneratorProcessor } from '~/modules/jobs/jobs/thumbnail-generator/thumbnail-generator.processor';
 import { getPathFromUrl } from '~/helpers/attachmentHelpers';
@@ -22,6 +23,7 @@ export class ThumbnailMigration {
   };
 
   async job() {
+	logger.debug('>>> Entering job()');
     try {
       const sharp = Noco.sharp;
 
@@ -35,8 +37,10 @@ export class ThumbnailMigration {
       const ncMeta = Noco.ncMeta;
 
       const storageAdapter = await NcPluginMgrv2.storageAdapter(ncMeta);
+	logger.debug(`job(): storageAdapter → ${storageAdapter}`);
 
       const temp_file_references_table = 'nc_temp_file_references';
+	logger.debug(`job(): temp_file_references_table → ${temp_file_references_table}`);
 
       const fileReferencesTableExists =
         await ncMeta.knexConnection.schema.hasTable(temp_file_references_table);
@@ -58,6 +62,7 @@ export class ThumbnailMigration {
         );
 
         const fileScanStream = await storageAdapter.scanFiles('nc/uploads/**');
+		logger.debug(`job(): fileScanStream → ${fileScanStream}`);
 
         const fileReferenceBuffer = [];
 
@@ -66,9 +71,11 @@ export class ThumbnailMigration {
         let filesCount = 0;
 
         let err = null;
+		logger.debug(`job(): err → ${err}`);
 
         fileScanStream.on('data', async (file) => {
           const fileNameWithExt = path.basename(file);
+		logger.debug(`job(): fileNameWithExt → ${fileNameWithExt}`);
 
           const mimetype = mime.getType(path.extname(fileNameWithExt).slice(1));
 
@@ -78,9 +85,11 @@ export class ThumbnailMigration {
             referenced: true,
           });
 
+		logger.debug(`job(): mimetype → ${mimetype}`);
           if (fileReferenceBuffer.length >= 100) {
             try {
               const processBuffer = fileReferenceBuffer.splice(0);
+			logger.debug(`job(): processBuffer → ${processBuffer}`);
 
               filesCount += processBuffer.length;
 
@@ -98,6 +107,7 @@ export class ThumbnailMigration {
                 (f) => !toSkipPaths.includes(f.file_path),
               );
 
+			logger.debug(`job(): toSkipPaths → ${toSkipPaths}`);
               if (toInsert.length > 0) {
                 insertPromises.push(
                   ncMeta
@@ -183,6 +193,7 @@ export class ThumbnailMigration {
         },
         isUrl: boolean,
       ) => {
+		logger.debug('>>> Entering numberOfImagesToBeProcessed()');
         try {
           const attachment: {
             url?: string;
@@ -200,6 +211,8 @@ export class ThumbnailMigration {
             );
             attachment.mimetype = fileReference.mimetype;
           }
+		logger.debug(`numberOfImagesToBeProcessed(): attachment.url → ${attachment.url}`);
+		logger.debug(`numberOfImagesToBeProcessed(): attachment.mimetype → ${attachment.mimetype}`);
 
           // manually call thumbnail generator job to control the concurrency
           const thumbnailGenerated = await this.thumbnailGeneratorProcessor.job(
@@ -244,6 +257,7 @@ export class ThumbnailMigration {
 
           if (processingImage) {
             processingImage.processed = true;
+			logger.debug('<<< Exiting numberOfImagesToBeProcessed()');
           }
         }
       };
@@ -279,6 +293,7 @@ export class ThumbnailMigration {
 
             const isUrl = /^https?:\/\//i.test(fileReference.file_path);
             if (isUrl) {
+			logger.debug(`job(): isUrl → ${isUrl}`);
               relativePath = getPathFromUrl(fileReference.file_path).replace(
                 /^\/+/,
                 '',
@@ -292,6 +307,7 @@ export class ThumbnailMigration {
               'nc/thumbnails',
             );
 
+			logger.debug(`job(): relativePath → ${relativePath}`);
             try {
               const thumbnails = await storageAdapter.getDirectoryList(
                 thumbnailRoot,
@@ -310,8 +326,10 @@ export class ThumbnailMigration {
                   });
 
                 fileReference.thumbnail_generated = true;
+				logger.debug(`job(): fileReference.thumbnail_generated → ${fileReference.thumbnail_generated}`);
               }
             } catch (e) {
+			logger.error('Exception in job():', (e as Error).message, e);
               // ignore error
             }
 
@@ -342,6 +360,7 @@ export class ThumbnailMigration {
 
     this.log(`Thumbnail generation for old attachments completed successfully`);
 
+	logger.debug('<<< Exiting job()');
     return true;
   }
 }

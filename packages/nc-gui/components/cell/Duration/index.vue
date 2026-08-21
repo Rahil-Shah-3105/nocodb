@@ -64,6 +64,7 @@ const localState = computed({
 })
 
 const checkDurationFormat = (evt: KeyboardEvent) => {
+console.debug(`>>> Entering checkDurationFormat(evt=${evt})`);
   evt = evt || window.event
   const charCode = evt.which ? evt.which : evt.keyCode
   // ref: http://www.columbia.edu/kermit/ascii.html
@@ -77,11 +78,13 @@ const checkDurationFormat = (evt: KeyboardEvent) => {
   } else {
     showWarningMessage.value = false
     // only allow digits, '.' and ':' (without quotes)
+console.debug(`<<< Exiting checkDurationFormat(evt=${evt})`);
     return true
   }
 }
 
 const submitDuration = () => {
+console.debug('>>> Entering submitDuration()');
   if (isEdited.value) {
     emit('update:modelValue', durationInMS.value)
   }

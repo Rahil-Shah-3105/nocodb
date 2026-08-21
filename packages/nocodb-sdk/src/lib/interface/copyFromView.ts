@@ -30,6 +30,7 @@ import { ViewTypes } from '../globals';
 import { InterfacePageLayoutTypes } from './enums';
 import { InterfaceVisualizationTypes } from './pageConfigs';
 import type { AnyInterfacePageConfig } from './pageConfigs';
+import logger from "../../utils/logger.js";
 
 /**
  * The interface visualization each view type corresponds to.
@@ -56,6 +57,8 @@ export const VIEW_TYPE_TO_INTERFACE_VIZ: Partial<
  * number because `ViewType.type` is untyped on the generated API surface.
  */
 export function canViewTypeSeedInterfacePage(viewType?: number): boolean {
+logger.debug(`>>> Entering canViewTypeSeedInterfacePage(viewType=${viewType})`);
+logger.debug(`<<< Exiting canViewTypeSeedInterfacePage(viewType=${viewType})`);
   return (
     viewType !== undefined &&
     !!VIEW_TYPE_TO_INTERFACE_VIZ[viewType as ViewTypes]

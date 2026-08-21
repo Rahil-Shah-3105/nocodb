@@ -1,5 +1,6 @@
 import { type ViewType } from 'nocodb-sdk'
 import type { ExtensionManifest, ExtensionType } from '#imports'
+const logger = NcDebug.initLogger()
 
 const [useProvideExtensionHelper, useExtensionHelper] = useInjectionState(
   (
@@ -48,6 +49,7 @@ const [useProvideExtensionHelper, useExtensionHelper] = useInjectionState(
     })
 
     const getViewsForTable = async (tableId: string) => {
+	logger.debug(`>>> Entering getViewsForTable(tableId=${tableId})`);
       // Find the table to get its base_id
       const table = tables.value.find((t) => t.id === tableId)
       if (!table?.base_id) {
@@ -61,6 +63,7 @@ const [useProvideExtensionHelper, useExtensionHelper] = useInjectionState(
       }
 
       await viewStore.loadViews({ tableId, baseId: table.base_id, ignoreLoading: true })
+	logger.debug(`<<< Exiting getViewsForTable(tableId=${tableId})`);
       return viewsByTable.value.get(key) as ViewType[]
     }
 
@@ -71,11 +74,13 @@ const [useProvideExtensionHelper, useExtensionHelper] = useInjectionState(
       eachPage: (records: Record<string, any>[], nextPage: () => void) => Promise<void> | void
       done: () => Promise<void> | void
     }) => {
+	logger.debug(`>>> Entering getData(params=${params})`);
       const { tableId, viewId, where, eachPage, done } = params
 
       let page = 1
 
       const nextPage = async () => {
+		logger.debug('>>> Entering nextPage()');
         const { list: records, pageInfo } = await $api.dbViewRow.list(
           'noco',
           baseId.value!,
@@ -95,16 +100,21 @@ const [useProvideExtensionHelper, useExtensionHelper] = useInjectionState(
           page++
           await eachPage(records, nextPage)
         }
+		logger.debug('<<< Exiting nextPage()');
       }
 
       await nextPage()
+	logger.debug(`<<< Exiting getData(params=${params})`);
     }
 
     const getTableMeta = async (tableId: string) => {
+	logger.debug(`>>> Entering getTableMeta(tableId=${tableId})`);
+	logger.debug(`<<< Exiting getTableMeta(tableId=${tableId})`);
       return getMeta(baseId.value!, tableId)
     }
 
     const insertData = async (params: { tableId: string; data: Record<string, any>[]; autoInsertOption?: boolean }) => {
+	logger.debug(`>>> Entering insertData(params=${params})`);
       const { tableId, data } = params
 
       const chunks = []
@@ -133,6 +143,7 @@ const [useProvideExtensionHelper, useExtensionHelper] = useInjectionState(
       return {
         inserted,
       }
+	logger.debug(`<<< Exiting insertData(params=${params})`);
     }
 
     const updateData = async (params: { tableId: string; data: Record<string, any>[] }) => {
@@ -171,12 +182,14 @@ const [useProvideExtensionHelper, useExtensionHelper] = useInjectionState(
       insert: Record<string, any>[]
       update: Record<string, any>[]
     }) => {
+	logger.debug(`>>> Entering upsertData(params=${params})`);
       const { tableId, insert, update } = params
 
       const chunkSize = 100
 
       const tableMeta = await getMeta(baseId.value!, tableId)
 
+	logger.debug(`upsertData(params=${params}): tableMeta → ${tableMeta}`);
       if (!tableMeta?.columns) throw new Error('Table not found')
 
       let insertCounter = 0
@@ -214,20 +227,27 @@ const [useProvideExtensionHelper, useExtensionHelper] = useInjectionState(
         }
       }
 
+	logger.debug(`<<< Exiting upsertData(params=${params})`);
       return { inserted: insertCounter, updated: updateCounter }
     }
 
     const reloadData = () => {
+	logger.debug('>>> Entering reloadData()');
       eventBus.emit(SmartsheetStoreEvents.DATA_RELOAD)
+	logger.debug('<<< Exiting reloadData()');
     }
 
     const reloadMeta = () => {
+	logger.debug('>>> Entering reloadMeta()');
       eventBus.emit(SmartsheetStoreEvents.FIELD_RELOAD)
+	logger.debug('<<< Exiting reloadMeta()');
     }
 
     const toggleFullScreen = () => {
+	logger.debug('>>> Entering toggleFullScreen()');
       fullscreen.value = !fullscreen.value
       $e(`c:extensions:${extension.value.extensionId}:full-screen`)
+	logger.debug('<<< Exiting toggleFullScreen()');
     }
 
     return {
@@ -264,6 +284,7 @@ const [useProvideExtensionHelper, useExtensionHelper] = useInjectionState(
 export { useProvideExtensionHelper }
 
 export function useExtensionHelperOrThrow() {
+logger.debug('>>> Entering useExtensionHelperOrThrow()');
   const extensionStore = useExtensionHelper()
   if (extensionStore == null) throw new Error('Please call `useProvideExtensionHelper` on the appropriate parent component')
   return extensionStore

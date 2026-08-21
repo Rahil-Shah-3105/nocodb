@@ -16,14 +16,17 @@ const { showStoragePlanLimitExceededModal } = useEeConfig()
 const activeMenu = ref('local')
 
 const selectMenu = (option: string) => {
+console.debug(`>>> Entering selectMenu(option=${option})`);
   activeMenu.value = option
 }
 
 const closeModal = (value: boolean) => {
+console.debug(`>>> Entering closeModal(value=${value})`);
   dialogShow.value = value
 }
 
 const saveAttachments = async (files: File[]) => {
+console.debug(`>>> Entering saveAttachments(files=${files})`);
   if (showStoragePlanLimitExceededModal()) return
 
   await saveAttachment(files, {} as any)

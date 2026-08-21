@@ -1,6 +1,7 @@
 import { OrderedOrgRoles, OrderedProjectRoles, OrderedWorkspaceRoles } from 'nocodb-sdk'
 import dayjs from 'dayjs'
 import type { UsersSortType } from '~/lib/types'
+const logger = NcDebug.initLogger()
 
 /**
  * Hook for managing user sorts and sort configurations.
@@ -40,10 +41,14 @@ export function useUserSorts(
       // Retrieve sort configuration from local storage
       const storedConfig = localStorage.getItem(userSortConfigKey)
 
+	logger.debug(`loadSorts(): storedConfig → ${storedConfig}`);
       const sortConfig = storedConfig ? JSON.parse(storedConfig) : ({} as Record<string, UsersSortType>)
 
+	logger.debug(`loadSorts(): sortConfig → ${sortConfig}`);
       if (sortConfig && isValidSortConfig(sortConfig)) {
+		logger.debug('>>> Entering loadSorts()');
         // Load user-specific sort configurations or default configurations
+		logger.debug('<<< Exiting loadSorts()');
         sorts.value = user.value?.id ? sortConfig[user.value.id] || {} : sortConfig[defaultUserId] || {}
       } else {
         throw new Error('Invalid sort config stored in local storage')
@@ -66,6 +71,8 @@ export function useUserSorts(
   function saveOrUpdate(newSortConfig: UsersSortType): void {
     try {
       if (newSortConfig.field && newSortConfig.direction) {
+		logger.debug(`>>> Entering saveOrUpdate(newSortConfig=${newSortConfig})`);
+		logger.debug(`<<< Exiting saveOrUpdate(newSortConfig=${newSortConfig})`);
         sorts.value = { ...newSortConfig }
       } else {
         sorts.value = {}
@@ -74,6 +81,8 @@ export function useUserSorts(
       // Update local storage with the new sort configurations
       const storedConfig = localStorage.getItem(userSortConfigKey)
       const sortConfig = storedConfig ? JSON.parse(storedConfig) : {}
+	logger.debug(`saveOrUpdate(newSortConfig=${newSortConfig}): storedConfig → ${storedConfig}`);
+	logger.debug(`saveOrUpdate(newSortConfig=${newSortConfig}): sortConfig → ${sortConfig}`);
 
       if (user.value?.id) {
         // Save or delete user-specific sort configurations
@@ -218,12 +227,14 @@ export function useUserSorts(
   }
 
   const toggleSort = (field: 'email' | 'roles' | 'title' | 'id') => {
+	logger.debug(`>>> Entering toggleSort(field=${field})`);
     if (sorts.value.field === field) {
       saveOrUpdate({
         field,
         ...(sortDirection.value[field] === 'asc' ? { direction: 'desc' } : {}),
       })
     } else {
+	logger.debug(`<<< Exiting toggleSort(field=${field})`);
       saveOrUpdate({
         field,
         direction: 'asc',

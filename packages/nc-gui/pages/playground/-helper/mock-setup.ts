@@ -1,3 +1,4 @@
+const logger = NcDebug.initLogger()
 import { defaultBases } from './bases'
 import { defaultColumns, table2Columns } from './columns'
 import { defaultViews } from './views'
@@ -44,6 +45,7 @@ const mockUsers = [
 ]
 
 export const mockSetupInit = () => {
+logger.debug('>>> Entering mockSetupInit()');
   const { metas } = useMetas()
   for (const table of MOCK_TABLES_RAW) {
     const compositeKey = `${table.base_id}:${table.id}`
@@ -51,14 +53,18 @@ export const mockSetupInit = () => {
   }
   const basesStore = useBases()
   for (const baseId of Object.keys(defaultBases)) {
+logger.debug(`mockSetupInit(): basesStore → ${basesStore}`);
     basesStore.bases.set(baseId, defaultBases[baseId])
   }
 
   const baseStore = useBase()
   baseStore.forcedProjectId = defaultBaseId
+logger.debug(`mockSetupInit(): baseStore → ${baseStore}`);
 
+logger.debug(`mockSetupInit(): baseStore.forcedProjectId → ${baseStore.forcedProjectId}`);
   const globalState = useGlobalState()
   globalState.user.value = mockUsers[0]
+logger.debug(`mockSetupInit(): globalState → ${globalState}`);
 
   return {
     metas,
@@ -70,4 +76,5 @@ export const mockSetupInit = () => {
     view: defaultViews[0],
     user: mockUsers[0],
   }
+logger.debug('<<< Exiting mockSetupInit()');
 }

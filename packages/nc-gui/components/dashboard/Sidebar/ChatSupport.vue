@@ -4,6 +4,7 @@ const { t } = useI18n()
 const { isModalVisible } = useChatWoot()
 
 const toggleVisibility = () => {
+console.debug('>>> Entering toggleVisibility()');
   // if chatwoot is not initialized, show a message
   if (!isModalVisible.value && !ncIsFunction(window.$chatwoot?.toggle)) {
     message.info({
@@ -15,6 +16,7 @@ const toggleVisibility = () => {
 
   const toggleText = (isModalVisible.value ? 'hide' : 'show') as any
   window.$chatwoot.toggle(toggleText)
+console.debug(`toggleVisibility(): toggleText → ${toggleText}`);
 }
 </script>
 

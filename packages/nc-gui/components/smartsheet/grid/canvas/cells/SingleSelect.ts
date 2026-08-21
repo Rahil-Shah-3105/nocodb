@@ -1,5 +1,6 @@
 import { renderSingleLineText, renderTag, truncateText } from '../utils/canvas'
 import type { getSingleMultiselectColOptions } from '../utils/cell'
+const logger = NcDebug.initLogger()
 
 const tagPadding = 8
 const tagHeight = 22
@@ -60,6 +61,7 @@ export const SingleSelectCellRenderer: CellRenderer = {
     }
   },
   async handleHover({ getCellPosition, column, row, value, mousePosition }) {
+	logger.debug(`>>> Entering handleHover(getCellPosition=${getCellPosition},column=${column},row=${row},value=${value},mousePosition=${mousePosition})`);
     const { x, y, width } = getCellPosition(column, row.rowMeta.rowIndex!)
     const { tryShowTooltip, hideTooltip } = useTooltipStore()
     hideTooltip()
@@ -67,13 +69,18 @@ export const SingleSelectCellRenderer: CellRenderer = {
     const maxWidth = width - padding * 2 - tagPadding * 2
     const ctx = document.createElement('canvas').getContext('2d')
     if (!ctx) return
+	logger.debug(`handleHover(getCellPosition=${getCellPosition},column=${column},row=${row},value=${value},mousePosition=${mousePosition}): ctx → ${ctx}`);
     ctx.font = `${column.pv ? 600 : 500} 13px Inter`
+	logger.debug(`handleHover(getCellPosition=${getCellPosition},column=${column},row=${row},value=${value},mousePosition=${mousePosition}): ctx.font → ${ctx.font}`);
     const text = value?.toString()?.trim() ?? ''
+	logger.debug(`handleHover(getCellPosition=${getCellPosition},column=${column},row=${row},value=${value},mousePosition=${mousePosition}): text → ${text}`);
     // If it is empty text then no need to render
     if (!text) return
     const truncatedText = truncateText(ctx, text, maxWidth, true)
     if (text === truncatedText.text) return
+	logger.debug(`handleHover(getCellPosition=${getCellPosition},column=${column},row=${row},value=${value},mousePosition=${mousePosition}): truncatedText → ${truncatedText}`);
     const box = { x: x + padding, y: y + topPadding, width: truncatedText.width + tagPadding * 2, height: tagHeight }
+	logger.debug(`<<< Exiting handleHover(getCellPosition=${getCellPosition},column=${column},row=${row},value=${value},mousePosition=${mousePosition})`);
 
     tryShowTooltip({
       rect: box,
@@ -83,10 +90,12 @@ export const SingleSelectCellRenderer: CellRenderer = {
   },
 
   async handleClick({ row, column, makeCellEditable, selected }) {
+	logger.debug(`>>> Entering handleClick(row=${row},column=${column},makeCellEditable=${makeCellEditable},selected=${selected})`);
     if (column.readonly || column.columnObj?.readonly || !column?.isCellEditable || column.isSyncedColumn || !selected)
       return false
 
     makeCellEditable(row, column)
+	logger.debug(`<<< Exiting handleClick(row=${row},column=${column},makeCellEditable=${makeCellEditable},selected=${selected})`);
     return true
   },
 

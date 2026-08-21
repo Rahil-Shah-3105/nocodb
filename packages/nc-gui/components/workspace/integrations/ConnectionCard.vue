@@ -28,11 +28,14 @@ const emits = defineEmits<{
 const { isFeatureEnabled } = useBetaFeatureToggle()
 
 const getUserName = (userId?: string) => {
+console.debug(`>>> Entering getUserName(userId=${userId})`);
   if (!userId) return ''
 
   const user = props.collaboratorsMap.get(userId)
   if (!user) return ''
+console.debug(`getUserName(userId=${userId}): user → ${user}`);
 
+console.debug(`<<< Exiting getUserName(userId=${userId})`);
   return extractUserDisplayNameOrEmail(user as Record<string, string>)
 }
 
@@ -43,11 +46,13 @@ const formattedDate = computed(() => {
 })
 
 const handleCardClick = () => {
+console.debug('>>> Entering handleCardClick()');
   if (!isFeatureEnabled(FEATURE_FLAG.DATA_REFLECTION) && props.integration.sub_type === SyncDataType.NOCODB) {
     return
   }
 
   emits('edit', props.integration)
+console.debug('<<< Exiting handleCardClick()');
 }
 </script>
 

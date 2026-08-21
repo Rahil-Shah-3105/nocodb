@@ -1933,6 +1933,7 @@ import type {
   ResponseType,
 } from 'axios';
 import axios from 'axios';
+import logger from "../utils/logger.js";
 
 export type QueryParamsType = Record<string | number, any>;
 
@@ -2003,6 +2004,7 @@ export class HttpClient<SecurityDataType = unknown> {
     params1: AxiosRequestConfig,
     params2?: AxiosRequestConfig,
   ): AxiosRequestConfig {
+	logger.debug(`>>> Entering mergeRequestParams(params1=${params1},params2=${params2})`);
     const method = params1.method || (params2 && params2.method);
 
     return {
@@ -2019,22 +2021,27 @@ export class HttpClient<SecurityDataType = unknown> {
         ...((params2 && params2.headers) || {}),
       },
     };
+	logger.debug(`<<< Exiting mergeRequestParams(params1=${params1},params2=${params2})`);
   }
 
   protected stringifyFormItem(formItem: unknown) {
+	logger.debug(`>>> Entering stringifyFormItem(formItem=${formItem})`);
     if (typeof formItem === 'object' && formItem !== null) {
       return JSON.stringify(formItem);
     } else {
+	logger.debug(`<<< Exiting stringifyFormItem(formItem=${formItem})`);
       return `${formItem}`;
     }
   }
 
   protected createFormData(input: Record<string, unknown>): FormData {
     if (input instanceof FormData) {
+	logger.debug(`>>> Entering createFormData(input=${input})`);
       return input;
     }
     return Object.keys(input || {}).reduce((formData, key) => {
       const property = input[key];
+	logger.debug(`createFormData(input=${input}): property → ${property}`);
       const propertyContent: any[] =
         property instanceof Array ? property : [property];
 
@@ -2046,6 +2053,7 @@ export class HttpClient<SecurityDataType = unknown> {
         );
       }
 
+	logger.debug(`<<< Exiting createFormData(input=${input})`);
       return formData;
     }, new FormData());
   }

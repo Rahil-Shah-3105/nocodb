@@ -5,6 +5,7 @@ import type { ColumnType, UserType } from 'nocodb-sdk'
 import type { SpriteLoader } from '../loaders/SpriteLoader'
 import { type MarkdownLoader, markdownTextCache } from '../loaders/markdownLoader'
 import type { RenderMultiLineTextProps, RenderSingleLineTextProps, RenderTagProps } from './types'
+const logger = NcDebug.initLogger()
 import { type Block, getFontForToken } from './markdownUtils'
 import { getSafe2DContext } from './safeCanvas'
 
@@ -48,6 +49,7 @@ export const selectOptionTextColorCache: LRUCache<string, string> = new LRUCache
  * It is required to remove cache on row height change or even we can clear cache on unmount table component
  */
 export const clearTextCache = () => {
+logger.debug('>>> Entering clearTextCache()');
   singleLineTextCache.clear()
   multiLineTextCache.clear()
   abstractTypeCache.clear()
@@ -56,6 +58,7 @@ export const clearTextCache = () => {
   replaceUrlsWithLinkCache.clear()
   formulaTextSegmentsCache.clear()
   aggregationCache.clear()
+logger.debug('<<< Exiting clearTextCache()');
 }
 
 interface TruncateTextWithInfoType {
@@ -293,6 +296,7 @@ export const renderCheckbox = (
   strokeColor = '#E5E7EB',
   getColor: GetColorType,
 ) => {
+logger.debug(`>>> Entering renderCheckbox(ctx=${ctx},x=${x},y=${y},isChecked=${isChecked},isDisabled=${isDisabled},spriteLoader=${spriteLoader},strokeColor=${strokeColor},getColor=${getColor})`);
   const size = 16
   const radius = 4
 
@@ -315,6 +319,7 @@ export const renderCheckbox = (
 
     ctx.strokeStyle = strokeColor ?? getColor('#D9D9D9', 'var(--nc-bg-gray-dark)')
     ctx.lineWidth = 1
+	logger.debug(`renderCheckbox(ctx=${ctx},x=${x},y=${y},isChecked=${isChecked},isDisabled=${isDisabled},spriteLoader=${spriteLoader},strokeColor=${strokeColor},getColor=${getColor}): ctx.lineWidth → ${ctx.lineWidth}`);
     ctx.stroke()
   } else if (isChecked) {
     ctx.fillStyle = getColor('--rgb-color-brand-500')
@@ -325,6 +330,7 @@ export const renderCheckbox = (
     const checkSize = 7
 
     ctx.strokeStyle = 'white'
+	logger.debug(`renderCheckbox(ctx=${ctx},x=${x},y=${y},isChecked=${isChecked},isDisabled=${isDisabled},spriteLoader=${spriteLoader},strokeColor=${strokeColor},getColor=${getColor}): ctx.strokeStyle → ${ctx.strokeStyle}`);
     ctx.lineWidth = 2
 
     ctx.beginPath()
@@ -340,12 +346,14 @@ export const renderCheckbox = (
     ctx.lineWidth = 1
     ctx.stroke()
   }
+	logger.debug(`<<< Exiting renderCheckbox(ctx=${ctx},x=${x},y=${y},isChecked=${isChecked},isDisabled=${isDisabled},spriteLoader=${spriteLoader},strokeColor=${strokeColor},getColor=${getColor})`);
 }
 
 const drawUnderline = (
   ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D,
   { x, y, width, fontSize = 13, strokeStyle }: { x: number; y: number; width: number; fontSize?: number; strokeStyle?: string },
 ) => {
+logger.debug(`>>> Entering drawUnderline(ctx=${ctx},x=${x},y=${y},width=${width},fontSize=${fontSize},strokeStyle=${strokeStyle})`);
   ctx.beginPath()
 
   ctx.moveTo(x, y + fontSize / 2)
@@ -353,16 +361,20 @@ const drawUnderline = (
 
   if (strokeStyle) {
     ctx.strokeStyle = strokeStyle
+	logger.debug(`drawUnderline(ctx=${ctx},x=${x},y=${y},width=${width},fontSize=${fontSize},strokeStyle=${strokeStyle}): ctx.strokeStyle → ${ctx.strokeStyle}`);
   }
 
   ctx.lineWidth = 1
+logger.debug(`drawUnderline(ctx=${ctx},x=${x},y=${y},width=${width},fontSize=${fontSize},strokeStyle=${strokeStyle}): ctx.lineWidth → ${ctx.lineWidth}`);
   ctx.stroke()
 }
+logger.debug(`<<< Exiting drawUnderline(ctx=${ctx},x=${x},y=${y},width=${width},fontSize=${fontSize},strokeStyle=${strokeStyle})`);
 
 const drawStrikeThrough = (
   ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D,
   { x, y, width, strokeStyle }: { x: number; y: number; width: number; fontSize?: number; strokeStyle?: string },
 ) => {
+logger.debug(`>>> Entering drawStrikeThrough(ctx=${ctx},x=${x},y=${y},width=${width},strokeStyle=${strokeStyle})`);
   ctx.beginPath()
 
   ctx.moveTo(x, y)
@@ -370,11 +382,14 @@ const drawStrikeThrough = (
 
   if (strokeStyle) {
     ctx.strokeStyle = strokeStyle
+	logger.debug(`drawStrikeThrough(ctx=${ctx},x=${x},y=${y},width=${width},strokeStyle=${strokeStyle}): ctx.strokeStyle → ${ctx.strokeStyle}`);
   }
 
   ctx.lineWidth = 1
+logger.debug(`drawStrikeThrough(ctx=${ctx},x=${x},y=${y},width=${width},strokeStyle=${strokeStyle}): ctx.lineWidth → ${ctx.lineWidth}`);
   ctx.stroke()
 }
+logger.debug(`<<< Exiting drawStrikeThrough(ctx=${ctx},x=${x},y=${y},width=${width},strokeStyle=${strokeStyle})`);
 
 export const drawStraightLine = (
   ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D,
@@ -531,18 +546,21 @@ export const wrapTextToLines = (
     renderAsPreTag,
   }: { text: string; maxWidth: number; maxLines: number; firstLineMaxWidth?: number; renderAsPreTag?: boolean },
 ): string[] => {
+logger.debug(`>>> Entering wrapTextToLines(ctx=${ctx},text=${text},maxWidth=${maxWidth},maxLines=${maxLines},firstLineMaxWidth=${firstLineMaxWidth},renderAsPreTag=${renderAsPreTag})`);
   if (maxLines === 0) return [] // If maxLines is 0, return an empty array
 
   const lines: string[] = [] // Stores the wrapped lines
 
   // First, split the text by explicit newlines (\n)
   const textSegments = renderAsPreTag ? text.split('\n') : [text]
+logger.debug(`wrapTextToLines(ctx=${ctx},text=${text},maxWidth=${maxWidth},maxLines=${maxLines},firstLineMaxWidth=${firstLineMaxWidth},renderAsPreTag=${renderAsPreTag}): textSegments → ${textSegments}`);
 
   // Determine the max width for the first line
   let currentMaxWidth = firstLineMaxWidth ?? maxWidth
 
   for (let segmentIndex = 0; segmentIndex < textSegments.length && lines.length < maxLines; segmentIndex++) {
     const segment = textSegments[segmentIndex] || ''
+	logger.debug(`wrapTextToLines(ctx=${ctx},text=${text},maxWidth=${maxWidth},maxLines=${maxLines},firstLineMaxWidth=${firstLineMaxWidth},renderAsPreTag=${renderAsPreTag}): segment → ${segment}`);
 
     // If the segment is empty (from consecutive \n\n), add a blank line
     if (segment === '') {
@@ -561,6 +579,7 @@ export const wrapTextToLines = (
       let start = 0
       let end = remainingText.length
       let line = ''
+	logger.debug(`wrapTextToLines(ctx=${ctx},text=${text},maxWidth=${maxWidth},maxLines=${maxLines},firstLineMaxWidth=${firstLineMaxWidth},renderAsPreTag=${renderAsPreTag}): line → ${line}`);
       let width = 0
 
       // Binary search to find the max substring that fits within currentMaxWidth
@@ -568,6 +587,9 @@ export const wrapTextToLines = (
         const mid = Math.floor((start + end) / 2)
         const testText = remainingText.slice(0, mid + 1)
         const testWidth = ctx.measureText(testText).width
+		logger.debug(`wrapTextToLines(ctx=${ctx},text=${text},maxWidth=${maxWidth},maxLines=${maxLines},firstLineMaxWidth=${firstLineMaxWidth},renderAsPreTag=${renderAsPreTag}): mid → ${mid}`);
+		logger.debug(`wrapTextToLines(ctx=${ctx},text=${text},maxWidth=${maxWidth},maxLines=${maxLines},firstLineMaxWidth=${firstLineMaxWidth},renderAsPreTag=${renderAsPreTag}): testText → ${testText}`);
+		logger.debug(`wrapTextToLines(ctx=${ctx},text=${text},maxWidth=${maxWidth},maxLines=${maxLines},firstLineMaxWidth=${firstLineMaxWidth},renderAsPreTag=${renderAsPreTag}): testWidth → ${testWidth}`);
 
         if (testWidth <= currentMaxWidth) {
           line = testText // Store the longest valid substring
@@ -586,6 +608,7 @@ export const wrapTextToLines = (
         remainingText.length > line.length && // There is more text left
         lines.length < maxLines - 1 // We are not on the last line
       ) {
+		logger.debug(`wrapTextToLines(ctx=${ctx},text=${text},maxWidth=${maxWidth},maxLines=${maxLines},firstLineMaxWidth=${firstLineMaxWidth},renderAsPreTag=${renderAsPreTag}): lastSpaceIndex → ${lastSpaceIndex}`);
         // If the line ends mid-word, break at the last space
         line = line.slice(0, lastSpaceIndex)
         width = ctx.measureText(line).width
@@ -594,7 +617,9 @@ export const wrapTextToLines = (
       // Handle truncation with ellipsis for the last line
       if (lines.length === maxLines - 1 && remainingText.length > line.length) {
         const ellipsis = '...'
+		logger.debug(`wrapTextToLines(ctx=${ctx},text=${text},maxWidth=${maxWidth},maxLines=${maxLines},firstLineMaxWidth=${firstLineMaxWidth},renderAsPreTag=${renderAsPreTag}): ellipsis → ${ellipsis}`);
         const ellipsisWidth = ctx.measureText(ellipsis).width
+		logger.debug(`wrapTextToLines(ctx=${ctx},text=${text},maxWidth=${maxWidth},maxLines=${maxLines},firstLineMaxWidth=${firstLineMaxWidth},renderAsPreTag=${renderAsPreTag}): ellipsisWidth → ${ellipsisWidth}`);
 
         if (width + ellipsisWidth > currentMaxWidth && line.length > 0) {
           line = truncateText(ctx, line, currentMaxWidth - ellipsisWidth, false, false) // Truncate the line to fit within maxWidth
@@ -618,6 +643,7 @@ export const wrapTextToLines = (
     }
   }
 
+logger.debug(`<<< Exiting wrapTextToLines(ctx=${ctx},text=${text},maxWidth=${maxWidth},maxLines=${maxLines},firstLineMaxWidth=${firstLineMaxWidth},renderAsPreTag=${renderAsPreTag})`);
   return lines
 }
 
@@ -649,6 +675,7 @@ const renderLines = (
     strikethrough?: boolean
   },
 ) => {
+logger.debug('>>> Entering renderLines()');
   lines.forEach((line, index) => {
     const lineX = index === 0 && startX !== undefined ? startX : x // First line uses startX, others use x
     const lineY = y + index * lineHeight
@@ -700,6 +727,7 @@ export const renderMarkdownBlocks = (
     getColor: GetColorType
   },
 ) => {
+logger.debug('>>> Entering renderMarkdownBlocks()');
   if (fillStyle) {
     ctx.fillStyle = fillStyle
     ctx.strokeStyle = fillStyle
@@ -754,17 +782,21 @@ export const renderMarkdownBlocks = (
       const maxLinesToRender = maxLines - renderedLineCount
 
       const isUrl = token.styles.includes('link') && !!token.url
+	logger.debug(`renderMarkdownBlocks(): isUrl → ${isUrl}`);
       const isMention = token.styles.includes('mention') && !!token.mentionData
+	logger.debug(`renderMarkdownBlocks(): isMention → ${isMention}`);
 
       const tokenWidth = ctx.measureText(tokenText)?.width
 
       let mentionTextColor = getColor(themeV4Colors.brand['500'])
 
+	logger.debug(`renderMarkdownBlocks(): mentionTextColor → ${mentionTextColor}`);
       // Handle mentions with background color and rounded rectangle
       if (isMention && token.mentionData) {
         // Check if mention will fit in current line
         const remainingWidth = maxWidth - (cursorX - x)
         const willFit = tokenWidth <= remainingWidth
+		logger.debug(`renderMarkdownBlocks(): remainingWidth → ${remainingWidth}`);
 
         // If mention won't fit on current line, move to next line first
         if (!willFit && cursorX > x) {
@@ -843,6 +875,7 @@ export const renderMarkdownBlocks = (
 
         const isHovered = isBoxHovered(linkBox, mousePosition)
 
+		logger.debug(`renderMarkdownBlocks(): isHovered → ${isHovered}`);
         if (isHovered && selected) {
           multilineTextFnProps.fillStyle = getColor(themeV4Colors.base.black)
           ctx.fillStyle = getColor(themeV4Colors.base.black)
@@ -912,6 +945,7 @@ export const renderMarkdownBlocks = (
   ctx.fillStyle = defaultFillStyle
   ctx.strokeStyle = defaultStrokeStyle
   ctx.textBaseline = defaultTextBaseline
+logger.debug('<<< Exiting renderMarkdownBlocks()');
 }
 
 export function renderMultiLineText(
@@ -1371,6 +1405,7 @@ export const renderTagLabel = (
   ctx: CanvasRenderingContext2D,
   props: CellRendererOptions & { text: string; renderAsMarkdown?: boolean },
 ) => {
+logger.debug(`>>> Entering renderTagLabel(ctx=${ctx},props=${props})`);
   const {
     x,
     y,
@@ -1400,8 +1435,10 @@ export const renderTagLabel = (
   const maxWidth = width - padding * 2 - tagPaddingX * 2
 
   const initialY = rowHeightInPx['1'] === height ? y + height / 2 - tagHeight / 2 : y + padding - 4
+logger.debug(`renderTagLabel(ctx=${ctx},props=${props}): initialY → ${initialY}`);
 
   const _renderTag = (textWidth: number) => {
+	logger.debug(`>>> Entering _renderTag(textWidth=${textWidth})`);
     renderTag(ctx, {
       x: x + tagSpacing,
       y: initialY,
@@ -1412,6 +1449,7 @@ export const renderTagLabel = (
       borderColor: tagBorderColor,
       borderWidth: tagBorderWidth,
     })
+	logger.debug(`<<< Exiting _renderTag(textWidth=${textWidth})`);
   }
 
   if (renderAsMarkdown) {
@@ -1481,6 +1519,7 @@ export const renderTagLabel = (
       x: x + tagSpacing + textWidth + tagPaddingX * 2,
       y: initialY + tagHeight,
     }
+	logger.debug(`<<< Exiting renderTagLabel(ctx=${ctx},props=${props})`);
   }
 }
 
@@ -1510,6 +1549,7 @@ export const renderSpinner = (
   ctx.stroke()
 
   ctx.restore()
+logger.debug(`<<< Exiting renderSpinner(ctx=${ctx},x=${x},y=${y},size=${size},color=${color},startTime=${startTime},speed=${speed})`);
 }
 
 export function isBoxHovered(
@@ -1620,16 +1660,19 @@ export function renderIconButton(
 }
 
 export const getAbstractType = (column: ColumnType, sqlUis?: Record<string, any>) => {
+logger.debug(`>>> Entering getAbstractType(column=${column},sqlUis=${sqlUis})`);
   if (!column || !sqlUis) return
 
   const cacheKey = `${column.source_id}-${column.uidt}-${column.dt}-${column.dtxp}`
   const cachedValue = abstractTypeCache.get(cacheKey)
 
+logger.debug(`getAbstractType(column=${column},sqlUis=${sqlUis}): cachedValue → ${cachedValue}`);
   if (cachedValue) {
     return cachedValue
   }
 
   const sqlUi = column.source_id && sqlUis[column.source_id] ? sqlUis[column.source_id] : Object.values(sqlUis)[0]
+logger.debug(`getAbstractType(column=${column},sqlUis=${sqlUis}): sqlUi → ${sqlUi}`);
 
   // Anonymous public interface grids carry no base sources, so `sqlUis` can be
   // an empty map — bail like the `!sqlUis` guard rather than dereferencing an
@@ -1638,8 +1681,10 @@ export const getAbstractType = (column: ColumnType, sqlUis?: Record<string, any>
 
   const abstractType = sqlUi.getAbstractType(column)
 
+logger.debug(`getAbstractType(column=${column},sqlUis=${sqlUis}): abstractType → ${abstractType}`);
   abstractTypeCache.set(cacheKey, abstractType)
 
+logger.debug(`<<< Exiting getAbstractType(column=${column},sqlUis=${sqlUis})`);
   return abstractType
 }
 
@@ -1691,6 +1736,7 @@ export function renderFormulaURL(
   let currentX = x
   const currentY = y
   function processNode(node: ChildNode, currentUrl?: string) {
+	logger.debug(`>>> Entering processNode(node=${node},currentUrl=${currentUrl})`);
     if (node.nodeType === Node.TEXT_NODE) {
       const text = node.textContent
       if (!text) return
@@ -1698,6 +1744,7 @@ export function renderFormulaURL(
       // Use wrapTextToLines for better text wrapping
       const availableWidth = maxWidth - (currentX - x)
 
+	logger.debug(`processNode(node=${node},currentUrl=${currentUrl}): availableWidth → ${availableWidth}`);
       // Calculate remaining lines
       const remainingLines = maxLines - currentLine
 
@@ -1746,6 +1793,10 @@ export function renderFormulaURL(
       node.childNodes.forEach((child) => processNode(child, url))
     } else {
       node.childNodes.forEach((child) => processNode(child, currentUrl))
+	logger.debug(`<<< Exiting processNode(node=${node},currentUrl=${currentUrl})`);
+	logger.debug(`>>> Entering renderLine(text=${text},url=${url},addEllipsis=${addEllipsis})`);
+	logger.debug(`renderLine(text=${text},url=${url},addEllipsis=${addEllipsis}): ctx.textBaseline → ${ctx.textBaseline}`);
+	logger.debug(`<<< Exiting renderLine(text=${text},url=${url},addEllipsis=${addEllipsis})`);
     }
   }
 
@@ -1771,7 +1822,9 @@ export function renderFormulaURL(
     const lineY = currentY + currentLine * lineHeight + lineHeight * 0.8
     const availableWidth = maxWidth - (currentX - x)
 
+	logger.debug(`renderLine(text=${text},url=${url},addEllipsis=${addEllipsis}): availableWidth → ${availableWidth}`);
     const textWidth = ctx.measureText(text).width
+	logger.debug(`renderLine(text=${text},url=${url},addEllipsis=${addEllipsis}): textWidth → ${textWidth}`);
 
     if (textWidth > availableWidth) {
       if (addEllipsis && availableWidth >= ellipsisWidth) {

@@ -1,4 +1,5 @@
 import type { SourceType } from 'nocodb-sdk'
+const logger = NcDebug.initLogger()
 import { DlgBaseErd } from '#components'
 
 const [useProvideWsBaseListActions, useWsBaseListActions] = useInjectionState((closeModal: () => void) => {
@@ -28,13 +29,16 @@ const [useProvideWsBaseListActions, useWsBaseListActions] = useInjectionState((c
 
   // Helper to update base in its workspace
   const updateBaseInWorkspace = (base: NcProject, updates: Partial<NcProject>) => {
+	logger.debug(`>>> Entering updateBaseInWorkspace(base=${base},updates=${updates})`);
     const workspaceId = base.fk_workspace_id!
 
     if (isEeUI) {
       const workspaceBases = workspaceBasesMap.value.get(workspaceId)
       if (workspaceBases && base.id) {
+	logger.debug(`updateBaseInWorkspace(base=${base},updates=${updates}): workspaceBases → ${workspaceBases}`);
         const existingBase = workspaceBases.get(base.id)
         if (existingBase) {
+		logger.debug(`updateBaseInWorkspace(base=${base},updates=${updates}): existingBase → ${existingBase}`);
           workspaceBases.set(base.id, { ...existingBase, ...updates })
         }
       }
@@ -43,21 +47,26 @@ const [useProvideWsBaseListActions, useWsBaseListActions] = useInjectionState((c
     if (!isEeUI || activeWorkspaceId.value === workspaceId) {
       bases.value.set(base.id!, { ...(bases.value.get(base.id!) || base), ...updates })
     }
+	logger.debug(`<<< Exiting updateBaseInWorkspace(base=${base},updates=${updates})`);
   }
 
   // Actions
   const onRename = async (base: NcProject, title: string) => {
+	logger.debug(`>>> Entering onRename(base=${base},title=${title})`);
     try {
       updateBaseInWorkspace(base, { title })
       await $api.base.update(base.id!, { title })
       $e('a:base:rename')
     } catch (e: any) {
+	logger.error(`Exception in onRename(base=${base},title=${title}): ${(e as Error).message}`, e);
       updateBaseInWorkspace(base, { title: base.title })
       message.error(await extractSdkResponseErrorMsg(e))
     }
+	logger.debug(`<<< Exiting onRename(base=${base},title=${title})`);
   }
 
   const onToggleStarred = async (base: NcProject) => {
+	logger.debug(`>>> Entering onToggleStarred(base=${base})`);
     try {
       const newStarredState = !base.starred
       updateBaseInWorkspace(base, { starred: newStarredState })
@@ -70,20 +79,26 @@ const [useProvideWsBaseListActions, useWsBaseListActions] = useInjectionState((c
       )
       $e('a:base:star:toggle')
     } catch (e: any) {
+	logger.error(`Exception in onToggleStarred(base=${base}): ${(e as Error).message}`, e);
       updateBaseInWorkspace(base, { starred: base.starred })
       message.error(await extractSdkResponseErrorMsg(e))
+	logger.debug(`<<< Exiting onToggleStarred(base=${base})`);
     }
   }
 
   const onDuplicate = (base: NcProject) => {
+	logger.debug(`>>> Entering onDuplicate(base=${base})`);
     dialogState.duplicate.base = base
     dialogState.duplicate.isOpen = true
     $e('c:base:duplicate')
+	logger.debug(`<<< Exiting onDuplicate(base=${base})`);
   }
 
   const onOpenErd = (base: NcProject, source: SourceType) => {
+	logger.debug(`>>> Entering onOpenErd(base=${base},source=${source})`);
     $e('c:project:relation')
 
+	logger.debug(`<<< Exiting onOpenErd(base=${base},source=${source})`);
     const isOpen = ref(true)
 
     const { close } = useDialog(DlgBaseErd, {
@@ -93,24 +108,32 @@ const [useProvideWsBaseListActions, useWsBaseListActions] = useInjectionState((c
       'baseId': base.id,
     })
 
+	logger.debug(`onOpenErd(base=${base},source=${source}): isOpen → ${isOpen}`);
     function closeDialog() {
+	logger.debug('>>> Entering closeDialog()');
       isOpen.value = false
       close(1000)
+	logger.debug('<<< Exiting closeDialog()');
     }
   }
 
   const onOpenSettings = async (base: NcProject) => {
+	logger.debug(`>>> Entering onOpenSettings(base=${base})`);
     closeModal()
     const workspaceId = base.fk_workspace_id || route.params.typeOrId
     await navigateTo(`/${workspaceId}/${base.id}/settings/settings`)
+	logger.debug(`<<< Exiting onOpenSettings(base=${base})`);
   }
 
   const onDelete = (base: NcProject) => {
+	logger.debug(`>>> Entering onDelete(base=${base})`);
     dialogState.delete.base = base
     dialogState.delete.isOpen = true
+	logger.debug(`<<< Exiting onDelete(base=${base})`);
   }
 
   const onUpdateColor = async (base: NcProject, color: string) => {
+	logger.debug(`>>> Entering onUpdateColor(base=${base},color=${color})`);
     try {
       const newMeta = {
         ...parseProp(base.meta),
@@ -120,13 +143,16 @@ const [useProvideWsBaseListActions, useWsBaseListActions] = useInjectionState((c
       await $api.base.update(base.id!, { meta: JSON.stringify(newMeta) })
       $e('a:base:icon:color:modal', { iconColor: color })
     } catch (e: any) {
+	logger.error(`Exception in onUpdateColor(base=${base},color=${color}): ${(e as Error).message}`, e);
       updateBaseInWorkspace(base, { meta: base.meta })
       message.error(await extractSdkResponseErrorMsg(e))
     }
+	logger.debug(`<<< Exiting onUpdateColor(base=${base},color=${color})`);
   }
 
   // `null` clears the custom glyph so the base falls back to its default icon.
   const onUpdateIcon = async (base: NcProject, icon: string | null) => {
+	logger.debug(`>>> Entering onUpdateIcon(base=${base},icon=${icon})`);
     try {
       const newMeta = {
         ...parseProp(base.meta),
@@ -136,20 +162,25 @@ const [useProvideWsBaseListActions, useWsBaseListActions] = useInjectionState((c
       await $api.base.update(base.id!, { meta: JSON.stringify(newMeta) })
       $e('a:base:icon:modal', { icon })
     } catch (e: any) {
+	logger.error(`Exception in onUpdateIcon(base=${base},icon=${icon}): ${(e as Error).message}`, e);
       updateBaseInWorkspace(base, { meta: base.meta })
       message.error(await extractSdkResponseErrorMsg(e))
     }
+	logger.debug(`<<< Exiting onUpdateIcon(base=${base},icon=${icon})`);
   }
 
   const onReorder = async (base: NcProject, newOrder: number) => {
+	logger.debug(`>>> Entering onReorder(base=${base},newOrder=${newOrder})`);
     try {
       updateBaseInWorkspace(base, { order: newOrder })
       await $api.base.update(base.id!, { order: newOrder })
       $e('a:base:reorder')
     } catch (e: any) {
+	logger.error(`Exception in onReorder(base=${base},newOrder=${newOrder}): ${(e as Error).message}`, e);
       updateBaseInWorkspace(base, { order: base.order })
       message.error(await extractSdkResponseErrorMsg(e))
     }
+	logger.debug(`<<< Exiting onReorder(base=${base},newOrder=${newOrder})`);
   }
 
   const onSelect = async (base: NcProject) => {
@@ -183,6 +214,7 @@ const [useProvideWsBaseListActions, useWsBaseListActions] = useInjectionState((c
 
   /** Force-open the data view — the "Go to data" action on an interface-default card. */
   const onOpenData = async (base: NcProject) => {
+	logger.debug(`>>> Entering onOpenData(base=${base})`);
     if (workspaceStore.isWorkspaceCeLocked(base.fk_workspace_id)) return
 
     $e('a:workspace:base:open-data')
@@ -190,6 +222,7 @@ const [useProvideWsBaseListActions, useWsBaseListActions] = useInjectionState((c
 
     if (isEeUI && base.fk_workspace_id !== activeWorkspaceId.value) {
       isProjectsLoaded.value = false
+	logger.debug(`onOpenData(base=${base}): isProjectsLoaded.value → ${isProjectsLoaded.value}`);
     }
 
     await navigateToProject({
@@ -213,6 +246,7 @@ const [useProvideWsBaseListActions, useWsBaseListActions] = useInjectionState((c
     navigateToProject({
       workspaceId,
     })
+	logger.debug(`<<< Exiting switchWorkspace(workspaceId=${workspaceId})`);
   }
 
   return {
@@ -236,6 +270,7 @@ const [useProvideWsBaseListActions, useWsBaseListActions] = useInjectionState((c
 export { useProvideWsBaseListActions, useWsBaseListActions }
 
 export function useWsBaseListActionsOrThrow() {
+logger.debug('>>> Entering useWsBaseListActionsOrThrow()');
   const wsBaseListActions = useWsBaseListActions()
   if (wsBaseListActions == null) throw new Error('Please call `useProvideWsBaseListActions` on the appropriate parent component')
   return wsBaseListActions

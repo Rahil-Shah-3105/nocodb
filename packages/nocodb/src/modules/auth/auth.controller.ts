@@ -16,6 +16,7 @@ import { extractRolesObj } from 'nocodb-sdk';
 import * as ejs from 'ejs';
 import { PresignedUrl } from 'src/models';
 import type { AppConfig } from '~/interface/config';
+const logger = new Logger('CacheMgr');
 
 import { UsersService } from '~/services/users/users.service';
 import { AppHooksService } from '~/services/app-hooks/app-hooks.service';
@@ -47,6 +48,7 @@ export class AuthController {
   @HttpCode(200)
   async signup(@Req() req: NcRequest, @Res() res: Response): Promise<any> {
     if (this.config.get('auth', { infer: true }).disableEmailAuth) {
+	logger.debug(`>>> Entering signup(req=${req},res=${res})`);
       NcError.forbidden('Email authentication is disabled');
     }
     const result = await this.usersService.signup({
@@ -55,7 +57,9 @@ export class AuthController {
       res,
     });
     if (result?.token) setAuthCookie(res, result.token);
+	logger.debug(`signup(req=${req},res=${res}): result → ${result}`);
     res.json(result);
+	logger.debug(`<<< Exiting signup(req=${req},res=${res})`);
   }
 
   @Post([
@@ -70,13 +74,16 @@ export class AuthController {
     @Req() req: NcRequest,
     @Res() res: Response,
   ): Promise<any> {
+	logger.debug(`>>> Entering refreshToken(req=${req},res=${res})`);
     const result = await this.usersService.refreshToken({
       body: req.body,
       req,
       res,
     });
     if (result?.token) setAuthCookie(res, result.token);
+	logger.debug(`refreshToken(req=${req},res=${res}): result → ${result}`);
     res.json(result);
+	logger.debug(`<<< Exiting refreshToken(req=${req},res=${res})`);
   }
 
   @Post([
@@ -88,13 +95,16 @@ export class AuthController {
   @UseGuards(PublicApiLimiterGuard, AuthGuard('local'))
   @HttpCode(200)
   async signin(@Req() req: NcRequest, @Res() res: Response) {
+	logger.debug(`>>> Entering signin(req=${req},res=${res})`);
     if (this.config.get('auth', { infer: true }).disableEmailAuth) {
       NcError.forbidden('Email authentication is disabled');
     }
     await this.setRefreshToken({ req, res });
     const result = await this.usersService.login(req.user, req);
+	logger.debug(`signin(req=${req},res=${res}): result → ${result}`);
     setAuthCookie(res, result.token);
     res.json(result);
+	logger.debug(`<<< Exiting signin(req=${req},res=${res})`);
   }
 
   @UseGuards(GlobalGuard)
@@ -102,7 +112,9 @@ export class AuthController {
   @HttpCode(200)
   async signOut(@Req() req: NcRequest, @Res() res: Response): Promise<any> {
     if (!(req as any).isAuthenticated?.()) {
+	logger.debug(`>>> Entering signOut(req=${req},res=${res})`);
       NcError.forbidden('Not allowed');
+	logger.debug(`<<< Exiting signOut(req=${req},res=${res})`);
     }
     clearAuthCookie(res);
     res.json(
@@ -117,16 +129,21 @@ export class AuthController {
   @HttpCode(200)
   @UseGuards(PublicApiLimiterGuard, AuthGuard('google'))
   async googleSignin(@Req() req: NcRequest, @Res() res: Response) {
+	logger.debug(`>>> Entering googleSignin(req=${req},res=${res})`);
     await this.setRefreshToken({ req, res });
     const result = await this.usersService.login(req.user, req);
+	logger.debug(`googleSignin(req=${req},res=${res}): result → ${result}`);
     setAuthCookie(res, result.token);
     res.json(result);
+	logger.debug(`<<< Exiting googleSignin(req=${req},res=${res})`);
   }
 
   @Get('/auth/google')
   @UseGuards(PublicApiLimiterGuard, AuthGuard('google'))
   googleAuthenticate() {
+	logger.debug('>>> Entering googleAuthenticate()');
     // google strategy will take care the request
+	logger.debug('<<< Exiting googleAuthenticate()');
   }
 
   @Get([
@@ -137,6 +154,7 @@ export class AuthController {
   ])
   @UseGuards(MetaApiLimiterGuard, GlobalGuard)
   async me(@Req() req: NcRequest) {
+	logger.debug(`>>> Entering me(req=${req})`);
     // GlobalGuard silently falls back to a guest user when JWT validation
     // fails. If the caller supplied a JWT (xc-auth header or nc_token cookie)
     // and we ended up as guest, the token is invalid/expired — surface 401
@@ -158,6 +176,7 @@ export class AuthController {
 
     await PresignedUrl.signMetaIconImage(user);
 
+	logger.debug(`<<< Exiting me(req=${req})`);
     return user;
   }
 
@@ -174,6 +193,7 @@ export class AuthController {
   @HttpCode(200)
   async passwordChange(@Req() req: NcRequest, @Res() res): Promise<any> {
     if (!(req as any).isAuthenticated?.()) {
+	logger.debug(`>>> Entering passwordChange(req=${req},res=${res})`);
       NcError.forbidden('Not allowed');
     }
 
@@ -187,9 +207,11 @@ export class AuthController {
     await this.setRefreshToken({ req, res });
 
     const loginResult = await this.usersService.login(req.user, req);
+	logger.debug(`passwordChange(req=${req},res=${res}): loginResult → ${loginResult}`);
     setAuthCookie(res, loginResult.token);
 
     res.json({ msg: 'Password has been updated successfully' });
+	logger.debug(`<<< Exiting passwordChange(req=${req},res=${res})`);
   }
 
   @Post([
@@ -201,12 +223,14 @@ export class AuthController {
   @UseGuards(PublicApiLimiterGuard)
   @HttpCode(200)
   async passwordForgot(@Req() req: NcRequest): Promise<any> {
+	logger.debug(`>>> Entering passwordForgot(req=${req})`);
     await this.usersService.passwordForgot({
       siteUrl: (req as any).ncSiteUrl,
       body: req.body,
       req,
     });
 
+	logger.debug(`<<< Exiting passwordForgot(req=${req})`);
     return { msg: 'Please check your email to reset the password' };
   }
 
@@ -299,6 +323,8 @@ export class AuthController {
   }
 
   async setRefreshToken({ res, req }) {
+	logger.debug(`>>> Entering setRefreshToken(res=${res},req=${req})`);
     await this.usersService.setRefreshToken({ res, req });
+	logger.debug(`<<< Exiting setRefreshToken(res=${res},req=${req})`);
   }
 }

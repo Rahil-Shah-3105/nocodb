@@ -1,3 +1,4 @@
+const logger = NcDebug.initLogger()
 /**
  * CE stub for SmartText panel composable.
  * EE override at ee/composables/useSmartText.ts provides the real implementation.
@@ -72,6 +73,7 @@ const [useProvideSmartText, useSmartText] = useInjectionState(() => {
 export { useProvideSmartText, useSmartText }
 
 export function useSmartTextOrThrow() {
+logger.debug('>>> Entering useSmartTextOrThrow()');
   const store = useSmartText()
   if (!store) throw new Error('useSmartText must be used within a provider')
   return store

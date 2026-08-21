@@ -1,4 +1,5 @@
 import type { InjectionKey } from 'vue'
+const logger = NcDebug.initLogger()
 
 export function useInjectionState<Arguments extends any[], Return>(
   composable: (...args: Arguments) => Return,
@@ -9,8 +10,10 @@ export function useInjectionState<Arguments extends any[], Return>(
   let providableState: Return | undefined
 
   const useProvidingState = (...args: Arguments) => {
+	logger.debug(`>>> Entering useProvidingState(args=${args})`);
     const providedState = composable(...args)
 
+	logger.debug(`useProvidingState(args=${args}): providedState → ${providedState}`);
     provide(key, providedState)
 
     providableState = providedState
@@ -19,16 +22,20 @@ export function useInjectionState<Arguments extends any[], Return>(
       providableState = undefined
     })
 
+	logger.debug(`<<< Exiting useProvidingState(args=${args})`);
     return providedState
   }
 
   const useInjectedState = () => {
+	logger.debug('>>> Entering useInjectedState()');
     let injection = inject(key, undefined)
 
+	logger.debug(`useInjectedState(): injection → ${injection}`);
     if (typeof injection === 'undefined') {
       injection = providableState
     }
 
+	logger.debug('<<< Exiting useInjectedState()');
     return injection
   }
 

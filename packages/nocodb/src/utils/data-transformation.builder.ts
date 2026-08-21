@@ -8,11 +8,16 @@ import {
 } from 'nocodb-sdk';
 import type { ColumnType } from 'nocodb-sdk';
 import type { Column } from '~/models';
+const logger = new Logger('CacheMgr');
 
 const convertToSnakeCase = (str: string) => {
+logger.debug(`>>> Entering convertToSnakeCase(str=${str})`);
+logger.debug(`<<< Exiting convertToSnakeCase(str=${str})`);
   return str.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
 };
 const convertToCamelCase = (str: string) => {
+logger.debug(`>>> Entering convertToCamelCase(str=${str})`);
+logger.debug(`<<< Exiting convertToCamelCase(str=${str})`);
   return str.replace(/_([a-z])/g, (_, letter) => `${letter.toUpperCase()}`);
 };
 
@@ -43,6 +48,7 @@ export class ApiV3DataTransformationBuilder<
         return result;
       }, {} as T);
     });
+	logger.debug(`<<< Exiting remapColumns(mappings=<redacted>)`);
     return this;
   }
 
@@ -50,6 +56,7 @@ export class ApiV3DataTransformationBuilder<
     args: Partial<{ allowed: string[] } | { excluded: string[] }>,
   ): this {
     this.transformations.push((data: S) => {
+	logger.debug(`>>> Entering filterColumns(args=${args})`);
       return Object.keys(data)
         .filter((key) => {
           if ('allowed' in args) return args.allowed.includes(key);
@@ -60,6 +67,7 @@ export class ApiV3DataTransformationBuilder<
           return result;
         }, {} as T);
     });
+	logger.debug(`<<< Exiting filterColumns(args=${args})`);
     return this;
   }
 
@@ -80,8 +88,10 @@ export class ApiV3DataTransformationBuilder<
     skipfn?: (data: any) => boolean;
   } & Partial<{ allowed: string[] } | { excluded: string[] }> = {}): this {
     this.transformations.push((data: S) => {
+	logger.debug(`>>> Entering metaTransform(arg=${arg})`);
       const result = { ...data };
 
+	logger.debug(`metaTransform(arg=${arg}): result → ${result}`);
       // iterate and update properties of metaProps only
       for (const prop of metaProps) {
         if (result[prop]) {
@@ -128,6 +138,7 @@ export class ApiV3DataTransformationBuilder<
       }
       return result;
     });
+	logger.debug(`<<< Exiting metaTransform(arg=${arg})`);
     return this;
   }
 
@@ -138,6 +149,8 @@ export class ApiV3DataTransformationBuilder<
 
   build(data: Input | Input[]): Output | Output[] {
     if (Array.isArray(data)) {
+	logger.debug(`>>> Entering build(data=${data})`);
+	logger.debug(`<<< Exiting build(data=${data})`);
       return data.map((item) =>
         this.transformations.reduce(
           (result, transform) => transform(result),
@@ -152,6 +165,7 @@ export class ApiV3DataTransformationBuilder<
   }
 
   excludeNulls<S = Input, T = Output>() {
+	logger.debug('>>> Entering excludeNulls()');
     this.transformations.push((data: S) => {
       return Object.entries(data).reduce<T>((result, [key, value]) => {
         if (value !== null) {
@@ -160,10 +174,12 @@ export class ApiV3DataTransformationBuilder<
         return result;
       }, {} as T);
     });
+	logger.debug('<<< Exiting excludeNulls()');
     return this;
   }
 
   transformToBoolean<S = Input, T = Output>(booleanProps: string[]) {
+	logger.debug(`>>> Entering transformToBoolean(booleanProps=${booleanProps})`);
     this.transformations.push((data: S) => {
       return Object.entries(data).reduce<T>((result, [key, value]) => {
         if (booleanProps.includes(key)) {
@@ -174,18 +190,22 @@ export class ApiV3DataTransformationBuilder<
         return result;
       }, {} as T);
     });
+	logger.debug(`<<< Exiting transformToBoolean(booleanProps=${booleanProps})`);
     return this;
   }
 
   nestedExtract<S = Input, T = Output>(
     nestedExtract: Record<string, string[]>,
   ) {
+	logger.debug(`>>> Entering nestedExtract(nestedExtract=${nestedExtract})`);
     this.transformations.push((data: S) => {
       const result = { ...data };
+	logger.debug(`nestedExtract(nestedExtract=${nestedExtract}): result → ${result}`);
       Object.entries(nestedExtract).forEach(([key, path]) => {
         const value = path.reduce((acc, key) => acc?.[key], result);
         result[key] = value;
       });
+	logger.debug(`<<< Exiting nestedExtract(nestedExtract=${nestedExtract})`);
       return result as unknown as T;
     });
   }

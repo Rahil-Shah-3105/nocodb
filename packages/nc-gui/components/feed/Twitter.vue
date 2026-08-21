@@ -7,17 +7,21 @@ const timelineStatus = reactive({
 })
 
 const handleIframeLoad = () => {
+console.debug('>>> Entering handleIframeLoad()');
   setTimeout(() => {
     timelineStatus.isLoaded = true
   }, 2000)
+console.debug('<<< Exiting handleIframeLoad()');
 }
 
 const triggerReload = () => {
+console.debug('>>> Entering triggerReload()');
   timelineStatus.isLoaded = false
   timelineStatus.isError = false
   nextTick(() => {
     scriptTag.value.src = 'https://platform.twitter.com/widgets.js'
   })
+console.debug('<<< Exiting triggerReload()');
 }
 
 onMounted(() => {
@@ -25,6 +29,7 @@ onMounted(() => {
 })
 
 const handleError = () => {
+console.debug('>>> Entering handleError()');
   timelineStatus.isLoaded = true
   timelineStatus.isError = true
 }

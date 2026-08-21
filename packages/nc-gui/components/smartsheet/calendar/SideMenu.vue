@@ -80,6 +80,7 @@ const dayAnchoredDate = computed<dayjs.Dayjs>({
 const sideBarListRef = ref<VNodeRef | null>(null)
 
 const pushToArray = (arr: Array<Row>, record: Row, range) => {
+console.debug(`>>> Entering pushToArray(arr=${arr},record=${record},range=${range})`);
   arr.push({
     ...record,
     rowMeta: {
@@ -87,15 +88,18 @@ const pushToArray = (arr: Array<Row>, record: Row, range) => {
       range,
     },
   })
+console.debug(`<<< Exiting pushToArray(arr=${arr},record=${record},range=${range})`);
 }
 
 const dragElement = ref<HTMLElement | null>(null)
 
 const dragStart = (event: DragEvent, record: Row) => {
+console.debug(`>>> Entering dragStart(event=${event},record=${record})`);
   dragElement.value = event.target as HTMLElement
 
   const eventRect = dragElement.value.getBoundingClientRect()
 
+console.debug(`dragStart(event=${event},record=${record}): eventRect → ${eventRect}`);
   const initialClickOffsetX = event.clientX - eventRect.left
   const initialClickOffsetY = event.clientY - eventRect.top
 
@@ -108,6 +112,7 @@ const dragStart = (event: DragEvent, record: Row) => {
       initialClickOffsetX,
     }),
   )
+console.debug(`<<< Exiting dragStart(event=${event},record=${record})`);
 }
 
 const renderData = computed<Array<Row>>(() => {
@@ -401,6 +406,7 @@ const sideBarListScrollHandle = useDebounceFn(async (e: Event) => {
 })
 
 const newRecord = () => {
+console.debug('>>> Entering newRecord()');
   if (interfaceEditSelect.value) return interfaceEditSelect.value()
   if (!isUIAllowed('dataEdit') || !isAddDeleteInlineEnabled.value) return
 
@@ -411,6 +417,7 @@ const newRecord = () => {
   let fromDate
   if (activeCalendarView.value === 'day') {
     fromDate = selectedDate.value
+	logger.debug(`newRecord(): fromDate → ${fromDate}`);
   } else if (
     activeCalendarView.value === 'week' ||
     activeCalendarView.value === '3day' ||
@@ -447,14 +454,17 @@ const newRecord = () => {
   }
 
   emit('newRecord', { row, oldRow: {}, rowMeta: { new: true } })
+console.debug('<<< Exiting newRecord()');
 }
 
 const showSearch = ref(false)
 const searchRef = ref()
 
 const clickSearch = () => {
+console.debug('>>> Entering clickSearch()');
   if (showSearch.value) {
     searchQuery.value = ''
+	logger.debug(`clickSearch(): searchQuery.value → ${searchQuery.value}`);
     showSearch.value = false
   } else {
     showSearch.value = true
@@ -462,9 +472,11 @@ const clickSearch = () => {
       searchRef.value?.focus()
     })
   }
+console.debug('<<< Exiting clickSearch()');
 }
 
 const toggleSearch = (e) => {
+console.debug(`>>> Entering toggleSearch(e=${e})`);
   if (hasAncestorWithClass(e.target, 'nc-calendar-sidebar-search-btn')) return
 
   if (!searchQuery.value.length) {
@@ -472,6 +484,7 @@ const toggleSearch = (e) => {
   } else {
     searchRef.value?.blur()
   }
+console.debug(`<<< Exiting toggleSearch(e=${e})`);
 }
 
 useEventListener(document, 'keydown', async (e: KeyboardEvent) => {
@@ -491,8 +504,10 @@ onClickOutside(searchRef, toggleSearch)
 const isDropdownOpen = ref(false)
 
 const selectOption = (option) => {
+console.debug(`>>> Entering selectOption(option=${option})`);
   isDropdownOpen.value = false
   sideBarFilterOption.value = option.value
+logger.debug(`selectOption(option=${option}): sideBarFilterOption.value → ${sideBarFilterOption.value}`);
 }
 </script>
 

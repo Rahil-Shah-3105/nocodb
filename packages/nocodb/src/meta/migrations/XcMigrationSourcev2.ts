@@ -86,6 +86,7 @@ import * as nc_094_add_meta_to_filter_exp_v2 from '~/meta/migrations/v2/nc_094_a
 import * as nc_096_deprecate_unused from '~/meta/migrations/v2/nc_096_deprecate_unused';
 import * as nc_097_unify_schema from '~/meta/migrations/v2/nc_097_unify_schema';
 import * as nc_098_default_workspace from '~/meta/migrations/v2/nc_098_default_workspace';
+const logger = new Logger('CacheMgr');
 
 // Create a custom migration source class
 export default class XcMigrationSourcev2 {
@@ -93,7 +94,9 @@ export default class XcMigrationSourcev2 {
   // Migrations can be whatever you want, they will be passed as
   // arguments to getMigrationName and getMigration
   public getMigrations(): Promise<any> {
+	logger.debug('>>> Entering getMigrations()');
     // In this run we are just returning migration names
+	logger.debug('<<< Exiting getMigrations()');
     return Promise.resolve([
       'nc_011',
       'nc_012_alter_column_data_types',
@@ -185,10 +188,13 @@ export default class XcMigrationSourcev2 {
   }
 
   public getMigrationName(migration): string {
+	logger.debug(`>>> Entering getMigrationName(migration=${migration})`);
+	logger.debug(`<<< Exiting getMigrationName(migration=${migration})`);
     return migration;
   }
 
   public getMigration(migration): any {
+	logger.debug(`>>> Entering getMigration(migration=${migration})`);
     switch (migration) {
       case 'nc_011':
         return nc_011;
@@ -361,6 +367,7 @@ export default class XcMigrationSourcev2 {
       case 'nc_097_unify_schema':
         return nc_097_unify_schema;
       case 'nc_098_default_workspace':
+		logger.debug(`<<< Exiting getMigration(migration=${migration})`);
         return nc_098_default_workspace;
     }
   }

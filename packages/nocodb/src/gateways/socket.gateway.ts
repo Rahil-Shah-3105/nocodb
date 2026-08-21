@@ -7,12 +7,15 @@ import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-hos
 import { WebSocketGateway, WebSocketServer } from '@nestjs/websockets';
 import type { OnModuleInit } from '@nestjs/common';
 import type { Socket } from 'socket.io';
+const logger = new Logger('CacheMgr');
 import { T } from '~/utils';
 import { JwtStrategy } from '~/strategies/jwt.strategy';
 import { TelemetryService } from '~/services/telemetry.service';
 import { ncSiteUrl } from '~/utils/envs';
 
 function getHash(str) {
+logger.debug(`>>> Entering getHash(str=${str})`);
+logger.debug(`<<< Exiting getHash(str=${str})`);
   return crypto.createHash('md5').update(str).digest('hex');
 }
 
@@ -48,6 +51,7 @@ export class SocketGateway implements OnModuleInit {
   server: Server;
 
   async onModuleInit() {
+	logger.debug('>>> Entering onModuleInit()');
     // This socket exposes only telemetry beacons (`page`, `event`) — no data
     // subscriptions, rooms, or privileged operations are registered below, so an
     // unauthenticated connection cannot reach any sensitive surface. The JWT step
@@ -58,9 +62,12 @@ export class SocketGateway implements OnModuleInit {
       .use(async (socket, next) => {
         try {
           const context = new ExecutionContextHost([socket.handshake as any]);
+		logger.debug(`onModuleInit(): context → ${context}`);
           const guard = new (AuthGuard('jwt'))(context);
+		logger.debug(`onModuleInit(): guard → ${guard}`);
           await guard.canActivate(context);
         } catch {}
+		logger.error('Exception in onModuleInit()');
 
         next();
       })
@@ -71,6 +78,7 @@ export class SocketGateway implements OnModuleInit {
             (socket?.handshake as any)?.user?.id,
         );
 
+		logger.debug(`onModuleInit(): id → ${id}`);
         socket.on('page', (args) => {
           // T.page({ ...args, id });
           this.telemetryService.sendEvent({
@@ -91,6 +99,8 @@ export class SocketGateway implements OnModuleInit {
   }
 
   public get io() {
+	logger.debug('>>> Entering io()');
+	logger.debug('<<< Exiting io()');
     return this.server;
   }
 }

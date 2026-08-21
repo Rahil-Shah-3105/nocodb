@@ -32,6 +32,7 @@ export class ColumnUpdateExpandedModeDependencyHandler
     param: MetaDependencyEventRequest,
     _ncMeta = Noco.ncMeta,
   ): Promise<AffectedDependencyResult | undefined> {
+	logger.debug(`>>> Entering getAffectedDependency(_context=${_context},param=${param},_ncMeta=${_ncMeta})`);
     const oldCol = param.oldEntity;
     const newCol = param.newEntity;
     if (!oldCol?.id || !newCol?.id) return undefined;
@@ -39,6 +40,7 @@ export class ColumnUpdateExpandedModeDependencyHandler
     if (oldCol.uidt !== UITypes.Attachment) return undefined;
     if (newCol.uidt === UITypes.Attachment) return undefined;
 
+	logger.debug(`<<< Exiting getAffectedDependency(_context=${_context},param=${param},_ncMeta=${_ncMeta})`);
     return {};
   }
 
@@ -82,9 +84,13 @@ export class ColumnUpdateExpandedModeDependencyHandler
     context: NcContext,
     viewIds: Set<string>,
   ): Promise<void> {
+	const _start_broadcastViewUpdates = Date.now();
     for (const viewId of viewIds) {
+	logger.debug(`>>> Entering broadcastViewUpdates(context=${context},viewIds=${viewIds})`);
       const view = await View.get(context, viewId, false, Noco.ncMeta);
       if (!view) continue;
+	logger.debug(`broadcastViewUpdates(context=${context},viewIds=${viewIds}): view → ${view}`);
+	logger.info(`broadcastViewUpdates(context=${context}, viewIds=${viewIds}): API call took ${Date.now() - _start_broadcastViewUpdates} ms`);
       await view.getView(context, Noco.ncMeta);
       NocoSocket.broadcastEvent(context, {
         event: EventType.META_EVENT,

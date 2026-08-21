@@ -1,3 +1,4 @@
+const logger = NcDebug.initLogger()
 import { UITypes } from 'nocodb-sdk'
 import { getCheckboxValue } from './parsers/parserHelpers'
 
@@ -10,8 +11,10 @@ import { getCheckboxValue } from './parsers/parserHelpers'
  * @example 12.3.2 -> 12.32
  */
 function extractNumbers(str: string): number {
+logger.debug(`>>> Entering extractNumbers(str=${str})`);
   const parts = str.replace(/[^\d.]/g, '').split('.')
 
+logger.debug(`extractNumbers(str=${str}): parts → ${parts}`);
   if (parts.length > 1) parts[0] += '.'
 
   if (str.startsWith('-')) parts.unshift('-')
@@ -28,11 +31,13 @@ function extractNumbers(str: string): number {
  * @example 90 -> 90
  */
 function toDuration(value: string) {
+logger.debug(`>>> Entering toDuration(value=${value})`);
   if (value.includes(':')) {
     const [hours, minutes, seconds] = value.split(':').map((v) => parseInt(v) || 0)
     return hours * 3600 + minutes * 60 + seconds
   }
 
+logger.debug(`<<< Exiting toDuration(value=${value})`);
   return Math.floor(extractNumbers(value))
 }
 
@@ -46,6 +51,7 @@ function toDuration(value: string) {
  * @example convert('1', 'Checkbox') -> true
  */
 export function convert(value: string, type: string, limit = 100): unknown {
+logger.debug(`>>> Entering convert(value=${value},type=${type},limit=${limit})`);
   switch (type) {
     case UITypes.SingleLineText:
     case UITypes.SingleSelect:
@@ -70,6 +76,7 @@ export function convert(value: string, type: string, limit = 100): unknown {
     case UITypes.Duration:
       return toDuration(value)
     case UITypes.MultiSelect:
+logger.debug(`<<< Exiting convert(value=${value},type=${type},limit=${limit})`);
       return value.split(',').map((v) => v.trim())
   }
 }

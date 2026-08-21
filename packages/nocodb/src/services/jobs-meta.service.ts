@@ -5,6 +5,7 @@ import type { JobTypes } from '~/interface/Jobs';
 import { JobStatus } from '~/interface/Jobs';
 import { Job } from '~/models';
 import Noco from '~/Noco';
+const logger = new Logger('CacheMgr');
 
 @Injectable()
 export class JobsMetaService {
@@ -15,6 +16,7 @@ export class JobsMetaService {
     param: { job?: JobTypes; status?: JobStatus },
     req: NcRequest,
   ) {
+	logger.debug(`>>> Entering list(context=${context},param=${param},req=${req})`);
     /*
      * List jobs for the current base.
      * If the job is not created by the current user, exclude the result.
@@ -70,6 +72,7 @@ export class JobsMetaService {
         ],
       },
     }).then((jobs) => {
+	logger.debug(`<<< Exiting list(context=${context},param=${param},req=${req})`);
       return jobs.map((job) => {
         if (job.fk_user_id === req.user.id) {
           return job;

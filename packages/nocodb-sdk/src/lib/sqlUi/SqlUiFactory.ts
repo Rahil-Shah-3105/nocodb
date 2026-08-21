@@ -1,5 +1,6 @@
 import { BoolType } from '../Api';
 import UITypes from '../UITypes';
+import logger from "../../utils/logger.js";
 
 import { MysqlUi } from './MysqlUi';
 import { PgUi } from './PgUi';
@@ -22,6 +23,7 @@ export class SqlUiFactory {
       connectionConfig.client === 'mysql' ||
       connectionConfig.client === 'mysql2'
     ) {
+	logger.debug(`>>> Entering create(connectionConfig=${connectionConfig})`);
       // if (connectionConfig.meta.dbtype === "tidb")
       //   return Tidb;
       // if (connectionConfig.meta.dbtype === "vitess")
@@ -55,6 +57,7 @@ export class SqlUiFactory {
       return new DatabricksUi();
     }
 
+	logger.debug(`<<< Exiting create(connectionConfig=${connectionConfig})`);
     throw new Error('Database not supported');
   }
 }

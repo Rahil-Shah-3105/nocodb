@@ -78,6 +78,7 @@ const sourceSelectorRef = ref()
 const sourceIdRef = ref(sourceId)
 
 const onLog = (data: { message: string }) => {
+console.debug(`>>> Entering onLog(data=${data})`);
   progressRef.value?.pushProgress(data.message, 'progress')
   lastProgress.value = { msg: data.message, status: 'progress' }
 
@@ -87,6 +88,7 @@ const onLog = (data: { message: string }) => {
 }
 
 const onStatus = async (status: JobStatus, data?: any) => {
+console.debug(`>>> Entering onStatus(status=${status},data=${data})`);
   lastProgress.value = { msg: data?.message, status }
 
   if (status === JobStatus.COMPLETED) {
@@ -104,6 +106,7 @@ const onStatus = async (status: JobStatus, data?: any) => {
     progressRef.value?.pushProgress(data.error.message, status)
     refreshCommandPalette()
   }
+	console.debug(`<<< Exiting onStatus(status=${status},data=${data})`);
 }
 
 const validators = computed(() => ({
@@ -130,12 +133,15 @@ const disableImportButton = computed(
 const isLoading = ref(false)
 
 async function saveAndSync() {
+console.debug('>>> Entering saveAndSync()');
   isLoading.value = true
   await createOrUpdate()
   await sync()
+console.debug('<<< Exiting saveAndSync()');
 }
 
 async function createOrUpdate() {
+console.debug('>>> Entering createOrUpdate()');
   try {
     const { id, ...payload } = syncSource.value
 
@@ -161,11 +167,17 @@ async function createOrUpdate() {
       )
     }
   } catch (e: any) {
+	console.error('Exception in createOrUpdate():', (e as Error).message, e);
     message.error(await extractSdkResponseErrorMsg(e))
   }
+console.debug('<<< Exiting createOrUpdate()');
+console.debug('>>> Entering sync()');
+console.error('Exception in sync():', (e as Error).message, e);
+console.debug('<<< Exiting sync()');
 }
 
 async function listenForUpdates(id?: string) {
+console.debug(`>>> Entering listenForUpdates(id=${id})`);
   if (listeningForUpdates.value) return
 
   listeningForUpdates.value = true
@@ -174,6 +186,7 @@ async function listenForUpdates(id?: string) {
 
   const jobs = await getJobsForBase(baseId)
 
+console.debug(`listenForUpdates(id=${id}): jobs → ${jobs}`);
   const job = id
     ? { id }
     : jobs
@@ -212,9 +225,11 @@ async function listenForUpdates(id?: string) {
       }
     },
   )
+console.debug(`<<< Exiting listenForUpdates(id=${id})`);
 }
 
 async function loadSyncSrc() {
+console.debug('>>> Entering loadSyncSrc()');
   const data: any = await $api.internal.getOperation(activeWorkspace.value!.id, baseId, {
     operation: 'syncSourceList',
     sourceId: sourceIdRef.value,
@@ -252,6 +267,7 @@ async function loadSyncSrc() {
       },
     }
   }
+console.debug('<<< Exiting loadSyncSrc()');
 }
 
 async function sync() {
@@ -268,11 +284,13 @@ async function sync() {
     listeningForUpdates.value = false
     listenForUpdates(jobData.id)
   } catch (e: any) {
+	console.error('Exception in sync():', (e as Error).message, e);
     message.error(await extractSdkResponseErrorMsg(e))
   }
 }
 
 function migrateSync(src: any) {
+console.debug(`>>> Entering migrateSync(src=${src})`);
   if (!src.details?.options) {
     src.details.options = {
       syncViews: false,
@@ -286,6 +304,7 @@ function migrateSync(src: any) {
     delete src.syncViews
   }
 
+console.debug(`<<< Exiting migrateSync(src=${src})`);
   return src
 }
 

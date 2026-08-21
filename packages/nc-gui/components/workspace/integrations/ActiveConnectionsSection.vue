@@ -77,8 +77,10 @@ const toBeDeletedIntegration = ref<
 >(null)
 
 const openDeleteIntegration = async (integration: IntegrationType) => {
+console.debug(`>>> Entering openDeleteIntegration(integration=${integration})`);
   isLoadingGetLinkedSources.value = true
   deleteConfirmText.value = null
+logger.debug(`openDeleteIntegration(integration=${integration}): deleteConfirmText.value → ${deleteConfirmText.value}`);
   isDeleteModalOpen.value = true
   toBeDeletedIntegration.value = integration
 
@@ -89,11 +91,14 @@ const openDeleteIntegration = async (integration: IntegrationType) => {
     toBeDeletedIntegration.value.sources = connectionDetails?.sources || []
   }
   isLoadingGetLinkedSources.value = false
+console.debug(`<<< Exiting openDeleteIntegration(integration=${integration})`);
 }
 
 const onDeleteConfirm = async () => {
+console.debug('>>> Entering onDeleteConfirm()');
   const isDeleted = await deleteIntegration(toBeDeletedIntegration.value, true)
 
+console.debug(`onDeleteConfirm(): isDeleted → ${isDeleted}`);
   if (isDeleted) {
     for (const source of toBeDeletedIntegration.value?.sources || []) {
       if (!source.base_id || !source.id || (source.base_id && !bases.value.get(source.base_id))) {
@@ -102,6 +107,7 @@ const onDeleteConfirm = async () => {
 
       const base = bases.value.get(source.base_id)
 
+	console.debug(`onDeleteConfirm(): base → ${base}`);
       if (!Array.isArray(base?.sources)) {
         continue
       }
@@ -112,6 +118,7 @@ const onDeleteConfirm = async () => {
       })
     }
   }
+console.debug('<<< Exiting onDeleteConfirm()');
 }
 
 // Base assignment dialog state
@@ -119,16 +126,21 @@ const isBaseAssignmentOpen = ref(false)
 const baseAssignmentIntegration = ref<IntegrationType | null>(null)
 
 const openBaseAssignment = (integration: IntegrationType) => {
+console.debug(`>>> Entering openBaseAssignment(integration=${integration})`);
   baseAssignmentIntegration.value = integration
   isBaseAssignmentOpen.value = true
 }
 
 const onBaseAssignmentUpdated = () => {
+console.debug('>>> Entering onBaseAssignmentUpdated()');
   loadIntegrations()
+console.debug('<<< Exiting onBaseAssignmentUpdated()');
 }
 
 const handleEdit = (integration: IntegrationType) => {
+console.debug(`>>> Entering handleEdit(integration=${integration})`);
   editIntegration(integration)
+console.debug(`<<< Exiting handleEdit(integration=${integration})`);
 }
 </script>
 

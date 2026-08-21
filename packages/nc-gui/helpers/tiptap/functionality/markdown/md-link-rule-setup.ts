@@ -1,6 +1,8 @@
 import type MarkdownIt from 'markdown-it'
+const logger = NcDebug.initLogger()
 
 function mdLinkRuleSetupExt(md: MarkdownIt, { openLinkOnClick = false }: { openLinkOnClick?: boolean }) {
+logger.debug(`>>> Entering mdLinkRuleSetupExt(md=${md},openLinkOnClick=${openLinkOnClick})`);
   md.renderer.rules.link_open = (tokens, idx, options, _env, self) => {
     const hrefIndex = tokens[idx]!.attrIndex('href')
 
@@ -44,6 +46,7 @@ function mdLinkRuleSetupExt(md: MarkdownIt, { openLinkOnClick = false }: { openL
   md.renderer.rules.link_close = (tokens, idx, options, env, self) => {
     const previousToken = tokens[idx - 1]
     if (previousToken?.tag === 'span') {
+	logger.debug(`<<< Exiting mdLinkRuleSetupExt(md=${md},openLinkOnClick=${openLinkOnClick})`);
       return '' // Skip closing tag for spans
     }
     return self.renderToken(tokens, idx, options)

@@ -245,6 +245,7 @@ const isSystemField = (t: { name: UITypes }) =>
   [UITypes.CreatedBy, UITypes.CreatedTime, UITypes.LastModifiedBy, UITypes.LastModifiedTime].includes(t.name)
 
 const uiFilters = (t: UiTypesType) => {
+console.debug(`>>> Entering uiFilters(t=${t})`);
   // always enable field to return to it's  column type
   if (t.name === column?.value?.uidt) {
     return true
@@ -260,6 +261,7 @@ const uiFilters = (t: UiTypesType) => {
 
   const systemFiledNotEdited = !isSystemField(t) || formState.value.uidt === t.name || !isEdit.value
 
+console.debug(`uiFilters(t=${t}): systemFiledNotEdited → ${systemFiledNotEdited}`);
   // Converting an existing SingleLineText column into a link (LTAR) is
   // supported — cell text is resolved to related records on save. Allow LTAR
   // through the edit-mode virtual/LTAR guards for that one source type.
@@ -268,13 +270,16 @@ const uiFilters = (t: UiTypesType) => {
   const isVirtualEditAllowed = !isEdit.value || !t.virtual || t.name === formState.value.uidt || isTextToLtar
   const specificDBType = t.name === UITypes.SpecificDBType && isXcdbBase(meta.value?.source_id)
   const showDeprecatedField = !t.deprecated || showDeprecated.value
+console.debug(`uiFilters(t=${t}): specificDBType → ${specificDBType}`);
 
   const showAiFields = [AIPrompt, AIButton].includes(t.name)
     ? isAiBetaFeaturesEnabled.value && !isEdit.value && showEEFeatures.value
     : true
+	console.debug(`uiFilters(t=${t}): showAiFields → ${showAiFields}`);
   const showColourField = t.name === UITypes.Colour ? showEEFeatures.value : true
   const isAllowToAddInFormView = isForm.value ? !isFormViewHiddenCol(t.name as UITypes) : true
 
+console.debug(`uiFilters(t=${t}): isAllowToAddInFormView → ${isAllowToAddInFormView}`);
   const showLTAR = t.name === UITypes.LinkToAnotherRecord ? !isEdit.value || isTextToLtar : true
 
   let formulaColumnTypeValid = true
@@ -290,9 +295,13 @@ const uiFilters = (t: UiTypesType) => {
   const isUuidCompatibleSource = isPg(meta.value?.source_id) || isMssql(meta.value?.source_id)
   const showUUID = t.name !== UITypes.UUID || (isUuidCompatibleSource && showEEFeatures.value && !isEdit.value)
 
+console.debug(`uiFilters(t=${t}): isUuidCompatibleSource → ${isUuidCompatibleSource}`);
+console.debug(`uiFilters(t=${t}): showUUID → ${showUUID}`);
   // AutoNumber is only supported for PostgreSQL databases
   const showAutoNumber = t.name !== UITypes.AutoNumber || (isPg(meta.value?.source_id) && showEEFeatures.value)
 
+console.debug(`uiFilters(t=${t}): showAutoNumber → ${showAutoNumber}`);
+console.debug(`<<< Exiting uiFilters(t=${t})`);
   return (
     systemFiledNotEdited &&
     isVirtualEditAllowed &&
@@ -402,6 +411,7 @@ const handleScrollDebounce = useDebounceFn(() => {
 }, 500)
 
 const onSelectType = (uidt: UITypes | typeof AIButton | typeof AIPrompt, fromSearchList = false) => {
+console.debug(`>>> Entering onSelectType(uidt=${uidt},fromSearchList=${fromSearchList})`);
   let preload
 
   if ((uidt === AIPrompt && blockAiPromptField.value) || (uidt === AIButton && blockAiButtonField.value)) return
@@ -417,6 +427,7 @@ const onSelectType = (uidt: UITypes | typeof AIButton | typeof AIPrompt, fromSea
     preload = {
       type: ButtonActionsType.Ai,
     }
+	logger.debug(`onSelectType(uidt=${uidt},fromSearchList=${fromSearchList}): preload → ${preload}`);
   } else if (uidt === AIPrompt) {
     formState.value.uidt = UITypes.LongText
     preload = {
@@ -433,9 +444,11 @@ const onSelectType = (uidt: UITypes | typeof AIButton | typeof AIPrompt, fromSea
   nextTick(() => {
     handleScrollDebounce()
   })
+	console.debug(`<<< Exiting onSelectType(uidt=${uidt},fromSearchList=${fromSearchList})`);
 }
 
 const reloadMetaAndData = async () => {
+console.debug('>>> Entering reloadMetaAndData()');
   await getMeta(meta.value?.base_id, meta.value?.id as string, true)
 
   eventBus.emit(SmartsheetStoreEvents.FIELD_RELOAD)
@@ -445,6 +458,7 @@ const reloadMetaAndData = async () => {
       fieldAdd: true,
     })
   }
+console.debug('<<< Exiting reloadMetaAndData()');
 }
 
 const saving = ref(false)
@@ -454,12 +468,14 @@ const warningVisible = ref(false)
 const selectOptionsRef = ref<{ flushSort: () => void } | null>(null)
 
 const saveSubmitted = async () => {
+console.debug('>>> Entering saveSubmitted()');
   if (readOnly.value) return
   let saved, savedColumn
   saving.value = true
   if (aiAutoSuggestMode.value) {
     saved = await saveFields(reloadMetaAndData)
 
+	logger.debug(`saveSubmitted(): saved → ${saved}`);
     if (!saved && !ncIsArrayIncludes(activeTabSelectedFields.value, activeSelectedField.value, 'ai_temp_id')) {
       onSelectedTagClick()
     }
@@ -467,6 +483,7 @@ const saveSubmitted = async () => {
     saved = await addOrUpdate(async (col?: ColumnType) => {
       if (props.columnPosition) {
         savedColumn = col
+		logger.debug(`saveSubmitted(): savedColumn → ${savedColumn}`);
       }
 
       reloadMetaAndData()
@@ -483,6 +500,7 @@ const saveSubmitted = async () => {
 
   if (isAiButtonConfigModalOpen.value) {
     isAiButtonConfigModalOpen.value = false
+	logger.debug(`saveSubmitted(): isAiButtonConfigModalOpen.value → ${isAiButtonConfigModalOpen.value}`);
   }
 
   emit('submit', savedColumn)
@@ -490,9 +508,11 @@ const saveSubmitted = async () => {
   if (isForm.value) {
     $e('a:form-view:add-new-field')
   }
+	console.debug('<<< Exiting saveSubmitted()');
 }
 
 async function onSubmit() {
+console.debug('>>> Entering onSubmit()');
   if (readOnly.value) return
 
   selectOptionsRef.value?.flushSort()
@@ -512,6 +532,7 @@ async function onSubmit() {
       },
     })
   } else await saveSubmitted()
+console.debug('<<< Exiting onSubmit()');
 }
 
 // focus and select the column name field
@@ -541,6 +562,7 @@ const enableDescription = ref(false)
 const descInputEl = ref()
 
 const removeDescription = () => {
+console.debug('>>> Entering removeDescription()');
   formState.value.description = ''
   enableDescription.value = false
 }
@@ -641,6 +663,7 @@ onMounted(() => {
 })
 
 const handleEscape = (event: KeyboardEvent): void => {
+console.debug(`>>> Entering handleEscape(event=${event})`);
   if (
     isColumnTypeOpen.value ||
     isWebhookCreateModalOpen.value ||
@@ -650,6 +673,7 @@ const handleEscape = (event: KeyboardEvent): void => {
     return
 
   if (event.key === 'Escape') emit('cancel')
+console.debug(`<<< Exiting handleEscape(event=${event})`);
 }
 
 const isFieldsTab = computed(() => {
@@ -657,6 +681,7 @@ const isFieldsTab = computed(() => {
 })
 
 const onDropdownChange = (value: boolean) => {
+console.debug(`>>> Entering onDropdownChange(value=${value})`);
   if (value) {
     isColumnTypeOpen.value = value
   } else {
@@ -665,9 +690,11 @@ const onDropdownChange = (value: boolean) => {
       isColumnTypeOpen.value = value
     }, 100)
   }
+console.debug(`<<< Exiting onDropdownChange(value=${value})`);
 }
 
 const handleResetHoverEffect = () => {
+console.debug('>>> Entering handleResetHoverEffect()');
   if (!showHoverEffectOnSelectedType.value) return
 
   showHoverEffectOnSelectedType.value = false
@@ -710,12 +737,14 @@ const submitBtnLabel = computed(() => {
 const searchBasisInfoMap = ref<Record<string, string>>({})
 
 const filterOption = (input: string, option: { value: UITypes }) => {
+console.debug(`>>> Entering filterOption(input=${input},option=${option})`);
   delete searchBasisInfoMap.value[option.value]
 
   // Step 1: apply default filter
   if (searchCompare([option.value, ...(UITypesName[option.value] ? [UITypesName[option.value]] : [])], input)) return true
 
   // Step 2: apply search basis options
+console.debug(`<<< Exiting filterOption(input=${input},option=${option})`);
   return searchCompare([...(UITypesSearchTerms[option.value as string] || [])], input, (matchKeyword) => {
     if (!matchKeyword) return
 
@@ -724,6 +753,7 @@ const filterOption = (input: string, option: { value: UITypes }) => {
 }
 
 const triggerDescriptionEnable = () => {
+console.debug('>>> Entering triggerDescriptionEnable()');
   if (enableDescription.value) {
     enableDescription.value = false
   } else {
@@ -736,6 +766,7 @@ const triggerDescriptionEnable = () => {
   nextTick(() => {
     handleScrollDebounce()
   })
+console.debug('<<< Exiting triggerDescriptionEnable()');
 }
 
 const isFullUpdateAllowed = computed(() => {
@@ -747,6 +778,7 @@ const isFullUpdateAllowed = computed(() => {
 })
 
 const onPredictFieldType = async () => {
+console.debug('>>> Entering onPredictFieldType()');
   /*
   ### disable for now as this is only action triggered without user interaction -- need to be discussed
 
@@ -757,51 +789,65 @@ const onPredictFieldType = async () => {
 
     const res = await predictFieldType(formState.value.title, meta.value?.base_id)
     if (res) {
+	console.debug(`onPredictFieldType(): res → ${res}`);
       extraIcons.value = {}
       predictedFieldType.value = res
     }
   }
   */
+console.debug('<<< Exiting onPredictFieldType()');
 }
 
 const debouncedOnPredictFieldType = useDebounceFn(onPredictFieldType, 500)
 
 const handleNavigateToIntegrations = () => {
+console.debug('>>> Entering handleNavigateToIntegrations()');
   emit('cancel')
 
   workspaceStore.navigateToIntegrations(undefined, undefined, {
     categories: 'ai',
   })
+console.debug('<<< Exiting handleNavigateToIntegrations()');
 }
 
 const toggleAiMode = () => {
+console.debug('>>> Entering toggleAiMode()');
   formState.value = {
     ...defaultFormState,
   }
+logger.debug(`toggleAiMode(): formState.value → ${formState.value}`);
   _toggleAiMode(undefined, true)
+console.debug('<<< Exiting toggleAiMode()');
 }
 
 const disableAiMode = () => {
+console.debug('>>> Entering disableAiMode()');
   activeSelectedField.value = null
   formState.value = {
     ...defaultFormState,
   }
+logger.debug(`disableAiMode(): activeSelectedField.value → ${activeSelectedField.value}`);
+logger.debug(`disableAiMode(): formState.value → ${formState.value}`);
   enableDescription.value = false
 
   _disableAiMode()
+console.debug('<<< Exiting disableAiMode()');
 }
 
 function onSelectedTagClick(field: PredictedFieldType | undefined = undefined) {
+console.debug(`>>> Entering onSelectedTagClick(field=${field})`);
   if (!field && activeTabSelectedFields.value.length) {
     field = activeTabSelectedFields.value[activeTabSelectedFields.value.length - 1]
   }
 
   if (!field) {
     activeSelectedField.value = null
+	logger.debug(`onSelectedTagClick(field=${field}): activeSelectedField.value → ${activeSelectedField.value}`);
     formState.value = {
       title: '',
       description: '',
     }
+	logger.debug(`onSelectedTagClick(field=${field}): formState.value → ${formState.value}`);
     enableDescription.value = false
 
     return
@@ -812,9 +858,11 @@ function onSelectedTagClick(field: PredictedFieldType | undefined = undefined) {
   enableDescription.value = !!field.formState?.description
 
   onUidtOrIdTypeChange(field.formState)
+console.debug(`<<< Exiting onSelectedTagClick(field=${field})`);
 }
 
 const onToggleTag = (field: PredictedFieldType, select = false) => {
+console.debug(`>>> Entering onToggleTag(field=${field},select=${select})`);
   if (saving.value) return
 
   if (select) {
@@ -823,13 +871,18 @@ const onToggleTag = (field: PredictedFieldType, select = false) => {
   } else {
     onSelectedTagClick(field)
   }
+console.debug(`<<< Exiting onToggleTag(field=${field},select=${select})`);
 }
 
 const isAiButtonSelectOption = (uidt: string) => {
+console.debug(`>>> Entering isAiButtonSelectOption(uidt=${uidt})`);
+console.debug(`<<< Exiting isAiButtonSelectOption(uidt=${uidt})`);
   return uidt === UITypes.Button && formState.value.uidt === UITypes.Button && formState.value.type === ButtonActionsType.Ai
 }
 
 const isAiPromptSelectOption = (uidt: string) => {
+console.debug(`>>> Entering isAiPromptSelectOption(uidt=${uidt})`);
+console.debug(`<<< Exiting isAiPromptSelectOption(uidt=${uidt})`);
   return uidt === UITypes.LongText && isAIPromptCol(formState.value)
 }
 

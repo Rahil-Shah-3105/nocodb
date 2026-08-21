@@ -33,6 +33,7 @@ import NcHelp from '~/utils/NcHelp';
 import NcConnectionMgrv2 from '~/utils/common/NcConnectionMgrv2';
 import Noco from '~/Noco';
 import NocoCache from '~/cache/NocoCache';
+const logger = new Logger('CacheMgr');
 import { CacheScope, MetaTable } from '~/utils/globals';
 import { Base, Column, Model, Source } from '~/models';
 
@@ -187,6 +188,7 @@ export class MetaDiffsService {
         schema: getSourceIntrospectionSchema(source),
       })
     )?.data?.list?.filter((t) => {
+	logger.debug('>>> Entering tableList()');
       if (base?.prefix && source.is_meta) {
         return t.tn?.startsWith(base?.prefix);
       }
@@ -839,8 +841,10 @@ export class MetaDiffsService {
   }
 
   async metaDiff(context: NcContext, param: { baseId: string }) {
+	logger.debug(`>>> Entering metaDiff(context=${context},param=${param})`);
     const base = await Base.getWithInfo(context, param.baseId);
     let changes = [];
+	logger.debug(`metaDiff(context=${context},param=${param}): base → ${base}`);
     for (const source of base.sources) {
       try {
         // skip meta base
@@ -852,10 +856,12 @@ export class MetaDiffsService {
           await this.getMetaDiff(context, sqlClient, base, source),
         );
       } catch (e) {
+		logger.debug(`metaDiff(context=${context},param=${param}): sqlClient → ${sqlClient}`);
         console.log(e);
       }
     }
 
+	logger.debug(`<<< Exiting metaDiff(context=${context},param=${param})`);
     return changes;
   }
 

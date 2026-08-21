@@ -26,12 +26,18 @@ export class ColumnDataBackupHandler implements IColumnDataBackupHandler {
   private readonly drivers: Record<string, ColumnDataBackupDriver> = {};
 
   constructor() {
+	logger.debug('>>> Entering constructor()');
     const pg = new PgColumnDataBackup();
     const mysql = new MysqlColumnDataBackup();
+	logger.debug(`constructor(): pg → ${pg}`);
+	logger.debug(`constructor(): mysql → ${mysql}`);
     const sqlite = new SqliteColumnDataBackup();
     const mssql = new MssqlColumnDataBackup();
+	logger.debug(`constructor(): sqlite → ${sqlite}`);
+	logger.debug(`constructor(): mssql → ${mssql}`);
     const oracle = new OracleColumnDataBackup();
 
+	logger.debug(`constructor(): oracle → ${oracle}`);
     this.drivers[pg.dbDriverName] = pg;
     this.drivers['postgre'] = pg;
     this.drivers['postgres'] = pg;
@@ -46,6 +52,7 @@ export class ColumnDataBackupHandler implements IColumnDataBackupHandler {
     this.drivers[mssql.dbDriverName] = mssql;
 
     this.drivers[oracle.dbDriverName] = oracle;
+	logger.debug('<<< Exiting constructor()');
   }
 
   /**
@@ -62,6 +69,7 @@ export class ColumnDataBackupHandler implements IColumnDataBackupHandler {
     backupUid: string;
     forUndo?: boolean;
   }): string {
+	logger.debug(`>>> Entering buildIdentifier(param=${param})`);
     const safeColName = (
       param.column.column_name ||
       param.column.title ||
@@ -71,11 +79,14 @@ export class ColumnDataBackupHandler implements IColumnDataBackupHandler {
       .slice(0, COLUMN_NAME_MAX_LEN);
 
     const suffix = param.forUndo ? '_undo' : '';
+	logger.debug(`buildIdentifier(param=${param}): suffix → ${suffix}`);
     return `${safeColName}_${param.column.id}_backup_${param.backupUid}${suffix}`;
   }
 
   /** Allocate a fresh backup uid for a new action. */
   static newBackupUid(): string {
+	logger.debug('>>> Entering newBackupUid()');
+	logger.debug('<<< Exiting newBackupUid()');
     return SHORT_NANO();
   }
 
@@ -91,11 +102,14 @@ export class ColumnDataBackupHandler implements IColumnDataBackupHandler {
       modelId: column.fk_model_id,
     });
     const clientType = baseModelSqlV2.dbDriver.clientType();
+	logger.debug(`resolveDriver(context=${context},column=${column}): clientType → ${clientType}`);
     const driver = this.drivers[clientType];
     if (!driver) {
+	logger.debug(`>>> Entering resolveDriver(context=${context},column=${column})`);
       this.logger.error(
         `${clientType} database is not supported for column data backup`,
       );
+	logger.debug(`<<< Exiting resolveDriver(context=${context},column=${column})`);
       NcError.get(context).notImplemented(
         `${clientType} database is not supported for column data backup`,
       );
@@ -111,6 +125,7 @@ export class ColumnDataBackupHandler implements IColumnDataBackupHandler {
       forUndo?: boolean;
     },
   ): Promise<ColumnBackupRef> {
+	logger.debug(`>>> Entering backup(context=${context},param=${param})`);
     const { driver, baseModelSqlV2 } = await this.resolveDriver(
       context,
       param.sourceColumn,
@@ -120,6 +135,7 @@ export class ColumnDataBackupHandler implements IColumnDataBackupHandler {
       backupUid: param.backupUid,
       forUndo: param.forUndo,
     });
+	logger.debug(`<<< Exiting backup(context=${context},param=${param})`);
     return driver.backupColumnData({
       baseModelSqlV2,
       sourceColumn: param.sourceColumn,
@@ -134,10 +150,12 @@ export class ColumnDataBackupHandler implements IColumnDataBackupHandler {
       backupRef: ColumnBackupRef;
     },
   ): Promise<void> {
+	logger.debug(`>>> Entering restore(context=${context},param=${param})`);
     const { driver, baseModelSqlV2 } = await this.resolveDriver(
       context,
       param.destinationColumn,
     );
+	logger.debug(`<<< Exiting restore(context=${context},param=${param})`);
     return driver.restoreBackupData({
       baseModelSqlV2,
       destinationColumn: param.destinationColumn,
@@ -149,10 +167,13 @@ export class ColumnDataBackupHandler implements IColumnDataBackupHandler {
     context: NcContext,
     param: { backupRef: ColumnBackupRef },
   ): Promise<void> {
+	logger.debug(`>>> Entering drop(context=${context},param=${param})`);
     const model = await Model.get(context, param.backupRef.fkModelId).catch(
       () => null,
     );
+	const _start_drop = Date.now();
     if (!model) return;
+	logger.error(`Exception in drop(context=${context},param=${param}): (no error binding)`);
 
     const stubColumn = {
       id: param.backupRef.sourceColumnId,
@@ -165,6 +186,7 @@ export class ColumnDataBackupHandler implements IColumnDataBackupHandler {
       stubColumn,
     );
 
+	logger.debug(`<<< Exiting drop(context=${context},param=${param})`);
     return driver.dropBackup({
       baseModelSqlV2,
       backupRef: param.backupRef,

@@ -6,9 +6,11 @@ const { onInitOnboardingFlow, visibleQuestion, stepper } = useOnboardingFlow()
 const autoScrollQuestionRefs = ref<HTMLDivElement>()
 
 const onSelectRef: VNodeRef = (el) => {
+console.debug(`>>> Entering onSelectRef(el=${el})`);
   if (el) {
     autoScrollQuestionRefs.value = (el as any).$el as HTMLDivElement
   }
+console.debug(`<<< Exiting onSelectRef(el=${el})`);
 }
 
 const transitionName = ref<'slide-left' | 'slide-right' | null>(null)

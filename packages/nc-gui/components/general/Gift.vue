@@ -25,27 +25,33 @@ if (giftBannerDismissedCount.value) {
 }
 
 const open = () => {
+console.debug('>>> Entering open()');
   giftBannerDismissedCount.value++
   $e('a:claim:gift:coupon')
   window.open(appInfo.value?.giftUrl, '_blank', 'noopener,noreferrer')
+console.debug('<<< Exiting open()');
 }
 
 const closeBanner = () => {
+console.debug('>>> Entering closeBanner()');
   if (!giftBannerDismissedCount.value || giftBannerDismissedCount.value < 4) {
     confirmDialog.value = true
   } else {
     isBannerClosed.value = true
     giftBannerDismissedCount.value++
   }
+console.debug('<<< Exiting closeBanner()');
 }
 
 const dontShowAgain = () => {
+console.debug('>>> Entering dontShowAgain()');
   isBannerClosed.value = true
   giftBannerDismissedCount.value = 5
   confirmDialog.value = false
 }
 
 const closeAndShowAgain = () => {
+console.debug('>>> Entering closeAndShowAgain()');
   isBannerClosed.value = true
   giftBannerDismissedCount.value++
   confirmDialog.value = false

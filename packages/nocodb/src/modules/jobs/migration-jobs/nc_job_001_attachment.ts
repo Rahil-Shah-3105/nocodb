@@ -9,6 +9,7 @@ import NcPluginMgrv2 from '~/helpers/NcPluginMgrv2';
 import Noco from '~/Noco';
 import { MetaTable, RootScopes } from '~/utils/globals';
 import NcConnectionMgrv2 from '~/utils/common/NcConnectionMgrv2';
+const logger = new Logger('CacheMgr');
 import { Model } from '~/models';
 import { extractProps } from '~/helpers/extractProps';
 import { getPathFromUrl } from '~/helpers/attachmentHelpers';
@@ -22,11 +23,14 @@ export class AttachmentMigration {
   };
 
   async job() {
+	logger.debug('>>> Entering job()');
     try {
       const ncMeta = Noco.ncMeta;
 
       const temp_file_references_table = 'nc_temp_file_references';
+	logger.debug(`job(): temp_file_references_table → ${temp_file_references_table}`);
       const temp_processed_models_table = 'nc_temp_processed_models';
+	logger.debug(`job(): temp_processed_models_table → ${temp_processed_models_table}`);
 
       const fileReferencesTableExists =
         await ncMeta.knexConnection.schema.hasTable(temp_file_references_table);
@@ -69,10 +73,12 @@ export class AttachmentMigration {
 
       // get all file references
       const storageAdapter = await NcPluginMgrv2.storageAdapter(ncMeta);
+	logger.debug(`job(): storageAdapter → ${storageAdapter}`);
 
       const storageAdapterType = storageAdapter.name;
 
       const fileScanStream = await storageAdapter.scanFiles('nc/uploads/**');
+	logger.debug(`job(): fileScanStream → ${fileScanStream}`);
 
       const fileReferenceBuffer = [];
 
@@ -81,6 +87,7 @@ export class AttachmentMigration {
       let filesCount = 0;
 
       let err = null;
+	logger.debug(`job(): err → ${err}`);
 
       fileScanStream.on('data', async (file) => {
         fileReferenceBuffer.push({ file_path: file });
@@ -110,6 +117,7 @@ export class AttachmentMigration {
               (f) => !toSkipPaths.includes(f.file_path),
             );
 
+			logger.debug(`job(): toSkipPaths → ${toSkipPaths}`);
             if (toInsert.length > 0) {
               insertPromises.push(
                 ncMeta
@@ -164,6 +172,7 @@ export class AttachmentMigration {
       let processedModelsCount = 0;
 
       const processModel = async (modelData) => {
+		logger.debug(`>>> Entering processModel(modelData=${modelData})`);
         // we increment on start of processing as getting a rough progress is enough
         const { fk_workspace_id, base_id, source_id, fk_model_id } = modelData;
 
@@ -173,15 +182,22 @@ export class AttachmentMigration {
         };
 
         const source = await Source.get(context, source_id);
+		const _start_job = Date.now();
+		logger.info(`job(): API call took ${Date.now() - _start_job} ms`);
 
         if (!source) {
+		logger.debug(`processModel(modelData=${modelData}): source → ${source}`);
           this.log(`source not found for ${source_id}`);
           return;
         }
 
+		const _startApi_processModel = Date.now();
+		logger.info(`processModel(modelData=${modelData}): API call took ${Date.now() - _startApi_processModel} ms`);
         const isExternal = !source.isMeta();
 
+		logger.debug(`processModel(modelData=${modelData}): isExternal → ${isExternal}`);
         const model = await Model.get(context, fk_model_id);
+		logger.debug(`processModel(modelData=${modelData}): model → ${model}`);
 
         if (!model) {
           this.log(`model not found for ${fk_model_id}`);
@@ -195,6 +211,7 @@ export class AttachmentMigration {
         );
 
         const dbDriver = await NcConnectionMgrv2.get(source);
+		logger.debug(`processModel(modelData=${modelData}): dbDriver → ${dbDriver}`);
 
         if (!dbDriver) {
           this.log(`connection can't achieved for ${source_id}`);
@@ -235,7 +252,9 @@ export class AttachmentMigration {
           .first();
 
         const dataLimit = 50;
+		logger.debug(`processModel(modelData=${modelData}): dataLimit → ${dataLimit}`);
         let dataOffset = 0;
+		logger.debug(`processModel(modelData=${modelData}): dataOffset → ${dataOffset}`);
 
         if (!processedModel) {
           await ncMeta
@@ -251,6 +270,7 @@ export class AttachmentMigration {
           `Processing model "${model.title}" with ${numRecords} records and ${attachmentColumns.length} attachment columns`,
         );
 
+		logger.debug(`processModel(modelData=${modelData}): numRecords → ${numRecords}`);
         // eslint-disable-next-line no-constant-condition
         while (true) {
           const data = await baseModel.list(
@@ -269,6 +289,7 @@ export class AttachmentMigration {
             },
           );
 
+		logger.debug(`processModel(modelData=${modelData}): data → ${data}`);
           dataOffset += dataLimit;
 
           if (!data?.length) {
@@ -281,9 +302,11 @@ export class AttachmentMigration {
             const updateData = {};
 
             let updateRequired = false;
+			logger.debug(`processModel(modelData=${modelData}): updateRequired → ${updateRequired}`);
 
             for (const column of attachmentColumns) {
               let attachmentArr = row[column.title];
+			logger.debug(`processModel(modelData=${modelData}): attachmentArr → ${attachmentArr}`);
 
               if (!attachmentArr?.length) {
                 continue;
@@ -337,6 +360,7 @@ export class AttachmentMigration {
                         );
                       } else if (!isReferenced.referenced) {
                         const fileNameWithExt = path.basename(filePath);
+						logger.debug(`processModel(modelData=${modelData}): fileNameWithExt → ${fileNameWithExt}`);
 
                         const mimetype =
                           attachment.mimetype ||
@@ -469,6 +493,7 @@ export class AttachmentMigration {
           .knexConnection(temp_processed_models_table)
           .where('fk_model_id', fk_model_id)
           .update({ completed: true });
+		logger.debug(`<<< Exiting processModel(modelData=${modelData})`);
       };
 
       const selectFields = [
@@ -507,6 +532,7 @@ export class AttachmentMigration {
       const queue = new PQueue({ concurrency: parallelLimit });
 
       const wrapper = async (model) => {
+		logger.debug(`>>> Entering wrapper(model=${model})`);
         try {
           await processModel(model);
 
@@ -526,6 +552,7 @@ export class AttachmentMigration {
             item.processing = false;
           }
 
+		logger.debug(`<<< Exiting wrapper(model=${model})`);
           processedModelsCount += 1;
 
           this.log(

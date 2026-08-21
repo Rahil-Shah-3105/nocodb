@@ -3,6 +3,7 @@ import { NcError } from 'src/helpers/catchError';
 import type { IBaseModelSqlV2 } from 'src/db/IBaseModelSqlV2';
 import type { MetaService } from 'src/meta/meta.service';
 import type { Column } from '~/models';
+const logger = new Logger('CacheMgr');
 import { GenericFieldHandler } from '~/db/field-handler/handlers/generic';
 
 export class ColourGeneralHandler extends GenericFieldHandler {
@@ -26,10 +27,12 @@ export class ColourGeneralHandler extends GenericFieldHandler {
     const { value, column } = params;
 
     if (!value) {
+	logger.debug(`>>> Entering parseUserInput(params=${params})`);
       return { value: null };
     }
 
     const normalized = normalizeHexColour(value);
+	logger.debug(`parseUserInput(params=${params}): normalized → ${normalized}`);
 
     if (!normalized) {
       NcError.invalidValueForField({
@@ -39,6 +42,7 @@ export class ColourGeneralHandler extends GenericFieldHandler {
       });
     }
 
+	logger.debug(`<<< Exiting parseUserInput(params=${params})`);
     return { value: normalized };
   }
 }

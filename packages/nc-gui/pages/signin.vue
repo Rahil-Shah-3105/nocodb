@@ -46,6 +46,7 @@ const formRules: Record<string, RuleObject[]> = {
 }
 
 async function signIn() {
+console.debug('>>> Entering signIn()');
   if (!formValidator.value.validate()) return
 
   resetError()
@@ -58,24 +59,31 @@ async function signIn() {
       query: route.query,
     })
   })
+console.debug('<<< Exiting signIn()');
 }
 
 function resetError() {
+console.debug('>>> Entering resetError()');
   if (error.value) error.value = null
+console.debug('<<< Exiting resetError()');
 }
 
 function navigateSignUp() {
+console.debug('>>> Entering navigateSignUp()');
   navigateTo({
     path: '/signup',
     query: route.query,
   })
+console.debug('<<< Exiting navigateSignUp()');
 }
 
 function navigateForgotPassword() {
+console.debug('>>> Entering navigateForgotPassword()');
   navigateTo({
     path: '/forgot-password',
     query: route.query,
   })
+console.debug('<<< Exiting navigateForgotPassword()');
 }
 </script>
 

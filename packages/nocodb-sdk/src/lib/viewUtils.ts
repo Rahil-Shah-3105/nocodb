@@ -1,3 +1,4 @@
+import logger from "../utils/logger.js";
 import { ViewLockType, ViewSettingOverrideOptions } from './enums';
 import { ViewTypes } from './globals';
 import { ncIsUndefined } from './is';
@@ -172,8 +173,10 @@ export const getCopyViewConfigOptions = (
   sourceViewType?: ViewTypes,
   destinationViewType?: ViewTypes
 ): Omit<CopyViewConfigOption, 'supportedViewTypes'>[] => {
+logger.debug(`>>> Entering getCopyViewConfigOptions(sourceViewType=${sourceViewType},destinationViewType=${destinationViewType})`);
   return Object.values(copyViewConfigOptionMap)
     .filter((option) => {
+	logger.debug(`<<< Exiting getCopyViewConfigOptions(sourceViewType=${sourceViewType},destinationViewType=${destinationViewType})`);
       if (!destinationViewType) return true;
 
       return option.supportedViewTypes.includes(destinationViewType);
@@ -214,6 +217,7 @@ export const extractSupportedViewSettingOverrideOptions = (
   sourceViewType: ViewTypes,
   destinationViewType?: ViewTypes
 ) => {
+logger.debug(`>>> Entering extractSupportedViewSettingOverrideOptions(viewSettingOverrideOptions=${viewSettingOverrideOptions},sourceViewType=${sourceViewType},destinationViewType=${destinationViewType})`);
   // extract destination view type options
   const destinationViewTypeOptions = Object.values(
     ViewSettingOverrideOptions
@@ -226,6 +230,7 @@ export const extractSupportedViewSettingOverrideOptions = (
   });
 
   // return only options which supported in destination as well as source view type
+logger.debug(`<<< Exiting extractSupportedViewSettingOverrideOptions(viewSettingOverrideOptions=${viewSettingOverrideOptions},sourceViewType=${sourceViewType},destinationViewType=${destinationViewType})`);
   return (viewSettingOverrideOptions || []).filter((type) => {
     if (
       !copyViewConfigOptionMap[type] ||
@@ -246,6 +251,8 @@ export const extractSupportedViewSettingOverrideOptions = (
 export const getViewSettingOverrideOptionsByViewType = (
   viewType?: ViewTypes
 ) => {
+logger.debug(`>>> Entering getViewSettingOverrideOptionsByViewType(viewType=${viewType})`);
+logger.debug(`<<< Exiting getViewSettingOverrideOptionsByViewType(viewType=${viewType})`);
   return extractSupportedViewSettingOverrideOptions(
     Object.values(ViewSettingOverrideOptions),
     viewType

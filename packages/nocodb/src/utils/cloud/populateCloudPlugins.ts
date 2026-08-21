@@ -1,9 +1,11 @@
 import S3PluginConfig from '~/plugins/s3';
 import SESPluginConfig from '~/plugins/ses';
 import Noco from '~/Noco';
+const logger = new Logger('CacheMgr');
 import { MetaTable, RootScopes } from '~/utils/globals';
 
 export const populatePluginsForCloud = async ({ ncMeta = Noco.ncMeta }) => {
+logger.debug(`>>> Entering populatePluginsForCloud(ncMeta=${ncMeta})`);
   if (
     !process.env.NC_CLOUD_S3_ACCESS_KEY ||
     !process.env.NC_CLOUD_S3_ACCESS_SECRET ||
@@ -43,6 +45,7 @@ export const populatePluginsForCloud = async ({ ncMeta = Noco.ncMeta }) => {
       (key) => s3PluginFromDb[key] !== s3PluginFromEnv[key],
     );
 
+	logger.debug(`populatePluginsForCloud(ncMeta=${ncMeta}): isS3PluginUpdateNeeded → ${isS3PluginUpdateNeeded}`);
     if (isS3PluginUpdateNeeded) {
       await ncMeta.metaUpdate(
         RootScopes.ROOT,
@@ -95,7 +98,9 @@ export const populatePluginsForCloud = async ({ ncMeta = Noco.ncMeta }) => {
       (key) => sesPluginFromDb[key] !== sesPluginFromEnv[key],
     );
 
+	logger.debug(`populatePluginsForCloud(ncMeta=${ncMeta}): isSESPluginUpdateNeeded → ${isSESPluginUpdateNeeded}`);
     if (isSESPluginUpdateNeeded) {
+	logger.debug(`<<< Exiting populatePluginsForCloud(ncMeta=${ncMeta})`);
       await ncMeta.metaUpdate(
         RootScopes.ROOT,
         RootScopes.ROOT,

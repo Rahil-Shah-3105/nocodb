@@ -33,6 +33,7 @@ const isValidFileSize = computed(() => {
 })
 
 const handleCropImage = () => {
+console.debug('>>> Entering handleCropImage()');
   const { canvas } = cropperRef.value.getResult()
 
   if (!canvas) return
@@ -44,9 +45,11 @@ const handleCropImage = () => {
   ;(canvas as any).toBlob((blob: Blob) => {
     fileSize.value = blob.size
   }, imageConfig.type)
+console.debug('<<< Exiting handleCropImage()');
 }
 
 const handleUploadImage = async (fileToUpload: AttachmentReqType[]) => {
+console.debug(`>>> Entering handleUploadImage(fileToUpload=${fileToUpload})`);
   if (uploadConfig?.path) {
     try {
       const uploadResult = await api.storage.uploadByUrl(
@@ -76,6 +79,7 @@ const handleUploadImage = async (fileToUpload: AttachmentReqType[]) => {
 }
 
 const handleSaveImage = async () => {
+console.debug('>>> Entering handleSaveImage()');
   if (previewImage.value.canvas) {
     await handleUploadImage([
       {
@@ -88,13 +92,16 @@ const handleSaveImage = async () => {
       },
     ])
   }
+console.debug('<<< Exiting handleSaveImage()');
 }
 
 const defaultSize = ({ imageSize, visibleArea }: { imageSize: Record<string, any>; visibleArea: Record<string, any> }) => {
+console.debug(`>>> Entering defaultSize(imageSize=${imageSize},visibleArea=${visibleArea})`);
   return {
     width: (visibleArea || imageSize).width,
     height: (visibleArea || imageSize).height,
   }
+console.debug(`<<< Exiting defaultSize(imageSize=${imageSize},visibleArea=${visibleArea})`);
 }
 
 watch(

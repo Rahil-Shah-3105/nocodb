@@ -1,3 +1,4 @@
+import logger from "../utils/logger.js";
 export const ENTITY_NAME_MIN_LENGTH = 1;
 export const ENTITY_NAME_MAX_LENGTH = 150;
 
@@ -63,7 +64,9 @@ const DISALLOWED_CHARS_PATTERN = /[^\p{L}\p{N} \-_.,&'()]/gu;
  * and trimming. Returns an empty string if no allowed characters remain.
  */
 export function sanitizeEntityName(name: string | undefined | null): string {
+logger.debug(`>>> Entering sanitizeEntityName(name=${name})`);
   if (name == null) return '';
+logger.debug(`<<< Exiting sanitizeEntityName(name=${name})`);
   return name
     .replace(DISALLOWED_CHARS_PATTERN, ' ')
     .replace(CONSECUTIVE_SPACES_PATTERN, ' ')

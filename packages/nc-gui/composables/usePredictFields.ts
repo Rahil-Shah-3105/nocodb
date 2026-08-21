@@ -1,6 +1,7 @@
 import { ColumnHelper, UITypes } from 'nocodb-sdk'
 import type { WritableComputedRef } from '@vue/reactivity'
 import type { RuleObject } from 'ant-design-vue/es/form'
+const logger = NcDebug.initLogger()
 import { AiWizardTabsType, type PredictedFieldType } from '#imports'
 
 enum AiStep {
@@ -163,6 +164,7 @@ export const usePredictFields = createSharedComposable(
     const { validate } = useForm(fieldMappingFormState, validators)
 
     const getFieldWithDefautlValue = (field: PredictedFieldType) => {
+	logger.debug(`>>> Entering getFieldWithDefautlValue(field=${field})`);
       if ([UITypes.SingleSelect, UITypes.MultiSelect].includes(field.type)) {
         if (field.options) {
           const options: {
@@ -203,9 +205,11 @@ export const usePredictFields = createSharedComposable(
         is_ai_field: true,
         ai_temp_id: field.ai_temp_id,
       }
+	logger.debug(`getFieldWithDefautlValue(field=${field}): field.colOptions → ${field.colOptions}`);
     }
 
     const predictNextFields = async (): Promise<PredictedFieldType[]> => {
+	logger.debug('>>> Entering predictNextFields()');
       const fieldHistory = Array.from(
         new Set(
           activeTabPredictHistory.value
@@ -225,6 +229,7 @@ export const usePredictFields = createSharedComposable(
           ? predictNextButtons
           : _predictNextFields
 
+	logger.debug('<<< Exiting predictNextFields()');
       return (
         await predictionFn(
           meta.value?.id as string,
@@ -268,35 +273,42 @@ export const usePredictFields = createSharedComposable(
     }
 
     const disableAiMode = () => {
+	logger.debug('>>> Entering disableAiMode()');
       $e('c:column:ai:toggle:false', {
         mode: fieldPredictionMode.value,
       })
 
       onInit()
+	logger.debug('<<< Exiting disableAiMode()');
     }
 
     const predictMore = async () => {
+	logger.debug('>>> Entering predictMore()');
       calledFunction.value = 'predictMore'
 
       $e('a:column:ai:predict-more')
 
       const predictions = await predictNextFields()
 
+	logger.debug(`predictMore(): predictions → ${predictions}`);
       if (predictions.length) {
         predicted.value.push(...predictions)
         predictHistory.value.push(...predictions)
       } else if (!aiError.value) {
         message.info(`No more auto suggestions were found for ${meta.value?.title || 'the current table'}`)
+		logger.debug('<<< Exiting predictMore()');
       }
     }
 
     const predictRefresh = async (callback?: (field?: PredictedFieldType | undefined) => void) => {
+	logger.debug(`>>> Entering predictRefresh(callback=${callback})`);
       calledFunction.value = 'predictRefresh'
 
       $e('a:column:ai:predict-refresh')
 
       const predictions = await predictNextFields()
 
+	logger.debug(`predictRefresh(callback=${callback}): predictions → ${predictions}`);
       if (predictions.length) {
         predicted.value = [
           ...predicted.value.filter(
@@ -316,6 +328,7 @@ export const usePredictFields = createSharedComposable(
     }
 
     const predictFromPrompt = async (callback?: (field?: PredictedFieldType | undefined) => void) => {
+	logger.debug(`>>> Entering predictFromPrompt(callback=${callback})`);
       calledFunction.value = 'predictFromPrompt'
 
       $e('a:column:ai:predict-from-prompt', {
@@ -324,6 +337,7 @@ export const usePredictFields = createSharedComposable(
 
       const predictions = await predictNextFields()
 
+	logger.debug(`predictFromPrompt(callback=${callback}): predictions → ${predictions}`);
       if (predictions.length) {
         predicted.value = [
           ...predicted.value.filter(
@@ -347,6 +361,7 @@ export const usePredictFields = createSharedComposable(
 
     // Todo: update logic
     const onToggleTag = (field: PredictedFieldType) => {
+	logger.debug(`>>> Entering onToggleTag(field=${field})`);
       if (
         field.selected !== true &&
         (activeTabSelectedFields.value.length >= maxSelectionCount ||
@@ -362,10 +377,13 @@ export const usePredictFields = createSharedComposable(
       if (isFromTableExplorer?.value && field.selected) {
         const fieldIndex = predicted.value.findIndex((f) => f.ai_temp_id === field.ai_temp_id)
         if (fieldIndex === -1) return
+		logger.debug(`onToggleTag(field=${field}): fieldIndex → ${fieldIndex}`);
 
         const fieldToDeselect = predicted.value.splice(fieldIndex, 1)[0]
+		logger.debug(`onToggleTag(field=${field}): fieldToDeselect → ${fieldToDeselect}`);
 
         fieldToDeselect.selected = false
+		logger.debug(`onToggleTag(field=${field}): fieldToDeselect.selected → ${fieldToDeselect.selected}`);
 
         predicted.value.push(fieldToDeselect)
       } else {
@@ -376,21 +394,26 @@ export const usePredictFields = createSharedComposable(
             }
 
             t.selected = !field.selected
+			logger.debug(`onToggleTag(field=${field}): t.selected → ${t.selected}`);
           }
           return t
         })
       }
 
+	logger.debug(`<<< Exiting onToggleTag(field=${field})`);
       return true
     }
 
     const onSelectedTagClick = (field: PredictedFieldType) => {
+	logger.debug(`>>> Entering onSelectedTagClick(field=${field})`);
       activeSelectedField.value = field.ai_temp_id
     }
 
     const onSelectAll = () => {
+	logger.debug('>>> Entering onSelectAll()');
       if (selected.value.length >= maxSelectionCount) return
       let count = selected.value.length
+	logger.debug(`onSelectAll(): count → ${count}`);
 
       const remainingPredictedFields: PredictedFieldType[] = []
       const fieldsToAdd: PredictedFieldType[] = []
@@ -423,10 +446,12 @@ export const usePredictFields = createSharedComposable(
       // Update predicted with the remaining ones
       predicted.value = remainingPredictedFields
 
+	logger.debug('<<< Exiting onSelectAll()');
       return fieldsToAdd
     }
 
     const handleRefreshOnError = () => {
+	logger.debug('>>> Entering handleRefreshOnError()');
       switch (calledFunction.value) {
         case 'predictMore':
           return predictMore()
@@ -437,9 +462,11 @@ export const usePredictFields = createSharedComposable(
 
         default:
       }
+	logger.debug('<<< Exiting handleRefreshOnError()');
     }
 
     const validateAllFields = async () => {
+	logger.debug('>>> Entering validateAllFields()');
       try {
         await validate()
         return true
@@ -456,11 +483,14 @@ export const usePredictFields = createSharedComposable(
           return false
         }
       }
+	logger.debug('<<< Exiting validateAllFields()');
     }
 
     const saveFields = async (onSuccess: () => Promise<void>) => {
+	logger.debug(`>>> Entering saveFields(onSuccess=${onSuccess})`);
       const isValid = await validateAllFields()
 
+	logger.debug(`saveFields(onSuccess=${onSuccess}): isValid → ${isValid}`);
       if (!isValid) return false
 
       failedToSaveFields.value = false
@@ -499,6 +529,7 @@ export const usePredictFields = createSharedComposable(
         if (res && res.failedOps?.length) {
           const failedColumnTitle = res.failedOps.filter((o) => o?.column?.ai_temp_id).map((o) => o.column.ai_temp_id)
           predicted.value = predicted.value.filter((f) => {
+		logger.debug(`saveFields(onSuccess=${onSuccess}): failedColumnTitle → ${failedColumnTitle}`);
             if (failedColumnTitle.includes(f.formState?.ai_temp_id)) return true
 
             return false
@@ -514,10 +545,12 @@ export const usePredictFields = createSharedComposable(
         }
       } catch (e: any) {
         console.error(e)
+		logger.debug(`<<< Exiting saveFields(onSuccess=${onSuccess})`);
         return false
       }
     }
     const toggleAiMode = async (mode: 'field' | 'button' | 'formula' = 'field', fromFieldModal = false) => {
+	logger.debug(`>>> Entering toggleAiMode(mode=${mode},fromFieldModal=${fromFieldModal})`);
       $e('c:column:ai:toggle:true', {
         mode,
       })
@@ -533,6 +566,7 @@ export const usePredictFields = createSharedComposable(
       localIsFromFieldModal.value = !!fromFieldModal
 
       aiError.value = ''
+	logger.debug(`toggleAiMode(mode=${mode},fromFieldModal=${fromFieldModal}): aiError.value → ${aiError.value}`);
 
       aiMode.value = true
       aiModeStep.value = AiStep.init
@@ -544,12 +578,15 @@ export const usePredictFields = createSharedComposable(
 
       const predictions = await predictNextFields()
 
+	logger.debug(`toggleAiMode(mode=${mode},fromFieldModal=${fromFieldModal}): predictions → ${predictions}`);
       predicted.value = predictions
       predictHistory.value.push(...predictions)
       aiModeStep.value = AiStep.pick
+	logger.debug(`<<< Exiting toggleAiMode(mode=${mode},fromFieldModal=${fromFieldModal})`);
     }
 
     function onInit() {
+	logger.debug('>>> Entering onInit()');
       activeSelectedField.value = null
       fieldPredictionMode.value = 'field'
       aiMode.value = false

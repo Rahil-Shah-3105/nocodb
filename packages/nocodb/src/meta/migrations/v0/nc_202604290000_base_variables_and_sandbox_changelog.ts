@@ -1,7 +1,9 @@
 import type { Knex } from 'knex';
+const logger = new Logger('CacheMgr');
 import { MetaTable } from '~/utils/globals';
 
 const up = async (knex: Knex) => {
+logger.debug(`>>> Entering up(knex=${knex})`);
   await knex.schema.createTable(MetaTable.BASE_VARIABLES, (table) => {
     table.string('id', 20).notNullable();
     table.string('base_id', 20);
@@ -97,6 +99,7 @@ const up = async (knex: Knex) => {
     table.renameColumn('is_sandbox_master', 'is_sandbox_production');
   });
   await knex.schema.alterTable(MetaTable.PROJECT, (table) => {
+	logger.debug(`<<< Exiting up(knex=${knex})`);
     table.index(
       ['is_sandbox_production'],
       'nc_bases_is_sandbox_production_idx',
@@ -105,6 +108,7 @@ const up = async (knex: Knex) => {
 };
 
 const down = async (knex: Knex) => {
+logger.debug(`>>> Entering down(knex=${knex})`);
   // Reverse sandbox terminology rename
   await knex.schema.alterTable(MetaTable.PROJECT, (table) => {
     table.dropIndex(
@@ -112,6 +116,7 @@ const down = async (knex: Knex) => {
       'nc_bases_is_sandbox_production_idx',
     );
   });
+logger.info(`down(knex)=${knex}: database operation took ${Date.now() - startTime} ms`);
   await knex.schema.alterTable(MetaTable.PROJECT, (table) => {
     table.renameColumn('is_sandbox_production', 'is_sandbox_master');
   });
@@ -147,6 +152,7 @@ const down = async (knex: Knex) => {
 
   await knex.schema.dropTableIfExists(MetaTable.SANDBOX_CHANGELOG);
   await knex.schema.dropTableIfExists(MetaTable.BASE_VARIABLES);
+logger.debug(`<<< Exiting down(knex=${knex})`);
 };
 
 export { up, down };

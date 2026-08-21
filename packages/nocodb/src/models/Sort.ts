@@ -12,6 +12,7 @@ import {
 import NocoCache from '~/cache/NocoCache';
 import { extractProps } from '~/helpers/extractProps';
 import View from '~/models/View';
+const logger = new Logger('CacheMgr');
 import { isReplay } from '~/helpers/replayScope';
 
 export default class Sort {
@@ -32,7 +33,9 @@ export default class Sort {
   source_id?: string;
 
   constructor(data: Partial<SortType>) {
+	logger.debug(`>>> Entering constructor(data=${data})`);
     Object.assign(this, data);
+	logger.debug(`<<< Exiting constructor(data=${data})`);
   }
 
   // skip viewWebhookManager for this, Sort.deleteAll is not a standalone operation, it's invoked by view service
@@ -41,11 +44,13 @@ export default class Sort {
     viewId: string,
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering deleteAll(context=${context},viewId=${viewId},ncMeta=${ncMeta})`);
     await NocoCache.deepDel(
       context,
       `${CacheScope.SORT}:${viewId}`,
       CacheDelDirection.PARENT_TO_CHILD,
     );
+	const _start_deleteAll = Date.now();
     await ncMeta.metaDelete(
       context.workspace_id,
       context.base_id,
@@ -58,6 +63,8 @@ export default class Sort {
     // on delete, delete any optimised single query cache
     {
       const view = await View.get(context, viewId, false, ncMeta);
+	logger.debug(`deleteAll(context=${context},viewId=${viewId},ncMeta=${ncMeta}): view → ${view}`);
+	logger.info(`deleteAll(context=${context}, viewId=${viewId}, ncMeta=${ncMeta}): API call took ${Date.now() - _start_deleteAll} ms`);
       if (view) {
         await View.clearSingleQueryCache(
           context,
@@ -65,6 +72,7 @@ export default class Sort {
           [view],
           ncMeta,
         );
+		logger.debug(`<<< Exiting deleteAll(context=${context},viewId=${viewId},ncMeta=${ncMeta})`);
       }
     }
   }
@@ -74,6 +82,7 @@ export default class Sort {
     sortObj: Partial<Sort> & { push_to_top?: boolean; order?: number },
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering insert(context=${context},sortObj=${sortObj},ncMeta=${ncMeta})`);
     const insertObj = extractProps(sortObj, [
       'id',
       'fk_view_id',
@@ -92,6 +101,7 @@ export default class Sort {
       : { fk_view_id: sortObj.fk_view_id };
 
     const replayKeepOrder = isReplay() && sortObj.order != null;
+	logger.debug(`insert(context=${context},sortObj=${sortObj},ncMeta=${ncMeta}): replayKeepOrder → ${replayKeepOrder}`);
     if (replayKeepOrder) {
       insertObj.order = sortObj.order;
     } else {
@@ -113,17 +123,21 @@ export default class Sort {
       ncMeta,
     );
 
+	const _startApi_insert = Date.now();
+	logger.info(`insert(context=${context}, sortObj=${sortObj}, ncMeta=${ncMeta}): API call took ${Date.now() - _startApi_insert} ms`);
     if (!sortObj.source_id) {
       insertObj.source_id = model.source_id;
     }
 
     // increment existing order
     if (sortObj.push_to_top) {
+	logger.debug(`insert(context=${context},sortObj=${sortObj},ncMeta=${ncMeta}): insertObj.source_id → ${insertObj.source_id}`);
       await ncMeta.knex(MetaTable.SORT).where(parentCond).increment('order', 1);
     }
 
     if (isReplay() && sortObj.id) {
       insertObj.id = sortObj.id;
+	logger.debug(`insert(context=${context},sortObj=${sortObj},ncMeta=${ncMeta}): insertObj.id → ${insertObj.id}`);
     }
 
     const row = await ncMeta.metaInsert2(
@@ -156,6 +170,7 @@ export default class Sort {
     // on insert, delete any optimised single query cache
     await Sort.clearSingleQueryCacheForSort(context, row, ncMeta);
 
+	logger.debug(`<<< Exiting insert(context=${context},sortObj=${sortObj},ncMeta=${ncMeta})`);
     return this.get(context, row.id, ncMeta).then(async (sort) => {
       if (!sortObj.push_to_top) {
         if (sortObj.fk_view_id)
@@ -187,7 +202,9 @@ export default class Sort {
   }
 
   public getColumn(context: NcContext, ncMeta = Noco.ncMeta): Promise<Column> {
+	logger.debug(`>>> Entering getColumn(context=${context},ncMeta=${ncMeta})`);
     if (!this.fk_column_id) return null;
+	logger.debug(`<<< Exiting getColumn(context=${context},ncMeta=${ncMeta})`);
     return Column.get(
       context,
       {
@@ -209,6 +226,7 @@ export default class Sort {
     let { list: sortList } = cachedList;
     const { isNoneList } = cachedList;
     if (!isNoneList && !sortList.length) {
+	logger.debug(`>>> Entering list(context=${context},ncMeta=${ncMeta})`);
       sortList = await ncMeta.metaList2(
         context.workspace_id,
         context.base_id,
@@ -227,6 +245,7 @@ export default class Sort {
         (a.order != null ? a.order : Infinity) -
         (b.order != null ? b.order : Infinity),
     );
+	logger.debug(`<<< Exiting list(context=${context},ncMeta=${ncMeta})`);
     return sortList.map((s) => new Sort(s));
   }
 
@@ -245,6 +264,7 @@ export default class Sort {
     let { list: sortList } = cachedList;
     const { isNoneList } = cachedList;
     if (!isNoneList && !sortList.length) {
+	logger.debug(`>>> Entering listByLookupColumn(context=${context},ncMeta=${ncMeta})`);
       sortList = await ncMeta.metaList2(
         context.workspace_id,
         context.base_id,
@@ -266,6 +286,7 @@ export default class Sort {
         (a.order != null ? a.order : Infinity) -
         (b.order != null ? b.order : Infinity),
     );
+	logger.debug(`<<< Exiting listByLookupColumn(context=${context},ncMeta=${ncMeta})`);
     return sortList.map((s) => new Sort(s));
   }
 
@@ -276,8 +297,12 @@ export default class Sort {
     sort: { fk_view_id?: string; fk_lookup_col_id?: string },
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering clearSingleQueryCacheForSort(context=${context},sort=${sort},ncMeta=${ncMeta})`);
+	const _start_clearSingleQueryCacheForSort = Date.now();
+	logger.info(`clearSingleQueryCacheForSort(context=${context}, sort=${sort}, ncMeta=${ncMeta}): API call took ${Date.now() - _start_clearSingleQueryCacheForSort} ms`);
     if (sort?.fk_view_id) {
       const view = await View.get(context, sort.fk_view_id, false, ncMeta);
+	logger.debug(`clearSingleQueryCacheForSort(context=${context},sort=${sort},ncMeta=${ncMeta}): view → ${view}`);
       if (view) {
         await View.clearSingleQueryCache(
           context,
@@ -293,6 +318,7 @@ export default class Sort {
         ncMeta,
       );
       if (lookupCol?.fk_model_id) {
+		logger.debug(`<<< Exiting clearSingleQueryCacheForSort(context=${context},sort=${sort},ncMeta=${ncMeta})`);
         await View.clearSingleQueryCache(
           context,
           lookupCol.fk_model_id,
@@ -309,6 +335,8 @@ export default class Sort {
     body,
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering update(context=${context},sortId=${sortId},body=${body},ncMeta=${ncMeta})`);
+	const _start_update = Date.now();
     const updateObj = extractProps(body, [
       'fk_column_id',
       'direction',
@@ -330,9 +358,12 @@ export default class Sort {
     // on update, delete any optimised single query cache
     {
       const sort = await this.get(context, sortId, ncMeta);
+	logger.debug(`update(context=${context},sortId=${sortId},body=${body},ncMeta=${ncMeta}): sort → ${sort}`);
       await Sort.clearSingleQueryCacheForSort(context, sort, ncMeta);
     }
 
+	logger.info(`update(context=${context}, sortId=${sortId}, body=${body}, ncMeta=${ncMeta}): API call took ${Date.now() - _start_update} ms`);
+	logger.debug(`<<< Exiting update(context=${context},sortId=${sortId},body=${body},ncMeta=${ncMeta})`);
     return res;
   }
 
@@ -341,6 +372,8 @@ export default class Sort {
     sortId: string,
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering delete(context=${context},sortId=${sortId},ncMeta=${ncMeta})`);
+	const _start_delete = Date.now();
     const sort = await this.get(context, sortId, ncMeta);
 
     await ncMeta.metaDelete(
@@ -356,11 +389,14 @@ export default class Sort {
       CacheDelDirection.CHILD_TO_PARENT,
     );
 
+	logger.info(`delete(context=${context}, sortId=${sortId}, ncMeta=${ncMeta}): API call took ${Date.now() - _start_delete} ms`);
     // on delete, delete any optimised single query cache
     await Sort.clearSingleQueryCacheForSort(context, sort, ncMeta);
+	logger.debug(`delete(context=${context},sortId=${sortId},ncMeta=${ncMeta}): sort → ${sort}`);
   }
 
   public static async get(context: NcContext, id: any, ncMeta = Noco.ncMeta) {
+	logger.debug(`>>> Entering get(context=${context},id=${id},ncMeta=${ncMeta})`);
     let sortData =
       id &&
       (await NocoCache.get(
@@ -377,6 +413,7 @@ export default class Sort {
       );
       await NocoCache.set(context, `${CacheScope.SORT}:${id}`, sortData);
     }
+	logger.debug(`<<< Exiting get(context=${context},id=${id},ncMeta=${ncMeta})`);
     return sortData && new Sort(sortData);
   }
 
@@ -384,6 +421,7 @@ export default class Sort {
     context: NcContext,
     ncMeta = Noco.ncMeta,
   ): Promise<Model> {
+	logger.debug(`>>> Entering getModel(context=${context},ncMeta=${ncMeta})`);
     return Model.getByIdOrName(
       context,
       {
@@ -391,6 +429,7 @@ export default class Sort {
       },
       ncMeta,
     );
+	logger.debug(`<<< Exiting getModel(context=${context},ncMeta=${ncMeta})`);
   }
 }
 

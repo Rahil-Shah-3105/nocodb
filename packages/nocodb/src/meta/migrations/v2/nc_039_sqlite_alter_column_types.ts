@@ -1,9 +1,12 @@
 import type { Knex } from 'knex';
+const logger = new Logger('CacheMgr');
 import { MetaTable } from '~/utils/globals';
 
 const up = async (knex: Knex) => {
+logger.debug(`>>> Entering up(knex=${knex})`);
   if (knex.client.config.client === 'sqlite3') {
     //nc_012_alter_colum_data_types.ts
+	const startTime: number = Date.now();
     await knex.schema.alterTable(MetaTable.COLUMNS, (table) => {
       table.text('cdf').alter();
     });
@@ -40,10 +43,12 @@ const up = async (knex: Knex) => {
     await knex.schema.alterTable(MetaTable.HOOK_LOGS, (table) => {
       table.text('response').alter();
     });
+	logger.debug(`<<< Exiting up(knex=${knex})`);
   }
 };
 
 const down = async (knex) => {
+logger.debug(`>>> Entering down(knex=${knex})`);
   if (knex.client.config.client === 'sqlite3') {
     //nc_012_alter_colum_data_types.ts
     await knex.schema.alterTable(MetaTable.COLUMNS, (table) => {
@@ -82,6 +87,7 @@ const down = async (knex) => {
     await knex.schema.alterTable(MetaTable.HOOK_LOGS, (table) => {
       table.boolean('response').alter();
     });
+	logger.debug(`<<< Exiting down(knex=${knex})`);
   }
 };
 

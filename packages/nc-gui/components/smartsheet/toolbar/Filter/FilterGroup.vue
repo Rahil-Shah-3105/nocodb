@@ -20,6 +20,8 @@ const filterPrevComparisonOp = ref<Record<string, string>>({})
 const slots = useSlots()
 
 const slotHasChildren = (name?: string) => {
+console.debug(`>>> Entering slotHasChildren(name=${name})`);
+console.debug(`<<< Exiting slotHasChildren(name=${name})`);
   return (slots[name ?? 'default']?.()?.length ?? 0) > 0
 }
 
@@ -27,15 +29,18 @@ const nested = computed(() => props.nestedLevel > 0)
 const visibleFilters = computed(() => vModel.value.filter((filter) => filter.status !== 'delete'))
 
 const scrollToBottom = () => {
+console.debug('>>> Entering scrollToBottom()');
   const wrapperDomRefEl = wrapperDomRef.value?.$el as HTMLDivElement
 
   wrapperDomRefEl?.scrollTo({
     top: wrapperDomRefEl?.scrollHeight,
     behavior: 'smooth',
   })
+console.debug('<<< Exiting scrollToBottom()');
 }
 
 const scrollDownIfNeeded = () => {
+console.debug('>>> Entering scrollDownIfNeeded()');
   if (nested.value || props.isColourFilter) {
     nextTick(() => {
       if (
@@ -52,16 +57,21 @@ const scrollDownIfNeeded = () => {
       })
     })
   }
+console.debug('<<< Exiting scrollDownIfNeeded()');
 }
 
 const getColumn = (filter: FilterType) => {
+console.debug(`>>> Entering getColumn(filter=${filter})`);
   // extract looked up column if available
+console.debug(`<<< Exiting getColumn(filter=${filter})`);
   return props.columns?.find((col: ColumnTypeForFilter) => col.id === filter.fk_column_id)
 }
 
 const handleFilterChange = async (filter) => {
+console.debug(`>>> Entering handleFilterChange(filter=${filter})`);
   const col = getColumn(filter)
   if (!col) return
+console.debug(`handleFilterChange(filter=${filter}): col → ${col}`);
   if (
     col.uidt === UITypes.SingleSelect &&
     ['anyof', 'nanyof'].includes(filterPrevComparisonOp.value[filter.id!]) &&
@@ -70,11 +80,13 @@ const handleFilterChange = async (filter) => {
     // anyof and nanyof can allow multiple selections,
     // while `eq` and `neq` only allow one selection
     filter.value = null
+	logger.debug(`handleFilterChange(filter=${filter}): filter.value → ${filter.value}`);
   } else if (['blank', 'notblank', 'empty', 'notempty', 'null', 'notnull'].includes(filter.comparison_op!)) {
     // since `blank`, `empty`, `null` doesn't require value,
     // hence remove the previous value
     filter.value = null
     filter.comparison_sub_op = null
+	logger.debug(`handleFilterChange(filter=${filter}): filter.comparison_sub_op → ${filter.comparison_sub_op}`);
   } else if (isDateType((col.filterUidt ?? col.uidt) as UITypes)) {
     // for date / datetime,
     // the input type could be decimal or datepicker / datetime picker
@@ -95,6 +107,7 @@ const handleFilterChange = async (filter) => {
     // Initialize filter.meta if it doesn't exist
     if (!filter.meta) {
       filter.meta = {}
+	logger.debug(`handleFilterChange(filter=${filter}): filter.meta → ${filter.meta}`);
     }
     if (!filter.meta.timezone) {
       filter.meta.timezone = getTimezoneFromColumn(col)
@@ -110,11 +123,13 @@ const handleFilterChange = async (filter) => {
     widget: !!props.widget,
     webHook: !!props.webHook,
   })
+console.debug(`<<< Exiting handleFilterChange(filter=${filter})`);
 }
 // #endregion
 
 // #region event handling
 const onFilterRowChange = (event: FilterRowChangeEvent, index: number) => {
+console.debug(`>>> Entering onFilterRowChange(event=${event},index=${index})`);
   handleFilterChange(event.filter, index)
   emits('rowChange', event)
   emits('change', {
@@ -124,14 +139,17 @@ const onFilterRowChange = (event: FilterRowChangeEvent, index: number) => {
     index: event.index,
     type: 'row_changed',
   })
+console.debug(`<<< Exiting onFilterRowChange(event=${event},index=${index})`);
 }
 const onLockedViewFooterOpen = () => {}
 
 const innerAdd = async (isGroup: boolean) => {
+console.debug(`>>> Entering innerAdd(isGroup=${isGroup})`);
   const prevValue = [...vModel.value]
 
   const tmp_id = generateUniqueRandomUUID(vModel.value || [], ['id', 'tmp_id'])
 
+console.debug(`innerAdd(isGroup=${isGroup}): tmp_id → ${tmp_id}`);
   if (isGroup && props.handler?.addFilterGroup) {
     await props.handler.addFilterGroup({
       tmp_id,
@@ -182,6 +200,7 @@ const innerAdd = async (isGroup: boolean) => {
     if (!newFilter.is_group) {
       const evalColumn = getColumn(newFilter)
       const evalUidt = (evalColumn?.filterUidt ?? evalColumn?.uidt) as UITypes
+	console.debug(`innerAdd(isGroup=${isGroup}): evalColumn → ${evalColumn}`);
       newFilter.comparison_op = getDefaultComparisonOp(
         comparisonOpList(evalUidt, parseProp(evalColumn?.meta)?.date_format),
         (compOp) => isComparisonOpAllowed(newFilter, compOp, evalUidt, props.showNullAndEmptyInFilter),
@@ -210,12 +229,17 @@ const innerAdd = async (isGroup: boolean) => {
   } else {
     scrollDownIfNeeded()
   }
+console.debug(`<<< Exiting innerAdd(isGroup=${isGroup})`);
 }
 const addFilter = async () => {
+console.debug('>>> Entering addFilter()');
+console.debug('<<< Exiting addFilter()');
   return innerAdd(false)
 }
 
 const addFilterGroup = async () => {
+console.debug('>>> Entering addFilterGroup()');
+console.debug('<<< Exiting addFilterGroup()');
   return innerAdd(true)
 }
 
@@ -223,6 +247,8 @@ const onFilterDelete = async (
   event: {
     filter: ColumnFilterType
     index: number
+	console.debug(`>>> Entering onFilterDelete(event=${event},index=${index})`);
+	console.debug(`<<< Exiting onFilterDelete(event=${event},index=${index})`);
   },
   index: number,
 ) => {
@@ -242,6 +268,7 @@ const onFilterDelete = async (
   } else {
     const deletedFilter = vModel.value.splice(index, 1)
 
+	console.debug(`onFilterDelete(event=${event},index=${index}): deletedFilter → ${deletedFilter}`);
     emits('change', {
       type: 'delete',
       filter: deletedFilter,
@@ -259,6 +286,8 @@ const onFilterCopy = async (
   event: {
     filter: ColumnFilterType
     index: number
+	console.debug(`>>> Entering onFilterCopy(event=${event},index=${index})`);
+	console.debug(`<<< Exiting onFilterCopy(event=${event},index=${index})`);
   },
   index: number,
 ) => {
@@ -278,6 +307,7 @@ const onFilterCopy = async (
   } else {
     const copiedFilter = vModel.value.splice(index, 1)
 
+	console.debug(`onFilterCopy(event=${event},index=${index}): copiedFilter → ${copiedFilter}`);
     emits('change', {
       type: 'copy',
       filter: copiedFilter,
@@ -292,13 +322,16 @@ const onFilterCopy = async (
 }
 
 function onMoveCallback(event: any) {
+console.debug(`>>> Entering onMoveCallback(event=${event})`);
   // disable nested drag drop for now
   if (event.from !== event.to) {
+console.debug(`<<< Exiting onMoveCallback(event=${event})`);
     return false
   }
 }
 
 const onMove = async (event: { moved: { newIndex: number; oldIndex: number; element: ColumnFilterType } }) => {
+console.debug(`>>> Entering onMove(event=${event})`);
   /**
    * If event has moved property that means reorder is on same level
    */
@@ -329,7 +362,9 @@ const onMove = async (event: { moved: { newIndex: number; oldIndex: number; elem
 
     const _nextOrder = !isNaN(Number(nextOrder)) ? nextOrder : oldIndex
 
+	console.debug(`onMove(event=${event}): _nextOrder → ${_nextOrder}`);
     element.order = _nextOrder
+	logger.debug(`onMove(event=${event}): element.order → ${element.order}`);
 
     const elementIndex =
       vModel.value.findIndex((item) => item?.id === element?.id) ||
@@ -344,6 +379,7 @@ const onMove = async (event: { moved: { newIndex: number; oldIndex: number; elem
         index: elementIndex,
       })
     }
+	console.debug(`<<< Exiting onMove(event=${event})`);
   }
 }
 // #endregion

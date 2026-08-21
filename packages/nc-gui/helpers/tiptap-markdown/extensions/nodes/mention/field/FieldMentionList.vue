@@ -16,19 +16,25 @@ export default {
   },
 
   data() {
+	console.debug('>>> Entering data()');
     return {
       selectedIndex: 0,
     }
+	console.debug('<<< Exiting data()');
   },
 
   watch: {
     items() {
+	console.debug('>>> Entering items()');
       this.selectedIndex = 0
+	logger.debug(`items(): this.selectedIndex → ${this.selectedIndex}`);
     },
     selectedIndex() {
+	console.debug('>>> Entering selectedIndex()');
       nextTick(() => {
         this.scrollToSelected()
       })
+		console.debug('<<< Exiting selectedIndex()');
     },
   },
 
@@ -36,6 +42,7 @@ export default {
 
   methods: {
     onKeyDown({ event }) {
+	console.debug(`>>> Entering onKeyDown(event=${event})`);
       if (event.key === 'ArrowUp') {
         this.upHandler()
 
@@ -65,29 +72,38 @@ export default {
         }, 250)
       }
 
+	console.debug(`<<< Exiting onKeyDown(event=${event})`);
       return false
     },
 
     scrollToSelected() {
+	console.debug('>>> Entering scrollToSelected()');
       const selectedElement = this.$el.querySelector('.is-selected')
       if (selectedElement) {
+		console.debug(`scrollToSelected(): selectedElement → ${selectedElement}`);
         selectedElement.scrollIntoView({ block: 'nearest' })
       }
+		console.debug('<<< Exiting scrollToSelected()');
     },
 
     upHandler() {
+	console.debug('>>> Entering upHandler()');
       this.selectedIndex = (this.selectedIndex + this.items.length - 1) % this.items.length
     },
 
     downHandler() {
+	console.debug('>>> Entering downHandler()');
       this.selectedIndex = (this.selectedIndex + 1) % this.items.length
     },
 
     enterHandler(e) {
+	console.debug(`>>> Entering enterHandler(e=${e})`);
       this.selectItem(this.selectedIndex, e)
+	console.debug(`<<< Exiting enterHandler(e=${e})`);
     },
 
     selectItem(index, _e) {
+	console.debug(`>>> Entering selectItem(index=${index},_e=${_e})`);
       const item = this.items[index]
 
       if (item) {
@@ -95,6 +111,7 @@ export default {
           id: item.title,
         })
       }
+		console.debug(`<<< Exiting selectItem(index=${index},_e=${_e})`);
     },
   },
 }

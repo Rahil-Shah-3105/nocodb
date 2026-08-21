@@ -47,6 +47,7 @@ const renameTitle = ref('')
 const inputBox = ref()
 
 const handleFileRenameStart = () => {
+console.debug('>>> Entering handleFileRenameStart()');
   if (!props.renameInline) {
     renameFile(props.attachment, props.index)
     return
@@ -59,14 +60,17 @@ const handleFileRenameStart = () => {
       inputBox.value.select()
     }, 100)
   })
+console.debug('<<< Exiting handleFileRenameStart()');
 }
 
 const handleResetFileRename = () => {
+console.debug('>>> Entering handleResetFileRename()');
   renameTitle.value = ''
   isRenamingFile.value = false
 }
 
 const handleFileRename = async () => {
+console.debug('>>> Entering handleFileRename()');
   if (!isRenamingFile.value) return
 
   if (renameTitle.value) {
@@ -74,19 +78,23 @@ const handleFileRename = async () => {
       await renameFileInline(props.index, renameTitle.value)
       handleResetFileRename()
     } catch (e) {
+	console.error('Exception in handleFileRename():', (e as Error).message, e);
       message.error('Error while renaming file')
       throw e
     }
   }
+console.debug('<<< Exiting handleFileRename()');
 }
 
 const handleFileDeleteStart = () => {
+console.debug('>>> Entering handleFileDeleteStart()');
   if (!props.confirmToDelete) {
     removeFile(props.index)
     return
   }
 
   emits('onDelete')
+console.debug('<<< Exiting handleFileDeleteStart()');
 }
 </script>
 

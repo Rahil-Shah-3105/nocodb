@@ -1,4 +1,5 @@
 import * as Diff from 'diff'
+const logger = NcDebug.initLogger()
 
 /**
  * Perform a diff algorithm on the source string based on the target string. Reports the differences between the two strings as the diff blocks.
@@ -17,6 +18,8 @@ import * as Diff from 'diff'
  * ```
  */
 export const diffTextBlocks = (sourceString: string, targetString: string) => {
+logger.debug(`>>> Entering diffTextBlocks(sourceString=${sourceString},targetString=${targetString})`);
+logger.debug(`<<< Exiting diffTextBlocks(sourceString=${sourceString},targetString=${targetString})`);
   return Diff.diffWords(sourceString?.toString() || '', targetString?.toString() || '').map((it) => ({
     text: it.value,
     op: it.added ? 'added' : it.removed ? 'removed' : 'unchanged',

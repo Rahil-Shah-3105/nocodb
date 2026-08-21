@@ -5,6 +5,7 @@ import type { NcContext } from '~/interface/config';
 import { MetaTable } from '~/utils/globals';
 import Column from '~/models/Column';
 import Filter from '~/models/Filter';
+const logger = new Logger('CacheMgr');
 
 // as of 0.105.3, year, time, date and datetime filters include `is like` and `is not like` which are not practical
 // `removeLikeAndNlikeFilters` in this upgrader is simply to remove them
@@ -95,8 +96,11 @@ function migrateEmptyAndNullFilters(
 }
 
 export default async function ({ ncMeta }: NcUpgraderCtx) {
+logger.debug(`>>> Entering function(ncMeta=${ncMeta})`);
   const filters = await ncMeta.knexConnection(MetaTable.FILTER_EXP);
   for (const filter of filters) {
+	const _start_function = Date.now();
+	logger.debug(`function(ncMeta=${ncMeta}): filters → ${filters}`);
     if (!filter.fk_column_id || filter.is_group) {
       continue;
     }
@@ -112,12 +116,14 @@ export default async function ({ ncMeta }: NcUpgraderCtx) {
       ncMeta,
     );
     if ([UITypes.Date, UITypes.DateTime].includes(col.uidt)) {
+	logger.info(`function(ncMeta=${ncMeta}): API call took ${Date.now() - _start_function} ms`);
       await Promise.all([
         ...removeLikeAndNlikeFilters(context, filter, ncMeta),
         ...migrateEmptyAndNullFilters(context, filter, ncMeta),
         ...migrateEqAndNeqFilters(context, filter, ncMeta),
       ]);
     } else if ([UITypes.Time, UITypes.Year].includes(col.uidt)) {
+	logger.debug(`<<< Exiting function(ncMeta=${ncMeta})`);
       await Promise.all([
         ...removeLikeAndNlikeFilters(context, filter, ncMeta),
         ...migrateEmptyAndNullFilters(context, filter, ncMeta),

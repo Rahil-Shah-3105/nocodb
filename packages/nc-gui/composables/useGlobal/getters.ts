@@ -1,5 +1,6 @@
 import { ref } from 'vue'
 import type { Getters, State } from './types'
+const logger = NcDebug.initLogger()
 
 export function useGlobalGetters(state: State): Getters {
   /** Verify that a user is signed in by checking if token exists and is not expired */
@@ -26,7 +27,10 @@ export function useGlobalGetters(state: State): Getters {
     set: (_loading) => (loading.value = _loading),
   })
 
+logger.debug(`useGlobalGetters(state=${state}): loading → ${loading}`);
   const getResponsiveValue = <T>(mobile: T, desktop: T): T => {
+	logger.debug(`>>> Entering useGlobalGetters(state=${state})`);
+	logger.debug(`<<< Exiting useGlobalGetters(state=${state})`);
     return state.isMobileMode.value ? mobile : desktop
   }
 

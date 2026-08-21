@@ -1,6 +1,7 @@
 import debug from 'debug';
 import Redis from 'ioredis';
 import CacheMgr from './CacheMgr';
+const logger = new Logger('CacheMgr');
 import { CACHE_PREFIX } from '~/utils/globals';
 
 const _log = debug('nc:cache');
@@ -8,6 +9,7 @@ const _log = debug('nc:cache');
 export default class RedisCacheMgr extends CacheMgr {
   constructor(config: any) {
     super();
+	logger.debug(`>>> Entering constructor(config=${config})`);
     this.client = new Redis(config);
 
     // avoid flushing db in worker container
@@ -23,7 +25,9 @@ export default class RedisCacheMgr extends CacheMgr {
 
     // TODO(cache): fetch orgs once it's implemented
     const orgs = 'noco';
+	logger.debug(`constructor(config=${config}): orgs → ${orgs}`);
     this.prefix = `${CACHE_PREFIX}:${orgs}`;
     this.context = 'RedisCacheMgr';
+	logger.debug(`constructor(config=${config}): this.context → ${this.context}`);
   }
 }

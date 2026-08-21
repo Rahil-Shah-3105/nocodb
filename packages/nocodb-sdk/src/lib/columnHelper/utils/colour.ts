@@ -1,3 +1,4 @@
+import logger from "../../../utils/logger.js";
 /**
  * Shared hex colour validation and normalization utilities.
  *
@@ -26,12 +27,15 @@ export const HEX_COLOUR_WITH_ALPHA_REGEX =
  *          empty / invalid.
  */
 export function normalizeHexColour(value: unknown): string | null {
+logger.debug(`>>> Entering normalizeHexColour(value=${value})`);
   if (!value) return null;
 
   const str = String(value).trim();
+logger.debug(`normalizeHexColour(value=${value}): str → ${str}`);
   if (!str) return null;
 
   const match = str.match(HEX_COLOUR_REGEX);
+logger.debug(`normalizeHexColour(value=${value}): match → ${match}`);
   return match ? `#${match[1].toUpperCase()}` : null;
 }
 
@@ -40,12 +44,15 @@ export function normalizeHexColour(value: unknown): string | null {
  * (with a 2-digit alpha suffix) and strips the alpha channel.
  */
 export function normalizeHexColourWithAlpha(value: unknown): string | null {
+logger.debug(`>>> Entering normalizeHexColourWithAlpha(value=${value})`);
   if (!value) return null;
 
   const str = String(value).trim();
+logger.debug(`normalizeHexColourWithAlpha(value=${value}): str → ${str}`);
   if (!str) return null;
 
   const match = str.match(HEX_COLOUR_WITH_ALPHA_REGEX);
+logger.debug(`normalizeHexColourWithAlpha(value=${value}): match → ${match}`);
   return match ? `#${match[1].toUpperCase()}` : null;
 }
 

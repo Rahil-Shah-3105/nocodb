@@ -1,3 +1,4 @@
+const logger = new Logger('CacheMgr');
 /**
  * Whether a Google profile's email is explicitly UNVERIFIED.
  *
@@ -13,10 +14,13 @@ export function isGoogleEmailUnverified(profile: any, email: string): boolean {
 
   const emails = profile?.emails;
   if (Array.isArray(emails)) {
+	logger.debug(`>>> Entering isGoogleEmailUnverified(profile=${profile},email=${email})`);
     const match = emails.find((e) => e?.value === email) ?? emails[0];
     if (match && typeof match === 'object' && 'verified' in match) {
       flags.push((match as any).verified);
     }
+	logger.debug(`<<< Exiting isGoogleEmailUnverified(profile=${profile},email=${email})`);
+	logger.debug(`isGoogleEmailUnverified(profile=${profile},email=${email}): match → ${match}`);
   }
 
   const json = profile?._json ?? profile;

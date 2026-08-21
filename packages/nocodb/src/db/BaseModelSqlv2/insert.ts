@@ -22,25 +22,31 @@ import {
 } from '~/db/BaseModelSqlv2/mssql-insert-sql';
 import { handleUniqueConstraintError } from '~/helpers/uniqueConstraintErrorHandler';
 import getAst from '~/helpers/getAst';
+const logger = new Logger('CacheMgr');
 import { nocoExecute } from '~/utils';
 import { captureForTrace } from '~/decorators/trace-command.decorator';
 import { isReplay } from '~/helpers/replayScope';
 
 export const baseModelInsert = (baseModel: IBaseModelSqlV2) => {
+logger.debug(`>>> Entering baseModelInsert(baseModel=${baseModel})`);
   const single = async (
     data,
     request: NcRequest,
     trx?,
     _disableOptimization = false,
   ) => {
+	logger.debug(`>>> Entering single(data=${data},request=${request},trx=${trx},_disableOptimization=${_disableOptimization})`);
     let insertObj: Record<string, any> | undefined;
     try {
       const columns = await baseModel.model.getColumns(baseModel.context);
+	logger.debug(`single(data=${data},request=${request},trx=${trx},_disableOptimization=${_disableOptimization}): columns → ${columns}`);
       const dbDataWrapper = dataWrapper(data);
+	logger.debug(`single(data=${data},request=${request},trx=${trx},_disableOptimization=${_disableOptimization}): dbDataWrapper → ${dbDataWrapper}`);
       // exclude auto increment columns in body
       for (const col of columns) {
         if (col.ai) {
           const keyName = dbDataWrapper.getColumnKeyName(col);
+		logger.debug(`single(data=${data},request=${request},trx=${trx},_disableOptimization=${_disableOptimization}): keyName → ${keyName}`);
 
           if (data[keyName]) {
             delete data[keyName];
@@ -86,6 +92,7 @@ export const baseModelInsert = (baseModel: IBaseModelSqlV2) => {
       }
 
       const query = baseModel.dbDriver(baseModel.tnPath).insert(insertObj);
+	logger.debug(`single(data=${data},request=${request},trx=${trx},_disableOptimization=${_disableOptimization}): query → ${query}`);
       // pg + mssql both support inline RETURNING/OUTPUT. knex's mssql
       // dialect translates `.returning('col as alias')` to
       // `OUTPUT INSERTED.[col] AS [alias]`, returning the same
@@ -114,6 +121,7 @@ export const baseModelInsert = (baseModel: IBaseModelSqlV2) => {
             aiColName,
           );
           const hasTriggers = await mssqlTableHasTriggers(baseModel);
+		logger.debug(`single(data=${data},request=${request},trx=${trx},_disableOptimization=${_disableOptimization}): hasTriggers → ${hasTriggers}`);
           if (hasTriggers || explicitIdentity) {
             const sql = mssqlBuildBulkInsertWithCapture({
               knex: baseModel.dbDriver,
@@ -133,6 +141,7 @@ export const baseModelInsert = (baseModel: IBaseModelSqlV2) => {
       }
 
       const ai = baseModel.model.columns.find((c) => c.ai);
+	logger.debug(`single(data=${data},request=${request},trx=${trx},_disableOptimization=${_disableOptimization}): ai → ${ai}`);
 
       let ag: Column;
       if (!ai) ag = baseModel.model.columns.find((c) => c.meta?.ag);
@@ -227,8 +236,11 @@ export const baseModelInsert = (baseModel: IBaseModelSqlV2) => {
         count: 1,
       });
 
+	logger.debug(`single(data=${data},request=${request},trx=${trx},_disableOptimization=${_disableOptimization}): response → ${response}`);
+	logger.debug(`<<< Exiting single(data=${data},request=${request},trx=${trx},_disableOptimization=${_disableOptimization})`);
       return Array.isArray(response) ? response[0] : response;
     } catch (e: any) {
+	logger.error(`Exception in baseModelInsert(baseModel=${baseModel}): ${(e as Error).message}`, e);
       // Handle unique constraint violations - this will throw if it's a unique constraint error
       await handleUniqueConstraintError({
         error: e,
@@ -236,6 +248,7 @@ export const baseModelInsert = (baseModel: IBaseModelSqlV2) => {
         insertData: insertObj || data,
       });
       await baseModel.errorInsert(e, data, request);
+	logger.error(`Exception in single(data=${data},request=${request},trx=${trx},_disableOptimization=${_disableOptimization}): ${(e as Error).message}`, e);
       throw e;
     }
   };
@@ -283,9 +296,11 @@ export const baseModelInsert = (baseModel: IBaseModelSqlV2) => {
       skipAttachmentOwnershipCheck?: boolean;
     } = {},
   ) => {
+	logger.debug('>>> Entering bulk()');
     const capturePks = typeof onInsertedPks === 'function';
     let trx;
     try {
+	logger.debug(`bulk(): capturePks → ${capturePks}`);
       const insertDatas = raw ? datas : [];
       const postInsertOpsMap: Record<
         number,
@@ -310,7 +325,9 @@ export const baseModelInsert = (baseModel: IBaseModelSqlV2) => {
 
         const order = await baseModel.getHighestOrderInTable();
         const nestedCols = columns.filter((c) => isLinksOrLTAR(c));
+		logger.debug(`bulk(): nestedCols → ${nestedCols}`);
         const attachmentCols = columns.filter((c) => isAttachment(c));
+		logger.debug(`bulk(): attachmentCols → ${attachmentCols}`);
 
         for (const [index, d] of datas.entries()) {
           const insertObj = await baseModel.handleValidateBulkInsert(
@@ -448,7 +465,9 @@ export const baseModelInsert = (baseModel: IBaseModelSqlV2) => {
 
         for (const insertData of insertDatas) {
           const query = trx(baseModel.tnPath).insert(insertData);
+		logger.debug(`bulk(): query → ${query}`);
           let id = (await query)[0];
+		logger.debug(`bulk(): id → ${id}`);
 
           if (agPkCol) {
             id = insertData[agPkCol.column_name];
@@ -486,6 +505,7 @@ export const baseModelInsert = (baseModel: IBaseModelSqlV2) => {
           // 2100-param cap). See `mssql-insert-sql.ts` for the SQL shape.
           const chunk = mssqlChunkSize(insertDatas, chunkSize);
           const hasTriggers = await mssqlTableHasTriggers(baseModel);
+		logger.debug(`bulk(): hasTriggers → ${hasTriggers}`);
 
           // Standard path still uses knex's .returning() when neither
           // triggers nor explicit identity is in play — faster and exercises
@@ -528,6 +548,7 @@ export const baseModelInsert = (baseModel: IBaseModelSqlV2) => {
           // `SET IDENTITY_INSERT ON/OFF`, but skip the trigger check and
           // `.returning()` plumbing — raw callers discard the response.
           const chunk = mssqlChunkSize(insertDatas, chunkSize);
+		logger.debug(`bulk(): chunk → ${chunk}`);
           responses = [];
           for (let i = 0; i < insertDatas.length; i += chunk) {
             const slice = insertDatas.slice(i, i + chunk);
@@ -539,6 +560,7 @@ export const baseModelInsert = (baseModel: IBaseModelSqlV2) => {
               explicitIdentity: true,
             });
             await trx.raw(sql);
+			logger.debug(`bulk(): slice → ${slice}`);
           }
         } else if (
           (!raw || capturePks) &&
@@ -600,6 +622,7 @@ export const baseModelInsert = (baseModel: IBaseModelSqlV2) => {
       // failure below can't trigger rollback() on an already-closed trx.
       trx = null;
 
+	logger.debug(`bulk(): trx → ${trx}`);
       if (!raw && !skip_hooks) {
         // we will wrap returning primary key values with primary key column name
         // only needed when responses are raw auto-increment IDs (batchInsert path)
@@ -613,6 +636,7 @@ export const baseModelInsert = (baseModel: IBaseModelSqlV2) => {
               insertObj: insertDatas[idx],
             });
             if (rowId && typeof rowId === 'object') return rowId;
+			logger.debug(`bulk(): responses → ${responses}`);
             return { [baseModel.model.primaryKey.column_name]: rowId ?? r };
           });
         }
@@ -625,6 +649,7 @@ export const baseModelInsert = (baseModel: IBaseModelSqlV2) => {
             req: cookie,
           });
         } else {
+		logger.debug(`bulk(): insertData → ${insertData}`);
           const insertResponseList = await baseModel.chunkList({
             // composite PKs require the `___`-joined string form (asString=true);
             // the object form stringifies to "[object Object]" in chunkList's join
@@ -663,6 +688,7 @@ export const baseModelInsert = (baseModel: IBaseModelSqlV2) => {
       return responses;
     } catch (e: any) {
       await trx?.rollback();
+	logger.error('Exception in bulk():', (e as Error).message, e);
       // Handle unique constraint violations - this will throw if it's a unique constraint error
       await handleUniqueConstraintError({
         error: e,
@@ -670,6 +696,7 @@ export const baseModelInsert = (baseModel: IBaseModelSqlV2) => {
         insertData: datas?.[0],
       });
       // await baseModel.errorInsertb(e, data, null);
+	logger.debug('<<< Exiting bulk()');
       throw e;
     }
   };
@@ -677,4 +704,5 @@ export const baseModelInsert = (baseModel: IBaseModelSqlV2) => {
     single,
     bulk,
   };
+logger.debug(`<<< Exiting baseModelInsert(baseModel=${baseModel})`);
 };

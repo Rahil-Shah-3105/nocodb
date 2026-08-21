@@ -1,3 +1,4 @@
+const logger = new Logger('CacheMgr');
 import { DBErrorExtractor } from '~/helpers/db-error/extractor';
 
 /**
@@ -22,6 +23,8 @@ function extractColumnFromMessage(msg: string): string | undefined {
     msg.match(/column "([^"]+)"/i) ||
     msg.match(/column `([^`]+)`/i) ||
     msg.match(/column '([^']+)'/i);
+	logger.debug(`>>> Entering extractColumnFromMessage(msg=${msg})`);
+logger.debug(`<<< Exiting extractColumnFromMessage(msg=${msg})`);
   return m?.[1];
 }
 

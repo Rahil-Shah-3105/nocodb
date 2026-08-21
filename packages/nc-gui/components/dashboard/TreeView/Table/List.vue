@@ -64,6 +64,7 @@ const sortables: Record<string, Sortable> = {}
 
 // Persist a single table's new order to the backend
 function persistTableOrder(tableId: string, order: number) {
+console.debug(`>>> Entering persistTableOrder(tableId=${tableId},order=${order})`);
   return $api.internal.postOperation(
     base.value.fk_workspace_id!,
     base.value.id!,
@@ -75,24 +76,31 @@ function persistTableOrder(tableId: string, order: number) {
       order,
     },
   )
+console.debug(`<<< Exiting persistTableOrder(tableId=${tableId},order=${order})`);
 }
 
 // Force the sortable list to re-render (SortableJS mutates the DOM directly, so
 // Vue's patch can miss the reorder unless we bump the container key)
 function bumpSortableKey(source_id: string) {
+console.debug(`>>> Entering bumpSortableKey(source_id=${source_id})`);
   keys.value[source_id] = (keys.value[source_id] ?? 0) + 1
+console.debug(`<<< Exiting bumpSortableKey(source_id=${source_id})`);
 }
 
 // Keep the local store array in the same order the backend sorts by, so what the
 // user sees after the drag matches what a refresh will load (order asc, nulls last)
 function resortLocalTables() {
+console.debug('>>> Entering resortLocalTables()');
   tables.value.sort((a, b) => (a.order != null ? a.order : Infinity) - (b.order != null ? b.order : Infinity))
+console.debug('<<< Exiting resortLocalTables()');
 }
 
 // todo: replace with vuedraggable
 const initSortable = (el: Element) => {
+console.debug(`>>> Entering initSortable(el=${el})`);
   const source_id = el.getAttribute('nc-source')
   if (!source_id) return
+console.debug(`initSortable(el=${el}): source_id → ${source_id}`);
   if (isMobileMode.value) return
 
   if (sortables[source_id]) sortables[source_id].destroy()
@@ -107,6 +115,7 @@ const initSortable = (el: Element) => {
       // rendered order back to the store.
       if (baseHomeSearchQuery.value?.trim()) {
         bumpSortableKey(source_id)
+		console.debug(`<<< Exiting initSortable(el=${el})`);
         return
       }
 
@@ -132,6 +141,7 @@ const initSortable = (el: Element) => {
       let newOrder: number
       if (children.length - 1 === newIndex) {
         newOrder = (beforeOrder ?? 0) + 1
+		logger.debug(`initSortable(el=${el}): newOrder → ${newOrder}`);
       } else if (newIndex === 0) {
         newOrder = (afterOrder ?? 1) / 2
       } else {
@@ -153,6 +163,7 @@ const initSortable = (el: Element) => {
       try {
         if (strictlyPlaceable) {
           item.order = newOrder
+		logger.debug(`initSortable(el=${el}): item.order → ${item.order}`);
           resortLocalTables()
           bumpSortableKey(source_id)
 
@@ -168,6 +179,7 @@ const initSortable = (el: Element) => {
             const order = index + 1
             if (table.order !== order) {
               table.order = order
+			logger.debug(`initSortable(el=${el}): table.order → ${table.order}`);
               changed.push(table)
             }
           })
@@ -178,6 +190,7 @@ const initSortable = (el: Element) => {
           await Promise.all(changed.map((table) => persistTableOrder(table.id as string, table.order as number)))
         }
       } catch (e) {
+		console.error(`Exception in initSortable(el=${el}): ${(e as Error).message}`, e);
         // restore local order and reload from server so the UI reflects reality
         for (const { table, order } of prevOrders) table.order = order
         resortLocalTables()
@@ -188,6 +201,7 @@ const initSortable = (el: Element) => {
     },
     animation: 150,
     setData(dataTransfer, dragEl) {
+	console.debug(`>>> Entering setData(dataTransfer=${dataTransfer},dragEl=${dragEl})`);
       dataTransfer.setData(
         'text/json',
         JSON.stringify({
@@ -197,6 +211,7 @@ const initSortable = (el: Element) => {
           sourceId: dragEl.dataset.sourceId,
         }),
       )
+	console.debug(`<<< Exiting setData(dataTransfer=${dataTransfer},dragEl=${dragEl})`);
     },
     revertOnSpill: true,
     filter: isTouchEvent,

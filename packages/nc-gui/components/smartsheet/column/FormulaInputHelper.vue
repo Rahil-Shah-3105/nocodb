@@ -176,18 +176,24 @@ onBeforeUnmount(() => {
 })
 
 function getCurrentKeyword() {
+console.debug('>>> Entering getCurrentKeyword()');
   const model = editor.getModel()
   const position = editor.getPosition()
   if (!model || !position) {
+console.debug(`getCurrentKeyword(): model → ${model}`);
+console.debug(`getCurrentKeyword(): position → ${position}`);
     return null
   }
 
   const word = model.getWordAtPosition(position)
 
+console.debug(`getCurrentKeyword(): word → ${word}`);
+console.debug('<<< Exiting getCurrentKeyword()');
   return word?.word
 }
 
 const handleInputDeb = useDebounceFn(function () {
+console.debug('>>> Entering useDebounceFn()');
   handleInput()
 }, 250)
 
@@ -290,6 +296,7 @@ onMounted(async () => {
       }
 
       const findEnclosingFunction = (text: string, offset: number) => {
+		console.debug(`>>> Entering findEnclosingFunction(text=${text},offset=${offset})`);
         const formulaRegex = /\b(?<!['"])(\w+)\s*\(/g // Regular expression to match function names
 
         const functionStack = [] // Stack to keep track of functions
@@ -299,6 +306,8 @@ onMounted(async () => {
         // First scan the text to determine the quote state at each position
         const quoteState = new Array(text.length).fill(false)
         for (let i = 0; i < text.length; i++) {
+		console.debug(`findEnclosingFunction(text=${text},offset=${offset}): quoteChar → ${quoteChar}`);
+		console.debug(`findEnclosingFunction(text=${text},offset=${offset}): quoteState → ${quoteState}`);
           if ((text[i] === '"' || text[i] === "'") && (i === 0 || text[i - 1] !== '\\')) {
             if (!inQuote) {
               inQuote = true
@@ -400,9 +409,11 @@ useResizeObserver(monacoRoot, (entries) => {
 })
 
 function insertStringAtPosition(editor: MonacoEditor.IStandaloneCodeEditor, text: string, skipCursorMove = false) {
+console.debug(`>>> Entering insertStringAtPosition(editor=${editor},text=${text},skipCursorMove=${skipCursorMove})`);
   const position = editor.getPosition()
 
   if (!position) {
+	console.debug(`insertStringAtPosition(editor=${editor},text=${text},skipCursorMove=${skipCursorMove}): position → ${position}`);
     return
   }
   const range = new Range(position.lineNumber, position.column, position.lineNumber, position.column)
@@ -415,16 +426,19 @@ function insertStringAtPosition(editor: MonacoEditor.IStandaloneCodeEditor, text
     },
   ])
 
+console.debug(`insertStringAtPosition(editor=${editor},text=${text},skipCursorMove=${skipCursorMove}): range → ${range}`);
   // Move the cursor to the end of the inserted text
   if (!skipCursorMove) {
     const newPosition = new Position(position.lineNumber, position.column + text.length - 1)
     editor.setPosition(newPosition)
   }
 
+logger.debug(`insertStringAtPosition(editor=${editor},text=${text},skipCursorMove=${skipCursorMove}): editor → ${editor}`);
   editor.focus()
 }
 
 function appendText(item: Record<string, any>) {
+console.debug(`>>> Entering appendText(item=${item})`);
   const len = wordToComplete.value?.length || 0
 
   if (!item?.text) return
@@ -432,14 +446,17 @@ function appendText(item: Record<string, any>) {
 
   const position = editor.getPosition()
 
+console.debug(`appendText(item=${item}): position → ${position}`);
   if (!position) {
     return // No cursor position available
   }
 
   const newColumn = Math.max(1, position.column - len)
 
+console.debug(`appendText(item=${item}): newColumn → ${newColumn}`);
   const range = new Range(position.lineNumber, newColumn, position.lineNumber, position.column)
 
+console.debug(`appendText(item=${item}): range → ${range}`);
   editor.executeEdits('', [
     {
       range,
@@ -463,44 +480,59 @@ function appendText(item: Record<string, any>) {
   } else {
     // show all options if column is chosen
     suggestion.value = suggestionsList.value
+	logger.debug(`appendText(item=${item}): suggestion.value → ${suggestion.value}`);
   }
+console.debug(`<<< Exiting appendText(item=${item})`);
 }
 
 function isCursorBetweenParenthesis() {
+console.debug('>>> Entering isCursorBetweenParenthesis()');
   const cursorPosition = editor?.getPosition()
 
+console.debug(`isCursorBetweenParenthesis(): cursorPosition → ${cursorPosition}`);
   if (!cursorPosition || !editor) return false
 
   const line = editor.getModel()?.getLineContent(cursorPosition.lineNumber)
 
+console.debug(`isCursorBetweenParenthesis(): line → ${line}`);
   if (!line) {
     return false
   }
 
   const cursorLine = line.substring(0, cursorPosition.column - 1)
 
+console.debug(`isCursorBetweenParenthesis(): cursorLine → ${cursorLine}`);
   const openParenthesis = (cursorLine.match(/\(/g) || []).length
 
   const closeParenthesis = (cursorLine.match(/\)/g) || []).length
 
+console.debug(`isCursorBetweenParenthesis(): openParenthesis → ${openParenthesis}`);
+console.debug(`isCursorBetweenParenthesis(): closeParenthesis → ${closeParenthesis}`);
   return openParenthesis > closeParenthesis
 }
 
 const isItemSelected = (item: Record<string, any>) => {
+console.debug(`>>> Entering isItemSelected(item=${item})`);
+console.debug(`<<< Exiting isItemSelected(item=${item})`);
   return suggestionPreviewed.value?.text === item.text
 }
 
 function handleInput() {
+console.debug('>>> Entering handleInput()');
   if (!editor) return
 
   const model = editor.getModel()
   const position = editor.getPosition()
 
+console.debug(`handleInput(): model → ${model}`);
+console.debug(`handleInput(): position → ${position}`);
   if (!model || !position) return
 
   const text = model.getValue()
   const offset = model.getOffsetAt(position)
 
+console.debug(`handleInput(): text → ${text}`);
+console.debug(`handleInput(): offset → ${offset}`);
   if (text.length === 0) {
     // clear error if formula is empty
     if (validateInfos.formula_raw?.validateStatus === 'error') {
@@ -512,6 +544,7 @@ function handleInput() {
   // IF cursor is inside string, don't show any suggestions
   if (isCursorInsideString(text, offset)) {
     suggestion.value = []
+	logger.debug(`handleInput(): suggestion.value → ${suggestion.value}`);
     return
   }
 
@@ -522,10 +555,12 @@ function handleInput() {
   const query = getCurrentKeyword() ?? ''
   const parts = query.split(/\W+/)
   wordToComplete.value = parts.pop() || ''
+console.debug(`handleInput(): query → ${query}`);
   suggestion.value = acTree.value
     .complete(wordToComplete.value)
     ?.sort((x: Record<string, any>, y: Record<string, any>) => sortOrder[x.type] - sortOrder[y.type])
 
+	console.debug(`handleInput(): parts → ${parts}`);
   if (isCursorBetweenParenthesis()) {
     // Show columns at top
     suggestion.value = suggestion.value.sort((a, b) => {
@@ -538,9 +573,11 @@ function handleInput() {
   } else if (!showFunctionList.value) {
     showFunctionList.value = true
   }
+console.debug('<<< Exiting handleInput()');
 }
 
 function selectText() {
+console.debug('>>> Entering selectText()');
   if (suggestion.value && selected.value > -1 && selected.value < suggestion.value.length) {
     if (selected.value < suggestedFormulas.value.length) {
       if (suggestedFormulas.value[selected.value].unsupported) return
@@ -556,6 +593,7 @@ function selectText() {
 }
 
 function suggestionListUp() {
+console.debug('>>> Entering suggestionListUp()');
   if (suggestion.value?.length) {
     selected.value = --selected.value > -1 ? selected.value : suggestion.value.length - 1
 
@@ -569,9 +607,11 @@ function suggestionListUp() {
 
     scrollToSelectedOption()
   }
+console.debug('<<< Exiting suggestionListUp()');
 }
 
 function suggestionListDown() {
+console.debug('>>> Entering suggestionListDown()');
   if (suggestion.value?.length) {
     selected.value = ++selected.value % suggestion.value.length
 
@@ -585,9 +625,11 @@ function suggestionListDown() {
 
     scrollToSelectedOption()
   }
+console.debug('<<< Exiting suggestionListDown()');
 }
 
 function scrollToSelectedOption() {
+console.debug('>>> Entering scrollToSelectedOption()');
   nextTick(() => {
     if (sugOptionsRef.value[selected.value]) {
       try {
@@ -595,8 +637,10 @@ function scrollToSelectedOption() {
           block: 'center',
         })
       } catch (e) {}
+	console.error('Exception in scrollToSelectedOption():', (e as Error).message, e);
     }
   })
+console.debug('<<< Exiting scrollToSelectedOption()');
 }
 
 const suggestionPreviewPostion = ref({
@@ -624,6 +668,7 @@ onMounted(() => {
 })
 
 const handleKeydown = (e: KeyboardEvent) => {
+console.debug(`>>> Entering handleKeydown(e=${e})`);
   e.stopPropagation()
 
   // Alt+Arrow for suggestion navigation, plain Arrow for cursor movement
@@ -651,6 +696,7 @@ const handleKeydown = (e: KeyboardEvent) => {
       break
     }
   }
+console.debug(`<<< Exiting handleKeydown(e=${e})`);
 }
 
 const { isAiFeaturesEnabled, aiIntegrationAvailable, aiLoading, predictFormula, repairFormula } = useNocoAi()
@@ -669,6 +715,7 @@ const oldAiPrompt = ref('')
 const calledFun = ref<null | string>(null)
 
 const promptAI = async () => {
+console.debug('>>> Entering promptAI()');
   if (!aiPrompt.value?.trim()) return
 
   calledFun.value = 'promptAI'
@@ -679,25 +726,33 @@ const promptAI = async () => {
 
   const formula = await predictFormula(aiPrompt.value, meta.value?.id, value.value)
 
+console.debug(`promptAI(): formula → ${formula}`);
   if (formula) {
     editor.setValue(formula)
     oldAiPrompt.value = aiPrompt.value
+	logger.debug(`promptAI(): editor → ${editor}`);
   }
+console.debug('<<< Exiting promptAI()');
 }
 
 const repairFormulaAI = async () => {
+console.debug('>>> Entering repairFormulaAI()');
   calledFun.value = 'repairFormulaAI'
 
   $e(`a:column:ai:formula:repair`)
 
   const formula = await repairFormula(value.value, meta.value?.id, validateInfos?.formula_raw?.help.join(' | '))
 
+console.debug(`repairFormulaAI(): formula → ${formula}`);
   if (formula) {
     editor.setValue(formula)
   }
+	logger.debug(`repairFormulaAI(): editor → ${editor}`);
+console.debug('<<< Exiting repairFormulaAI()');
 }
 
 const enableAI = async () => {
+console.debug('>>> Entering enableAI()');
   $e(`c:column:ai:formula:enable`)
 
   if (validateInfos?.formula_raw?.validateStatus === 'error') {
@@ -705,6 +760,7 @@ const enableAI = async () => {
   } else {
     aiMode.value = AI_MODE.PROMPT
   }
+console.debug('<<< Exiting enableAI()');
 }
 
 // set monaco module markers every editor error change

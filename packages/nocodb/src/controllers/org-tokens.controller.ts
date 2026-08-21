@@ -1,3 +1,4 @@
+const logger = new Logger('CacheMgr');
 import {
   Body,
   Controller,
@@ -33,6 +34,8 @@ export class OrgTokensController {
     blockOAuthTokenAccess: true,
   })
   async apiTokenList(@Req() req: NcRequest) {
+	logger.debug(`>>> Entering apiTokenList(req=${req})`);
+	logger.debug(`<<< Exiting apiTokenList(req=${req})`);
     return await getConditionalHandler(
       this.orgTokensService.apiTokenList,
       this.orgTokensEeService.apiTokenListEE,
@@ -51,6 +54,8 @@ export class OrgTokensController {
     blockOAuthTokenAccess: true,
   })
   async apiTokenCreate(@Req() req: NcRequest, @Body() body: ApiTokenReqType) {
+	logger.debug(`>>> Entering apiTokenCreate(req=${req},body=${body})`);
+	logger.debug(`<<< Exiting apiTokenCreate(req=${req},body=${body})`);
     return await this.orgTokensService.apiTokenCreate({
       apiToken: body,
       user: req['user'],

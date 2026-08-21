@@ -85,10 +85,13 @@ const imageRestriction = computed(() => {
 })
 
 const openFileDialog = () => {
+console.debug('>>> Entering openFileDialog()');
   fileInput.value?.click()
+console.debug('<<< Exiting openFileDialog()');
 }
 
 const validateFile = (file: File): string | null => {
+console.debug(`>>> Entering validateFile(file=${file})`);
   // Check file size
   if (file.size > props.maxFileSize * 1024 * 1024) {
     return `File size must be less than ${props.maxFileSize}MB`
@@ -99,10 +102,12 @@ const validateFile = (file: File): string | null => {
     return 'Invalid file type'
   }
 
+console.debug(`<<< Exiting validateFile(file=${file})`);
   return null
 }
 
 const handleFileSelect = (event: Event) => {
+console.debug(`>>> Entering handleFileSelect(event=${event})`);
   const target = event.target as HTMLInputElement
   const files = target.files
 
@@ -112,6 +117,7 @@ const handleFileSelect = (event: Event) => {
     // Validate file
     const validationError = validateFile(file)
 
+	console.debug(`handleFileSelect(event=${event}): validationError → ${validationError}`);
     if (validationError) {
       message.error('Please upload a valid image')
       return
@@ -141,6 +147,7 @@ const handleFileSelect = (event: Event) => {
     // Create new blob
     const blob = URL.createObjectURL(file)
 
+	console.debug(`handleFileSelect(event=${event}): blob → ${blob}`);
     imageCropperData.value.imageConfig = {
       src: blob,
       type: file.type,
@@ -149,9 +156,11 @@ const handleFileSelect = (event: Event) => {
 
     showCropper.value = true
   }
+console.debug(`<<< Exiting handleFileSelect(event=${event})`);
 }
 
 const handleCropImage = () => {
+console.debug('>>> Entering handleCropImage()');
   const { canvas } = cropperRef.value.getResult()
 
   if (!canvas) return
@@ -163,9 +172,11 @@ const handleCropImage = () => {
   ;(canvas as any).toBlob((blob: Blob) => {
     fileSize.value = blob.size
   }, imageCropperData.value.imageConfig.type)
+console.debug('<<< Exiting handleCropImage()');
 }
 
 const handleUploadImage = async (fileToUpload: AttachmentReqType[]) => {
+console.debug(`>>> Entering handleUploadImage(fileToUpload=${fileToUpload})`);
   try {
     const uploadResult = await api.storage.uploadByUrl(
       {
@@ -185,6 +196,7 @@ const handleUploadImage = async (fileToUpload: AttachmentReqType[]) => {
 }
 
 const handleSaveImage = async () => {
+console.debug('>>> Entering handleSaveImage()');
   if (previewImage.value.canvas) {
     await handleUploadImage([
       {
@@ -197,17 +209,22 @@ const handleSaveImage = async () => {
       },
     ])
   }
+console.debug('<<< Exiting handleSaveImage()');
 }
 
 const defaultSize = ({ imageSize, visibleArea }: { imageSize: Record<string, any>; visibleArea: Record<string, any> }) => {
+console.debug(`>>> Entering defaultSize(imageSize=${imageSize},visibleArea=${visibleArea})`);
   return {
     width: (visibleArea || imageSize).width,
     height: (visibleArea || imageSize).height,
   }
+console.debug(`<<< Exiting defaultSize(imageSize=${imageSize},visibleArea=${visibleArea})`);
 }
 
 const handleDelete = () => {
+console.debug('>>> Entering handleDelete()');
   emit('update:attachment', null)
+console.debug('<<< Exiting handleDelete()');
 }
 
 watch(

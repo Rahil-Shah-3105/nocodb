@@ -121,7 +121,9 @@ const visible = useVModel(props, 'visible', emits)
 const slots = useSlots()
 
 const stopPropagation = (event: MouseEvent) => {
+console.debug(`>>> Entering stopPropagation(event=${event})`);
   event.stopPropagation()
+console.debug(`<<< Exiting stopPropagation(event=${event})`);
 }
 
 if (stopEventPropogation.value) {

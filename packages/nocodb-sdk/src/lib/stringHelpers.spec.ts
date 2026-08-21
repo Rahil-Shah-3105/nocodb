@@ -1,3 +1,4 @@
+import logger from "../utils/logger.js";
 import {
   appendToLength,
   AppendToLengthSuffix,
@@ -32,6 +33,8 @@ describe('stringHelpers', () => {
       ];
       for (const eachCase of cases) {
         const isExists = async (needle: string) => {
+		logger.debug(`>>> Entering isExists(needle=${needle})`);
+		logger.debug(`<<< Exiting isExists(needle=${needle})`);
           return eachCase.existing.includes(needle);
         };
         const result = await truncateToLength({

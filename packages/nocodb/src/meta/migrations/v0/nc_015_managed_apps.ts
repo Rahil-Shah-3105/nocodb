@@ -1,18 +1,22 @@
 import type { Knex } from 'knex';
+const logger = new Logger('CacheMgr');
 import { MetaTable } from '~/utils/globals';
 
 const up = async (knex: Knex) => {
+logger.debug(`>>> Entering up(knex=${knex})`);
   // Rename sandboxes table to managed_apps
   await knex.schema.renameTable(
     MetaTable.SANDBOXES_OLD,
     MetaTable.MANAGED_APPS,
   );
+const startTime: number = Date.now();
 
   // Rename sandbox_versions table to managed_app_versions
   await knex.schema.renameTable(
     MetaTable.SANDBOX_VERSIONS_OLD,
     MetaTable.MANAGED_APP_VERSIONS,
   );
+logger.info(`up(knex)=${knex}: database operation took ${Date.now() - startTime} ms`);
 
   // Rename sandbox_deployment_logs table to managed_app_deployment_logs
   await knex.schema.renameTable(
@@ -123,6 +127,7 @@ const up = async (knex: Knex) => {
   await knex.schema.alterTable(MetaTable.PROJECT, (table) => {
     // Create new indexes
     table.index(['managed_app_master'], 'nc_bases_managed_app_master_idx');
+	logger.debug(`<<< Exiting up(knex=${knex})`);
     table.index(['managed_app_id'], 'nc_bases_managed_app_id_idx');
     table.index(
       ['managed_app_version_id'],
@@ -136,6 +141,7 @@ const up = async (knex: Knex) => {
 };
 
 const down = async (knex: Knex) => {
+logger.debug(`>>> Entering down(knex=${knex})`);
   // Revert columns in bases table (PROJECT)
   await knex.schema.alterTable(MetaTable.PROJECT, (table) => {
     // Drop new indexes
@@ -147,6 +153,7 @@ const down = async (knex: Knex) => {
       ['managed_app_version_id'],
       'nc_bases_managed_app_version_id_idx',
     );
+	logger.info(`down(knex)=${knex}: database operation took ${Date.now() - startTime} ms`);
     table.dropIndex(['managed_app_id'], 'nc_bases_managed_app_id_idx');
     table.dropIndex(['managed_app_master'], 'nc_bases_managed_app_master_idx');
   });
@@ -242,6 +249,7 @@ const down = async (knex: Knex) => {
     table.renameColumn('fk_managed_app_id', 'fk_sandbox_id');
   });
 
+logger.debug(`<<< Exiting down(knex=${knex})`);
   // Rename tables back
   await knex.schema.renameTable(
     MetaTable.MANAGED_APP_DEPLOYMENT_LOGS,

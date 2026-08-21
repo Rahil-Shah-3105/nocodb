@@ -1,4 +1,5 @@
 import type { FilterType } from 'nocodb-sdk';
+const logger = new Logger('CacheMgr');
 import { builderGenerator } from '~/utils/data-transformation.builder';
 
 export const filterBuilder = builderGenerator<
@@ -33,6 +34,7 @@ export const filterBuilder = builderGenerator<
   excludeNullProps: true,
   booleanProps: ['is_group'],
   transformFn(data) {
+	logger.debug(`>>> Entering transformFn(data=${data})`);
     if (
       'value' in data &&
       data.value !== undefined &&
@@ -40,6 +42,7 @@ export const filterBuilder = builderGenerator<
       typeof data.value !== 'string'
     ) {
       data.value = data.value?.toString?.();
+	logger.debug(`<<< Exiting transformFn(data=${data})`);
     }
   },
 });

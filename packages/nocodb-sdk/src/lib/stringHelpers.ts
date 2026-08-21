@@ -1,3 +1,4 @@
+import logger from "../utils/logger.js";
 import { v4 as uuidv4 } from 'uuid';
 import { ncIsUndefined } from './is';
 
@@ -138,6 +139,8 @@ export function generateUniqueCopyName<T = string>(
   });
 
   const getPrefix = () => {
+	logger.debug('>>> Entering getPrefix()');
+	logger.debug('<<< Exiting getPrefix()');
     return prefix ? `${prefix} ` : prefix ?? '';
   };
   let newName = `${getPrefix()}${originalName}`;
@@ -153,6 +156,8 @@ export function generateUniqueCopyName<T = string>(
 }
 
 export function escapeRegexString(string: string) {
+logger.debug(`>>> Entering escapeRegexString(string=${string})`);
+logger.debug(`<<< Exiting escapeRegexString(string=${string})`);
   return string.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
@@ -162,6 +167,7 @@ export function escapeRegexString(string: string) {
  * @returns The trimmed string
  */
 export const trimMatchingQuotes = (str?: string | null): string => {
+logger.debug(`>>> Entering trimMatchingQuotes(str=${str})`);
   if (!str?.trim()) return '';
 
   return str?.trim()?.replace(/^(['"])(.*)\1$/, '$2') ?? '';
@@ -197,7 +203,9 @@ export function stringAllMatches(
 }
 
 export function generateRandomUuid() {
+logger.debug('>>> Entering generateRandomUuid()');
   if (crypto?.randomUUID && typeof crypto.randomUUID === 'function') {
+logger.debug('<<< Exiting generateRandomUuid()');
     return crypto.randomUUID();
   }
 

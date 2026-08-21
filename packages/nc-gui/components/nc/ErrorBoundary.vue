@@ -22,6 +22,7 @@ const MESSAGE_KEY = 'ErrorMessageKey'
  * the page tree instead, and don't tell the user about a transient race.
  */
 function isRendererTeardownError(err: any) {
+console.debug(`>>> Entering isRendererTeardownError(err=${err})`);
   // Matched on the message alone, and on `subTree` alone:
   //  - no stack check — production stacks carry minified chunk names, so there
   //    is no `runtime-core` frame to look for and the guard would only ever
@@ -29,41 +30,56 @@ function isRendererTeardownError(err: any) {
   //  - `subTree` is a Vue internal that app code never reads. Widening this to
   //    'el' / 'parentNode' would also swallow our own null-ref bugs, which have
   //    to keep surfacing. Add signatures when one is actually observed.
+console.debug(`<<< Exiting isRendererTeardownError(err=${err})`);
   return err instanceof TypeError && /reading 'subTree'/.test(err.message ?? '')
 }
 
 export default {
   emits: {
     error(_error: unknown) {
+	console.debug(`>>> Entering error(_error=${_error})`);
+	console.debug(`<<< Exiting error(_error=${_error})`);
       return true
     },
   },
   setup(_props, { emit }) {
+	console.debug(`>>> Entering setup(_props=${_props},emit=${emit})`);
     const nuxtApp = useNuxtApp()
     const error = ref()
     const prevError = ref()
     const errModal = computed(() => !!error.value)
     const key = ref(0)
     const repeated: Record<string, number> = {}
+	console.debug(`setup(_props=${_props},emit=${emit}): nuxtApp → ${nuxtApp}`);
+	console.debug(`setup(_props=${_props},emit=${emit}): error → ${error}`);
+	console.debug(`setup(_props=${_props},emit=${emit}): prevError → ${prevError}`);
+	console.debug(`setup(_props=${_props},emit=${emit}): errModal → ${errModal}`);
+	console.warn(`setup(_props=${_props},emit=${emit}): key → ${key}`);
     const isErrorExpanded = ref(false)
     const { copy } = useCopy()
 
+	console.debug(`setup(_props=${_props},emit=${emit}): isErrorExpanded → ${isErrorExpanded}`);
     const reload = () => {
+	console.debug('>>> Entering reload()');
       error.value = null
       key.value++
       // destroy the toast message
       message.destroy(MESSAGE_KEY)
+	console.debug('<<< Exiting reload()');
     }
 
     const navigateToHome = () => {
+	console.debug('>>> Entering navigateToHome()');
       error.value = null
       window.location.href = '/'
     }
 
     const close = () => {
+	console.debug('>>> Entering close()');
       error.value = null
       // destroy the toast message
       message.destroy(MESSAGE_KEY)
+	console.debug('<<< Exiting close()');
     }
 
     onErrorCaptured((err) => {
@@ -139,12 +155,15 @@ export default {
     })
 
     const copyError = async () => {
+	console.debug('>>> Entering copyError()');
       try {
         if (error.value) await copy(`message: ${error.value.message}\n\n${error.value.stack}`)
         message.info('Error message copied to clipboard.')
       } catch (e) {
         message.error('Something went wrong while copying to clipboard, please copy from browser console.')
       }
+		console.error('Exception in copyError():', (e as Error).message, e);
+	console.debug('<<< Exiting copyError()');
     }
 
     return {
@@ -157,6 +176,7 @@ export default {
       reload,
       navigateToHome,
     }
+	console.debug(`<<< Exiting setup(_props=${_props},emit=${emit})`);
   },
 }
 </script>

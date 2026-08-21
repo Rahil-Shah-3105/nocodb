@@ -1,10 +1,13 @@
 import type { Knex } from 'knex';
+const logger = new Logger('CacheMgr');
 import { MetaTable } from '~/utils/globals';
 
 const up = async (knex: Knex) => {
+logger.debug(`>>> Entering up(knex=${knex})`);
   await knex.schema.alterTable(MetaTable.AUTOMATION_EXECUTIONS, (table) => {
     table.timestamp('error_notified_at', { useTz: true }).nullable();
   });
+logger.info(`up(knex)=${knex}: database operation took ${Date.now() - startTime} ms`);
   await knex.schema.alterTable(MetaTable.AUTOMATION_EXECUTIONS, (table) => {
     table.index(
       ['status', 'error_notified_at'],
@@ -29,6 +32,7 @@ const up = async (knex: Knex) => {
   });
 
   await knex.schema.alterTable(MetaTable.AUTOMATION_SUBSCRIBERS, (table) => {
+	logger.debug(`<<< Exiting up(knex=${knex})`);
     table.index(
       ['fk_automation_id'],
       'nc_automation_subscribers_automation_idx',
@@ -41,6 +45,7 @@ const up = async (knex: Knex) => {
 };
 
 const down = async (knex: Knex) => {
+logger.debug(`>>> Entering down(knex=${knex})`);
   await knex.schema.dropTableIfExists(MetaTable.AUTOMATION_SUBSCRIBERS);
 
   await knex.schema.alterTable(MetaTable.AUTOMATION_EXECUTIONS, (table) => {
@@ -52,6 +57,7 @@ const down = async (knex: Knex) => {
   await knex.schema.alterTable(MetaTable.AUTOMATION_EXECUTIONS, (table) => {
     table.dropColumn('error_notified_at');
   });
+logger.debug(`<<< Exiting down(knex=${knex})`);
 };
 
 export { up, down };

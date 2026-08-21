@@ -73,17 +73,22 @@ const { variant } = useMotion(popoverRef, {
 })
 
 const updatePopoverPosition = () => {
+console.debug('>>> Entering updatePopoverPosition()');
   if (!triggerRef.value || !popoverRef.value) return
 
   const triggerRect = triggerRef.value.getBoundingClientRect()
   const popoverRect = popoverRef.value.getBoundingClientRect()
 
+console.debug(`updatePopoverPosition(): triggerRect → ${triggerRect}`);
+console.debug(`updatePopoverPosition(): popoverRect → ${popoverRect}`);
   let top, left
 
   switch (props.placement) {
     case 'top':
       top = triggerRect.top - popoverRect.height - props.offset[1]
+	logger.debug(`updatePopoverPosition(): top → ${top}`);
       left = triggerRect.left + (triggerRect.width - popoverRect.width) / 2 + props.offset[0]
+	logger.debug(`updatePopoverPosition(): left → ${left}`);
       break
     case 'bottom':
       top = triggerRect.bottom + props.offset[1]
@@ -114,24 +119,32 @@ const updatePopoverPosition = () => {
     top: `${top}px`,
     left: `${left}px`,
   })
+console.debug('<<< Exiting updatePopoverPosition()');
 }
 
 const openPopover = () => {
+console.debug('>>> Entering openPopover()');
   isOpen.value = true
   nextTick(() => {
     updatePopoverPosition()
     variant.value = 'enter'
+	logger.debug(`openPopover(): variant.value → ${variant.value}`);
   })
+console.debug('<<< Exiting openPopover()');
 }
 
 const closePopover = () => {
+console.debug('>>> Entering closePopover()');
   variant.value = 'leave'
   setTimeout(() => {
+	logger.debug(`closePopover(): variant.value → ${variant.value}`);
     isOpen.value = false
   }, 300)
+console.debug('<<< Exiting closePopover()');
 }
 
 const handleClickOutside = (event) => {
+console.debug(`>>> Entering handleClickOutside(event=${event})`);
   if (
     props.closeOnClickOutside &&
     popoverRef.value &&
@@ -140,12 +153,15 @@ const handleClickOutside = (event) => {
   ) {
     closePopover()
   }
+console.debug(`<<< Exiting handleClickOutside(event=${event})`);
 }
 
 const handleKeyDown = (event) => {
+console.debug(`>>> Entering handleKeyDown(event=${event})`);
   if (props.closeOnEsc && event.key === 'Escape') {
     closePopover()
   }
+console.debug(`<<< Exiting handleKeyDown(event=${event})`);
 }
 
 onMounted(() => {

@@ -22,7 +22,9 @@ export class TelemetryHandlerService implements OnModuleInit, OnModuleDestroy {
       affected_resources?: (string | undefined | null)[];
     },
   ) {
+	logger.debug(`>>> Entering sendPriorityError(context=${context},param=${param})`);
     Noco.eventEmitter.emit(HANDLE_PRIORITY_ERROR, { context, ...param });
+	logger.debug(`<<< Exiting sendPriorityError(context=${context},param=${param})`);
   }
 
   constructor(
@@ -40,6 +42,7 @@ export class TelemetryHandlerService implements OnModuleInit, OnModuleDestroy {
       affected_resources?: (string | undefined | null)[];
     },
   ): Promise<void> {
+	logger.debug(`>>> Entering handlePriorityError(context=${context},param=${param})`);
     this.telemetryService.sendSystemEvent({
       event_type: 'priority_error',
       error_trigger: param.trigger,
@@ -54,16 +57,19 @@ export class TelemetryHandlerService implements OnModuleInit, OnModuleDestroy {
         ...(param.affected_resources ?? []),
       ].filter((v): v is string => !!v),
     });
+	logger.debug(`<<< Exiting handlePriorityError(context=${context},param=${param})`);
   }
 
   onModuleInit(): any {
     this.unsubscribe = this.eventEmitter.on(
       HANDLE_PRIORITY_ERROR,
       async (arg) => {
+		logger.debug('>>> Entering onModuleInit()');
         try {
           const { context, ...rest } = arg;
           return this.handlePriorityError(context, rest);
         } catch (e) {
+		logger.debug('<<< Exiting onModuleInit()');
           this.logger.error({
             error: e,
             details: 'Error while handle priority error on telemetry service',
@@ -74,6 +80,8 @@ export class TelemetryHandlerService implements OnModuleInit, OnModuleDestroy {
   }
 
   onModuleDestroy() {
+	logger.debug('>>> Entering onModuleDestroy()');
     this.unsubscribe?.();
+	logger.debug('<<< Exiting onModuleDestroy()');
   }
 }

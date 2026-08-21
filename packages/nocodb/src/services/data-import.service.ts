@@ -35,6 +35,7 @@ export class DataImportService {
       parserConfig: FileImportParserConfig;
     },
   ): Promise<ImportPreviewResponse> {
+	logger.debug(`>>> Entering preview(_context=${_context},param=${param})`);
     const { attachment, parserConfig } = param;
     const importType = param.importType || 'csv';
 
@@ -44,8 +45,12 @@ export class DataImportService {
       parserConfig?.encoding,
     );
 
+	logger.debug(`preview(_context=${_context},param=${param}): importType → ${importType}`);
     const handler = getImportHandler(importType);
+	logger.debug(`preview(_context=${_context},param=${param}): handler → ${handler}`);
     const sheets = await handler.preview(readStream, parserConfig);
+	logger.debug(`preview(_context=${_context},param=${param}): sheets → ${sheets}`);
+	logger.debug(`<<< Exiting preview(_context=${_context},param=${param})`);
     return { sheets };
   }
 
@@ -65,9 +70,12 @@ export class DataImportService {
       req: NcRequest;
     },
   ) {
+	logger.debug(`>>> Entering importFile(context=${context},param=${param})`);
+	const _start_importFile = Date.now();
     const { baseId, body, req } = param;
 
     const source = await Source.get(context, body.sourceId);
+	logger.debug(`importFile(context=${context},param=${param}): source → ${source}`);
     if (!source) NcError.sourceNotFound(body.sourceId);
     if (source.is_schema_readonly && !body.options?.importDataOnly) {
       NcError.sourceMetaReadOnly(source.alias);
@@ -85,6 +93,7 @@ export class DataImportService {
     }
     for (const sheet of body.sheets) {
       const label = sheet.sheetName ? ` for sheet "${sheet.sheetName}"` : '';
+	logger.debug(`importFile(context=${context},param=${param}): label → ${label}`);
       if (!sheet.columns?.length) {
         NcError.badRequest(`Column definitions are required${label}`);
       }
@@ -118,6 +127,7 @@ export class DataImportService {
       },
     } as DataImportJobData);
 
+	logger.debug(`<<< Exiting importFile(context=${context},param=${param})`);
     return { id: job.id };
   }
 }

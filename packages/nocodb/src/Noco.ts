@@ -37,6 +37,7 @@ declare const module: any;
 // maps and source-map-support crashes reading the 60 MB+ bundle file.
 if (process.env.NODE_ENV === 'development') {
   require('source-map-support').install();
+const logger = new Logger('CacheMgr');
 }
 
 export default class Noco {
@@ -80,6 +81,7 @@ export default class Noco {
   private static _appSettings: AppSettings | null = null;
 
   constructor() {
+	logger.debug('>>> Entering constructor()');
     process.env.PORT = process.env.PORT || '8080';
     // todo: move
     // if env variable NC_MINIMAL_DBS is set, then disable base creation with external sources
@@ -91,19 +93,26 @@ export default class Noco {
     this.baseRouter = express.Router();
 
     clear();
+	logger.debug('<<< Exiting constructor()');
     /******************* prints : end *******************/
   }
 
   public getConfig(): any {
+	logger.debug('>>> Entering getConfig()');
+	logger.debug('<<< Exiting getConfig()');
     return this.config;
   }
 
   public getToolDir(): string {
+	logger.debug('>>> Entering getToolDir()');
+	logger.debug('<<< Exiting getToolDir()');
     return this.getConfig()?.toolDir;
   }
 
   public addToContext(context: any) {
+	logger.debug(`>>> Entering addToContext(context=${context})`);
     this.requestContext = context;
+	logger.debug(`addToContext(context=${context}): this.requestContext → ${this.requestContext}`);
   }
 
   public static get ncMeta(): MetaService {
@@ -111,6 +120,8 @@ export default class Noco {
   }
 
   public static get nestApp() {
+	logger.debug('>>> Entering nestApp()');
+	logger.debug('<<< Exiting nestApp()');
     return this._nestApp;
   }
 
@@ -151,23 +162,30 @@ export default class Noco {
   }
 
   public static isEE(): boolean {
+	logger.debug('>>> Entering isEE()');
+	logger.debug('<<< Exiting isEE()');
     return this.ee || process.env.NC_CLOUD === 'true';
   }
 
   public static async loadEEState(): Promise<boolean> {
+	logger.debug('>>> Entering loadEEState()');
     try {
       return (this.ee = isEE);
     } catch {}
+	logger.error('Exception in loadEEState()');
+	logger.debug('<<< Exiting loadEEState()');
     return (this.ee = false);
   }
 
   static async init(param: any, httpServer: http.Server, server: Express) {
+	logger.debug(`>>> Entering init(param=${param},httpServer=${httpServer},server=${server})`);
     const nestApp = await NestFactory.create(AppModule, {
       bufferLogs: true,
       bodyParser: false,
     });
 
     Noco._nestApp = nestApp;
+	logger.debug(`init(param=${param},httpServer=${httpServer},server=${server}): Noco._nestApp → ${Noco._nestApp}`);
 
     this.initCustomLogger(nestApp);
     NcDebug.log('Custom logger initialized');
@@ -205,6 +223,8 @@ export default class Noco {
     // client-supplied X-Forwarded-* headers unless an operator opts in with
     // NC_TRUST_PROXY (CWE-346).
     const trustProxy = getTrustProxyConfig();
+	logger.debug(`init(param=${param},httpServer=${httpServer},server=${server}): trustProxy → ${trustProxy}`);
+	logger.debug(`init(param=${param},httpServer=${httpServer},server=${server}): this._server → ${this._server}`);
     const expressInstance: Express = nestApp.getHttpAdapter().getInstance();
     expressInstance.set('trust proxy', trustProxy);
     server.set('trust proxy', trustProxy);
@@ -214,11 +234,13 @@ export default class Noco {
     // boundary and let any client control the logged source IP).
     nestApp.use((req: any, _res: any, next: any) => {
       req.clientIp = req.ip;
+	logger.debug(`init(param=${param},httpServer=${httpServer},server=${server}): req.clientIp → ${req.clientIp}`);
       next();
     });
     nestApp.use(cookieParser());
 
     const redisIoAdapter = new RedisIoAdapter(httpServer);
+	logger.debug(`init(param=${param},httpServer=${httpServer},server=${server}): redisIoAdapter → ${redisIoAdapter}`);
     await redisIoAdapter.connectToRedis();
     nestApp.useWebSocketAdapter(redisIoAdapter);
     NcDebug.log('Websocket adapter initialized');
@@ -230,12 +252,14 @@ export default class Noco {
     NcDebug.log('Shutdown hooks enabled');
 
     const dashboardPath = process.env.NC_DASHBOARD_URL ?? '/';
+	logger.debug(`init(param=${param},httpServer=${httpServer},server=${server}): dashboardPath → ${dashboardPath}`);
     server.use(express.static(path.join(__dirname, 'public')));
 
     if (dashboardPath.startsWith('http')) {
       // Test/split mode: frontend runs separately, redirect browser to it.
       // Non-browser requests (health checks, curl) get 200 instead of redirect.
       server.get('/', (req, res) => {
+		logger.debug(`>>> Entering GET_root(req=${req},res=${res})`);
         if (req.headers.accept?.includes('text/html')) {
           return res.redirect(dashboardPath);
         }
@@ -244,8 +268,10 @@ export default class Noco {
     } else if (dashboardPath !== '/' && dashboardPath !== '') {
       // Non-root dashboard path: redirect old path to root
       const normalizedPath = dashboardPath.replace(/\/+$/, '');
+	logger.debug(`init(param=${param},httpServer=${httpServer},server=${server}): normalizedPath → ${normalizedPath}`);
       server.get(`${normalizedPath}*`, (req, res) => {
         const remaining = req.path.slice(normalizedPath.length) || '/';
+		logger.debug(`init(param=${param},httpServer=${httpServer},server=${server}): remaining → ${remaining}`);
         res.redirect(remaining);
       });
     } else {
@@ -266,6 +292,7 @@ export default class Noco {
       await DataReflection.init();
     }
 
+	logger.debug(`<<< Exiting init(param=${param},httpServer=${httpServer},server=${server})`);
     return nestApp.getHttpAdapter().getInstance();
   }
 
@@ -279,6 +306,7 @@ export default class Noco {
 
   public static async initJwt(): Promise<any> {
     if (this.config?.auth?.jwt) {
+	logger.debug('>>> Entering initJwt()');
       if (!this.config.auth.jwt.secret) {
         let secret = (
           await this._ncMeta.metaGet(
@@ -334,10 +362,13 @@ export default class Noco {
       );
     }
     process.env.NC_SERVER_UUID = serverId;
+	logger.debug('<<< Exiting initJwt()');
   }
 
   protected static initCustomLogger(_nestApp: INestApplication<any>) {
+	logger.debug(`>>> Entering initCustomLogger(_nestApp=${_nestApp})`);
     // setup custom logger for nestjs if needed
+	logger.debug(`<<< Exiting initCustomLogger(_nestApp=${_nestApp})`);
   }
 
   public static async prepareAuditService() {}
@@ -351,15 +382,20 @@ export default class Noco {
   public static async getAppSettings(refresh = false): Promise<AppSettings> {
     // Force refresh or first load
     if (refresh || !this._appSettings) {
+	logger.debug(`>>> Entering getAppSettings(refresh=${refresh})`);
       await this.loadAppSettings();
     }
 
+	logger.debug(`<<< Exiting getAppSettings(refresh=${refresh})`);
     return { ...this._appSettings };
   }
 
   private static async loadAppSettings(): Promise<void> {
     try {
       const storeData = await Store.get(NC_APP_SETTINGS, false, this._ncMeta);
+	const _start_loadAppSettings = Date.now();
+	logger.info(`loadAppSettings(): API call took ${Date.now() - _start_loadAppSettings} ms`);
+	logger.debug('>>> Entering loadAppSettings()');
 
       if (storeData?.value) {
         this._appSettings = {
@@ -368,18 +404,22 @@ export default class Noco {
         };
       } else {
         this._appSettings = { ...DEFAULT_APP_SETTINGS };
+		logger.debug(`loadAppSettings(): this._appSettings → ${this._appSettings}`);
       }
     } catch (error) {
       // Log error but don't fail - use defaults
       console.error('Failed to load app settings, using defaults:', error);
       this._appSettings = { ...DEFAULT_APP_SETTINGS };
+	logger.debug('<<< Exiting loadAppSettings()');
     }
   }
 
   public static async updateAppSettings(
     settings: Partial<AppSettings>,
   ): Promise<AppSettings> {
+	logger.debug(`>>> Entering updateAppSettings(settings=${settings})`);
     const currentSettings = await this.getAppSettings();
+	logger.debug(`updateAppSettings(settings=${settings}): currentSettings → ${currentSettings}`);
     const newSettings = {
       ...currentSettings,
       ...settings,
@@ -396,10 +436,14 @@ export default class Noco {
     // Update cache
     this._appSettings = newSettings;
 
+	logger.debug(`updateAppSettings(settings=${settings}): this._appSettings → ${this._appSettings}`);
+	logger.debug(`<<< Exiting updateAppSettings(settings=${settings})`);
     return { ...newSettings };
   }
 
   public static resetAppSettingsCache(): void {
+	logger.debug('>>> Entering resetAppSettingsCache()');
     this._appSettings = null;
+	logger.debug('<<< Exiting resetAppSettingsCache()');
   }
 }

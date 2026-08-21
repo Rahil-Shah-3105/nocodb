@@ -28,6 +28,7 @@ export class AppHooksListenerService implements OnModuleInit, OnModuleDestroy {
     event: AppEvents;
     data: any;
   }) {
+	logger.debug('>>> Entering hookHandler()');
     const { req, clientId } = data;
     switch (event) {
       case AppEvents.USER_SIGNIN:
@@ -314,24 +315,31 @@ export class AppHooksListenerService implements OnModuleInit, OnModuleDestroy {
       case AppEvents.RECORD_TEMPLATE_UPDATE:
       case AppEvents.RECORD_TEMPLATE_DELETE:
       case AppEvents.RECORD_TEMPLATE_USE:
+		logger.debug('<<< Exiting hookHandler()');
         break;
     }
   }
 
   onModuleDestroy(): any {
+	logger.debug('>>> Entering onModuleDestroy()');
     this.unsubscribe?.();
+	logger.debug('<<< Exiting onModuleDestroy()');
   }
 
   onModuleInit(): any {
+	logger.debug('>>> Entering onModuleInit()');
     this.unsubscribe = this.appHooksService.onAll(this.hookHandler.bind(this));
+	logger.debug('<<< Exiting onModuleInit()');
   }
 
   async auditInsert(param: Partial<Audit>) {
+	logger.debug(`>>> Entering auditInsert(param=${param})`);
     try {
       await Audit.insert(param);
       T.event({ ...param, created_at: Date.now() });
     } catch (e) {
       this.logger.error(e);
+	logger.debug(`<<< Exiting auditInsert(param=${param})`);
     }
   }
 }

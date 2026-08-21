@@ -1,12 +1,15 @@
 import type { Knex } from 'knex';
+const logger = new Logger('CacheMgr');
 import { MetaTable } from '~/utils/globals';
 
 const up = async (knex: Knex) => {
+logger.debug(`>>> Entering up(knex=${knex})`);
   const migrationStart = Date.now();
   console.log(
     '[nc_013_composite_pk_missing_tables] Starting composite primary key migration for missing tables...',
   );
 
+logger.debug(`up(knex=${knex}): migrationStart → ${migrationStart}`);
   // List of tables that were missing from nc_092 migration
   const compositePkTables: Record<string, string[]> = {
     [MetaTable.AUTOMATIONS]: ['base_id', 'id'],
@@ -24,18 +27,23 @@ const up = async (knex: Knex) => {
     '[nc_013_composite_pk_missing_tables] Cleaning up rows with null base_id values...',
   );
   let totalCleanedRows = 0;
+logger.debug(`up(knex=${knex}): cleanupStart → ${cleanupStart}`);
 
   for (const table of Object.keys(compositePkTables)) {
+	const startTime: number = Date.now();
     const tableCleanupStart = Date.now();
     const count = await knex(table)
       .whereNull('base_id')
       .count('*', { as: 'count' })
       .first();
+	logger.info(`up(knex)=${knex}: count operation took ${Date.now() - startTime} ms`);
     if (count && parseInt(`${count.count}`, 10) > 0) {
       console.log(
         `[nc_013_composite_pk_missing_tables] Found ${count.count} rows in table ${table} with null base_id.`,
       );
 
+	logger.debug(`up(knex=${knex}): tableCleanupStart → ${tableCleanupStart}`);
+	logger.debug(`up(knex=${knex}): count → ${count}`);
       const deletedRows = await knex(table).whereNull('base_id').del();
       totalCleanedRows += deletedRows;
       console.log(
@@ -117,11 +125,13 @@ const up = async (knex: Knex) => {
 };
 
 const down = async (knex: Knex) => {
+logger.debug(`>>> Entering down(knex=${knex})`);
   const rollbackStart = Date.now();
   console.log(
     '[nc_013_composite_pk_missing_tables] Starting rollback migration...',
   );
 
+logger.debug(`down(knex=${knex}): rollbackStart → ${rollbackStart}`);
   // List of tables and their old PKs
   const oldPkTables: Record<string, string[]> = {
     [MetaTable.AUTOMATIONS]: ['id'],
@@ -140,6 +150,7 @@ const down = async (knex: Knex) => {
       Object.keys(oldPkTables).length
     } tables...`,
   );
+logger.debug(`down(knex=${knex}): pkRollbackStart → ${pkRollbackStart}`);
 
   for (const [table, columns] of Object.entries(oldPkTables)) {
     const tableStart = Date.now();
@@ -149,6 +160,7 @@ const down = async (knex: Knex) => {
 
     const dropCompositePkStart = Date.now();
     await knex.schema.alterTable(table, (t) => {
+	logger.debug(`<<< Exiting down(knex=${knex})`);
       t.dropPrimary();
     });
     console.log(

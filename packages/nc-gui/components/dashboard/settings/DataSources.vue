@@ -49,8 +49,10 @@ const toBeDeletedBase = ref<SourceType | undefined>()
 const searchQuery = ref<string>('')
 
 async function updateIfSourceOrderIsNullOrDuplicate() {
+console.debug('>>> Entering updateIfSourceOrderIsNullOrDuplicate()');
   const sourceOrderSet = new Set()
   let hasNullOrDuplicates = false
+console.debug(`updateIfSourceOrderIsNullOrDuplicate(): sourceOrderSet → ${sourceOrderSet}`);
 
   // Check if sources.value contains null or duplicate order
   for (const source of sources.value) {
@@ -101,11 +103,14 @@ async function updateIfSourceOrderIsNullOrDuplicate() {
     )
     await loadProject(base.value.id as string, true)
   } catch (e: any) {
+	console.error('Exception in updateIfSourceOrderIsNullOrDuplicate():', (e as Error).message, e);
     message.error(await extractSdkResponseErrorMsg(e))
   }
+console.debug('<<< Exiting updateIfSourceOrderIsNullOrDuplicate()');
 }
 
 async function loadBases(changed?: boolean) {
+console.debug(`>>> Entering loadBases(changed=${changed})`);
   try {
     if (changed) refreshCommandPalette()
 
@@ -114,6 +119,7 @@ async function loadBases(changed?: boolean) {
     vReload.value = true
     const baseList = await $api.source.list(base.value.id as string)
     if (baseList.list && baseList.list.length) {
+	console.debug(`loadBases(changed=${changed}): baseList → ${baseList}`);
       sources.value = baseList.list
     }
     await updateIfSourceOrderIsNullOrDuplicate()
@@ -123,21 +129,25 @@ async function loadBases(changed?: boolean) {
     vReload.value = false
     isReloading.value = false
   }
+console.debug(`<<< Exiting loadBases(changed=${changed})`);
 }
 
 const baseAction = (sourceId?: string, action?: string) => {
+console.debug(`>>> Entering baseAction(sourceId=${sourceId},action=${action})`);
   if (!sourceId) return
   activeBaseId.value = sourceId
   vState.value = action || ''
 }
 
 const openDeleteBase = (source: SourceType) => {
+console.debug(`>>> Entering openDeleteBase(source=${source})`);
   $e('c:source:delete')
   isDeleteBaseModalOpen.value = true
   toBeDeletedBase.value = source
 }
 
 const deleteBase = async () => {
+console.debug('>>> Entering deleteBase()');
   if (!toBeDeletedBase.value) return
 
   try {
@@ -149,19 +159,23 @@ const deleteBase = async () => {
     updateStatLimit(PlanLimitTypes.LIMIT_EXTERNAL_SOURCE_PER_WORKSPACE, -1)
     await loadProject(base.value.id as string, true)
   } catch (e: any) {
+	console.error('Exception in deleteBase():', (e as Error).message, e);
     message.error(await extractSdkResponseErrorMsg(e))
   } finally {
     // TODO @mertmit
     refreshCommandPalette()
   }
+console.debug('<<< Exiting deleteBase()');
 }
 const toggleBase = async (source: SourceType, state: boolean) => {
+console.debug(`>>> Entering toggleBase(source=${source},state=${state})`);
   try {
     if (!state && sources.value.filter((src) => src.enabled).length < 2) {
       message.info('There should be at least one enabled source!')
       return
     }
     source.enabled = state
+	logger.debug(`toggleBase(source=${source},state=${state}): source.enabled → ${source.enabled}`);
     await $api.source.update(source.base_id as string, source.id as string, {
       id: source.id,
       base_id: source.base_id,
@@ -169,13 +183,16 @@ const toggleBase = async (source: SourceType, state: boolean) => {
     })
     await loadProject(base.value.id as string, true)
   } catch (e: any) {
+	console.error(`Exception in toggleBase(source=${source},state=${state}): ${(e as Error).message}`, e);
     message.error(await extractSdkResponseErrorMsg(e))
   } finally {
     refreshCommandPalette()
   }
+console.debug(`<<< Exiting toggleBase(source=${source},state=${state})`);
 }
 
 const moveBase = async (e: any) => {
+console.debug(`>>> Entering moveBase(e=${e})`);
   try {
     if (e.oldIndex === e.newIndex) return
     // sources list is mutated so we have to get the new index and mirror it to backend
@@ -196,6 +213,7 @@ const moveBase = async (e: any) => {
 
       const _nextOrder = !isNaN(Number(nextOrder)) ? nextOrder : e.oldIndex
 
+	console.debug(`moveBase(e=${e}): _nextOrder → ${_nextOrder}`);
       await $api.source.update(source.base_id as string, source.id as string, {
         id: source.id,
         base_id: source.base_id,
@@ -205,10 +223,12 @@ const moveBase = async (e: any) => {
     await loadProject(base.value.id as string, true)
     await loadBases()
   } catch (e: any) {
+	console.error(`Exception in moveBase(e=${e}): ${(e as Error).message}`, e);
     message.error(await extractSdkResponseErrorMsg(e))
   } finally {
     await refreshCommandPalette()
   }
+console.debug(`<<< Exiting moveBase(e=${e})`);
 }
 
 watch(
@@ -285,6 +305,8 @@ const activeSource = ref<SourceType | null>(null)
 const openedTab = ref('erd')
 
 const isSearchResultAvailable = () => {
+console.debug('>>> Entering isSearchResultAvailable()');
+console.debug('<<< Exiting isSearchResultAvailable()');
   return (
     sources.value.filter((s) => s?.alias?.toLowerCase()?.includes(searchQuery.value?.toLowerCase())).length ||
     'default'.includes(searchQuery.value?.toLowerCase())
@@ -301,6 +323,7 @@ const isOpenModal = computed({
 })
 
 const handleClickRow = (source: SourceType, tab?: string) => {
+console.debug(`>>> Entering handleClickRow(source=${source},tab=${tab})`);
   if (tab && tab !== openedTab.value) {
     openedTab.value = tab
   }

@@ -6,6 +6,7 @@ import * as prettier from "prettier";
 import * as ts from "typescript";
 import * as fs from "fs";
 import * as path from "path";
+import logger from "./utils/logger.js";
 
 // Integrations Root
 const rootPath = path.resolve(
@@ -20,10 +21,12 @@ const rootPath = path.resolve(
 
 // Function to read the abstract class file and generate a new class
 async function generateEntryBoilerplate(type: string, subType: string) {
+logger.debug(`>>> Entering generateEntryBoilerplate(type=${type},subType=${subType})`);
   const filePath = `${rootPath}/${type}/${type}.interface.ts`;
 
   // Step 1: Read the content of the file
   const fileContent = fs.readFileSync(filePath, "utf-8");
+logger.debug(`generateEntryBoilerplate(type=${type},subType=${subType}): fileContent → ${fileContent}`);
 
   // Step 2: Use TypeScript Compiler API to parse the source file
   const sourceFile = ts.createSourceFile(
@@ -35,6 +38,7 @@ async function generateEntryBoilerplate(type: string, subType: string) {
 
   // Step 3: Traverse the AST to find the abstract class
   let abstractClassName = "";
+logger.debug(`<<< Exiting generateEntryBoilerplate(type=${type},subType=${subType})`);
   const abstractMethods: {
     name: string;
     parameters: string;
@@ -51,6 +55,7 @@ async function generateEntryBoilerplate(type: string, subType: string) {
   const imports: string[] = [];
 
   function visit(node: ts.Node) {
+	logger.debug(`>>> Entering visit(node=${node})`);
     if (
       ts.isClassDeclaration(node) &&
       node.modifiers?.some((m) => m.kind === ts.SyntaxKind.AbstractKeyword)
@@ -111,7 +116,9 @@ async function generateEntryBoilerplate(type: string, subType: string) {
     // Extract fields from the abstract class
     if (ts.isPropertyDeclaration(node)) {
       const name = node.name.getText();
+	logger.debug(`visit(node=${node}): name → ${name}`);
       const type = node.type?.getText() ?? "any";
+	logger.debug(`visit(node=${node}): type → ${type}`);
 
       let scope: "public" | "private" | "protected" = "public";
 
@@ -138,6 +145,7 @@ async function generateEntryBoilerplate(type: string, subType: string) {
     }
 
     ts.forEachChild(node, visit);
+	logger.debug(`<<< Exiting visit(node=${node})`);
   }
 
   visit(sourceFile);
@@ -191,6 +199,7 @@ async function generateEntryBoilerplate(type: string, subType: string) {
 }
 
 async function generateFormBoilerplate(type: string, subType: string) {
+logger.debug(`>>> Entering generateFormBoilerplate(type=${type},subType=${subType})`);
   const formFile = `${rootPath}/${type}/${subType}/form.ts`;
 
   const dynamicComponents = [];
@@ -337,6 +346,7 @@ export default [
 }
 
 async function generateManifest(type: string, subType: string) {
+logger.debug(`>>> Entering generateManifest(type=${type},subType=${subType})`);
   const manifestFile = `${rootPath}/${type}/${subType}/manifest.ts`;
 
   console.clear();
@@ -349,6 +359,7 @@ async function generateManifest(type: string, subType: string) {
     message: "Enter icon URL or name",
   });
 
+logger.debug(`<<< Exiting generateManifest(type=${type},subType=${subType})`);
   const boilerplate = `export default {
   title: '${title}',
   icon: '${icon}',
@@ -389,6 +400,7 @@ async function main() {
   const subType = await input({
     message: "Enter subType you want to create",
   });
+logger.debug('>>> Entering main()');
 
   const entryFile = `${rootPath}/${type}/${subType}/entry.ts`;
   const formFile = `${rootPath}/${type}/${subType}/form.ts`;
@@ -418,6 +430,7 @@ async function main() {
 
   // generate manifest file
   await generateManifest(type, subType);
+logger.debug('<<< Exiting main()');
 }
 
 main();

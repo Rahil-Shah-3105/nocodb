@@ -36,6 +36,7 @@ const response = await $api.base.list({})
 const bases = ref(response.list)
 const activePage = ref(navDrawerOptions[0].title)
 const deleteProject = (base: BaseType) => {
+console.debug(`>>> Entering deleteProject(base=${base})`);
   Modal.confirm({
     title: t('msg.info.deleteProject'),
     // icon: createVNode(ExclamationCircleOutlined),
@@ -44,12 +45,15 @@ const deleteProject = (base: BaseType) => {
     okType: 'danger',
     cancelText: 'No',
     async onOk() {
+	console.debug('>>> Entering onOk()');
       try {
         await $api.base.delete(base.id as string)
         bases.value.splice(bases.value.indexOf(base), 1)
       } catch (e: any) {
+		console.error('Exception in onOk():', (e as Error).message, e);
         message.error(await extractSdkResponseErrorMsg(e))
       }
+		console.debug('<<< Exiting onOk()');
     },
   })
 }

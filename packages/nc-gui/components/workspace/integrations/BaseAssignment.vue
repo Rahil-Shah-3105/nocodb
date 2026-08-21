@@ -51,6 +51,7 @@ const listRef = ref<HTMLDivElement>()
 const hasScrollableContent = ref(false)
 
 function checkScrollable() {
+console.debug('>>> Entering checkScrollable()');
   if (!listRef.value) return
   const { scrollTop, scrollHeight, clientHeight } = listRef.value
   hasScrollableContent.value = scrollTop + clientHeight < scrollHeight - 4
@@ -62,6 +63,7 @@ const isOpen = computed({
 })
 
 async function loadCurrentState() {
+console.debug('>>> Entering loadCurrentState()');
   if (!activeWorkspaceId.value || !integration.value?.id) {
     isLoading.value = false
     return
@@ -74,6 +76,7 @@ async function loadCurrentState() {
       integrationId: integration.value.id,
     })) as IntegrationLinkedBaseListResponse
 
+	console.debug(`loadCurrentState(): result → ${result}`);
     if (result.all_bases) {
       allBases.value = true
       selectedBaseIds.value = new Set()
@@ -85,13 +88,16 @@ async function loadCurrentState() {
     initialAllBases.value = allBases.value
     initialBaseIds.value = new Set(selectedBaseIds.value)
   } catch (e: any) {
+	console.error('Exception in loadCurrentState():', (e as Error).message, e);
     message.error(await extractSdkResponseErrorMsg(e))
   } finally {
     isLoading.value = false
   }
+console.debug('<<< Exiting loadCurrentState()');
 }
 
 async function save() {
+console.debug('>>> Entering save()');
   if (!activeWorkspaceId.value || !integration.value?.id) return
 
   try {
@@ -99,6 +105,7 @@ async function save() {
 
     const payload = allBases.value ? { all_bases: true } : { base_ids: Array.from(selectedBaseIds.value) }
 
+	console.debug(`save(): payload → ${payload}`);
     await $api.internal.postOperation(
       activeWorkspaceId.value,
       NO_SCOPE,
@@ -110,19 +117,23 @@ async function save() {
     emits('updated')
     isOpen.value = false
   } catch (e: any) {
+	console.error('Exception in save():', (e as Error).message, e);
     message.error(await extractSdkResponseErrorMsg(e))
   } finally {
     isSaving.value = false
   }
+console.debug('<<< Exiting save()');
 }
 
 function toggleBase(baseId: string) {
+console.debug(`>>> Entering toggleBase(baseId=${baseId})`);
   if (selectedBaseIds.value.has(baseId)) {
     selectedBaseIds.value.delete(baseId)
   } else {
     selectedBaseIds.value.add(baseId)
   }
   selectedBaseIds.value = new Set(selectedBaseIds.value)
+console.debug(`<<< Exiting toggleBase(baseId=${baseId})`);
 }
 
 watch(

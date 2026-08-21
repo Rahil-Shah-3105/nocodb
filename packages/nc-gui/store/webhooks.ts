@@ -1,5 +1,6 @@
 import { pickFields } from 'nocodb-sdk'
 import type { FilterReqType, FilterType, HookReqType, HookType, TableType } from 'nocodb-sdk'
+const logger = NcDebug.initLogger()
 import { acceptHMRUpdate, defineStore } from 'pinia'
 
 const HOOK_API_FIELDS = [
@@ -40,6 +41,7 @@ export const useWebhooksStore = defineStore('webhooksStore', () => {
   })
 
   async function loadHooksList(table?: Pick<TableType, 'id' | 'base_id' | 'fk_workspace_id'>) {
+	logger.debug(`>>> Entering loadHooksList(table=${table})`);
     // Hosts without a route-level active table (e.g. the interface builder's
     // field editor) pass their own table; a missing table is an empty list,
     // not a crash.
@@ -64,13 +66,16 @@ export const useWebhooksStore = defineStore('webhooksStore', () => {
         return hook
       })
     } catch (e: any) {
+	logger.error(`Exception in loadHooksList(table=${table}): ${(e as Error).message}`, e);
       message.error(await extractSdkResponseErrorMsg(e))
     } finally {
       isHooksLoading.value = false
     }
+	logger.debug(`<<< Exiting loadHooksList(table=${table})`);
   }
 
   async function deleteHook(id: string) {
+	logger.debug(`>>> Entering deleteHook(id=${id})`);
     const index = hooks.value.findIndex((hook) => hook.id === id)
 
     try {
@@ -93,15 +98,19 @@ export const useWebhooksStore = defineStore('webhooksStore', () => {
         hooks.value = []
       }
     } catch (e: any) {
+	logger.error(`Exception in deleteHook(id=${id}): ${(e as Error).message}`, e);
       message.error(await extractSdkResponseErrorMsg(e))
     } finally {
       await getMeta(activeTable.value.base_id!, activeTable.value.id!, true)
     }
+	logger.debug(`<<< Exiting deleteHook(id=${id})`);
   }
 
   async function copyHook(hook: HookType) {
+	logger.debug(`>>> Entering copyHook(hook=${hook})`);
     try {
       const fetchSubtree = async (filter: FilterType): Promise<any> => {
+		logger.debug(`>>> Entering fetchSubtree(filter=${filter})`);
         const stripId = ({ id: _id, ...rest }: any) => rest
         if (!filter.is_group || !filter.id) {
           return stripId(filter)
@@ -113,6 +122,7 @@ export const useWebhooksStore = defineStore('webhooksStore', () => {
           })
         ).list as FilterType[]
         const children = await Promise.all(childList.map(fetchSubtree))
+		logger.debug(`fetchSubtree(filter=${filter}): children → ${children}`);
         return { ...stripId(filter), children }
       }
 
@@ -145,12 +155,15 @@ export const useWebhooksStore = defineStore('webhooksStore', () => {
         $e('a:webhook:copy')
         newHook.notification = parseProp(newHook.notification)
         hooks.value = [newHook, ...hooks.value]
+		logger.debug(`copyHook(hook=${hook}): filters → ${filters}`);
       }
     } catch (e: any) {
+	logger.error(`Exception in copyHook(hook=${hook}): ${(e as Error).message}`, e);
       message.error(await extractSdkResponseErrorMsg(e))
     } finally {
       await getMeta(activeTable.value.base_id!, activeTable.value.id!, true)
     }
+	logger.debug(`<<< Exiting copyHook(hook=${hook})`);
   }
 
   async function saveHooks({

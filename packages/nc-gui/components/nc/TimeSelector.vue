@@ -21,6 +21,7 @@ const props = withDefaults(defineProps<Props>(), {
 const emit = defineEmits(['update:selectedDate', 'currentDate'])
 
 const dayjsTz = (value?: string | null | dayjs.Dayjs, format?: string) => {
+console.debug(`>>> Entering dayjsTz(value=${value},format=${format})`);
   if (typeof value === 'object') {
     return value
   }
@@ -31,6 +32,7 @@ const dayjsTz = (value?: string | null | dayjs.Dayjs, format?: string) => {
       return dayjs.tz(value, format, props.timezone)
     }
   } else {
+console.debug(`<<< Exiting dayjsTz(value=${value},format=${format})`);
     return dayjs(value, format)
   }
 }
@@ -44,17 +46,22 @@ const { is12hrFormat, isMinGranularityPicker, minGranularity, isOpen } = toRefs(
 const timeOptionsWrapperRef = ref<HTMLDivElement>()
 
 const compareTime = (date1: dayjs.Dayjs, date2: dayjs.Dayjs) => {
+console.debug(`>>> Entering compareTime(date1=${date1},date2=${date2})`);
   if (!date1 || !date2) return false
 
+console.debug(`<<< Exiting compareTime(date1=${date1},date2=${date2})`);
   return date1.format('HH:mm') === date2.format('HH:mm')
 }
 
 const handleSelectTime = (time: dayjs.Dayjs) => {
+console.debug(`>>> Entering handleSelectTime(time=${time})`);
   const baseDate = selectedDate.value ? selectedDate.value : dayjsTz()
   pageDate.value = baseDate.set('hour', time.get('hour')).set('minute', time.get('minute'))
 
+console.debug(`handleSelectTime(time=${time}): baseDate → ${baseDate}`);
   selectedDate.value = pageDate.value
 
+console.debug(`<<< Exiting handleSelectTime(time=${time})`);
   //   emit('update:selectedDate', pageDate.value)
 }
 
@@ -72,6 +79,7 @@ const timeOptions = computed(() => {
 })
 
 const handleAutoScroll = (behavior: ScrollBehavior = 'instant') => {
+console.debug(`>>> Entering handleAutoScroll(behavior=${behavior})`);
   if (!timeOptionsWrapperRef.value || !selectedDate.value) return
 
   setTimeout(() => {
@@ -81,6 +89,7 @@ const handleAutoScroll = (behavior: ScrollBehavior = 'instant') => {
 
     timeEl?.scrollIntoView({ behavior, block: 'center' })
   }, 50)
+console.debug(`<<< Exiting handleAutoScroll(behavior=${behavior})`);
 }
 
 watch([selectedDate, isOpen], () => {

@@ -45,11 +45,13 @@ const modelValue = useVModel(props, 'value', emit)
 const isOpenViewSelectDropdown = ref(false)
 
 const handleValueUpdate = (value: any) => {
+console.debug(`>>> Entering handleValueUpdate(value=${value})`);
   if (value === null || value === undefined || value === '') {
     modelValue.value = undefined
     return
   }
   modelValue.value = String(value)
+console.debug(`<<< Exiting handleValueUpdate(value=${value})`);
 }
 
 const viewList = computedAsync(async () => {

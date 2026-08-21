@@ -10,6 +10,7 @@ import Noco from '~/Noco';
 import { extractProps } from '~/helpers/extractProps';
 import { prepareForDb, prepareForResponse } from '~/utils/modelUtils';
 import NocoCache from '~/cache/NocoCache';
+const logger = new Logger('CacheMgr');
 import { NcError } from '~/helpers/catchError';
 import { buildRevokeIfActiveUpdate } from '~/models/oauth-token.queries';
 
@@ -87,6 +88,7 @@ export default class OAuthToken {
   }
 
   static async get(id: string, ncMeta = Noco.ncMeta) {
+	logger.debug(`>>> Entering get(id=${id},ncMeta=${ncMeta})`);
     const data = await ncMeta.metaGet(
       RootScopes.ROOT,
       RootScopes.ROOT,
@@ -94,6 +96,8 @@ export default class OAuthToken {
       { id },
     );
 
+	logger.debug(`get(id=${id},ncMeta=${ncMeta}): data → ${data}`);
+	logger.debug(`<<< Exiting get(id=${id},ncMeta=${ncMeta})`);
     return data && this.castType(data);
   }
 
@@ -135,6 +139,7 @@ export default class OAuthToken {
   }
 
   static async listByUser(userId: string, ncMeta = Noco.ncMeta) {
+	logger.debug(`>>> Entering listByUser(userId=${userId},ncMeta=${ncMeta})`);
     const tokens = await ncMeta.metaList2(
       RootScopes.ROOT,
       RootScopes.ROOT,
@@ -142,12 +147,15 @@ export default class OAuthToken {
       { condition: { fk_user_id: userId, is_revoked: false } },
     );
 
+	logger.debug(`<<< Exiting listByUser(userId=${userId},ncMeta=${ncMeta})`);
     return tokens?.map((t) => this.castType(t));
   }
 
   static async revoke(id: string, ncMeta = Noco.ncMeta) {
+	logger.debug(`>>> Entering revoke(id=${id},ncMeta=${ncMeta})`);
     const token = await this.get(id, ncMeta);
     if (!token) {
+	const _start_revoke = Date.now();
       return false;
     }
 
@@ -170,6 +178,8 @@ export default class OAuthToken {
       updateData,
     );
 
+	logger.info(`revoke(id=${id}, ncMeta=${ncMeta}): API call took ${Date.now() - _start_revoke} ms`);
+	logger.debug(`<<< Exiting revoke(id=${id},ncMeta=${ncMeta})`);
     return true;
   }
 
@@ -180,8 +190,10 @@ export default class OAuthToken {
    * refresh-token rotation single-use under concurrency (GHSA-353r).
    */
   static async revokeIfActive(id: string, ncMeta = Noco.ncMeta) {
+	logger.debug(`>>> Entering revokeIfActive(id=${id},ncMeta=${ncMeta})`);
     const token = await this.get(id, ncMeta);
     if (!token) {
+	const _start_revokeIfActive = Date.now();
       return false;
     }
 
@@ -202,17 +214,22 @@ export default class OAuthToken {
       { is_revoked: true },
     );
 
+	logger.info(`revokeIfActive(id=${id}, ncMeta=${ncMeta}): API call took ${Date.now() - _start_revokeIfActive} ms`);
+	logger.debug(`<<< Exiting revokeIfActive(id=${id},ncMeta=${ncMeta})`);
     return true;
   }
 
   static async revokeAllByUser(userId: string, ncMeta = Noco.ncMeta) {
+	logger.debug(`>>> Entering revokeAllByUser(userId=${userId},ncMeta=${ncMeta})`);
     const tokens = await this.listByUser(userId, ncMeta);
     if (tokens?.length) {
       await Promise.all(tokens.map((t) => this.revoke(t.id, ncMeta)));
+	logger.debug(`<<< Exiting revokeAllByUser(userId=${userId},ncMeta=${ncMeta})`);
     }
   }
 
   static async deleteAllByClient(clientId: string, ncMeta = Noco.ncMeta) {
+	logger.debug(`>>> Entering deleteAllByClient(clientId=${clientId},ncMeta=${ncMeta})`);
     const BATCH_SIZE = 100;
     let deletedCount = 0;
 
@@ -268,12 +285,15 @@ export default class OAuthToken {
       }
     }
 
+	logger.debug(`<<< Exiting deleteAllByClient(clientId=${clientId},ncMeta=${ncMeta})`);
     return deletedCount;
   }
 
   static async updateLastUsed(id: string, ncMeta = Noco.ncMeta) {
+	logger.debug(`>>> Entering updateLastUsed(id=${id},ncMeta=${ncMeta})`);
     const token = await this.get(id, ncMeta);
     if (!token) {
+	const _start_updateLastUsed = Date.now();
       return false;
     }
 
@@ -296,6 +316,8 @@ export default class OAuthToken {
       updateData,
     );
 
+	logger.info(`updateLastUsed(id=${id}, ncMeta=${ncMeta}): API call took ${Date.now() - _start_updateLastUsed} ms`);
+	logger.debug(`<<< Exiting updateLastUsed(id=${id},ncMeta=${ncMeta})`);
     return true;
   }
 

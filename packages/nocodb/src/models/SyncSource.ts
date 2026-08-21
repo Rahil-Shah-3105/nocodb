@@ -2,6 +2,7 @@ import type { NcContext } from '~/interface/config';
 import User from '~/models/User';
 import { NcError } from '~/helpers/catchError';
 import Noco from '~/Noco';
+const logger = new Logger('CacheMgr');
 import { extractProps } from '~/helpers/extractProps';
 import { MetaTable } from '~/utils/globals';
 import { isReplay } from '~/helpers/replayScope';
@@ -19,10 +20,14 @@ export default class SyncSource {
   fk_user_id?: string;
 
   constructor(syncSource: Partial<SyncSource>) {
+	logger.debug(`>>> Entering constructor(syncSource=${syncSource})`);
     Object.assign(this, syncSource);
+	logger.debug(`<<< Exiting constructor(syncSource=${syncSource})`);
   }
 
   public getUser(ncMeta = Noco.ncMeta) {
+	logger.debug(`>>> Entering getUser(ncMeta=${ncMeta})`);
+	logger.debug(`<<< Exiting getUser(ncMeta=${ncMeta})`);
     return User.get(this.fk_user_id, ncMeta);
   }
 
@@ -31,6 +36,7 @@ export default class SyncSource {
     syncSourceId: string,
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering get(context=${context},syncSourceId=${syncSourceId},ncMeta=${ncMeta})`);
     const syncSource = await ncMeta.metaGet2(
       context.workspace_id,
       context.base_id,
@@ -42,7 +48,9 @@ export default class SyncSource {
       try {
         syncSource.details = JSON.parse(syncSource.details);
       } catch {}
+	logger.error(`Exception in get(context=${context},syncSourceId=${syncSourceId},ncMeta=${ncMeta}): (no error binding)`);
     }
+	logger.debug(`<<< Exiting get(context=${context},syncSourceId=${syncSourceId},ncMeta=${ncMeta})`);
     return new SyncSource(syncSource);
   }
 
@@ -52,6 +60,7 @@ export default class SyncSource {
     sourceId?: string,
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering list(context=${context},baseId=${baseId},sourceId=${sourceId},ncMeta=${ncMeta})`);
     const condition = sourceId
       ? { base_id: baseId, source_id: sourceId }
       : { base_id: baseId };
@@ -72,8 +81,10 @@ export default class SyncSource {
         try {
           syncSource.details = JSON.parse(syncSource.details);
         } catch {}
+		logger.error(`Exception in list(context=${context},baseId=${baseId},sourceId=${sourceId},ncMeta=${ncMeta}): (no error binding)`);
       }
     }
+	logger.debug(`<<< Exiting list(context=${context},baseId=${baseId},sourceId=${sourceId},ncMeta=${ncMeta})`);
     return syncSources?.map((h) => new SyncSource(h));
   }
 
@@ -107,6 +118,7 @@ export default class SyncSource {
       insertObj,
     );
 
+	logger.debug(`<<< Exiting insert(context=${context},syncSource=${syncSource},ncMeta=${ncMeta})`);
     return this.get(context, id, ncMeta);
   }
 
@@ -140,6 +152,7 @@ export default class SyncSource {
       syncSourceId,
     );
 
+	logger.debug(`<<< Exiting update(context=${context},syncSourceId=${syncSourceId},syncSource=${syncSource},ncMeta=${ncMeta})`);
     return this.get(context, syncSourceId, ncMeta);
   }
 
@@ -148,6 +161,8 @@ export default class SyncSource {
     syncSourceId: any,
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering delete(context=${context},syncSourceId=${syncSourceId},ncMeta=${ncMeta})`);
+	logger.debug(`<<< Exiting delete(context=${context},syncSourceId=${syncSourceId},ncMeta=${ncMeta})`);
     return await ncMeta.metaDelete(
       context.workspace_id,
       context.base_id,
@@ -157,8 +172,10 @@ export default class SyncSource {
   }
 
   static async deleteByUserId(userId: string, ncMeta = Noco.ncMeta) {
+	logger.debug(`>>> Entering deleteByUserId(userId=${userId},ncMeta=${ncMeta})`);
     if (!userId) NcError.badRequest('User Id is required');
 
+	logger.debug(`<<< Exiting deleteByUserId(userId=${userId},ncMeta=${ncMeta})`);
     return await ncMeta
       .knex(MetaTable.SYNC_SOURCE)
       .where({

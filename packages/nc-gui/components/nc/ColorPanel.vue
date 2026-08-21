@@ -66,21 +66,29 @@ const pillText = computed(() => getSelectTypeFieldOptionTextColor({ color: curre
 const hexFieldValue = computed(() => draft.value ?? currentColor.value.toUpperCase())
 
 function isLight(hex: string) {
+console.debug(`>>> Entering isLight(hex=${hex})`);
+console.debug(`<<< Exiting isLight(hex=${hex})`);
   return tinycolor(hex).getBrightness() / 255 > 0.6
 }
 
 function contrastText(hex: string) {
+console.debug(`>>> Entering contrastText(hex=${hex})`);
+console.debug(`<<< Exiting contrastText(hex=${hex})`);
   return isLight(hex) ? '#1C1C22' : '#FFFFFF'
 }
 
 function normalizeHex(value: string): string | null {
+console.debug(`>>> Entering normalizeHex(value=${value})`);
   const trimmed = value.trim().replace(/^#/, '')
 
+console.debug(`normalizeHex(value=${value}): trimmed → ${trimmed}`);
+console.debug(`<<< Exiting normalizeHex(value=${value})`);
   return /^[0-9a-f]{6}$/i.test(trimmed) ? `#${trimmed.toUpperCase()}` : null
 }
 
 /** Locate the value in the palette; unmatched values become an override. */
 function syncFromValue(value?: string | null) {
+console.debug(`>>> Entering syncFromValue(value=${value})`);
   draft.value = null
 
   if (!value) {
@@ -91,6 +99,7 @@ function syncFromValue(value?: string | null) {
   for (const [fi, fam] of families.entries()) {
     const si = fam.shades.findIndex((shade) => shade.toLowerCase() === value.toLowerCase())
     if (si >= 0) {
+	console.debug(`syncFromValue(value=${value}): si → ${si}`);
       familyIndex.value = fi
       shadeIndex.value = si
       override.value = null
@@ -99,35 +108,43 @@ function syncFromValue(value?: string | null) {
   }
 
   override.value = value
+console.debug(`<<< Exiting syncFromValue(value=${value})`);
 }
 
 /** Hue pick keeps the current shade index — changes hue, not weight. */
 function pickFamily(index: number) {
+console.debug(`>>> Entering pickFamily(index=${index})`);
   familyIndex.value = index
   override.value = null
   draft.value = null
 
   emit('update:modelValue', currentColor.value)
+console.debug(`<<< Exiting pickFamily(index=${index})`);
 }
 
 function pickShade(index: number) {
+console.debug(`>>> Entering pickShade(index=${index})`);
   shadeIndex.value = index
   override.value = null
   draft.value = null
 
   emit('update:modelValue', currentColor.value)
+console.debug(`<<< Exiting pickShade(index=${index})`);
 }
 
 function commitHex() {
+console.debug('>>> Entering commitHex()');
   if (draft.value === null) return
 
   const hex = normalizeHex(draft.value)
   draft.value = null
+console.debug(`commitHex(): hex → ${hex}`);
 
   if (!hex) return
 
   syncFromValue(hex)
   emit('update:modelValue', hex)
+console.debug('<<< Exiting commitHex()');
 }
 
 /**
@@ -143,6 +160,7 @@ function commitHex() {
  * Esc for the whole page. No client rects means display:none — let it pass.
  */
 function onGlobalEscape(e: KeyboardEvent) {
+console.debug(`>>> Entering onGlobalEscape(e=${e})`);
   if (e.key !== 'Escape') return
   if (!panelRef.value?.getClientRects().length) return
 
@@ -155,16 +173,20 @@ function onGlobalEscape(e: KeyboardEvent) {
   }
 
   emit('escape')
+console.debug(`<<< Exiting onGlobalEscape(e=${e})`);
 }
 
 useEventListener(document, 'keydown', onGlobalEscape, { capture: true })
 
 /** Arrow-key navigation within a group of sibling buttons (hue dots / ramp cells). */
 function moveFocus(e: KeyboardEvent, dir: 1 | -1) {
+console.debug(`>>> Entering moveFocus(e=${e},dir=${dir})`);
   const el = e.target as HTMLElement
   const sibling = (dir === 1 ? el.nextElementSibling : el.previousElementSibling) as HTMLElement | null
 
+console.debug(`moveFocus(e=${e},dir=${dir}): sibling → ${sibling}`);
   sibling?.focus()
+console.debug(`<<< Exiting moveFocus(e=${e},dir=${dir})`);
 }
 
 watch(() => props.modelValue, syncFromValue, { immediate: true })

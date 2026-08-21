@@ -93,6 +93,7 @@ import * as nc_202607121506_credit_system from './v0/nc_202607121506_credit_syst
 import * as nc_202608071500_ai_col_global_model_reset from './v0/nc_202608071500_ai_col_global_model_reset';
 import * as nc_202608121200_base_sections from './v0/nc_202608121200_base_sections';
 import * as nc_202608191200_credit_hold_ref_scoped from './v0/nc_202608191200_credit_hold_ref_scoped';
+const logger = new Logger('CacheMgr');
 
 // Create a custom migration source class
 export default class XcMigrationSourcev0 {
@@ -100,7 +101,9 @@ export default class XcMigrationSourcev0 {
   // Migrations can be whatever you want, they will be passed as
   // arguments to getMigrationName and getMigration
   public getMigrations(): Promise<any> {
+	logger.debug('>>> Entering getMigrations()');
     // In this run we are just returning migration names
+	logger.debug('<<< Exiting getMigrations()');
     return Promise.resolve([
       'nc_001_init',
       'nc_002_teams',
@@ -201,10 +204,13 @@ export default class XcMigrationSourcev0 {
   }
 
   public getMigrationName(migration): string {
+	logger.debug(`>>> Entering getMigrationName(migration=${migration})`);
+	logger.debug(`<<< Exiting getMigrationName(migration=${migration})`);
     return migration;
   }
 
   public getMigration(migration): any {
+	logger.debug(`>>> Entering getMigration(migration=${migration})`);
     switch (migration) {
       case 'nc_001_init':
         return nc_001_init;
@@ -395,6 +401,7 @@ export default class XcMigrationSourcev0 {
       case 'nc_202608121200_base_sections':
         return nc_202608121200_base_sections;
       case 'nc_202608191200_credit_hold_ref_scoped':
+		logger.debug(`<<< Exiting getMigration(migration=${migration})`);
         return nc_202608191200_credit_hold_ref_scoped;
     }
   }

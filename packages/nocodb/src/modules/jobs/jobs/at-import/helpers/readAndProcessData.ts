@@ -59,6 +59,7 @@ async function readAllData({
       .select(selectParams)
       .eachPage(
         async function page(records, fetchNextPage) {
+		logger.debug(`>>> Entering page(records=${records},fetchNextPage=${fetchNextPage})`);
           let tempCounter = 0;
           for (const record of records) {
             dataStream.push(
@@ -75,6 +76,7 @@ async function readAllData({
               recordCounter - tempCounter,
             )} - ${recordCounter}`,
           );
+			logger.debug(`<<< Exiting page(records=${records},fetchNextPage=${fetchNextPage})`);
 
           // pause reading if we have more than STREAM_BUFFER_LIMIT to avoid backpressure
           if (counter && counter.streamingCounter >= STREAM_BUFFER_LIMIT) {
@@ -94,6 +96,7 @@ async function readAllData({
           fetchNextPage();
         },
         async function done(err) {
+		logger.debug(`>>> Entering done(err=${err})`);
           if (err) {
             logger.error(err);
             logWarning(
@@ -102,6 +105,7 @@ async function readAllData({
           }
           dataStream.push(null);
           resolve(true);
+		logger.debug(`<<< Exiting done(err=${err})`);
         },
       );
   });

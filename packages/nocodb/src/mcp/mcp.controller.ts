@@ -1,3 +1,4 @@
+const logger = new Logger('CacheMgr');
 import {
   All,
   Controller,

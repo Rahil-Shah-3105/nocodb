@@ -23,12 +23,14 @@ reloadHook.on((params) => {
 const { eventBus } = useScriptExecutor()
 
 const eventHandler = async (event: SmartsheetScriptActions, payload: any) => {
+console.debug(`>>> Entering eventHandler(event=${event},payload=${payload})`);
   if (event === SmartsheetScriptActions.RELOAD_ROW) {
     // eslint-disable-next-line eqeqeq
     if (payload.rowId == pk.value) {
       await loadRow()
     }
   }
+console.debug(`<<< Exiting eventHandler(event=${event},payload=${payload})`);
 }
 
 eventBus.on(eventHandler)

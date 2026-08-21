@@ -38,6 +38,7 @@ const showExpandButton = computed(() => {
 })
 
 const enableEditMode = () => {
+console.debug('>>> Entering enableEditMode()');
   if (!extensionAccess.value.create) return
 
   titleEditMode.value = true
@@ -46,17 +47,21 @@ const enableEditMode = () => {
     titleInput.value?.focus()
     titleInput.value?.select()
   })
+console.debug('<<< Exiting enableEditMode()');
 }
 
 const updateExtensionTitle = async () => {
+console.debug('>>> Entering updateExtensionTitle()');
   await extension.value.setTitle(tempTitle.value)
   titleEditMode.value = false
 }
 
 const expandExtension = () => {
+console.debug('>>> Entering expandExtension()');
   if (!collapsed.value) return
 
   collapsed.value = false
+logger.debug(`expandExtension(): collapsed.value → ${collapsed.value}`);
 }
 /**
  * Handles the duplication of an extension.
@@ -66,15 +71,19 @@ const expandExtension = () => {
  */
 
 const handleDuplicateExtension = async (id: string, open = false) => {
+console.debug(`>>> Entering handleDuplicateExtension(id=${id},open=${open})`);
   const duplicatedExt = await duplicateExtension(id)
 
+console.debug(`handleDuplicateExtension(id=${id},open=${open}): duplicatedExt → ${duplicatedExt}`);
   if (duplicatedExt?.id && open) {
     fullscreen.value = false
+	logger.debug(`handleDuplicateExtension(id=${id},open=${open}): fullscreen.value → ${fullscreen.value}`);
 
     nextTick(() => {
       eventBus.emit(ExtensionsEvents.DUPLICATE, duplicatedExt.id)
     })
   }
+console.debug(`<<< Exiting handleDuplicateExtension(id=${id},open=${open})`);
 }
 </script>
 

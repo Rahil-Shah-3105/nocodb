@@ -1,5 +1,6 @@
 import dayjs from 'dayjs'
 import type { ProductFeedItem } from '../lib/types'
+const logger = NcDebug.initLogger()
 
 export const useProductFeed = createSharedComposable(() => {
   const activeTab = ref('recents')
@@ -24,6 +25,7 @@ export const useProductFeed = createSharedComposable(() => {
   })
 
   const loadFeed = async ({ loadMore, type }: { loadMore: boolean; type: 'youtube' | 'github' | 'all' | 'cloud' }) => {
+	logger.debug(`>>> Entering loadFeed(loadMore=${loadMore},type=${type})`);
     try {
       let page = 1
 
@@ -49,6 +51,7 @@ export const useProductFeed = createSharedComposable(() => {
       switch (type) {
         case 'youtube':
           youtubeFeed.value = [...youtubeFeed.value, ...response] as ProductFeedItem[]
+		logger.debug(`loadFeed(loadMore=${loadMore},type=${type}): response → ${response}`);
           break
         case 'github':
           githubFeed.value = [...githubFeed.value, ...response] as ProductFeedItem[]
@@ -61,6 +64,7 @@ export const useProductFeed = createSharedComposable(() => {
           break
       }
     } catch (error) {
+	logger.error(`Exception in loadFeed(loadMore=${loadMore},type=${type}): ${(error as Error).message}`, error);
       switch (type) {
         case 'youtube':
           isErrorOccurred.youtube = true
@@ -76,6 +80,7 @@ export const useProductFeed = createSharedComposable(() => {
           break
       }
       console.error(error)
+	logger.debug(`<<< Exiting loadFeed(loadMore=${loadMore},type=${type})`);
       return []
     }
   }
@@ -83,6 +88,7 @@ export const useProductFeed = createSharedComposable(() => {
   const isNewFeedAvailable = ref(false)
 
   const checkNewFeed = async () => {
+	logger.debug('>>> Entering checkNewFeed()');
     try {
       await loadFeed({ type: 'all', loadMore: false })
       if (!socialFeed.value.length) return
@@ -91,19 +97,24 @@ export const useProductFeed = createSharedComposable(() => {
       const lastFeedTime = localStorage.getItem('lastFeedPublishedTime')
       const lastFeed = dayjs(lastFeedTime)
 
+	logger.debug(`checkNewFeed(): lastFeedTime → ${lastFeedTime}`);
+	logger.debug(`checkNewFeed(): lastFeed → ${lastFeed}`);
       if (!lastFeed.isValid() || dayjs(latestFeed['Published Time']).isAfter(lastFeed)) {
         isNewFeedAvailable.value = true
       }
     } catch (error) {
       console.error('Error while checking new feed', error)
+	logger.debug('<<< Exiting checkNewFeed()');
     }
   }
 
   const intervalId = ref()
 
   const checkFeedWithInterval = async () => {
+	logger.debug('>>> Entering checkFeedWithInterval()');
     await checkNewFeed()
     intervalId.value = setTimeout(checkFeedWithInterval, 3 * 60 * 60 * 1000)
+	logger.debug('<<< Exiting checkFeedWithInterval()');
   }
 
   onMounted(() => {

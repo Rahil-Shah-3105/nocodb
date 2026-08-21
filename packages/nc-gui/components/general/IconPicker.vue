@@ -29,11 +29,13 @@ const icons = computed(() => {
 })
 
 function removeIcon() {
+console.debug('>>> Entering removeIcon()');
   vModel.value = null
   isDropdownOpen.value = false
 }
 
 function selectIcon(icon: string) {
+console.debug(`>>> Entering selectIcon(icon=${icon})`);
   vModel.value = icon
   isDropdownOpen.value = false
 }

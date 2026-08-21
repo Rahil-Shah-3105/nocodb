@@ -1,3 +1,4 @@
+const logger = NcDebug.initLogger()
 export const useDocumentsStore = defineStore('documentsStore', () => {
   const documents = ref(new Map())
 
@@ -35,6 +36,7 @@ export const useDocumentsStore = defineStore('documentsStore', () => {
 
   const allDocuments = ref<any[]>([])
 
+logger.debug(`loadDocument(_params=${_params}): allDocuments → ${allDocuments}`);
   const loadAllDocuments = async (..._params: any) => []
 
   const createDocument = async (..._params: any) => null

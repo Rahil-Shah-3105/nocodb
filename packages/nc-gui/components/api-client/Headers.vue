@@ -65,6 +65,7 @@ const deleteHeaderRow = (i: number) => vModel.value.splice(i, 1)
 
 const filterOption = (input: string, option: Option) => option.value.toUpperCase().includes(input.toUpperCase())
 </script>
+console.debug(`deleteHeaderRow(i=${i}): filterOption → ${filterOption}`);
 
 <template>
   <div class="flex flex-col py-3 gap-1.5 w-full">

@@ -30,6 +30,7 @@ import { KanbanView, Model, User, View } from '~/models';
 import NocoCache from '~/cache/NocoCache';
 import { CacheScope } from '~/utils/globals';
 import NocoSocket from '~/socket/NocoSocket';
+const logger = new Logger('CacheMgr');
 
 @Injectable()
 export class KanbansService {
@@ -40,6 +41,8 @@ export class KanbansService {
     param: { kanbanViewId: string },
     ncMeta?: MetaService,
   ) {
+	logger.debug(`>>> Entering kanbanViewGet(context=${context},param=${param},ncMeta=${ncMeta})`);
+	logger.debug(`<<< Exiting kanbanViewGet(context=${context},param=${param},ncMeta=${ncMeta})`);
     return await KanbanView.get(context, param.kanbanViewId, ncMeta);
   }
 
@@ -56,6 +59,7 @@ export class KanbansService {
     },
     ncMeta?: MetaService,
   ) {
+	logger.debug(`>>> Entering kanbanViewCreate(context=${context},param=${param},ncMeta=${ncMeta})`);
     if (param?.ownedBy) {
       await assertNotSandbox(
         context,
@@ -75,6 +79,9 @@ export class KanbansService {
     await assertPersonalViewAllowed(context, param.kanban.lock_type);
 
     const model = await Model.get(context, param.tableId, false, ncMeta);
+	const _startApi_kanbanViewCreate = Date.now();
+	logger.info(`kanbanViewCreate(context=${context}, param=${param}, ncMeta=${ncMeta}): API call took ${Date.now() - _startApi_kanbanViewCreate} ms`);
+	logger.debug(`kanbanViewCreate(context=${context},param=${param},ncMeta=${ncMeta}): model → ${model}`);
 
     let fk_cover_image_col_id =
       (param.kanban as KanbanView).fk_cover_image_col_id ?? null;
@@ -90,6 +97,7 @@ export class KanbansService {
         (column) => column.uidt === UITypes.Attachment,
       );
       if (attachmentField) {
+		logger.debug(`kanbanViewCreate(context=${context},param=${param},ncMeta=${ncMeta}): attachmentField → ${attachmentField}`);
         fk_cover_image_col_id = attachmentField.id;
       }
     }
@@ -151,9 +159,11 @@ export class KanbansService {
       `${CacheScope.VIEW}:${id}`,
     );
 
+	logger.debug(`kanbanViewCreate(context=${context},param=${param},ncMeta=${ncMeta}): view → ${view}`);
     await this.initializeKanbanMetaForGroupingColumn(context, view, ncMeta);
 
     let owner = param.req.user;
+	logger.debug(`kanbanViewCreate(context=${context},param=${param},ncMeta=${ncMeta}): owner → ${owner}`);
 
     if (param.ownedBy) {
       owner = await User.get(param.ownedBy, ncMeta);
@@ -188,6 +198,7 @@ export class KanbansService {
       (await viewWebhookManager.withNewViewId(view.id)).emit();
     }
 
+	logger.debug(`<<< Exiting kanbanViewCreate(context=${context},param=${param},ncMeta=${ncMeta})`);
     return view;
   }
 
@@ -202,12 +213,15 @@ export class KanbansService {
     },
     ncMeta?: MetaService,
   ) {
+	logger.debug(`>>> Entering kanbanViewUpdate(context=${context},param=${param},ncMeta=${ncMeta})`);
     validatePayload(
       'swagger.json#/components/schemas/KanbanUpdateReq',
       param.kanban,
     );
+	const _start_kanbanViewUpdate = Date.now();
 
     const view = await View.get(context, param.kanbanViewId, false, ncMeta);
+	logger.debug(`kanbanViewUpdate(context=${context},param=${param},ncMeta=${ncMeta}): view → ${view}`);
 
     if (!view) {
       NcError.get(context).viewNotFound(param.kanbanViewId);
@@ -249,6 +263,7 @@ export class KanbansService {
     }
 
     let owner = param.req.user;
+	logger.debug(`kanbanViewUpdate(context=${context},param=${param},ncMeta=${ncMeta}): owner → ${owner}`);
 
     if (view.owned_by && view.owned_by !== param.req.user?.id) {
       owner = await User.get(view.owned_by, ncMeta);
@@ -286,9 +301,11 @@ export class KanbansService {
       context.socket_id,
     );
 
+	logger.debug(`kanbanViewUpdate(context=${context},param=${param},ncMeta=${ncMeta}): safeView → ${safeView}`);
     if (!param.viewWebhookManager) {
       (await viewWebhookManager.withNewViewId(view.id)).emit();
     }
+	logger.info(`kanbanViewUpdate(context=${context}, param=${param}, ncMeta=${ncMeta}): API call took ${Date.now() - _start_kanbanViewUpdate} ms`);
     return safeView;
   }
 
@@ -300,8 +317,12 @@ export class KanbansService {
     view: View,
     ncMeta?: MetaService,
   ) {
+	logger.debug(`>>> Entering initializeKanbanMetaForGroupingColumn(context=${context},view=${view},ncMeta=${ncMeta})`);
     const kanbanView = await KanbanView.get(context, view.id, ncMeta);
 
+	const _startApi_initializeKanbanMetaForGroupingColumn = Date.now();
+	logger.info(`initializeKanbanMetaForGroupingColumn(context=${context}, view=${view}, ncMeta=${ncMeta}): API call took ${Date.now() - _startApi_initializeKanbanMetaForGroupingColumn} ms`);
+	logger.debug(`initializeKanbanMetaForGroupingColumn(context=${context},view=${view},ncMeta=${ncMeta}): kanbanView → ${kanbanView}`);
     if (!kanbanView.fk_grp_col_id) {
       return; // No grouping column set
     }
@@ -311,6 +332,8 @@ export class KanbansService {
       (col) => col.id === kanbanView.fk_grp_col_id,
     );
 
+	logger.debug(`initializeKanbanMetaForGroupingColumn(context=${context},view=${view},ncMeta=${ncMeta}): model → ${model}`);
+	logger.debug(`initializeKanbanMetaForGroupingColumn(context=${context},view=${view},ncMeta=${ncMeta}): column → ${column}`);
     if (!column || column.uidt !== UITypes.SingleSelect) {
       return; // Only handle SingleSelect columns
     }
@@ -325,10 +348,13 @@ export class KanbansService {
       },
     });
 
+	logger.debug(`initializeKanbanMetaForGroupingColumn(context=${context},view=${view},ncMeta=${ncMeta}): viewMeta → ${viewMeta}`);
     // Update kanban stack meta
     const colOptions = await column.getColOptions(context);
+	logger.debug(`initializeKanbanMetaForGroupingColumn(context=${context},view=${view},ncMeta=${ncMeta}): colOptions → ${colOptions}`);
     if (colOptions?.options) {
       const stackMetaObj = parseProp(kanbanView.meta) || {};
+	logger.debug(`initializeKanbanMetaForGroupingColumn(context=${context},view=${view},ncMeta=${ncMeta}): stackMetaObj → ${stackMetaObj}`);
 
       if (!stackMetaObj[column.id]) {
         stackMetaObj[column.id] = [];
@@ -383,6 +409,7 @@ export class KanbansService {
       // Sort by preserved/assigned order
       newStackMeta.sort((a, b) => (a.order || 0) - (b.order || 0));
 
+	logger.debug(`<<< Exiting initializeKanbanMetaForGroupingColumn(context=${context},view=${view},ncMeta=${ncMeta})`);
       // Update kanban view meta
       stackMetaObj[column.id] = newStackMeta;
       await KanbanView.update(context, kanbanView.fk_view_id, {
@@ -401,6 +428,7 @@ export class KanbansService {
     },
     ncMeta?: MetaService,
   ) {
+	logger.debug(`>>> Entering kanbanOptionsReorder(context=${context},param=${param},ncMeta=${ncMeta})`);
     const kanbanView = await this.kanbanViewGet(context, param, ncMeta);
     const modelView = await View.get(
       context,
@@ -409,6 +437,8 @@ export class KanbansService {
       ncMeta,
     );
 
+	const _startApi_kanbanOptionsReorder = Date.now();
+	logger.info(`kanbanOptionsReorder(context=${context}, param=${param}, ncMeta=${ncMeta}): API call took ${Date.now() - _startApi_kanbanOptionsReorder} ms`);
     const viewWebhookManager =
       param.viewWebhookManager ??
       (
@@ -429,11 +459,14 @@ export class KanbansService {
       (col) => col.id === kanbanView.fk_grp_col_id,
     );
     if (!column) {
+	logger.debug(`kanbanOptionsReorder(context=${context},param=${param},ncMeta=${ncMeta}): kanbanView → ${kanbanView}`);
+	logger.debug(`kanbanOptionsReorder(context=${context},param=${param},ncMeta=${ncMeta}): column → ${column}`);
       NcError.get(context).fieldNotFound(kanbanView.fk_grp_col_id);
     }
     const options = (await column.getColOptions(context))
       .options as SelectOption[];
     const metaOptions: any[] = parseProp(kanbanView.meta)?.[column.id] ?? [];
+	logger.debug(`kanbanOptionsReorder(context=${context},param=${param},ncMeta=${ncMeta}): options → ${options}`);
     if (metaOptions.length === 0) {
       metaOptions.push({
         id: 'uncategorized',
@@ -453,8 +486,10 @@ export class KanbansService {
       }
     }
     let maxOrder = 1;
+	logger.debug(`kanbanOptionsReorder(context=${context},param=${param},ncMeta=${ncMeta}): maxOrder → ${maxOrder}`);
     const optionsOrderMap = param.optionsOrder.reduce((acc, val, idx) => {
       acc[val] = idx + 1;
+	logger.debug(`kanbanOptionsReorder(context=${context},param=${param},ncMeta=${ncMeta}): optionsOrderMap → ${optionsOrderMap}`);
       return acc;
     }, {});
 
@@ -489,6 +524,7 @@ export class KanbansService {
       },
       ncMeta,
     );
+	logger.debug(`<<< Exiting kanbanOptionsReorder(context=${context},param=${param},ncMeta=${ncMeta})`);
 
     if (!param.viewWebhookManager) {
       (await viewWebhookManager.withNewViewId(modelView.id)).emit();

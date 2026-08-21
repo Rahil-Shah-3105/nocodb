@@ -32,6 +32,7 @@ import { isSharedViewAccess } from '~/helpers/accessSource';
 import { parseFilterArrJson } from '~/helpers/filterArrJsonHelper';
 import { defaultGroupByLimitConfig } from '~/helpers/extractLimitAndOffset';
 import NcConnectionMgrv2 from '~/utils/common/NcConnectionMgrv2';
+const logger = new Logger('CacheMgr');
 import { replaceDynamicFieldWithValue } from '~/helpers/dbHelpers';
 import { Filter } from '~/models';
 import { IJobsService } from '~/modules/jobs/jobs-service.interface';
@@ -41,6 +42,7 @@ import { PublicMetasService } from '~/services/public-metas.service';
 
 // todo: move to utils
 export function sanitizeUrlPath(paths) {
+logger.debug(`>>> Entering sanitizeUrlPath(paths=${paths})`);
   return paths.map((url) => url.replace(/[/.?#]+/g, '_'));
 }
 
@@ -59,6 +61,8 @@ const MAX_PUBLIC_BULK_ENTRIES = Math.max(
 
 function assertBulkFilterListWithinLimit(bulkFilterList: unknown): void {
   if (!Array.isArray(bulkFilterList) || !bulkFilterList.length) {
+	logger.debug(`>>> Entering assertBulkFilterListWithinLimit(bulkFilterList=${bulkFilterList})`);
+	logger.debug(`<<< Exiting assertBulkFilterListWithinLimit(bulkFilterList=${bulkFilterList})`);
     NcError.badRequest('Invalid bulkFilterList');
   }
 
@@ -130,8 +134,10 @@ export class PublicDatasService {
       query: any;
     },
   ) {
+	logger.debug(`>>> Entering dataList(context=${context},param=${param})`);
     const { sharedViewUuid, password, query = {} } = param;
     const view = await View.getByUUID(context, sharedViewUuid);
+	logger.debug(`dataList(context=${context},param=${param}): view → ${view}`);
 
     if (!view) NcError.get(context).viewNotFound(sharedViewUuid);
 
@@ -148,6 +154,9 @@ export class PublicDatasService {
     }
 
     const base = await Base.get(context, view.base_id);
+	const _startApi_dataList = Date.now();
+	logger.info(`dataList(context=${context}, param=${param}): API call took ${Date.now() - _startApi_dataList} ms`);
+	logger.debug(`dataList(context=${context},param=${param}): base → ${base}`);
 
     this.publicMetasService.checkViewBaseType(view, base);
 
@@ -170,6 +179,7 @@ export class PublicDatasService {
       source,
     });
 
+	logger.debug(`dataList(context=${context},param=${param}): source → ${source}`);
     // No-op off the shared-view access source — see the DESIGN NOTE.
     await restrictSharedViewQuery(context, { model, view, query });
 
@@ -192,6 +202,7 @@ export class PublicDatasService {
     try {
       listArgs.filterArr = JSON.parse(listArgs.filterArrJson);
     } catch (e) {}
+	logger.error(`Exception in dataList(context=${context},param=${param}): ${(e as Error).message}`, e);
     try {
       listArgs.sortArr = JSON.parse(listArgs.sortArrJson);
     } catch (e) {}
@@ -199,10 +210,13 @@ export class PublicDatasService {
     // baseModel.list also reads linksAsLtar — see getAst note above.
     if (isGanttShared) {
       listArgs.linksAsLtar = 'true';
+	logger.debug(`dataList(context=${context},param=${param}): listArgs.linksAsLtar → ${listArgs.linksAsLtar}`);
     }
 
     let data = [];
+	logger.debug(`dataList(context=${context},param=${param}): data → ${data}`);
     let count = 0;
+	logger.debug(`dataList(context=${context},param=${param}): count → ${count}`);
 
     try {
       data = await nocoExecute(
@@ -220,6 +234,7 @@ export class PublicDatasService {
       );
     }
 
+	logger.debug(`<<< Exiting dataList(context=${context},param=${param})`);
     return new PagedResponseImpl(data, { ...param.query, count });
   }
 
@@ -231,8 +246,10 @@ export class PublicDatasService {
       query: any;
     },
   ) {
+	logger.debug(`>>> Entering dataCount(context=${context},param=${param})`);
     const { sharedViewUuid, password } = param;
     const view = await View.getByUUID(context, sharedViewUuid);
+	logger.debug(`dataCount(context=${context},param=${param}): view → ${view}`);
 
     if (!view) NcError.get(context).viewNotFound(sharedViewUuid);
 
@@ -249,6 +266,9 @@ export class PublicDatasService {
     }
 
     const base = await Base.get(context, view.base_id);
+	const _startApi_dataCount = Date.now();
+	logger.info(`dataCount(context=${context}, param=${param}): API call took ${Date.now() - _startApi_dataCount} ms`);
+	logger.debug(`dataCount(context=${context},param=${param}): base → ${base}`);
 
     this.publicMetasService.checkViewBaseType(view, base);
 
@@ -271,6 +291,7 @@ export class PublicDatasService {
       source,
     });
 
+	logger.debug(`dataCount(context=${context},param=${param}): source → ${source}`);
     // No-op off the shared-view access source — see the DESIGN NOTE.
     await restrictSharedViewQuery(context, { model, view, query: param.query });
 
@@ -279,6 +300,7 @@ export class PublicDatasService {
 
     const count: number = await baseModel.count(countArgs);
 
+	logger.debug(`<<< Exiting dataCount(context=${context},param=${param})`);
     return { count };
   }
 
@@ -290,8 +312,10 @@ export class PublicDatasService {
       query: any;
     },
   ) {
+	logger.debug(`>>> Entering dataAggregate(context=${context},param=${param})`);
     const view = await View.getByUUID(context, param.sharedViewUuid);
 
+	logger.debug(`dataAggregate(context=${context},param=${param}): view → ${view}`);
     if (!view) NcError.viewNotFound(param.sharedViewUuid);
 
     if (view.type !== ViewTypes.GRID) {
@@ -299,6 +323,9 @@ export class PublicDatasService {
     }
 
     const base = await Base.get(context, view.base_id);
+	const _startApi_dataAggregate = Date.now();
+	logger.info(`dataAggregate(context=${context}, param=${param}): API call took ${Date.now() - _startApi_dataAggregate} ms`);
+	logger.debug(`dataAggregate(context=${context},param=${param}): base → ${base}`);
 
     this.publicMetasService.checkViewBaseType(view, base);
 
@@ -313,6 +340,7 @@ export class PublicDatasService {
     if (!model) NcError.get(context).tableNotFound(view.fk_model_id);
 
     const source = await Source.get(context, model.source_id);
+	logger.debug(`dataAggregate(context=${context},param=${param}): source → ${source}`);
 
     // No-op off the shared-view access source — see the DESIGN NOTE.
     await restrictSharedViewQuery(context, { model, view, query: param.query });
@@ -327,11 +355,13 @@ export class PublicDatasService {
     try {
       listArgs.filterArr = JSON.parse(listArgs.filterArrJson);
     } catch (e) {}
+	logger.error(`Exception in dataAggregate(context=${context},param=${param}): ${(e as Error).message}`, e);
 
     try {
       listArgs.aggregation = JSON.parse(listArgs.aggregation);
     } catch (e) {}
 
+	logger.debug(`<<< Exiting dataAggregate(context=${context},param=${param})`);
     return await DBQueryClient.get(
       source.type as unknown as ClientType,
     ).aggregate(context, { model, view, source, args: listArgs });
@@ -347,8 +377,11 @@ export class PublicDatasService {
       groupColumnId: string;
     },
   ) {
+	logger.debug(`>>> Entering groupedDataList(context=${context},param=${param})`);
+	const _start_groupedDataList = Date.now();
     const view = await View.getByUUID(context, param.sharedViewUuid);
 
+	logger.debug(`groupedDataList(context=${context},param=${param}): view → ${view}`);
     if (!view) NcError.viewNotFound(param.sharedViewUuid);
 
     if (
@@ -360,6 +393,7 @@ export class PublicDatasService {
     }
 
     const base = await Base.get(context, view.base_id);
+	logger.debug(`groupedDataList(context=${context},param=${param}): base → ${base}`);
 
     this.publicMetasService.checkViewBaseType(view, base);
 
@@ -373,6 +407,7 @@ export class PublicDatasService {
 
     if (!model) NcError.get(context).tableNotFound(view.fk_model_id);
 
+	logger.debug(`<<< Exiting groupedDataList(context=${context},param=${param})`);
     return await this.getGroupedDataList(context, {
       model,
       view,
@@ -390,6 +425,7 @@ export class PublicDatasService {
       groupColumnId: string;
     },
   ) {
+	logger.debug(`>>> Entering getGroupedDataList(context=${context},param=${param})`);
     const { model, view, query = {}, groupColumnId } = param;
 
     // Group keys ARE the column's distinct values — reject rather than strip
@@ -410,9 +446,13 @@ export class PublicDatasService {
     await restrictSharedViewQuery(context, { model, view, query });
 
     const source = await Source.get(context, param.model.source_id);
+	const _startApi_getGroupedDataList = Date.now();
+	logger.info(`getGroupedDataList(context=${context}, param=${param}): API call took ${Date.now() - _startApi_getGroupedDataList} ms`);
+	logger.debug(`getGroupedDataList(context=${context},param=${param}): source → ${source}`);
 
     const base = await Base.get(context, view.base_id);
 
+	logger.debug(`getGroupedDataList(context=${context},param=${param}): base → ${base}`);
     this.publicMetasService.checkViewBaseType(view, base);
 
     const baseModel = await Model.getBaseModelSQL(context, {
@@ -435,6 +475,7 @@ export class PublicDatasService {
     try {
       listArgs.filterArr = JSON.parse(listArgs.filterArrJson);
     } catch (e) {}
+	logger.error(`Exception in getGroupedDataList(context=${context},param=${param}): ${(e as Error).message}`, e);
     try {
       listArgs.sortArr = JSON.parse(listArgs.sortArrJson);
     } catch (e) {}
@@ -443,6 +484,7 @@ export class PublicDatasService {
     } catch (e) {}
 
     let data = [];
+	logger.debug(`getGroupedDataList(context=${context},param=${param}): data → ${data}`);
 
     try {
       const groupedData = await baseModel.groupedList({
@@ -475,6 +517,7 @@ export class PublicDatasService {
       console.log(e);
       NcError.internalServerError('Please check server log for more details');
     }
+	logger.debug(`<<< Exiting getGroupedDataList(context=${context},param=${param})`);
     return data;
   }
 
@@ -486,8 +529,10 @@ export class PublicDatasService {
       query: any;
     },
   ) {
+	logger.debug(`>>> Entering dataGroupByCount(context=${context},param=${param})`);
     const view = await View.getByUUID(context, param.sharedViewUuid);
 
+	logger.debug(`dataGroupByCount(context=${context},param=${param}): view → ${view}`);
     if (!view) NcError.viewNotFound(param.sharedViewUuid);
 
     if (
@@ -508,6 +553,7 @@ export class PublicDatasService {
 
     if (!model) NcError.get(context).tableNotFound(view.fk_model_id);
 
+	logger.debug(`<<< Exiting dataGroupByCount(context=${context},param=${param})`);
     return await this.getDataGroupByCount(context, {
       model,
       view,
@@ -523,8 +569,11 @@ export class PublicDatasService {
       query: any;
     },
   ) {
+	logger.debug(`>>> Entering dataGroupBy(context=${context},param=${param})`);
+	const _start_dataGroupBy = Date.now();
     const view = await View.getByUUID(context, param.sharedViewUuid);
 
+	logger.debug(`dataGroupBy(context=${context},param=${param}): view → ${view}`);
     if (!view) NcError.viewNotFound(param.sharedViewUuid);
 
     if (
@@ -536,6 +585,7 @@ export class PublicDatasService {
     }
 
     const base = await Base.get(context, view.base_id);
+	logger.debug(`dataGroupBy(context=${context},param=${param}): base → ${base}`);
 
     this.publicMetasService.checkViewBaseType(view, base);
 
@@ -554,6 +604,7 @@ export class PublicDatasService {
       view,
       query: param.query,
     });
+	logger.info(`dataGroupBy(context=${context}, param=${param}): API call took ${Date.now() - _start_dataGroupBy} ms`);
   }
 
   /**
@@ -566,6 +617,7 @@ export class PublicDatasService {
     context: NcContext,
     param: { model: Model; view: View; query?: any },
   ) {
+	logger.debug(`>>> Entering assertSharedViewGroupByColumn(context=${context},param=${param})`);
     if (!isSharedViewAccess(context)) return;
 
     const { rejected } = await restrictSharedViewColumnReferences(context, {
@@ -575,6 +627,7 @@ export class PublicDatasService {
     });
 
     if (rejected.length) {
+	logger.debug(`<<< Exiting assertSharedViewGroupByColumn(context=${context},param=${param})`);
       NcError.get(context).badRequest(
         'Column not accessible in this shared view',
       );
@@ -585,9 +638,12 @@ export class PublicDatasService {
     context: NcContext,
     param: { model: Model; view: View; query?: any },
   ) {
+	logger.debug(`>>> Entering getDataGroupByCount(context=${context},param=${param})`);
+	const _start_getDataGroupByCount = Date.now();
     const { model, view, query = {} } = param;
 
     const base = await Base.get(context, view.base_id);
+	logger.debug(`getDataGroupByCount(context=${context},param=${param}): base → ${base}`);
 
     this.publicMetasService.checkViewBaseType(view, base);
 
@@ -604,16 +660,20 @@ export class PublicDatasService {
       source,
     });
 
+	logger.debug(`getDataGroupByCount(context=${context},param=${param}): source → ${source}`);
     const listArgs: any = { ...query };
 
     try {
       listArgs.filterArr = JSON.parse(listArgs.filterArrJson);
     } catch (e) {
+	logger.error(`Exception in getDataGroupByCount(context=${context},param=${param}): ${(e as Error).message}`, e);
       listArgs.filterArr = ncIsArray(listArgs?.filterArrJson)
         ? listArgs?.filterArrJson
         : null;
     }
 
+	logger.info(`getDataGroupByCount(context=${context}, param=${param}): API call took ${Date.now() - _start_getDataGroupByCount} ms`);
+	logger.debug(`<<< Exiting getDataGroupByCount(context=${context},param=${param})`);
     return await baseModel.groupByCount(listArgs);
   }
 
@@ -621,10 +681,13 @@ export class PublicDatasService {
     context: NcContext,
     param: { model: Model; view: View; query?: any },
   ) {
+	logger.debug(`>>> Entering getDataGroupBy(context=${context},param=${param})`);
+	const _start_getDataGroupBy = Date.now();
     try {
       const { model, view, query = {} } = param;
 
       const base = await Base.get(context, view.base_id);
+	logger.debug(`getDataGroupBy(context=${context},param=${param}): base → ${base}`);
 
       this.publicMetasService.checkViewBaseType(view, base);
 
@@ -641,11 +704,13 @@ export class PublicDatasService {
         source,
       });
 
+	logger.debug(`getDataGroupBy(context=${context},param=${param}): source → ${source}`);
       const listArgs: any = { ...query };
 
       try {
         listArgs.filterArr = JSON.parse(listArgs.filterArrJson);
       } catch (e) {
+		logger.error(`Exception in getDataGroupBy(context=${context},param=${param}): ${(e as Error).message}`, e);
         listArgs.filterArr = ncIsArray(listArgs?.filterArrJson)
           ? listArgs?.filterArrJson
           : null;
@@ -659,16 +724,20 @@ export class PublicDatasService {
       }
 
       const data = await baseModel.groupBy(listArgs);
+	logger.debug(`getDataGroupBy(context=${context},param=${param}): data → ${data}`);
       const count = await baseModel.groupByCount(listArgs);
 
+	logger.debug(`<<< Exiting getDataGroupBy(context=${context},param=${param})`);
       return new PagedResponseImpl(data, {
         ...query,
         count,
       });
+	logger.info(`getDataGroupBy(context=${context}, param=${param}): API call took ${Date.now() - _start_getDataGroupBy} ms`);
     } catch (e) {
       // The shared-view column guard below throws a deliberate 4xx; the
       // catch-all would otherwise report it as a server error.
       if (e instanceof NcError || e instanceof NcBaseError) throw e;
+	logger.debug(`getDataGroupBy(context=${context},param=${param}): count → ${count}`);
       console.log(e);
       NcError.internalServerError('Please check server log for more details');
     }
@@ -685,12 +754,16 @@ export class PublicDatasService {
       req: NcRequest;
     },
   ) {
+	logger.debug(`>>> Entering dataInsert(context=${context},param=${param})`);
+	const _start_dataInsert = Date.now();
     const view = await View.getByUUID(context, param.sharedViewUuid);
 
+	logger.debug(`dataInsert(context=${context},param=${param}): view → ${view}`);
     if (!view) NcError.viewNotFound(param.sharedViewUuid);
     if (view.type !== ViewTypes.FORM) NcError.notFound();
 
     const base = await Base.get(context, view.base_id);
+	logger.debug(`dataInsert(context=${context},param=${param}): base → ${base}`);
 
     this.publicMetasService.checkViewBaseType(view, base);
 
@@ -720,6 +793,7 @@ export class PublicDatasService {
     if (!model) NcError.get(context).tableNotFound(view.fk_model_id);
 
     const source = await Source.get(context, model.source_id);
+	logger.debug(`dataInsert(context=${context},param=${param}): source → ${source}`);
 
     if (source?.is_data_readonly) {
       NcError.sourceDataReadOnly(source.alias);
@@ -763,6 +837,7 @@ export class PublicDatasService {
       if (key in fields) {
         obj[key] = val;
       }
+	logger.debug(`dataInsert(context=${context},param=${param}): insertObject → ${insertObject}`);
       return obj;
     }, {});
 
@@ -778,6 +853,7 @@ export class PublicDatasService {
         fieldName in fields &&
         fields[fieldName].uidt === UITypes.Attachment
       ) {
+		logger.debug(`dataInsert(context=${context},param=${param}): fieldName → ${fieldName}`);
         attachments[fieldName] = attachments[fieldName] || [];
 
         attachments[fieldName].push(
@@ -820,6 +896,8 @@ export class PublicDatasService {
       insertObject[column] = JSON.stringify(data);
     }
 
+	logger.info(`dataInsert(context=${context}, param=${param}): API call took ${Date.now() - _start_dataInsert} ms`);
+	logger.debug(`<<< Exiting dataInsert(context=${context},param=${param})`);
     return await baseModel.nestedInsert(insertObject, param.req, null);
   }
 
@@ -833,8 +911,10 @@ export class PublicDatasService {
       rowData: Record<string, any>;
     },
   ) {
+	logger.debug(`>>> Entering relDataList(context=${context},param=${param})`);
     const view = await View.getByUUID(context, param.sharedViewUuid);
 
+	logger.debug(`relDataList(context=${context},param=${param}): view → ${view}`);
     if (!view) NcError.viewNotFound(param.sharedViewUuid);
 
     if (view.type !== ViewTypes.FORM && view.type !== ViewTypes.GALLERY) {
@@ -842,6 +922,9 @@ export class PublicDatasService {
     }
 
     const base = await Base.get(context, view.base_id);
+	const _startApi_relDataList = Date.now();
+	logger.info(`relDataList(context=${context}, param=${param}): API call took ${Date.now() - _startApi_relDataList} ms`);
+	logger.debug(`relDataList(context=${context},param=${param}): base → ${base}`);
 
     this.publicMetasService.checkViewBaseType(view, base);
     if (!(await View.verifyPassword(view, param.password))) {
@@ -849,10 +932,12 @@ export class PublicDatasService {
     }
 
     const column = await Column.get(context, { colId: param.columnId });
+	logger.debug(`relDataList(context=${context},param=${param}): column → ${column}`);
 
     if (!column) NcError.get(context).fieldNotFound(param.columnId);
 
     const currentModel = await view.getModel(context);
+	logger.debug(`relDataList(context=${context},param=${param}): currentModel → ${currentModel}`);
 
     // A shared view can outlive its table: trashing a table soft-deletes only
     // the model row (Model.softDelete), leaving the view + its share UUID intact.
@@ -870,6 +955,7 @@ export class PublicDatasService {
       (vc) => vc.fk_column_id === column.id && vc.show,
     );
     if (!isVisible) {
+	logger.debug(`relDataList(context=${context},param=${param}): viewColumns → ${viewColumns}`);
       NcError.badRequest('Column not accessible in this shared view');
     }
 
@@ -886,6 +972,7 @@ export class PublicDatasService {
       NcError.get(context).badRequest('Relation column metadata is missing');
 
     const model = await colOptions.getRelatedTable(context);
+	logger.debug(`relDataList(context=${context},param=${param}): model → ${model}`);
 
     // Related table may have been trashed (soft-deleted) while the link column
     // still references it — fail cleanly instead of dereferencing null below.
@@ -906,6 +993,7 @@ export class PublicDatasService {
       source,
     });
 
+	logger.debug(`relDataList(context=${context},param=${param}): source → ${source}`);
     // `extractOnlyPrimaries` below limits the SELECT to pk/pv/display, but the
     // predicate is still compiled against the related table's FULL column set —
     // a one-bit oracle per non-exposed column, plus `sort` as a reordering
@@ -931,6 +1019,7 @@ export class PublicDatasService {
       if (listArgs.filterArrJson)
         listArgs.filterArr = JSON.parse(listArgs.filterArrJson) as Filter[];
     } catch (e) {}
+	logger.error(`Exception in relDataList(context=${context},param=${param}): ${(e as Error).message}`, e);
 
     if (view.type === ViewTypes.FORM && ncIsArray(param.query?.fields)) {
       // A shared form's picker legitimately asks for extra related-table fields
@@ -943,6 +1032,7 @@ export class PublicDatasService {
         model.columns.filter((c) => c.pk || c.pv).map((c) => c.id),
       );
       if (colOptions.fk_display_value_column_id) {
+		logger.debug(`relDataList(context=${context},param=${param}): exposedRelatedColumnIds → ${exposedRelatedColumnIds}`);
         exposedRelatedColumnIds.add(colOptions.fk_display_value_column_id);
       }
       for (const id of collectRelatedNeededColumnIds(
@@ -958,6 +1048,7 @@ export class PublicDatasService {
         // (getAst with extractOnlyPrimaries returns early with title-keyed AST).
         // Resolve to title so nocoExecute can match against data objects.
         const col = model.columns.find((c) => c.id === f || c.title === f);
+		logger.debug(`relDataList(context=${context},param=${param}): col → ${col}`);
         if (!col || !exposedRelatedColumnIds.has(col.id)) continue;
 
         listArgs.fieldsSet.add(f);
@@ -968,8 +1059,10 @@ export class PublicDatasService {
     }
 
     let data = [];
+	logger.debug(`relDataList(context=${context},param=${param}): data → ${data}`);
 
     let count = 0;
+	logger.debug(`relDataList(context=${context},param=${param}): count → ${count}`);
 
     try {
       const customConditions = await replaceDynamicFieldWithValue(
@@ -1003,6 +1096,7 @@ export class PublicDatasService {
       NcError.internalServerError('Please check server log for more details');
     }
 
+	logger.debug(`<<< Exiting relDataList(context=${context},param=${param})`);
     return new PagedResponseImpl(data, { ...param.query, count });
   }
 
@@ -1016,13 +1110,17 @@ export class PublicDatasService {
       rowId: string;
     },
   ) {
+	logger.debug(`>>> Entering publicMmList(context=${context},param=${param})`);
+	const _start_publicMmList = Date.now();
     const view = await View.getByUUID(context, param.sharedViewUuid);
 
+	logger.debug(`publicMmList(context=${context},param=${param}): view → ${view}`);
     if (!view) NcError.viewNotFound(param.sharedViewUuid);
 
     if (view.type === ViewTypes.FORM) NcError.notFound('Not found');
 
     const base = await Base.get(context, view.base_id);
+	logger.debug(`publicMmList(context=${context},param=${param}): base → ${base}`);
 
     this.publicMetasService.checkViewBaseType(view, base);
     if (!(await View.verifyPassword(view, param.password))) {
@@ -1030,6 +1128,7 @@ export class PublicDatasService {
     }
 
     const currentModel = await view.getModel(context);
+	logger.debug(`publicMmList(context=${context},param=${param}): currentModel → ${currentModel}`);
 
     // Shared view can outlive its table (see relDataList) — a trashed table
     // soft-deletes only the model row, so getModel returns null here.
@@ -1051,6 +1150,7 @@ export class PublicDatasService {
       (vc) => vc.fk_column_id === column.id && vc.show,
     );
     if (!isVisible) {
+	logger.debug(`publicMmList(context=${context},param=${param}): viewColumns → ${viewColumns}`);
       NcError.badRequest('Column not accessible in this shared view');
     }
 
@@ -1063,6 +1163,7 @@ export class PublicDatasService {
       source,
     });
 
+	logger.debug(`publicMmList(context=${context},param=${param}): source → ${source}`);
     // Verify parent row is visible in the shared view before fetching relations
     // — a filtered-out row must not be visible for its relations either.
     const parentRow = await baseModel.readByPk(
@@ -1086,6 +1187,7 @@ export class PublicDatasService {
     await restrictNestedLinkQueryForColumn(context, column, param.query);
 
     const key = `List`;
+	logger.warn(`publicMmList(context=${context},param=${param}): key → ${key}`);
     const requestObj: any = {
       [key]: 1,
     };
@@ -1118,6 +1220,8 @@ export class PublicDatasService {
       param.query,
     );
 
+	logger.info(`publicMmList(context=${context}, param=${param}): API call took ${Date.now() - _start_publicMmList} ms`);
+	logger.debug(`<<< Exiting publicMmList(context=${context},param=${param})`);
     return new PagedResponseImpl(data, { ...param.query, count });
   }
 
@@ -1131,13 +1235,17 @@ export class PublicDatasService {
       columnId: string;
     },
   ) {
+	logger.debug(`>>> Entering publicHmList(context=${context},param=${param})`);
+	const _start_publicHmList = Date.now();
     const view = await View.getByUUID(context, param.sharedViewUuid);
 
+	logger.debug(`publicHmList(context=${context},param=${param}): view → ${view}`);
     if (!view) NcError.viewNotFound(param.sharedViewUuid);
 
     if (view.type === ViewTypes.FORM) NcError.notFound('Not found');
 
     const base = await Base.get(context, view.base_id);
+	logger.debug(`publicHmList(context=${context},param=${param}): base → ${base}`);
 
     this.publicMetasService.checkViewBaseType(view, base);
     if (!(await View.verifyPassword(view, param.password))) {
@@ -1145,6 +1253,7 @@ export class PublicDatasService {
     }
 
     const currentModel = await view.getModel(context);
+	logger.debug(`publicHmList(context=${context},param=${param}): currentModel → ${currentModel}`);
 
     // Shared view can outlive its table (see relDataList) — a trashed table
     // soft-deletes only the model row, so getModel returns null here.
@@ -1166,6 +1275,7 @@ export class PublicDatasService {
       (vc) => vc.fk_column_id === column.id && vc.show,
     );
     if (!isVisible) {
+	logger.debug(`publicHmList(context=${context},param=${param}): viewColumns → ${viewColumns}`);
       NcError.badRequest('Column not accessible in this shared view');
     }
 
@@ -1178,6 +1288,7 @@ export class PublicDatasService {
       source,
     });
 
+	logger.debug(`publicHmList(context=${context},param=${param}): source → ${source}`);
     // Verify parent row is visible in the shared view before fetching relations
     // — a filtered-out row must not be visible for its relations either.
     const parentRow = await baseModel.readByPk(
@@ -1201,6 +1312,7 @@ export class PublicDatasService {
     await restrictNestedLinkQueryForColumn(context, column, param.query);
 
     const key = `List`;
+	logger.warn(`publicHmList(context=${context},param=${param}): key → ${key}`);
     const requestObj: any = {
       [key]: 1,
     };
@@ -1232,6 +1344,8 @@ export class PublicDatasService {
       param.query,
     );
 
+	logger.info(`publicHmList(context=${context}, param=${param}): API call took ${Date.now() - _start_publicHmList} ms`);
+	logger.debug(`<<< Exiting publicHmList(context=${context},param=${param})`);
     return new PagedResponseImpl(data, { ...param.query, count });
   }
 
@@ -1244,17 +1358,22 @@ export class PublicDatasService {
       query: any;
     },
   ) {
+	logger.debug(`>>> Entering dataRead(context=${context},param=${param})`);
+	const _start_dataRead = Date.now();
     const { sharedViewUuid, rowId, password } = param;
     // Strip response-shape keys so an anonymous caller cannot force hidden
     // values into the single-record payload.
     const query = sanitizePublicQuery(param.query ?? {});
+	logger.debug(`dataRead(context=${context},param=${param}): query → ${query}`);
     const view = await View.getByUUID(context, sharedViewUuid);
+	logger.debug(`dataRead(context=${context},param=${param}): view → ${view}`);
 
     if (!view) NcError.viewNotFound(sharedViewUuid);
 
     if (view.type === ViewTypes.FORM) NcError.notFound('Not found');
 
     const base = await Base.get(context, view.base_id);
+	logger.debug(`dataRead(context=${context},param=${param}): base → ${base}`);
 
     this.publicMetasService.checkViewBaseType(view, base);
     if (!(await View.verifyPassword(view, password))) {
@@ -1276,6 +1395,7 @@ export class PublicDatasService {
       source,
     });
 
+	logger.debug(`dataRead(context=${context},param=${param}): source → ${source}`);
     // Powers both the public single-record read and the public
     // attachment-download route, which use this as their visibility check.
     const row = await baseModel.readByPk(rowId, false, query, {
@@ -1286,6 +1406,8 @@ export class PublicDatasService {
       NcError.recordNotFound(param.rowId);
     }
 
+	logger.info(`dataRead(context=${context}, param=${param}): API call took ${Date.now() - _start_dataRead} ms`);
+	logger.debug(`<<< Exiting dataRead(context=${context},param=${param})`);
     return row;
   }
 
@@ -1298,8 +1420,11 @@ export class PublicDatasService {
       body?: any;
     },
   ) {
+	logger.debug(`>>> Entering bulkDataList(context=${context},param=${param})`);
+	const _start_bulkDataList = Date.now();
     const view = await View.getByUUID(context, param.sharedViewUuid);
 
+	logger.debug(`bulkDataList(context=${context},param=${param}): view → ${view}`);
     if (!view) NcError.viewNotFound(param.sharedViewUuid);
 
     if (view.type !== ViewTypes.GRID) {
@@ -1307,6 +1432,7 @@ export class PublicDatasService {
     }
 
     const base = await Base.get(context, view.base_id);
+	logger.debug(`bulkDataList(context=${context},param=${param}): base → ${base}`);
 
     this.publicMetasService.checkViewBaseType(view, base);
     if (!(await View.verifyPassword(view, param.password))) {
@@ -1324,6 +1450,7 @@ export class PublicDatasService {
       ? await resolveSharedViewQueryScope(context, { model, view })
       : undefined;
 
+	logger.debug(`bulkDataList(context=${context},param=${param}): scope → ${scope}`);
     // No-op off the shared-view access source — see the DESIGN NOTE.
     await restrictSharedViewQuery(context, {
       model,
@@ -1335,10 +1462,12 @@ export class PublicDatasService {
     const listArgs: any = { ...param.query };
 
     let bulkFilterList = param.body;
+	logger.debug(`bulkDataList(context=${context},param=${param}): bulkFilterList → ${bulkFilterList}`);
 
     try {
       bulkFilterList = JSON.parse(bulkFilterList);
     } catch (e) {}
+	logger.error(`Exception in bulkDataList(context=${context},param=${param}): ${(e as Error).message}`, e);
 
     // Before the per-entry loop below — that loop is itself per-entry work.
     assertBulkFilterListWithinLimit(bulkFilterList);
@@ -1373,11 +1502,14 @@ export class PublicDatasService {
           view,
         });
         acc[dF.alias] = result;
+		logger.debug(`bulkDataList(context=${context},param=${param}): result → ${result}`);
         return acc;
       },
       Promise.resolve({}),
     );
 
+	logger.info(`bulkDataList(context=${context}, param=${param}): API call took ${Date.now() - _start_bulkDataList} ms`);
+	logger.debug(`<<< Exiting bulkDataList(context=${context},param=${param})`);
     return dataListResults;
   }
 
@@ -1390,8 +1522,11 @@ export class PublicDatasService {
       body: any;
     },
   ) {
+	logger.debug(`>>> Entering bulkAggregate(context=${context},param=${param})`);
+	const _start_bulkAggregate = Date.now();
     const view = await View.getByUUID(context, param.sharedViewUuid);
 
+	logger.debug(`bulkAggregate(context=${context},param=${param}): view → ${view}`);
     if (!view) NcError.viewNotFound(param.sharedViewUuid);
 
     if (view.type !== ViewTypes.GRID) {
@@ -1399,6 +1534,7 @@ export class PublicDatasService {
     }
 
     const base = await Base.get(context, view.base_id);
+	logger.debug(`bulkAggregate(context=${context},param=${param}): base → ${base}`);
 
     this.publicMetasService.checkViewBaseType(view, base);
 
@@ -1413,12 +1549,14 @@ export class PublicDatasService {
     if (!model) NcError.get(context).tableNotFound(view.fk_model_id);
 
     let bulkFilterList = param.body;
+	logger.debug(`bulkAggregate(context=${context},param=${param}): bulkFilterList → ${bulkFilterList}`);
 
     // One view, N query objects — resolve the exposed-column set once.
     const scope = isSharedViewAccess(context)
       ? await resolveSharedViewQueryScope(context, { model, view })
       : undefined;
 
+	logger.debug(`bulkAggregate(context=${context},param=${param}): scope → ${scope}`);
     // No-op off the shared-view access source — see the DESIGN NOTE.
     await restrictSharedViewQuery(context, {
       model,
@@ -1439,6 +1577,7 @@ export class PublicDatasService {
     try {
       listArgs.filterArr = JSON.parse(listArgs.filterArrJson);
     } catch (e) {}
+	logger.error(`Exception in bulkAggregate(context=${context},param=${param}): ${(e as Error).message}`, e);
 
     try {
       listArgs.aggregation = JSON.parse(listArgs.aggregation);
@@ -1476,6 +1615,8 @@ export class PublicDatasService {
     }
 
     const source = await Source.get(context, model.source_id);
+	logger.debug(`bulkAggregate(context=${context},param=${param}): source → ${source}`);
+	logger.info(`bulkAggregate(context=${context}, param=${param}): API call took ${Date.now() - _start_bulkAggregate} ms`);
 
     return await DBQueryClient.get(
       source.type as unknown as ClientType,
@@ -1486,5 +1627,6 @@ export class PublicDatasService {
       args: listArgs,
       bulkFilterList,
     });
+	logger.debug(`<<< Exiting bulkAggregate(context=${context},param=${param})`);
   }
 }

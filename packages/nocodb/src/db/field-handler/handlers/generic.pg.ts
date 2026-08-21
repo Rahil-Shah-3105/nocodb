@@ -6,6 +6,7 @@ import type {
   FilterOptions,
 } from '~/db/field-handler/field-handler.interface';
 import type { Column, Filter } from '~/models';
+const logger = new Logger('CacheMgr');
 import { GenericFieldHandler } from '~/db/field-handler/handlers/generic';
 import {
   ncIsKnexRawOrRef,
@@ -30,12 +31,14 @@ export class GenericPgFieldHandler
     },
     _options: FilterOptions,
   ) {
+	logger.debug(`>>> Entering filterLike(args=${args},rootArgs=${rootArgs},_options=${_options})`);
     const { val, sourceField } = args;
     const { knex } = rootArgs;
 
     return {
       rootApply: undefined,
       clause: (qb: Knex.QueryBuilder) => {
+		logger.debug(`<<< Exiting filterLike(args=${args},rootArgs=${rootArgs},_options=${_options})`);
         if (ncIsKnexRawOrRef(val)) {
           // Dynamic field-to-field: val is a column reference. Concatenate the
           // wildcards in SQL so the reference isn't stringified into a literal.
@@ -55,6 +58,7 @@ export class GenericPgFieldHandler
         }
       },
     };
+const startTime: number = Date.now();
   }
 
   async filterNlike(
@@ -69,6 +73,7 @@ export class GenericPgFieldHandler
     },
     _options: FilterOptions,
   ) {
+	logger.debug(`>>> Entering filterNlike(args=${args},rootArgs=${rootArgs},_options=${_options})`);
     const { sourceField } = args;
     let { val } = args;
     const { knex } = rootArgs;
@@ -76,6 +81,7 @@ export class GenericPgFieldHandler
     return {
       rootApply: undefined,
       clause: (qb: Knex.QueryBuilder) => {
+		logger.debug(`<<< Exiting filterNlike(args=${args},rootArgs=${rootArgs},_options=${_options})`);
         if (ncIsKnexRawOrRef(val)) {
           // Dynamic field-to-field: val is a column reference. Concatenate the
           // wildcards in SQL so the reference isn't stringified into a literal.
@@ -125,14 +131,17 @@ export class GenericPgFieldHandler
     },
     _options: FilterOptions,
   ) {
+	logger.debug(`>>> Entering innerFilterAllAnyOf(args=${args},rootArgs=${rootArgs},_options=${_options})`);
     const { val, sourceField } = args;
     const { filter, knex, column } = rootArgs;
 
     // Condition for filter, without negation
     const condition = (builder: Knex.QueryBuilder) => {
+	logger.debug(`>>> Entering condition(builder=${builder})`);
       let items = val?.split(',') ?? [];
       if (['enum', 'set'].includes(column.dt?.toLowerCase())) {
         items = items.map((item) => item.trimEnd());
+		logger.debug(`condition(builder=${builder}): items → ${items}`);
       }
       for (let i = 0; i < items?.length; i++) {
         const bindings = [
@@ -153,14 +162,17 @@ export class GenericPgFieldHandler
             builder = builder.andWhere(knex.raw(sql, bindings));
           } else {
             builder = builder.orWhere(knex.raw(sql, bindings));
+			logger.debug(`<<< Exiting condition(builder=${builder})`);
           }
         }
       }
     };
+	logger.info(`condition(builder)=${builder}: database operation took ${Date.now() - startTime} ms`);
 
     return {
       rootApply: undefined,
       clause: (qb: Knex.QueryBuilder) => {
+		logger.debug(`<<< Exiting innerFilterAllAnyOf(args=${args},rootArgs=${rootArgs},_options=${_options})`);
         if (
           filter.comparison_op === 'allof' ||
           filter.comparison_op === 'anyof'

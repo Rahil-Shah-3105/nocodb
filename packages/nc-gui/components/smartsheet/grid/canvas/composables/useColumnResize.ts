@@ -1,3 +1,4 @@
+const logger = NcDebug.initLogger()
 import { type ColumnType, UITypes } from 'nocodb-sdk'
 import { parseCellWidth } from '../utils/cell'
 
@@ -68,6 +69,7 @@ export function useColumnResize(
   })
 
   const handleMouseMove = (e: MouseEvent) => {
+	logger.debug(`>>> Entering handleMouseMove(e=${e})`);
     try {
       const rect = canvasRef.value?.getBoundingClientRect()
       if (!rect) return
@@ -96,9 +98,11 @@ export function useColumnResize(
       console.error('Error in handleMouseMove:', error)
       cleanupResize()
     }
+	logger.debug(`<<< Exiting handleMouseMove(e=${e})`);
   }
 
   function cleanupResize() {
+	logger.debug('>>> Entering cleanupResize()');
     if (resizeRafId !== null) {
       cancelAnimationFrame(resizeRafId)
       resizeRafId = null
@@ -110,11 +114,14 @@ export function useColumnResize(
 
     window.removeEventListener('mousemove', handleMouseMove)
     window.removeEventListener('mouseup', handleMouseUp)
+	logger.debug('<<< Exiting cleanupResize()');
   }
 
   const handleMouseDown = (e: MouseEvent) => {
+	logger.debug(`>>> Entering handleMouseDown(e=${e})`);
     const rect = canvasRef.value?.getBoundingClientRect()
     if (!rect || isLocked.value || !isViewOperationsAllowed.value) return
+	logger.debug(`handleMouseDown(e=${e}): rect → ${rect}`);
 
     mousePosition.value = {
       x: e.clientX - rect.left,
@@ -137,9 +144,11 @@ export function useColumnResize(
 
     window.addEventListener('mousemove', handleMouseMove)
     window.addEventListener('mouseup', handleMouseUp)
+	logger.debug(`<<< Exiting handleMouseDown(e=${e})`);
   }
 
   function handleMouseUp() {
+	logger.debug('>>> Entering handleMouseUp()');
     const shouldTriggerResize = isResizing.value && activeColumn.value && mousePosition.value
 
     if (shouldTriggerResize && activeColumn.value && mousePosition.value) {
@@ -148,6 +157,7 @@ export function useColumnResize(
       onResizeEnd?.(activeColumn.value.id, newWidth)
     }
     cleanupResize()
+	logger.debug('<<< Exiting handleMouseUp()');
   }
 
   onBeforeUnmount(() => {
@@ -178,7 +188,9 @@ export const columnWidthLimit = {
 } as const
 
 const getColumnWidthLimit = (uidt: keyof typeof columnWidthLimit) => {
+logger.debug(`>>> Entering getColumnWidthLimit(uidt=${uidt})`);
   if (uidt in columnWidthLimit) return columnWidthLimit[uidt]
+logger.debug(`<<< Exiting getColumnWidthLimit(uidt=${uidt})`);
   return { minWidth: 50, maxWidth: Number.POSITIVE_INFINITY }
 }
 
@@ -187,5 +199,6 @@ export const normalizeWidth = (col: ColumnType, width: number): number => {
     const { minWidth, maxWidth } = getColumnWidthLimit(col.uidt as keyof typeof columnWidthLimit)
     return Math.min(Math.max(width, minWidth), maxWidth)
   }
+logger.debug(`<<< Exiting normalizeWidth(col=${col},width=${width})`);
   return width
 }

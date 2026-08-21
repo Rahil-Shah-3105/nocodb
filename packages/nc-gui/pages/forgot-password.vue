@@ -38,6 +38,7 @@ const formRules = {
 }
 
 async function resetPassword() {
+console.debug('>>> Entering resetPassword()');
   if (!formValidator.value.validate()) return
 
   resetError()
@@ -47,19 +48,25 @@ async function resetPassword() {
       success.value = true
     })
   } catch {
+	console.error('Exception in resetPassword()');
     // ignore since error value is set by useApi and will be displayed in UI
   }
+console.debug('<<< Exiting resetPassword()');
 }
 
 function resetError() {
+console.debug('>>> Entering resetError()');
   if (error.value) error.value = null
+console.debug('<<< Exiting resetError()');
 }
 
 function navigateSignIn() {
+console.debug('>>> Entering navigateSignIn()');
   navigateTo({
     path: '/signin',
     query: route.query,
   })
+console.debug('<<< Exiting navigateSignIn()');
 }
 </script>
 

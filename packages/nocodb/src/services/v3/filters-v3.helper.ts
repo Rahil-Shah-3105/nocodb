@@ -1,11 +1,15 @@
+const logger = new Logger('CacheMgr');
 export function addDummyRootAndNest(filters: any[]): any {
   // If empty, return undefined
   if (filters.length === 0) {
+	logger.debug(`>>> Entering addDummyRootAndNest(filters=${filters})`);
+	logger.debug(`<<< Exiting addDummyRootAndNest(filters=${filters})`);
     return undefined;
   }
 
   // Create a map of filters by parent_id for easy lookup
   const filterMap = new Map<string | null, any[]>();
+logger.debug(`addDummyRootAndNest(filters=${filters}): filterMap → ${filterMap}`);
   filters.forEach((filter) => {
     const parentId = filter.parent_id || null;
     if (!filterMap.has(parentId)) {
@@ -18,7 +22,10 @@ export function addDummyRootAndNest(filters: any[]): any {
   const getGroupOperatorFromFirstChild = (
     groupId: string | null,
   ): 'AND' | 'OR' | null => {
+	logger.debug(`>>> Entering getGroupOperatorFromFirstChild(groupId=${groupId})`);
     const children = filterMap.get(groupId) || [];
+	logger.debug(`getGroupOperatorFromFirstChild(groupId=${groupId}): children → ${children}`);
+	logger.debug(`<<< Exiting getGroupOperatorFromFirstChild(groupId=${groupId})`);
     return children.length > 0 && children[0].logical_op
       ? // if the second child is a logical operator, return it or fallback to the first child
         // since in the current implementation, the first child logical op doesn't matter and it always and
@@ -47,12 +54,14 @@ export function addDummyRootAndNest(filters: any[]): any {
         delete currentItem.logical_op; // Remove logical_op from non-groups
       }
 
+	logger.debug(`<<< Exiting buildNestedStructure(parentId=${parentId})`);
       return currentItem;
     });
   };
 
   // Build the nested structure starting from the dummy root
   const nestedFilters = buildNestedStructure(null);
+logger.debug(`addDummyRootAndNest(filters=${filters}): nestedFilters → ${nestedFilters}`);
 
   // Add the dummy root group
   return {

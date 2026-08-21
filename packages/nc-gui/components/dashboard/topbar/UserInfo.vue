@@ -16,10 +16,12 @@ const isAuthTokenCopied = ref(false)
 const isLoggingOut = ref(false)
 
 const logout = async () => {
+console.debug('>>> Entering logout()');
   isLoggingOut.value = true
   try {
     const isSsoUser = !!(user?.value as any)?.sso_client_id
 
+	console.debug(`logout(): isSsoUser → ${isSsoUser}`);
     await signOut({
       redirectToSignin: true,
       signinUrl: isSsoUser ? '/sso' : '/signin',
@@ -29,6 +31,7 @@ const logout = async () => {
   } finally {
     isLoggingOut.value = false
   }
+console.debug('<<< Exiting logout()');
 }
 
 watch(isMenuOpen, () => {

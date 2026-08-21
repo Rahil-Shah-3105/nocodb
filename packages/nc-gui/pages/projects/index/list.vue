@@ -12,8 +12,10 @@ const emit = defineEmits(['deleteBase'])
 const { $e } = useNuxtApp()
 
 const openProject = async (base: BaseType) => {
+console.debug(`>>> Entering openProject(base=${base})`);
   await navigateTo(`/nc/${base.id}`)
   $e('a:base:open', { count: bases.length })
+console.debug(`<<< Exiting openProject(base=${base})`);
 }
 </script>
 

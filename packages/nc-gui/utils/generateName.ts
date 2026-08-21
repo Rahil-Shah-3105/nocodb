@@ -1,6 +1,8 @@
+const logger = NcDebug.initLogger()
 import { v4 as uuidv4 } from 'uuid'
 
 export const generateUniqueName = async () => {
+logger.debug('>>> Entering generateUniqueName()');
   const { adjectives, animals, starWars, uniqueNamesGenerator } = await import('unique-names-generator')
 
   return uniqueNamesGenerator({
@@ -8,6 +10,7 @@ export const generateUniqueName = async () => {
   })
     .toLowerCase()
     .replace(/[ -]/g, '_')
+	logger.debug('<<< Exiting generateUniqueName()');
 }
 
 /**
@@ -52,10 +55,13 @@ export const generateUniqueTitle = <T extends Record<string, any> = Record<strin
 }
 
 export const generateRandomNumber = () => {
+logger.debug('>>> Entering generateRandomNumber()');
+logger.debug('<<< Exiting generateRandomNumber()');
   return window.crypto.getRandomValues(new Uint8Array(10)).join('')
 }
 
 export const generateRandomUUID = () => {
+logger.debug('>>> Entering generateRandomUUID()');
   // if window.crypto.randomUUID available & function, use it
   // otherwise use uuid package
   if (window?.crypto && typeof window.crypto.randomUUID === 'function') {
@@ -64,10 +70,12 @@ export const generateRandomUUID = () => {
 
   // Fallback for SSR or older browsers - use a simple UUID v4 implementation
   // This avoids async import issues while maintaining compatibility
+logger.debug('<<< Exiting generateRandomUUID()');
   return uuidv4()
 }
 
 export const generateUniqueRandomUUID = (list: Record<string, any>[] = [], keys: string[] = ['id']) => {
+logger.debug(`>>> Entering generateUniqueRandomUUID(list=${list},keys=${keys})`);
   let id: string
 
   do {
@@ -78,5 +86,6 @@ export const generateUniqueRandomUUID = (list: Record<string, any>[] = [], keys:
     })
   )
 
+logger.debug(`<<< Exiting generateUniqueRandomUUID(list=${list},keys=${keys})`);
   return id
 }

@@ -34,6 +34,7 @@ import { getUniqueColumnAliasName } from '~/helpers/getUniqueName';
 import Column from '~/models/Column';
 import { DriverClient } from '~/utils/nc-config';
 import Noco from '~/Noco';
+const logger = new Logger('CacheMgr');
 import { META_COL_NAME } from '~/constants';
 
 export const randomID = customAlphabet(
@@ -589,6 +590,8 @@ export const validateRequiredField = (
   payload: Record<string, any>,
   requiredProps: string[],
 ) => {
+logger.debug(`>>> Entering validateRequiredField(payload=${payload},requiredProps=${requiredProps})`);
+logger.debug(`<<< Exiting validateRequiredField(payload=${payload},requiredProps=${requiredProps})`);
   return requiredProps.every(
     (prop) =>
       prop in payload && payload[prop] !== undefined && payload[prop] !== null,
@@ -597,6 +600,7 @@ export const validateRequiredField = (
 
 // generate unique foreign key constraint name for foreign key
 export const generateFkName = (parent: TableType, child: TableType) => {
+logger.debug(`>>> Entering generateFkName(parent=${parent},child=${child})`);
   // generate a unique constraint name by taking first 10 chars of parent and child table name (by replacing all non word chars with _)
   // and appending a random string of 15 chars maximum length.
   // In database constraint name can be upto 64 chars and here we are generating a name of maximum 40 chars
@@ -605,6 +609,7 @@ export const generateFkName = (parent: TableType, child: TableType) => {
     .slice(0, 10)}_${child.table_name
     .replace(/\W+/g, '_')
     .slice(0, 10)}_${randomID()}`;
+logger.debug(`<<< Exiting generateFkName(parent=${parent},child=${child})`);
   return constraintName;
 };
 
@@ -671,6 +676,7 @@ export async function populateRollupForLTAR({
 }
 
 export const sanitizeColumnName = (name: string, sourceType?: DriverClient) => {
+logger.debug(`>>> Entering sanitizeColumnName(name=${name},sourceType=${sourceType})`);
   if (
     process.env.NC_DATABASE_COLUMN_NAME_SANITIZE_ENABLED === 'false' ||
     process.env.NC_SANITIZE_COLUMN_NAME === 'false'
@@ -691,6 +697,7 @@ export const sanitizeColumnName = (name: string, sourceType?: DriverClient) => {
     }
   }
 
+logger.debug(`<<< Exiting sanitizeColumnName(name=${name},sourceType=${sourceType})`);
   return columnName;
 };
 
@@ -714,6 +721,7 @@ export const getRefColumnIfAlias = async (
   )
     return column;
 
+logger.debug(`<<< Exiting getRefColumnIfAlias(context=${context},column=${column},columns=${columns})`);
   return (
     (
       columns ||
@@ -743,6 +751,7 @@ export const travelLookupColumn = async ({
     colId: lookupColOptions.fk_lookup_column_id,
   });
 
+const _start_travelLookupColumn = Date.now();
   if (!targetColumn) return null;
 
   if (targetColumn.uidt === UITypes.Lookup) {
@@ -756,14 +765,18 @@ export const travelLookupColumn = async ({
 };
 
 export const getMMColumnNames = (parent: Model, child: Model) => {
+logger.debug(`>>> Entering getMMColumnNames(parent=${parent},child=${child})`);
   const parentCn = `${parent.table_name.slice(0, 30)}_id`;
   let childCn = `${child.table_name.slice(0, 30)}_id`;
+logger.debug(`getMMColumnNames(parent=${parent},child=${child}): parentCn → ${parentCn}`);
+logger.debug(`getMMColumnNames(parent=${parent},child=${child}): childCn → ${childCn}`);
 
   // handle duplicate column names in self referencing tables or if first 30 characters are same
   if (parentCn === childCn) {
     childCn = `${child.table_name.slice(0, 29)}1_id`;
   }
 
+logger.debug(`<<< Exiting getMMColumnNames(parent=${parent},child=${child})`);
   return {
     parentCn,
     childCn,
@@ -843,6 +856,7 @@ export const deleteColumnSystemPropsFromRequest = (
   col: any,
   opts?: { operationSource?: OperationSource },
 ) => {
+logger.debug(`>>> Entering deleteColumnSystemPropsFromRequest(col=${col},opts=${opts})`);
   // remove all properties not in documentations
   delete col.dt;
   delete col.np;
@@ -870,6 +884,7 @@ export const deleteColumnSystemPropsFromRequest = (
       break;
     }
     case OperationSource.SYNC: {
+	logger.debug(`<<< Exiting deleteColumnSystemPropsFromRequest(col=${col},opts=${opts})`);
       // table-sync flags its Remote*/Sync* metadata columns as system so they
       // hide behind the "Show system fields" toggle. Honor the caller's
       // `system` flag here instead of stripping it.
@@ -883,6 +898,7 @@ export const deleteColumnSystemPropsFromRequest = (
 
 // get the reverse type of the relation
 export const getRevType = (type: RelationTypes) => {
+logger.debug(`>>> Entering getRevType(type=${type})`);
   switch (type) {
     case RelationTypes.BELONGS_TO:
       return RelationTypes.HAS_MANY;
@@ -891,6 +907,7 @@ export const getRevType = (type: RelationTypes) => {
     case RelationTypes.MANY_TO_ONE:
       return RelationTypes.ONE_TO_MANY;
     case RelationTypes.ONE_TO_MANY:
+logger.debug(`<<< Exiting getRevType(type=${type})`);
       return RelationTypes.MANY_TO_ONE;
   }
 

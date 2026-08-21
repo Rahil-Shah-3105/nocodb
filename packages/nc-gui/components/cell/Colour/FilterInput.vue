@@ -49,8 +49,10 @@ const { isOpen, tempColor, pickerKey, openColorPicker, onColorChange, save, clos
 })
 
 const onTextInput = (e: Event) => {
+console.debug(`>>> Entering onTextInput(e=${e})`);
   const raw = (e.target as HTMLInputElement).value.trim()
   if (!raw) {
+	console.debug(`onTextInput(e=${e}): raw → ${raw}`);
     vModel.value = null
     return
   }
@@ -58,6 +60,7 @@ const onTextInput = (e: Event) => {
   // Accepts input with or without '#' prefix (e.g. 'ff5733' → '#FF5733').
   const normalized = normalizeHexColour(raw)
   vModel.value = normalized ?? raw.toUpperCase()
+console.debug(`onTextInput(e=${e}): normalized → ${normalized}`);
 }
 </script>
 

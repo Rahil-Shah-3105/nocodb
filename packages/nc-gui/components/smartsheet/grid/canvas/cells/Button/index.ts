@@ -1,3 +1,4 @@
+const logger = NcDebug.initLogger()
 import { ButtonActionsType, type ButtonType } from 'nocodb-sdk'
 import { defaultOffscreen2DContext, renderSpinner, truncateText } from '../../utils/canvas'
 
@@ -178,8 +179,10 @@ export const ButtonCellRenderer: CellRenderer = {
     }
   },
   async handleClick({ mousePosition, column, row, pk, actionManager, getCellPosition, path, allowLocalUrl, cellRenderStore }) {
+	logger.debug(`>>> Entering handleClick(mousePosition=${mousePosition},column=${column},row=${row},pk=${pk},actionManager=${actionManager},getCellPosition=${getCellPosition},path=${path},allowLocalUrl=${allowLocalUrl},cellRenderStore=${cellRenderStore})`);
     const isLoading = actionManager.isLoading(pk, column.id!)
 
+	logger.debug(`handleClick(mousePosition=${mousePosition},column=${column},row=${row},pk=${pk},actionManager=${actionManager},getCellPosition=${getCellPosition},path=${path},allowLocalUrl=${allowLocalUrl},cellRenderStore=${cellRenderStore}): isLoading → ${isLoading}`);
     if (!row || !column?.id || !mousePosition || column?.isInvalidColumn?.isInvalid || isLoading) return false
 
     if (cellRenderStore?.filterDisabled) return false
@@ -209,11 +212,14 @@ export const ButtonCellRenderer: CellRenderer = {
     if (hasLabel) {
       const ctx = defaultOffscreen2DContext
       ctx.font = '600 13px Inter'
+	logger.debug(`handleClick(mousePosition=${mousePosition},column=${column},row=${row},pk=${pk},actionManager=${actionManager},getCellPosition=${getCellPosition},path=${path},allowLocalUrl=${allowLocalUrl},cellRenderStore=${cellRenderStore}): ctx.font → ${ctx.font}`);
 
       const maxTextWidth = maxButtonWidth - horizontalPadding * 2 - (hasIcon ? iconSize + iconSpacing : 0)
 
+	logger.debug(`handleClick(mousePosition=${mousePosition},column=${column},row=${row},pk=${pk},actionManager=${actionManager},getCellPosition=${getCellPosition},path=${path},allowLocalUrl=${allowLocalUrl},cellRenderStore=${cellRenderStore}): maxTextWidth → ${maxTextWidth}`);
       const truncatedInfo = truncateText(ctx, buttonMeta.label, maxTextWidth, true)
       labelWidth = truncatedInfo.width
+	logger.debug(`handleClick(mousePosition=${mousePosition},column=${column},row=${row},pk=${pk},actionManager=${actionManager},getCellPosition=${getCellPosition},path=${path},allowLocalUrl=${allowLocalUrl},cellRenderStore=${cellRenderStore}): truncatedInfo → ${truncatedInfo}`);
       contentWidth += labelWidth
     }
 
@@ -224,7 +230,9 @@ export const ButtonCellRenderer: CellRenderer = {
 
     const buttonWidth = Math.min(maxButtonWidth, Math.max(buttonMinWidth, contentWidth + horizontalPadding * 2))
 
+	logger.debug(`handleClick(mousePosition=${mousePosition},column=${column},row=${row},pk=${pk},actionManager=${actionManager},getCellPosition=${getCellPosition},path=${path},allowLocalUrl=${allowLocalUrl},cellRenderStore=${cellRenderStore}): buttonWidth → ${buttonWidth}`);
     const startX = x + (width - buttonWidth) / 2
+	logger.debug(`handleClick(mousePosition=${mousePosition},column=${column},row=${row},pk=${pk},actionManager=${actionManager},getCellPosition=${getCellPosition},path=${path},allowLocalUrl=${allowLocalUrl},cellRenderStore=${cellRenderStore}): startX → ${startX}`);
     const startY = y + 4
 
     const isHovered =
@@ -236,10 +244,12 @@ export const ButtonCellRenderer: CellRenderer = {
 
     if (!isHovered) return false
     await actionManager.executeButtonAction([pk], column, { row: [row], path, allowLocalUrl })
+	logger.debug(`<<< Exiting handleClick(mousePosition=${mousePosition},column=${column},row=${row},pk=${pk},actionManager=${actionManager},getCellPosition=${getCellPosition},path=${path},allowLocalUrl=${allowLocalUrl},cellRenderStore=${cellRenderStore})`);
     return true
   },
 
   async handleHover({ column, getCellPosition, row, mousePosition, cellRenderStore }) {
+	logger.debug(`>>> Entering handleHover(column=${column},getCellPosition=${getCellPosition},row=${row},mousePosition=${mousePosition},cellRenderStore=${cellRenderStore})`);
     const { tryShowTooltip, hideTooltip } = useTooltipStore()
     hideTooltip()
 
@@ -272,15 +282,19 @@ export const ButtonCellRenderer: CellRenderer = {
     if (hasLabel) {
       const ctx = defaultOffscreen2DContext
       ctx.font = '600 13px Inter'
+	logger.debug(`handleHover(column=${column},getCellPosition=${getCellPosition},row=${row},mousePosition=${mousePosition},cellRenderStore=${cellRenderStore}): ctx.font → ${ctx.font}`);
 
       const maxTextWidth = maxButtonWidth - horizontalPadding * 2 - (hasIcon ? iconSize + iconSpacing : 0)
 
+	logger.debug(`handleHover(column=${column},getCellPosition=${getCellPosition},row=${row},mousePosition=${mousePosition},cellRenderStore=${cellRenderStore}): maxTextWidth → ${maxTextWidth}`);
       const truncatedInfo = truncateText(ctx, buttonMeta.label, maxTextWidth, true)
       labelWidth = truncatedInfo.width
+	logger.debug(`handleHover(column=${column},getCellPosition=${getCellPosition},row=${row},mousePosition=${mousePosition},cellRenderStore=${cellRenderStore}): truncatedInfo → ${truncatedInfo}`);
       contentWidth += labelWidth
     }
 
     let tooltip = ''
+	logger.debug(`handleHover(column=${column},getCellPosition=${getCellPosition},row=${row},mousePosition=${mousePosition},cellRenderStore=${cellRenderStore}): tooltip → ${tooltip}`);
 
     if (cellRenderStore.invalidUrlTooltip) {
       tooltip = cellRenderStore.invalidUrlTooltip
@@ -292,10 +306,13 @@ export const ButtonCellRenderer: CellRenderer = {
 
     const buttonWidth = Math.min(maxButtonWidth, Math.max(buttonMinWidth, contentWidth + horizontalPadding * 2))
 
+	logger.debug(`handleHover(column=${column},getCellPosition=${getCellPosition},row=${row},mousePosition=${mousePosition},cellRenderStore=${cellRenderStore}): buttonWidth → ${buttonWidth}`);
     const startX = x + (width - buttonWidth) / 2
+	logger.debug(`handleHover(column=${column},getCellPosition=${getCellPosition},row=${row},mousePosition=${mousePosition},cellRenderStore=${cellRenderStore}): startX → ${startX}`);
     const startY = y + 4
     const box = { x: startX, y: startY, height: buttonHeight, width: buttonWidth }
     tryShowTooltip({ rect: box, mousePosition, text: tooltip })
+	logger.debug(`<<< Exiting handleHover(column=${column},getCellPosition=${getCellPosition},row=${row},mousePosition=${mousePosition},cellRenderStore=${cellRenderStore})`);
   },
   async handleKeyDown(ctx) {
     const { e, row, column, actionManager, pk, path, allowLocalUrl, cellRenderStore } = ctx

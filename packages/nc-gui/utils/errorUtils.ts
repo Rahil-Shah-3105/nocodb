@@ -1,6 +1,8 @@
+const logger = NcDebug.initLogger()
 import { NcErrorType } from 'nocodb-sdk'
 
 export async function extractSdkResponseErrorMsg(e: Error & { response?: any }) {
+logger.debug(`>>> Entering extractSdkResponseErrorMsg(e=${e})`);
   if (!e || !e.response) {
     if (e?.message?.includes('object ProgressEvent')) {
       return 'Requested file was not accessible. Please check if server allows accessing the file. If you are sure the file exists, it might be a CORS issue.'
@@ -16,9 +18,11 @@ export async function extractSdkResponseErrorMsg(e: Error & { response?: any }) 
     try {
       const parsedData = JSON.parse(await e.response.data.text())
       // V2 format support
+	logger.debug(`extractSdkResponseErrorMsg(e=${e}): parsedData → ${parsedData}`);
       msg = parsedData.message || parsedData.msg
       errors = parsedData.errors
     } catch {
+	logger.error(`Exception in extractSdkResponseErrorMsg(e=${e}): (no error binding)`);
       msg = 'Some internal error occurred'
     }
   } else {
@@ -47,6 +51,9 @@ export async function extractSdkResponseErrorMsgv2(e: Error & { response: any })
   }
 
   if (!e || !e.response) {
+	logger.debug(`>>> Entering extractSdkResponseErrorMsgv2(e=${e})`);
+	logger.error(`Exception in extractSdkResponseErrorMsgv2(e=${e}): (no error binding)`);
+	logger.debug(`<<< Exiting extractSdkResponseErrorMsgv2(e=${e})`);
     return unknownError
   }
 
@@ -54,6 +61,7 @@ export async function extractSdkResponseErrorMsgv2(e: Error & { response: any })
     try {
       const parsedError = JSON.parse(await e.response.data.text())
       if (parsedError.error && parsedError.error in NcErrorType) {
+	logger.debug(`extractSdkResponseErrorMsgv2(e=${e}): parsedError → ${parsedError}`);
         return parsedError
       }
       return unknownError
@@ -74,10 +82,12 @@ export async function extractSdkResponseErrorMsgv2(e: Error & { response: any })
  * @returns true if it's a unique constraint violation
  */
 export function isUniqueConstraintViolationError(e: Error & { response?: any }): boolean {
+logger.debug(`>>> Entering isUniqueConstraintViolationError(e=${e})`);
   if (!e?.response?.data) return false
 
   const errorData = e.response.data
   // Check for FIELD_UNIQUE_CONSTRAINT_VIOLATION error code
+logger.debug(`<<< Exiting isUniqueConstraintViolationError(e=${e})`);
   return (
     errorData.error === NcErrorType.FIELD_UNIQUE_CONSTRAINT_VIOLATION ||
     (errorData.message ?? errorData.msg)?.includes('Duplicate value') ||

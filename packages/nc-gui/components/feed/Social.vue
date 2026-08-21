@@ -37,10 +37,12 @@ const socialIcons = [
 ]
 
 const openUrl = (url: string, e: string) => {
+console.debug(`>>> Entering openUrl(url=${url},e=${e})`);
   $e(e, {
     trigger: 'feed',
   })
   window.open(url, '_blank')
+console.debug(`<<< Exiting openUrl(url=${url},e=${e})`);
 }
 </script>
 

@@ -27,8 +27,10 @@ const emits = defineEmits<{
 }>()
 
 const handleClick = (event: MouseEvent) => {
+console.debug(`>>> Entering handleClick(event=${event})`);
   if (props.disabled) return
   emits('click', event)
+console.debug(`<<< Exiting handleClick(event=${event})`);
 }
 </script>
 

@@ -1,3 +1,4 @@
+const logger = new Logger('CacheMgr');
 // Share routes must stay framable — every share dialog offers an "Embed in your
 // site" iframe snippet, and snippets already published in the wild must keep
 // working. Everything else from the SPA shell is the authenticated app and is
@@ -16,6 +17,8 @@ const EMBEDDABLE_SHARE_ROUTE =
 // `/p/<customPath>` 302s to a share route. Browsers check frame ancestors on
 // redirect responses too, so this hop must stay header-free as well.
 function isCustomUrlRedirect(path: string): boolean {
+logger.debug(`>>> Entering isCustomUrlRedirect(path=${path})`);
+logger.debug(`<<< Exiting isCustomUrlRedirect(path=${path})`);
   return /^\/p\/[^/]+/.test(path);
 }
 
@@ -39,17 +42,23 @@ function isCustomUrlRedirect(path: string): boolean {
 // dependency on client-side enforcement) can be dropped — both paths go back to
 // being hard-locked.
 function isLegacyHashShell(path: string): boolean {
+logger.debug(`>>> Entering isLegacyHashShell(path=${path})`);
+logger.debug(`<<< Exiting isLegacyHashShell(path=${path})`);
   return /^\/(?:dashboard\/?)?$/.test(path);
 }
 
 // Public shared-view/base API prefixes — the data behind the embeds.
 function isPublicShareApi(path: string): boolean {
+logger.debug(`>>> Entering isPublicShareApi(path=${path})`);
+logger.debug(`<<< Exiting isPublicShareApi(path=${path})`);
   return (
     path.startsWith('/api/v2/public/') || path.startsWith('/api/v1/db/public/')
   );
 }
 
 function isEmbeddablePath(path: string): boolean {
+logger.debug(`>>> Entering isEmbeddablePath(path=${path})`);
+logger.debug(`<<< Exiting isEmbeddablePath(path=${path})`);
   return (
     EMBEDDABLE_SHARE_ROUTE.test(path) ||
     isCustomUrlRedirect(path) ||

@@ -10,10 +10,12 @@ class EntityMap {
   db: any;
 
   constructor(...args) {
+	logger.debug(`>>> Entering constructor(args=${args})`);
     this.initialized = false;
     this.cols = args.map((arg) => processKey(arg));
     this.db = new Promise((resolve, reject) => {
       const db = new sqlite3.Database(':memory:');
+	logger.debug(`constructor(args=${args}): this.initialized → ${this.initialized}`);
 
       const colStatement =
         this.cols.length > 0
@@ -27,29 +29,40 @@ class EntityMap {
         resolve(db);
       });
     });
+	logger.debug(`constructor(db=${db},sql=${sql}): db → ${db}`);
+	logger.debug(`<<< Exiting processKey(key=${key})`);
   }
 
   async init() {
+	logger.debug('>>> Entering init()');
     if (!this.initialized) {
       this.db = await this.db;
       this.initialized = true;
+	logger.debug(`init(): this.initialized → ${this.initialized}`);
+	logger.debug(`init(): this.db → ${this.db}`);
     }
   }
 
   destroy() {
+	logger.debug('>>> Entering destroy()');
     if (this.initialized && this.db) {
       this.db.close();
+	logger.debug('<<< Exiting destroy()');
     }
   }
 
   async addRow(row) {
+	logger.debug(`>>> Entering addRow(row=${row})`);
     if (!this.initialized) {
       throw 'Please initialize first!';
     }
 
     const cols = Object.keys(row).map((key) => processKey(key));
+	logger.debug(`addRow(row=${row}): cols → ${cols}`);
     const colStatement = cols.map((key) => `'${key}'`).join(', ');
+	logger.debug(`addRow(row=${row}): colStatement → ${colStatement}`);
     const questionMarks = cols.map(() => '?').join(', ');
+	logger.debug(`addRow(row=${row}): questionMarks → ${questionMarks}`);
 
     const promises = [];
 
@@ -64,6 +77,7 @@ class EntityMap {
             this.cols.push(col);
             resolve(true);
           });
+		const startTime: number = Date.now();
         }),
       );
     }
@@ -74,9 +88,11 @@ class EntityMap {
       if (typeof val === 'object') {
         return `JSON::${JSON.stringify(val)}`;
       }
+	logger.debug(`addRow(row=${row}): values → ${values}`);
       return val;
     });
 
+	logger.debug(`<<< Exiting addRow(row=${row})`);
     return new Promise((resolve, reject) => {
       this.db.run(
         `INSERT INTO mapping (${colStatement}) VALUES (${questionMarks})`,
@@ -90,10 +106,12 @@ class EntityMap {
         },
       );
     });
+	logger.debug(`>>> Entering processKey(key=${key})`);
   }
 
   getRow(col, val, res = []): Promise<Record<string, any>> {
     if (!this.initialized) {
+	logger.debug(`>>> Entering getRow(col=${col},val=${val},res=${res})`);
       throw 'Please initialize first!';
     }
     return new Promise((resolve, reject) => {
@@ -106,6 +124,7 @@ class EntityMap {
         [val],
         (err, rs) => {
           if (err) {
+			logger.debug(`getRow(col=${col},val=${val},res=${res}): col → ${col}`);
             logger.log(err);
             reject(err);
           }
@@ -113,6 +132,7 @@ class EntityMap {
             rs = processResponseRow(rs);
           }
           resolve(rs);
+		logger.debug(`getRow(col=${col},val=${val},res=${res}): rs → ${rs}`);
         },
       );
     });
@@ -120,6 +140,7 @@ class EntityMap {
 
   getCount(): Promise<number> {
     if (!this.initialized) {
+	logger.debug('>>> Entering getCount()');
       throw 'Please initialize first!';
     }
     return new Promise((resolve, reject) => {
@@ -135,9 +156,11 @@ class EntityMap {
 
   getStream(res = []): DBStream {
     if (!this.initialized) {
+	logger.debug(`>>> Entering getStream(res=${res})`);
       throw 'Please initialize first!';
     }
     res = res.map((r) => processKey(r));
+	logger.debug(`<<< Exiting getStream(res=${res})`);
     return new DBStream(
       this.db,
       `SELECT ${res.length ? res.join(', ') : '*'} FROM mapping`,
@@ -146,6 +169,7 @@ class EntityMap {
 
   getLimit(limit, offset, res = []): Promise<Record<string, any>[]> {
     if (!this.initialized) {
+	logger.debug(`>>> Entering getLimit(limit=${limit},offset=${offset},res=${res})`);
       throw 'Please initialize first!';
     }
     return new Promise((resolve, reject) => {
@@ -163,6 +187,7 @@ class EntityMap {
             row = processResponseRow(row);
           }
           resolve(rs);
+		logger.debug(`getLimit(limit=${limit},offset=${offset},res=${res}): row → ${row}`);
         },
       );
     });
@@ -179,12 +204,15 @@ class DBStream extends Readable {
     this.db = db;
     this.sql = sql;
     this.stmt = this.db.prepare(this.sql);
+	logger.debug(`constructor(args=${args}): db → ${db}`);
     this.on('end', () => this.stmt.finalize());
   }
 
   _read() {
+	logger.debug('>>> Entering _read()');
     const stream = this;
     this.stmt.get(function (err, result) {
+	logger.debug(`>>> Entering get(result=${result})`);
       if (err) {
         stream.emit('error', err);
       } else {
@@ -192,12 +220,14 @@ class DBStream extends Readable {
           result = processResponseRow(result);
         }
         stream.push(result || null);
+		logger.debug(`get(result=${result}): result → ${result}`);
       }
     });
   }
 }
 
 function processResponseRow(res: any) {
+logger.debug(`>>> Entering processResponseRow(res=${res})`);
   for (const key of Object.keys(res)) {
     if (res[key] && res[key].startsWith('JSON::')) {
       try {
@@ -211,14 +241,19 @@ function processResponseRow(res: any) {
       delete res[key];
     }
   }
+logger.debug(`<<< Exiting processResponseRow(res=${res})`);
   return res;
 }
 
 function processKey(key) {
+logger.debug(`>>> Entering processKey(key=${key})`);
+logger.debug(`<<< Exiting processKey(key=${key})`);
   return key.replace(/'/g, "''").replace(/[A-Z]/g, (match) => `_${match}`);
 }
 
 function revertKey(key) {
+logger.debug(`>>> Entering revertKey(key=${key})`);
+logger.debug(`<<< Exiting revertKey(key=${key})`);
   return key.replace(/''/g, "'").replace(/_[A-Z]/g, (match) => match[1]);
 }
 

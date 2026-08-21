@@ -1,5 +1,6 @@
 import type { Client } from 'typesense'
 import type { BaseIndex, SearchResponseHit } from './types'
+const logger = NcDebug.initLogger()
 
 /**
  * Group and sort search results from Typesense
@@ -9,7 +10,10 @@ export function groupResults(hits: SearchResponseHit[]): SortedResult[] {
   const scannedUrls = new Set<string>()
   const scannedIds = new Set<string>()
 
+logger.debug(`groupResults(hits=${hits}): scannedUrls → ${scannedUrls}`);
+logger.debug(`groupResults(hits=${hits}): scannedIds → ${scannedIds}`);
   for (const hit of hits) {
+	logger.debug(`>>> Entering groupResults(hits=${hits})`);
     const document = hit.document as BaseIndex
 
     if (scannedIds.has(document.id)) {
@@ -37,6 +41,7 @@ export function groupResults(hits: SearchResponseHit[]): SortedResult[] {
         url: document.section_id ? `${document.url}#${document.section_id}` : document.url,
         content: document.content,
       })
+	logger.debug(`<<< Exiting groupResults(hits=${hits})`);
     }
   }
 
@@ -70,6 +75,7 @@ export async function searchDocs(client: Client, collectionName: string, query: 
   }
 
   if (query.length === 0) {
+	logger.debug(`>>> Entering searchDocs(client=${client},collectionName=${collectionName},query=${query})`);
     const results = await client
       .collections(collectionName)
       .documents()
@@ -81,10 +87,12 @@ export async function searchDocs(client: Client, collectionName: string, query: 
         group_limit: 1,
       })
 
+	logger.debug(`<<< Exiting searchDocs(client=${client},collectionName=${collectionName},query=${query})`);
     return groupResults(results.hits || []).filter((hit) => hit.type === 'page')
   }
 
   const results = await client.collections(collectionName).documents().search(searchParams)
 
+logger.debug(`searchDocs(client=${client},collectionName=${collectionName},query=${query}): results → ${results}`);
   return groupResults(results.hits || [])
 }

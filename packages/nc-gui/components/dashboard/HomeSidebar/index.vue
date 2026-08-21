@@ -74,6 +74,7 @@ const activeNavKey = computed(() => {
 })
 
 function onNavClick(item: NavItem) {
+console.debug(`>>> Entering onNavClick(item=${item})`);
   if (item.key === 'collaborators' && isUIAllowed('workspaceCollaborators')) {
     loadCollaborators({}, activeWorkspaceId.value)
   }
@@ -82,9 +83,12 @@ function onNavClick(item: NavItem) {
 
   router.push({ name: wsTabToRouteName[item.key] || 'index-typeOrId', params: { typeOrId } })
 
+console.debug(`onNavClick(item=${item}): typeOrId → ${typeOrId}`);
   if (isMobileMode.value) {
     isLeftSidebarOpen.value = false
+	logger.debug(`onNavClick(item=${item}): isLeftSidebarOpen.value → ${isLeftSidebarOpen.value}`);
   }
+console.debug(`<<< Exiting onNavClick(item=${item})`);
 }
 </script>
 

@@ -6,6 +6,7 @@ const route = useRoute()
 const router = useRouter()
 
 const shouldRedirect = (to: string) => {
+console.debug(`>>> Entering shouldRedirect(to=${to})`);
   if (sharedViewMeta.value.surveyMode) {
     if (!to.includes('survey')) {
       navigateTo({
@@ -21,6 +22,7 @@ const shouldRedirect = (to: string) => {
       })
     }
   }
+console.debug(`<<< Exiting shouldRedirect(to=${to})`);
 }
 
 shouldRedirect(route.name as string)

@@ -4,6 +4,7 @@ import type { Job } from 'bull';
 import Noco from '~/Noco';
 import { MetaTable } from '~/utils/globals';
 import NcPluginMgrv2 from '~/helpers/NcPluginMgrv2';
+const logger = new Logger('CacheMgr');
 import { getPathFromUrl } from '~/helpers/attachmentHelpers';
 
 const retentionDays = process.env.NC_ATTACHMENT_RETENTION_DAYS || 10;
@@ -12,6 +13,7 @@ export class AttachmentCleanUpProcessor {
   private readonly debugLog = debug('nc:jobs:attachment-clean-up');
 
   async job(job: Job) {
+	logger.debug(`>>> Entering job(job=${job})`);
     // if retentionDays is set to 0, clean up is disabled
     if (+retentionDays === 0) {
       return;
@@ -22,6 +24,7 @@ export class AttachmentCleanUpProcessor {
     const ncMeta = Noco.ncMeta;
 
     const storageAdapter = await NcPluginMgrv2.storageAdapter();
+	logger.debug(`job(job=${job}): storageAdapter → ${storageAdapter}`);
 
     const storageAdapterName = storageAdapter.name;
 
@@ -33,6 +36,7 @@ export class AttachmentCleanUpProcessor {
       .havingRaw('COUNT(*) = COUNT(CASE WHEN deleted THEN 1 END)');
 
     const orphanedFiles = await orphanedFilesQueryBuilder.select('file_url');
+	logger.debug(`job(job=${job}): orphanedFiles → ${orphanedFiles}`);
 
     for (const file of orphanedFiles) {
       if (
@@ -54,6 +58,7 @@ export class AttachmentCleanUpProcessor {
 
       if (rootKey) {
         file.storage = rootKey.storage;
+		logger.debug(`job(job=${job}): file.storage → ${file.storage}`);
 
         // skip if file is not stored in the current storage adapter
         if (file.storage !== storageAdapterName) {
@@ -67,12 +72,14 @@ export class AttachmentCleanUpProcessor {
         relativePath = getPathFromUrl(file.file_url, true);
       }
 
+	logger.debug(`job(job=${job}): relativePath → ${relativePath}`);
       try {
         await storageAdapter.fileDelete(
           path.join('nc', 'uploads', relativePath),
         );
 
         const thumbnails = ['tiny.jpg', 'small.jpg', 'card_cover.jpg'];
+		logger.debug(`job(job=${job}): thumbnails → ${thumbnails}`);
 
         for (const thumb of thumbnails) {
           await storageAdapter.fileDelete(
@@ -90,5 +97,6 @@ export class AttachmentCleanUpProcessor {
     }
 
     this.debugLog(`job completed for ${job.id}`);
+	logger.debug(`<<< Exiting job(job=${job})`);
   }
 }

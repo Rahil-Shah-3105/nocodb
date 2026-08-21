@@ -1,4 +1,5 @@
 import type { Thenable, editor, languages } from 'monaco-editor'
+const logger = NcDebug.initLogger()
 
 import { formulas } from 'nocodb-sdk'
 
@@ -51,6 +52,7 @@ const themeDark: editor.IStandaloneThemeData = {
 }
 
 const generateLanguageDefinition = (identifiers: string[]) => {
+logger.debug(`>>> Entering generateLanguageDefinition(identifiers=${identifiers})`);
   identifiers = identifiers.map((identifier) => `{${identifier}}`)
 
   const languageDefinition: languages.IMonarchLanguage | Thenable<languages.IMonarchLanguage> = {

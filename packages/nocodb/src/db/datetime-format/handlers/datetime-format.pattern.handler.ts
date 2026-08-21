@@ -1,3 +1,4 @@
+const logger = new Logger('CacheMgr');
 import { GeneralDatetimeFormatHandler } from '~/db/datetime-format/handlers/datetime-format.general.handler';
 
 // Shared base for dialects whose native formatter takes a single pattern
@@ -19,9 +20,11 @@ export abstract class PatternDatetimeFormatHandler extends GeneralDatetimeFormat
   build(dateExpr: string, format: string): string {
     const pattern = this.getParts(format)
       .map((p) => {
+		logger.debug(`>>> Entering build(dateExpr=${dateExpr},format=${format})`);
         if (p.literal) return this.escapeLiteral(p.value);
         // Letter tokens we don't map fall back to literal so the formatter
         // doesn't misinterpret them.
+		logger.debug(`<<< Exiting build(dateExpr=${dateExpr},format=${format})`);
         return this.tokens[p.value] ?? this.escapeLiteral(p.value);
       })
       .join('');

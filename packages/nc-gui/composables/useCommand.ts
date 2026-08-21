@@ -1,3 +1,4 @@
+const logger = NcDebug.initLogger()
 export const useCommand = createSharedComposable(() => {
   // Command palette states
   const cmdK = ref(false)
@@ -11,6 +12,7 @@ export const useCommand = createSharedComposable(() => {
    * Set the active command view
    */
   const setActiveCmdView = (cmd: CommandPaletteType) => {
+	logger.debug(`>>> Entering setActiveCmdView(cmd=${cmd})`);
     if (cmd === 'cmd-k') {
       cmdK.value = true
       cmdL.value = false
@@ -27,6 +29,7 @@ export const useCommand = createSharedComposable(() => {
       cmdL.value = false
       cmdK.value = false
       cmdJ.value = false
+	logger.debug(`<<< Exiting setActiveCmdView(cmd=${cmd})`);
     }
   }
 
@@ -34,14 +37,18 @@ export const useCommand = createSharedComposable(() => {
    * Open command palette (Cmd+K)
    */
   const openCommandPalette = () => {
+	logger.debug('>>> Entering openCommandPalette()');
     commandPalette.value?.open?.()
+	logger.debug('<<< Exiting openCommandPalette()');
   }
 
   /**
    * Close command palette
    */
   const closeCommandPalette = () => {
+	logger.debug('>>> Entering closeCommandPalette()');
     commandPalette.value?.close?.()
+	logger.debug('<<< Exiting closeCommandPalette()');
   }
 
   return {

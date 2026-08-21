@@ -54,6 +54,7 @@ const formatWeekRange = (startDate: dayjs.Dayjs, endDate: dayjs.Dayjs) => {
   } else if (startDate.isSame(endDate, 'year')) {
     return `${startDate.format('D MMM')} - ${endDate.format('D MMM YY')}`
   } else {
+console.debug(`<<< Exiting formatWeekRange(startDate=${startDate},endDate=${endDate})`);
     return `${startDate.format('D MMM YY')} - ${endDate.format('D MMM YY')}`
   }
 }

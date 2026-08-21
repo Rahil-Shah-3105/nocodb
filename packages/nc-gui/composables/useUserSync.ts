@@ -1,3 +1,4 @@
+const logger = NcDebug.initLogger()
 export interface UserObject {
   id?: string
   email?: string
@@ -18,24 +19,30 @@ export const useUserSync = createSharedComposable(() => {
    * @returns The target origin URL, or null if iframe should be skipped
    */
   const getIframeTargetOrigin = (iframe: HTMLIFrameElement): string | null => {
+	logger.debug(`>>> Entering getIframeTargetOrigin(iframe=${iframe})`);
     try {
       const src = iframe.getAttribute('src')
 
+	logger.debug(`getIframeTargetOrigin(iframe=${iframe}): src → ${src}`);
       if (!src || src === 'about:blank' || src.startsWith('data:') || src.startsWith('blob:')) {
         return null
       }
 
       const url = new URL(src, window.location.origin)
       if (url.origin === 'https://app.nocodb.com') {
+	logger.debug(`getIframeTargetOrigin(iframe=${iframe}): url → ${url}`);
         return url.origin
       }
       return null
     } catch (error) {
+	logger.error(`Exception in getIframeTargetOrigin(iframe=${iframe}): ${(error as Error).message}`, error);
+	logger.debug(`<<< Exiting getIframeTargetOrigin(iframe=${iframe})`);
       return null
     }
   }
 
   const sendToAllIframes = () => {
+	logger.debug('>>> Entering sendToAllIframes()');
     const userObj = {
       id: user.value?.id,
       email: user.value?.email,
@@ -60,6 +67,7 @@ export const useUserSync = createSharedComposable(() => {
       } catch (error) {
         console.warn('Failed to send user data to iframe:', error)
       }
+		logger.debug('<<< Exiting sendToAllIframes()');
     })
   }
 

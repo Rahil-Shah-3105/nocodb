@@ -1,3 +1,4 @@
+import logger from "../../utils/logger.js";
 import { FormulaErrorType } from './enums';
 
 export class FormulaError extends Error {

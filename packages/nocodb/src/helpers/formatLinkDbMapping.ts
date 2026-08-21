@@ -1,3 +1,4 @@
+const logger = new Logger('CacheMgr');
 export type LinkDbMappingInput =
   | {
       kind: 'bt';
@@ -29,12 +30,14 @@ export type LinkDbMappingInput =
  *   mm: "Junction: {junctionTable}({fkChildColumn}, {fkParentColumn})"
  */
 export function formatLinkDbMapping(input: LinkDbMappingInput): string {
+logger.debug(`>>> Entering formatLinkDbMapping(input=${input})`);
   switch (input.kind) {
     case 'bt':
       return `DB column: ${input.childTable}.${input.fkColumn} → ${input.parentTable}.${input.parentPk}`;
     case 'hm':
       return `DB column: ${input.parentTable}.${input.parentPk} ← ${input.childTable}.${input.fkColumn}`;
     case 'mm':
+	logger.debug(`<<< Exiting formatLinkDbMapping(input=${input})`);
       return `Junction: ${input.junctionTable}(${input.fkChildColumn}, ${input.fkParentColumn})`;
   }
 }

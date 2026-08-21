@@ -2,6 +2,7 @@ import { NcApiVersion, type NcContext } from 'nocodb-sdk';
 import type { IBaseModelSqlV2 } from '~/db/IBaseModelSqlV2';
 import { HANDLE_WEBHOOK } from '~/services/hook-handler.service';
 import Noco from '~/Noco';
+const logger = new Logger('CacheMgr');
 
 export type WebhookContext = {
   context: NcContext;
@@ -16,19 +17,26 @@ export class UpdateWebhookHandler {
     private webhookContext: WebhookContext,
     private rowId: any,
   ) {
+	logger.debug(`>>> Entering constructor(webhookContext=${webhookContext},rowId=${rowId})`);
     this.webhookContext = webhookContext;
     this.rowId = rowId;
+	logger.debug(`constructor(webhookContext=${webhookContext},rowId=${rowId}): this.rowId → ${this.rowId}`);
   }
   protected prevData: any;
   protected nextData: any;
 
   public static async beginUpdate(payload: WebhookContext, rowId: any) {
+	logger.debug(`>>> Entering beginUpdate(payload=${payload},rowId=${rowId})`);
     const webhookHandler = new UpdateWebhookHandler(payload, rowId);
     await webhookHandler.sendBeforeUpdateWebhook();
+	logger.debug(`beginUpdate(payload=${payload},rowId=${rowId}): webhookHandler → ${webhookHandler}`);
+	logger.debug(`<<< Exiting beginUpdate(payload=${payload},rowId=${rowId})`);
     return webhookHandler;
   }
 
   getData() {
+	logger.debug('>>> Entering getData()');
+	logger.debug('<<< Exiting getData()');
     return {
       prevData: this.prevData,
       nextData: this.nextData,
@@ -49,6 +57,7 @@ export class UpdateWebhookHandler {
   // }
 
   async sendBeforeUpdateWebhook() {
+	logger.debug('>>> Entering sendBeforeUpdateWebhook()');
     const hookName = `before.${
       this.webhookContext.isSingleUpdate === false ? 'bulkUpdate' : 'update'
     }`;
@@ -63,6 +72,7 @@ export class UpdateWebhookHandler {
     }
   }
   async finishUpdate() {
+	logger.debug('>>> Entering finishUpdate()');
     const hookName = `after.${
       this.webhookContext.isSingleUpdate === false ? 'bulkUpdate' : 'update'
     }`;
@@ -77,6 +87,7 @@ export class UpdateWebhookHandler {
     }
   }
   sendWebhook(hookName: string, prevData: any, nextData?: any) {
+	logger.debug(`>>> Entering sendWebhook(hookName=${hookName},prevData=${prevData},nextData=${nextData})`);
     Noco.eventEmitter.emit(HANDLE_WEBHOOK, {
       context: {
         ...this.webhookContext.context,
@@ -91,5 +102,6 @@ export class UpdateWebhookHandler {
       modelId: this.webhookContext.baseModel.model.id,
       tnPath: this.webhookContext.baseModel.tnPath,
     });
+	logger.debug(`<<< Exiting sendWebhook(hookName=${hookName},prevData=${prevData},nextData=${nextData})`);
   }
 }

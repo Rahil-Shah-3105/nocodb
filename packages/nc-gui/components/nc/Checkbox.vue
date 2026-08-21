@@ -21,7 +21,9 @@ const emit = defineEmits(['change', 'update:checked'])
 const checked = useVModel(props, 'checked', emit)
 
 const onChange = (e: Event) => {
+console.debug(`>>> Entering onChange(e=${e})`);
   emit('change', e, (e.target as HTMLInputElement).checked)
+console.debug(`<<< Exiting onChange(e=${e})`);
 }
 </script>
 

@@ -23,6 +23,7 @@ export class BaseMembersV3Service {
   >;
 
   constructor(protected baseUsersService: BaseUsersService) {
+	logger.debug(`>>> Entering constructor(BaseUsersService=${BaseUsersService})`);
     this.builder = builderGenerator({
       allowed: [
         'id',
@@ -42,9 +43,12 @@ export class BaseMembersV3Service {
         display_name: 'name',
       },
       transformFn(data) {
+		logger.debug(`>>> Entering transformFn(data=${data})`);
         if (!data.name) {
           data.name = undefined;
+		logger.debug(`transformFn(data=${data}): data.name → ${data.name}`);
         }
+		logger.debug(`<<< Exiting transformFn(data=${data})`);
         return data;
       },
     });
@@ -54,11 +58,13 @@ export class BaseMembersV3Service {
     context: NcContext,
     param: { baseId: string; mode?: 'full' | 'viewer' },
   ) {
+	logger.debug(`>>> Entering userList(context=${context},param=${param})`);
     const baseUsers = await BaseUser.getUsersList(context, {
       base_id: param.baseId,
       mode: param.mode,
     });
 
+	logger.debug(`<<< Exiting userList(context=${context},param=${param})`);
     return { list: this.builder().build(baseUsers) };
   }
 
@@ -70,6 +76,7 @@ export class BaseMembersV3Service {
       req: NcRequest;
     },
   ): Promise<any> {
+	const _start_userInvite = Date.now();
     validatePayload(
       'swagger-v3.json#/components/schemas/BaseMemberCreate',
       param.baseMembers,
@@ -77,9 +84,11 @@ export class BaseMembersV3Service {
     );
 
     if (param.baseMembers?.length > V3_META_REQUEST_LIMIT) {
+	logger.debug(`>>> Entering userInvite(context=${context},param=${param})`);
       NcError.get(context).maxPayloadLimitExceeded(V3_META_REQUEST_LIMIT);
     }
     const ncMeta = await Noco.ncMeta.startTransaction();
+	logger.debug(`userInvite(context=${context},param=${param}): ncMeta → ${ncMeta}`);
     const userIds = [];
     try {
       for (const baseUser of param.baseMembers) {
@@ -130,6 +139,7 @@ export class BaseMembersV3Service {
         user_ids: userIds,
       }),
     );
+	logger.debug(`<<< Exiting userInvite(context=${context},param=${param})`);
   }
 
   async baseMemberUpdate(
@@ -148,13 +158,16 @@ export class BaseMembersV3Service {
     );
 
     if (param.baseMembers?.length > V3_META_REQUEST_LIMIT) {
+	logger.debug(`>>> Entering baseMemberUpdate(context=${context},param=${param})`);
       NcError.get(context).maxPayloadLimitExceeded(V3_META_REQUEST_LIMIT);
     }
     const ncMeta = await Noco.ncMeta.startTransaction();
+	logger.debug(`baseMemberUpdate(context=${context},param=${param}): ncMeta → ${ncMeta}`);
     const userIds = [];
     try {
       for (const baseUser of param.baseMembers) {
         const userId = baseUser.user_id;
+		logger.debug(`baseMemberUpdate(context=${context},param=${param}): userId → ${userId}`);
         userIds.push(userId);
 
         await this.baseUsersService.baseUserUpdate(
@@ -184,6 +197,7 @@ export class BaseMembersV3Service {
         user_ids: userIds,
       }),
     );
+	logger.debug(`<<< Exiting baseMemberUpdate(context=${context},param=${param})`);
   }
 
   /*  async baseUserDelete(

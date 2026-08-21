@@ -1,3 +1,4 @@
+const logger = new Logger('CacheMgr');
 import {
   Body,
   Controller,
@@ -30,6 +31,7 @@ export class SqlViewsController {
     @Request() req,
     @Body() body,
   ) {
+	logger.debug(`>>> Entering sqlViewCreate(context=${context},baseId=${baseId},sourceId=${sourceId},req=${req},body=${body})`);
     const table = await this.sqlViewsService.sqlViewCreate(context, {
       clientIp: (req as any).clientIp,
       body,
@@ -37,6 +39,8 @@ export class SqlViewsController {
       sourceId,
       user: (req as any).user,
     });
+	logger.debug(`sqlViewCreate(context=${context},baseId=${baseId},sourceId=${sourceId},req=${req},body=${body}): table → ${table}`);
+	logger.debug(`<<< Exiting sqlViewCreate(context=${context},baseId=${baseId},sourceId=${sourceId},req=${req},body=${body})`);
     return table;
   }
 }

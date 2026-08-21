@@ -1,4 +1,5 @@
 import type { CanvasElement } from '../utils/CanvasElement'
+const logger = NcDebug.initLogger()
 import { comparePath } from '../utils/groupby'
 
 export function useRowReorder({
@@ -45,21 +46,27 @@ export function useRowReorder({
   const currentDragY = ref(0)
 
   const findElement = (x: number, y: number) => {
+	logger.debug(`>>> Entering findElement(x=${x},y=${y})`);
     const mouseTop = y
 
     const element = elementMap.findElementAt(x, mouseTop)
 
+	logger.debug(`findElement(x=${x},y=${y}): element → ${element}`);
     if (element?.isRow || element?.isAddNewRow) {
+	logger.debug(`<<< Exiting findElement(x=${x},y=${y})`);
       return element
     }
   }
 
   const handleDragStart = (e: MouseEvent) => {
+	logger.debug(`>>> Entering handleDragStart(e=${e})`);
     const rect = canvasRef.value?.getBoundingClientRect()
     if (!rect) return
+	logger.debug(`handleDragStart(e=${e}): rect → ${rect}`);
 
     const element = findElement(e.clientX - rect.left, e.clientY - rect.top)
 
+	logger.debug(`handleDragStart(e=${e}): element → ${element}`);
     if (!element) return
 
     const { cachedRows } = getDataCache(element.groupPath)
@@ -68,6 +75,7 @@ export function useRowReorder({
 
     const row = cachedRows.value.get(rowIndex)
 
+	logger.debug(`handleDragStart(e=${e}): row → ${row}`);
     if (!row) {
       return
     }
@@ -75,7 +83,11 @@ export function useRowReorder({
     row.rowMeta.isDragging = true
     cachedRows.value.set(rowIndex, row)
     isDragging.value = true
+	logger.debug(`handleDragStart(e=${e}): isDragging.value → ${isDragging.value}`);
+	logger.debug(`handleDragStart(e=${e}): targetRowIndex.value → ${targetRowIndex.value}`);
+	logger.debug(`handleDragStart(e=${e}): draggedRowGroupPath.value → ${draggedRowGroupPath.value}`);
     draggedRowIndex.value = rowIndex
+	logger.debug(`handleDragStart(e=${e}): draggedRowIndex.value → ${draggedRowIndex.value}`);
     targetRowIndex.value = rowIndex + 1
     dragStartY.value = e.clientY
     currentDragY.value = e.clientY
@@ -83,15 +95,19 @@ export function useRowReorder({
 
     window.addEventListener('mousemove', handleDrag)
     window.addEventListener('mouseup', handleDragEnd)
+	logger.debug(`<<< Exiting handleDragStart(e=${e})`);
   }
 
   function handleDrag(e: MouseEvent) {
+	logger.debug(`>>> Entering handleDrag(e=${e})`);
     currentDragY.value = e.clientY
     const rect = canvasRef.value?.getBoundingClientRect()
     if (!rect) return
+	logger.debug(`handleDrag(e=${e}): rect → ${rect}`);
 
     const targetElement = findElement(e.clientX - rect.left, e.clientY - rect.top + rowHeight.value / 2)
 
+	logger.debug(`handleDrag(e=${e}): targetElement → ${targetElement}`);
     if (!targetElement) return
 
     if (!comparePath(targetElement.groupPath, draggedRowGroupPath.value)) {
@@ -101,6 +117,7 @@ export function useRowReorder({
     const { totalRows } = getDataCache(targetElement.groupPath)
 
     targetRowIndex.value = targetElement.rowIndex ?? totalRows.value
+	logger.debug(`handleDrag(e=${e}): targetRowIndex.value → ${targetRowIndex.value}`);
 
     triggerRefreshCanvas()
 
@@ -114,6 +131,7 @@ export function useRowReorder({
     }
   }
   async function handleDragEnd() {
+	logger.debug('>>> Entering handleDragEnd()');
     if (draggedRowIndex.value !== null && draggedRowIndex.value + 1 !== targetRowIndex.value) {
       const { totalRows } = getDataCache(draggedRowGroupPath.value)
       await updateRecordOrder(
@@ -124,16 +142,23 @@ export function useRowReorder({
       )
     }
     cleanup()
+	logger.debug('<<< Exiting handleDragEnd()');
   }
 
   function cleanup() {
+	logger.debug('>>> Entering cleanup()');
     isDragging.value = false
     draggedRowIndex.value = null
+	logger.debug(`cleanup(): isDragging.value → ${isDragging.value}`);
+	logger.debug(`cleanup(): draggedRowIndex.value → ${draggedRowIndex.value}`);
+	logger.debug(`cleanup(): draggedRowGroupPath.value → ${draggedRowGroupPath.value}`);
     targetRowIndex.value = null
+	logger.debug(`cleanup(): targetRowIndex.value → ${targetRowIndex.value}`);
     draggedRowGroupPath.value = null
     window.removeEventListener('mousemove', handleDrag)
     window.removeEventListener('mouseup', handleDragEnd)
     triggerRefreshCanvas()
+	logger.debug('<<< Exiting cleanup()');
   }
 
   onBeforeUnmount(() => {

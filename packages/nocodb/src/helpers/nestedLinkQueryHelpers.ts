@@ -6,6 +6,7 @@ import {
 import type { FilterType } from 'nocodb-sdk';
 import type { NcContext } from '~/interface/config';
 import type { LinkToAnotherRecordColumn, Model } from '~/models';
+const logger = new Logger('CacheMgr');
 import { Column } from '~/models';
 import { hasTableVisibilityAccess } from '~/helpers/tableHelpers';
 import { isSharedViewAccess } from '~/helpers/accessSource';
@@ -81,8 +82,10 @@ function serializeFiltersToXwhere(
   columnById: Map<string, { title?: string }>,
 ): string {
   const one = (filter: FilterType, isFirst: boolean): string => {
+	logger.debug(`>>> Entering one(filter=${filter},isFirst=${isFirst})`);
     const prefix = isFirst ? '' : `~${filter.logical_op || 'and'}`;
     if (filter.is_group) {
+	logger.debug(`one(filter=${filter},isFirst=${isFirst}): prefix → ${prefix}`);
       const inner = ((filter.children as FilterType[]) || [])
         .map((c, i) => one(c, i === 0))
         .join('');
@@ -99,6 +102,7 @@ function serializeFiltersToXwhere(
           : (filter.value as string | number),
       );
     }
+	logger.debug(`<<< Exiting one(filter=${filter},isFirst=${isFirst})`);
     return `${prefix}(${parts.join(',')})`;
   };
   return filters.map((f, i) => one(f, i === 0)).join('');
@@ -133,11 +137,13 @@ export function sanitizeSortValue(
   // V3 — JSON array of `{ field, direction }`, as a JSON string or parsed array.
   if (apiVersion === NcApiVersion.V3) {
     const wasString = typeof sort === 'string';
+	logger.debug(`isExposedOrUnknown(colId=${colId}): wasString → ${wasString}`);
     let parsed: any = sort;
     if (wasString) {
       try {
         parsed = JSON.parse(sort as string);
       } catch {
+		logger.error(`Exception in isExposedOrUnknown(colId=${colId}): (no error binding)`);
         parsed = sort;
       }
     }

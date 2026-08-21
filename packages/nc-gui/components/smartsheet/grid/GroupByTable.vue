@@ -67,9 +67,12 @@ const groupByKeyId = computed(() => routeQuery.value.group)
 
 const expandedFormOnRowIdDlg = computed({
   get() {
+	console.debug('>>> Entering get()');
+	console.debug('<<< Exiting get()');
     return !!routeQuery.value.rowId
   },
   set(val) {
+	console.debug(`>>> Entering set(val=${val})`);
     if (!val) {
       router.push({
         query: {
@@ -85,8 +88,10 @@ const expandedFormOnRowIdDlg = computed({
 })
 
 function expandForm(row: Row, state?: Record<string, any>, fromToolbar = false, groupByKey?: string) {
+console.debug(`>>> Entering expandForm(row=${row},state=${state},fromToolbar=${fromToolbar},groupByKey=${groupByKey})`);
   const rowId = extractPkFromRow(row.row, meta.value?.columns as ColumnType[])
   expandedFormRowState.value = state
+console.debug(`expandForm(row=${row},state=${state},fromToolbar=${fromToolbar},groupByKey=${groupByKey}): rowId → ${rowId}`);
   if (rowId && !isPublic.value) {
     router.push({
       query: {
@@ -103,13 +108,17 @@ function expandForm(row: Row, state?: Record<string, any>, fromToolbar = false, 
     expandedFormDlg.value = true
     skipRowRemovalOnCancel.value = !fromToolbar
   }
+console.debug(`<<< Exiting expandForm(row=${row},state=${state},fromToolbar=${fromToolbar},groupByKey=${groupByKey})`);
 }
 
 const addRowExpandOnClose = (row: Row) => {
+console.debug(`>>> Entering addRowExpandOnClose(row=${row})`);
   eventBus.emit(SmartsheetStoreEvents.CLEAR_NEW_ROW, row)
+console.debug(`<<< Exiting addRowExpandOnClose(row=${row})`);
 }
 
 function addEmptyRow(group: Group, addAfter?: number, metaValue = meta.value) {
+console.debug(`>>> Entering addEmptyRow(group=${group},addAfter=${addAfter},metaValue=${metaValue})`);
   if (group.nested || !group.rows) return
 
   addAfter = addAfter ?? group.rows.length
@@ -131,6 +140,7 @@ function addEmptyRow(group: Group, addAfter?: number, metaValue = meta.value) {
     return acc
   }, {} as Record<string, any>)
   group.count = group.count + 1
+console.debug(`addEmptyRow(group=${group},addAfter=${addAfter},metaValue=${metaValue}): setGroup → ${setGroup}`);
   const rowFilters = getPlaceholderNewRow(
     [...allFilters.value, ...validFiltersFromUrlParams.value],
     metaValue?.columns as ColumnType[],
@@ -139,6 +149,7 @@ function addEmptyRow(group: Group, addAfter?: number, metaValue = meta.value) {
     },
   )
 
+logger.debug(`addEmptyRow(group=${group},addAfter=${addAfter},metaValue=${metaValue}): group.count → ${group.count}`);
   group.rows.splice(addAfter, 0, {
     row: {
       ...rowFilters,
@@ -149,6 +160,7 @@ function addEmptyRow(group: Group, addAfter?: number, metaValue = meta.value) {
     rowMeta: { new: true },
   })
 
+console.debug(`<<< Exiting addEmptyRow(group=${group},addAfter=${addAfter},metaValue=${metaValue})`);
   return group.rows[addAfter]
 }
 
@@ -180,8 +192,10 @@ const {
 })
 
 const deleteRow = async (rowIndex: number) => {
+console.debug(`>>> Entering deleteRow(rowIndex=${rowIndex})`);
   vGroup.value.count = vGroup.value.count - 1
   await _deleteRow(rowIndex)
+console.debug(`<<< Exiting deleteRow(rowIndex=${rowIndex})`);
 }
 
 const reloadTableData = withLoading(
@@ -204,18 +218,23 @@ const pagination = computed(() => {
 
 // get current expanded row index
 function getExpandedRowIndex() {
+console.debug('>>> Entering getExpandedRowIndex()');
+console.debug('<<< Exiting getExpandedRowIndex()');
   return formattedData.value.findIndex(
     (row: Row) => routeQuery.value.rowId === extractPkFromRow(row.row, meta.value?.columns as ColumnType[]),
   )
 }
 
 const navigateToSiblingRow = async (dir: NavigateDir) => {
+console.debug(`>>> Entering navigateToSiblingRow(dir=${dir})`);
   // debugger
   const expandedRowIndex = getExpandedRowIndex()
 
+console.debug(`navigateToSiblingRow(dir=${dir}): expandedRowIndex → ${expandedRowIndex}`);
   // calculate next row index based on direction
   let siblingRowIndex = expandedRowIndex + (dir === NavigateDir.NEXT ? 1 : -1)
 
+console.debug(`navigateToSiblingRow(dir=${dir}): siblingRowIndex → ${siblingRowIndex}`);
   // if unsaved row skip it
   while (formattedData.value[siblingRowIndex]?.rowMeta?.new) {
     siblingRowIndex = siblingRowIndex + (dir === NavigateDir.NEXT ? 1 : -1)
@@ -244,6 +263,7 @@ const navigateToSiblingRow = async (dir: NavigateDir) => {
   // extract the row id of the sibling row
   const rowId = extractPkFromRow(formattedData.value[siblingRowIndex].row, meta.value?.columns as ColumnType[])
   if (rowId) {
+	console.debug(`navigateToSiblingRow(dir=${dir}): rowId → ${rowId}`);
     await router.push({
       query: {
         ...routeQuery.value,
@@ -251,9 +271,11 @@ const navigateToSiblingRow = async (dir: NavigateDir) => {
       },
     })
   }
+console.debug(`<<< Exiting navigateToSiblingRow(dir=${dir})`);
 }
 
 const validateExternalSourceRecordVisibility = (page: number, callback?: () => void) => {
+console.debug(`>>> Entering validateExternalSourceRecordVisibility(page=${page},callback=${callback})`);
   if (
     (vGroup.value.paginationData?.pageSize ?? 10) * page > 100 &&
     showUpgradeToSeeMoreRecordsModal({ isExternalSource: isExternalSource.value, triggerSource: 'grid-records' })
@@ -262,11 +284,14 @@ const validateExternalSourceRecordVisibility = (page: number, callback?: () => v
   }
 
   callback?.()
+console.debug(`<<< Exiting validateExternalSourceRecordVisibility(page=${page},callback=${callback})`);
 }
 
 const goToNextRow = async () => {
+console.debug('>>> Entering goToNextRow()');
   const currentIndex = getExpandedRowIndex()
 
+console.debug(`goToNextRow(): currentIndex → ${currentIndex}`);
   if (
     !vGroup.value.paginationData?.isLastPage &&
     currentIndex === (vGroup.value.paginationData?.pageSize ?? 10) - 1 &&
@@ -284,11 +309,14 @@ const goToNextRow = async () => {
   }
 
   navigateToSiblingRow(NavigateDir.NEXT)
+console.debug('<<< Exiting goToNextRow()');
 }
 
 const goToPreviousRow = async () => {
+console.debug('>>> Entering goToPreviousRow()');
   const currentIndex = getExpandedRowIndex()
   /* when first index of current page is reached and then clicked back
+	console.debug(`goToPreviousRow(): currentIndex → ${currentIndex}`);
     previos page should be loaded
   */
   if (!vGroup.value.paginationData?.isFirstPage && currentIndex === 1) {
@@ -297,6 +325,7 @@ const goToPreviousRow = async () => {
   }
 
   navigateToSiblingRow(NavigateDir.PREV)
+console.debug('<<< Exiting goToPreviousRow()');
 }
 
 const isLastRow = computed(() => {
@@ -310,19 +339,23 @@ const isFirstRow = computed(() => {
 })
 
 async function deleteSelectedRowsWrapper() {
+console.debug('>>> Entering deleteSelectedRowsWrapper()');
   if (!deleteSelectedRows) return
 
   await deleteSelectedRows()
   // reload table data
   await reloadTableData({ shouldShowLoading: false })
+console.debug('<<< Exiting deleteSelectedRowsWrapper()');
 }
 
 const reloadViewDataHook = inject(ReloadViewDataHookInj, createEventHook())
 
 const smartsheetEvents = (event: string) => {
+console.debug(`>>> Entering smartsheetEvents(event=${event})`);
   if (event === SmartsheetStoreEvents.GROUP_BY_RELOAD || event === SmartsheetStoreEvents.DATA_RELOAD) {
     reloadViewDataHook?.trigger()
   }
+console.debug(`<<< Exiting smartsheetEvents(event=${event})`);
 }
 
 eventBus.on(smartsheetEvents)

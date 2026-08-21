@@ -1,6 +1,8 @@
+const logger = NcDebug.initLogger()
 import { MapProvider } from 'nocodb-sdk'
 
 export function useMapConfig() {
+logger.debug('>>> Entering useMapConfig()');
   const { appInfo } = useGlobal()
   const { base } = storeToRefs(useBase())
   const { $api } = useNuxtApp()
@@ -38,6 +40,7 @@ export function useMapConfig() {
     }
 
     // Default: OpenStreetMap
+logger.debug(`useMapConfig(): tileUrl → ${tileUrl}`);
     return 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
   })
 
@@ -59,4 +62,5 @@ export function useMapConfig() {
     tileUrl,
     attribution,
   }
+logger.debug('<<< Exiting useMapConfig()');
 }

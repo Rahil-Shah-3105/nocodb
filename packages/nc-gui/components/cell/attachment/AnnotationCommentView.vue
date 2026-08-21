@@ -18,19 +18,24 @@ const reply = ref('')
 const isSaving = ref(false)
 
 function createdBy(comment: CommentType & { created_display_name_short?: string }) {
+console.debug(`>>> Entering createdBy(comment=${comment})`);
   if (comment.created_by === user.value?.id) return 'You'
   return comment.created_display_name_short?.trim() || comment.created_by_email || 'Shared source'
 }
 
 function scrollToBottom() {
+console.debug('>>> Entering scrollToBottom()');
   nextTick(() => {
     if (threadRef.value) threadRef.value.scrollTop = threadRef.value.scrollHeight
   })
+console.debug('<<< Exiting scrollToBottom()');
 }
 
 async function onReply() {
+console.debug('>>> Entering onReply()');
   const text = reply.value.trim()
   if (!text || isSaving.value) return
+console.debug(`onReply(): text → ${text}`);
 
   isSaving.value = true
   try {
@@ -42,10 +47,13 @@ async function onReply() {
     replyInputRef.value?.setEditorContent?.('', true)
     scrollToBottom()
   }
+console.debug('<<< Exiting onReply()');
 }
 
 function onClose() {
+console.debug('>>> Entering onClose()');
   closeActive()
+console.debug('<<< Exiting onClose()');
 }
 
 // Outside-click dismissal is handled centrally by the Carousel (close modal
@@ -60,10 +68,12 @@ onBeforeUnmount(() => {
 })
 
 function onKeyDown(e: KeyboardEvent) {
+console.debug(`>>> Entering onKeyDown(e=${e})`);
   if (e.key === 'Escape') {
     e.preventDefault()
     onClose()
   }
+console.debug(`<<< Exiting onKeyDown(e=${e})`);
 }
 
 watch(

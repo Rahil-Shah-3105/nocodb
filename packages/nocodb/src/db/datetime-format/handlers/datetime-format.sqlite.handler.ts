@@ -1,3 +1,4 @@
+const logger = new Logger('CacheMgr');
 import { GeneralDatetimeFormatHandler } from '~/db/datetime-format/handlers/datetime-format.general.handler';
 
 const MONTHS_FULL = [
@@ -33,9 +34,13 @@ const DAYS_MIN = DAYS_FULL.map((d) => d.slice(0, 2));
 export class SqliteDatetimeFormatHandler extends GeneralDatetimeFormatHandler {
   build(dateExpr: string, format: string): string {
     const hour24 = `cast(strftime('%H', ${dateExpr}) as integer)`;
+	logger.debug(`build(dateExpr=${dateExpr},format=${format}): hour24 → ${hour24}`);
     const hour12 = `(((${hour24} + 11) % 12) + 1)`;
+	logger.debug(`build(dateExpr=${dateExpr},format=${format}): hour12 → ${hour12}`);
     const monthSel = `strftime('%m', ${dateExpr})`;
+	logger.debug(`build(dateExpr=${dateExpr},format=${format}): monthSel → ${monthSel}`);
     const weekdaySel = `strftime('%w', ${dateExpr})`;
+	logger.debug(`build(dateExpr=${dateExpr},format=${format}): weekdaySel → ${weekdaySel}`);
 
     const emit: Record<string, string> = {
       YYYY: `strftime('%Y', ${dateExpr})`,
@@ -65,7 +70,9 @@ export class SqliteDatetimeFormatHandler extends GeneralDatetimeFormatHandler {
     };
 
     const pieces = this.getParts(format).map((p) => {
+	logger.debug(`>>> Entering build(dateExpr=${dateExpr},format=${format})`);
       if (p.literal) return this.sqlLiteral(p.value);
+	logger.debug(`<<< Exiting build(dateExpr=${dateExpr},format=${format})`);
       return emit[p.value] ?? this.sqlLiteral(p.value);
     });
 
@@ -74,6 +81,8 @@ export class SqliteDatetimeFormatHandler extends GeneralDatetimeFormatHandler {
   }
 
   private sqlLiteral(value: string): string {
+	logger.debug(`>>> Entering sqlLiteral(value=${value})`);
+	logger.debug(`<<< Exiting sqlLiteral(value=${value})`);
     return `'${value.replace(/'/g, "''")}'`;
   }
 
@@ -86,6 +95,7 @@ export class SqliteDatetimeFormatHandler extends GeneralDatetimeFormatHandler {
     start: number,
     width: number,
   ): string {
+	logger.debug(`>>> Entering caseFromIndex(selector=${selector},values=${values},start=${start},width=${width})`);
     const branches = values
       .map(
         (v, idx) =>

@@ -86,6 +86,7 @@ const languageSet = computed(() => {
 })
 
 const toggleLanguageSet = async () => {
+console.debug('>>> Entering toggleLanguageSet()');
   languageSetLocal.value = !languageSet.value
   if (!activeView.value) return
   if (isUpdating.value.language) return
@@ -102,6 +103,7 @@ const toggleLanguageSet = async () => {
   } finally {
     isUpdating.value.language = false
   }
+console.debug('<<< Exiting toggleLanguageSet()');
 }
 
 const passwordProtectedLocal = ref(false)
@@ -153,6 +155,7 @@ const viewTheme = computed({
 })
 
 const togglePasswordProtected = async () => {
+console.debug('>>> Entering togglePasswordProtected()');
   if (!activeView.value) return
   if (isUpdating.value.password) return
 
@@ -167,6 +170,7 @@ const togglePasswordProtected = async () => {
       const prevPassword = (activeView.value as any).password
       const ok = await updateSharedView({ password: null })
       if (!ok) {
+	console.debug(`togglePasswordProtected(): ok → ${ok}`);
         // Restore so the toggle/text reflect the still-stored password.
         activeView.value = { ...(activeView.value as any), password: prevPassword }
         return
@@ -183,18 +187,22 @@ const togglePasswordProtected = async () => {
   } finally {
     isUpdating.value.password = false
   }
+console.debug('<<< Exiting togglePasswordProtected()');
 }
 
 const saveNewPassword = async (newValue: string): Promise<boolean> => {
+console.debug(`>>> Entering saveNewPassword(newValue=${newValue})`);
   if (!activeView.value) return false
   const trimmed = (newValue ?? '').trim()
   if (!trimmed) return false
+console.debug(`saveNewPassword(newValue=${newValue}): trimmed → ${trimmed}`);
   if (isUpdating.value.password) return false
 
   isUpdating.value.password = true
   try {
     const ok = await updateSharedView({ password: trimmed })
     if (!ok) return false
+	console.debug(`saveNewPassword(newValue=${newValue}): ok → ${ok}`);
     // Backend echoes the sentinel back on the next read; reflect that locally
     // so the UI immediately switches to the masked/locked state.
     activeView.value = {
@@ -202,22 +210,28 @@ const saveNewPassword = async (newValue: string): Promise<boolean> => {
       password: NC_VIEW_PASSWORD_PROTECTED_SENTINEL,
     }
     newPasswordDraft.value = ''
+	logger.debug(`saveNewPassword(newValue=${newValue}): newPasswordDraft.value → ${newPasswordDraft.value}`);
     passwordProtectedLocal.value = false
     return true
   } finally {
     isUpdating.value.password = false
   }
+console.debug(`<<< Exiting saveNewPassword(newValue=${newValue})`);
 }
 
 const openChangePasswordModal = () => {
+console.debug('>>> Entering openChangePasswordModal()');
   if (isReadOnly.value) return
   isChangePasswordModalOpen.value = true
 }
 
 const onPasswordChanged = async (newValue: string) => {
+console.debug(`>>> Entering onPasswordChanged(newValue=${newValue})`);
   const ok = await saveNewPassword(newValue)
   // Keep the modal open on failure so the user can retry without losing input.
+console.debug(`onPasswordChanged(newValue=${newValue}): ok → ${ok}`);
   if (ok) isChangePasswordModalOpen.value = false
+console.debug(`<<< Exiting onPasswordChanged(newValue=${newValue})`);
 }
 
 const withLanguage = computed({
@@ -254,6 +268,9 @@ const allowCSVDownload = computed({
       await saveAllowCSVDownload()
     } finally {
       isUpdating.value.download = false
+	console.debug('>>> Entering saveAllowCSVDownload()');
+	console.error('Exception in saveAllowCSVDownload():', (e as Error).message, e);
+	console.debug('<<< Exiting saveAllowCSVDownload()');
     }
   },
 })
@@ -281,6 +298,7 @@ const themeSet = computed(() => {
 })
 
 const toggleThemeSet = async () => {
+console.debug('>>> Entering toggleThemeSet()');
   themeSetLocal.value = !themeSet.value
   if (!activeView.value) return
   if (isUpdating.value.language) return
@@ -297,6 +315,7 @@ const toggleThemeSet = async () => {
   } finally {
     isUpdating.value.language = false
   }
+console.debug('<<< Exiting toggleThemeSet()');
 }
 
 const defaultTheme = computed({
@@ -354,15 +373,18 @@ const handleChangeFormPreFill = (value: { preFillEnabled?: boolean; preFilledMod
     ...formPreFill.value,
     ...value,
   }
+logger.debug(`handleChangeFormPreFill(value=${value}): formPreFill.value → ${formPreFill.value}`);
 }
 
 function sharedViewUrl(withPrefill = true) {
+console.debug(`>>> Entering sharedViewUrl(withPrefill=${withPrefill})`);
   if (!activeView.value) return
 
   let viewType
   switch (activeView.value.type) {
     case ViewTypes.FORM:
       viewType = 'form'
+	logger.debug(`sharedViewUrl(withPrefill=${withPrefill}): viewType → ${viewType}`);
       break
     case ViewTypes.KANBAN:
       viewType = 'kanban'
@@ -391,6 +413,7 @@ function sharedViewUrl(withPrefill = true) {
 
   const baseUrl = `${dashboardUrl.value}/nc/${viewType}/${activeView.value.uuid}${surveyMode.value ? '/survey' : ''}`
   const queryParams = []
+console.debug(`sharedViewUrl(withPrefill=${withPrefill}): baseUrl → ${baseUrl}`);
 
   // Add prefill parameters
   if (withPrefill && preFillFormSearchParams.value) {
@@ -403,10 +426,12 @@ function sharedViewUrl(withPrefill = true) {
     queryParams.push(`nc-theme=${defaultTheme.value}`)
   }
 
+console.debug(`<<< Exiting sharedViewUrl(withPrefill=${withPrefill})`);
   return `${encodeURI(baseUrl)}${queryParams.length > 0 ? `?${queryParams.join('&')}` : ''}`
 }
 
 const toggleViewShare = async () => {
+console.debug('>>> Entering toggleViewShare()');
   if (!activeView.value?.id) return
 
   if (activeView.value?.uuid) {
@@ -422,6 +447,7 @@ const toggleViewShare = async () => {
       {},
     )
 
+	console.debug(`toggleViewShare(): meta → ${meta}`);
     activeView.value = { ...activeView.value, uuid: undefined, password: undefined }
   } else {
     // Get meta using base_id from activeView
@@ -436,6 +462,7 @@ const toggleViewShare = async () => {
       {},
     )
     activeView.value = { ...activeView.value, ...(response as any) }
+	console.debug(`toggleViewShare(): response → ${response}`);
 
     if (activeView.value!.type === ViewTypes.KANBAN) {
       // extract grouping column meta
@@ -448,15 +475,18 @@ const toggleViewShare = async () => {
       await updateSharedView()
     }
   }
+console.debug('<<< Exiting toggleViewShare()');
 }
 
 const toggleShare = async () => {
+console.debug('>>> Entering toggleShare()');
   if (isUpdating.value.public) return
 
   isUpdating.value.public = true
   try {
     return await toggleViewShare()
   } catch (e: any) {
+	console.error('Exception in toggleShare():', (e as Error).message, e);
     message.error(await extractSdkResponseErrorMsg(e))
   } finally {
     isUpdating.value.public = false
@@ -466,6 +496,7 @@ const toggleShare = async () => {
 const allowSync = computed(() => !!(activeView.value as any)?.allow_sync)
 
 const toggleAllowSync = async () => {
+console.debug('>>> Entering toggleAllowSync()');
   if (!activeView.value?.id) return
   if (isUpdating.value.allowSync) return
 
@@ -475,13 +506,16 @@ const toggleAllowSync = async () => {
     await viewStore.updateView(activeView.value.id, { allow_sync: next } as any)
     $e(`a:view:share:${next ? 'enable' : 'disable'}-allow-sync`)
   } catch (e: any) {
+	console.error('Exception in toggleAllowSync():', (e as Error).message, e);
     message.error(await extractSdkResponseErrorMsg(e))
   } finally {
     isUpdating.value.allowSync = false
   }
+console.debug('<<< Exiting toggleAllowSync()');
 }
 
 async function saveAllowCSVDownload() {
+console.debug('>>> Entering saveAllowCSVDownload()');
   isUpdating.value.download = true
   try {
     await updateSharedView()
@@ -490,16 +524,24 @@ async function saveAllowCSVDownload() {
     message.error(await extractSdkResponseErrorMsg(e))
   }
   isUpdating.value.download = false
+console.debug('<<< Exiting saveAllowCSVDownload()');
 }
 
 async function saveSurveyMode() {
+console.debug('>>> Entering saveSurveyMode()');
   await updateSharedView()
   $e(`a:view:share:${surveyMode.value ? 'enable' : 'disable'}-survey-mode`)
+console.debug('<<< Exiting saveSurveyMode()');
 }
 
 async function saveTheme() {
+console.debug('>>> Entering saveTheme()');
   await updateSharedView()
   $e(`a:view:share:${viewTheme.value ? 'enable' : 'disable'}-theme`)
+console.debug('<<< Exiting saveTheme()');
+console.debug(`>>> Entering updateSharedView(arg=${arg})`);
+console.error(`Exception in updateSharedView(arg=${arg}): ${(e as Error).message}`, e);
+console.debug(`<<< Exiting updateSharedView(arg=${arg})`);
 }
 
 async function updateSharedView(arg?: { password?: string | null; custUrl?: string | null }) {
@@ -525,26 +567,32 @@ async function updateSharedView(arg?: { password?: string | null; custUrl?: stri
       },
     )
 
+	console.debug(`updateSharedView(arg=${arg}): metaInfo → ${metaInfo}`);
     if (custUrl !== undefined) {
       activeView.value.fk_custom_url_id = res.fk_custom_url_id
     }
     return true
   } catch (e: any) {
+	console.error(`Exception in updateSharedView(arg=${arg}): ${(e as Error).message}`, e);
     message.error(await extractSdkResponseErrorMsg(e))
     return false
   }
 }
 
 async function savePreFilledMode() {
+console.debug('>>> Entering savePreFilledMode()');
   await updateSharedView()
+console.debug('<<< Exiting savePreFilledMode()');
 }
 
 const copyCustomUrl = async (custUrl = '') => {
+console.debug(`>>> Entering copyCustomUrl(custUrl=${custUrl})`);
   return await copy(
     `${appInfo.value.ncSiteUrl}/p/${encodeURIComponent(custUrl)}${
       preFillFormSearchParams.value && activeView.value?.type === ViewTypes.FORM ? `?${preFillFormSearchParams.value}` : ''
     }`,
   )
+console.debug(`<<< Exiting copyCustomUrl(custUrl=${custUrl})`);
 }
 </script>
 

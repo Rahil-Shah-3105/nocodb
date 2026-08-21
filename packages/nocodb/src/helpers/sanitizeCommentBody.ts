@@ -1,4 +1,5 @@
 import DOMPurify from 'isomorphic-dompurify';
+const logger = new Logger('CacheMgr');
 
 /**
  * Allowlist of tags / attributes permitted in row + document comments.
@@ -51,6 +52,8 @@ export const COMMENT_SANITIZE_CONFIG = {
 };
 
 export function sanitizeCommentBody(input: unknown): string {
+logger.debug(`>>> Entering sanitizeCommentBody(input=${input})`);
   if (input == null) return '';
+logger.debug(`<<< Exiting sanitizeCommentBody(input=${input})`);
   return DOMPurify.sanitize(String(input), COMMENT_SANITIZE_CONFIG);
 }

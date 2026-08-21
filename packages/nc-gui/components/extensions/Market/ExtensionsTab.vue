@@ -37,11 +37,13 @@ const filteredAvailableExtensions = computed(() =>
 )
 
 const onExtensionClick = (extensionId: string) => {
+console.debug(`>>> Entering onExtensionClick(extensionId=${extensionId})`);
   showExtensionDetails(extensionId, 'market')
   isOpen.value = false
 }
 
 const onAddExtension = (ext: any) => {
+console.debug(`>>> Entering onAddExtension(ext=${ext})`);
   addExtension(ext)
   isOpen.value = false
 }

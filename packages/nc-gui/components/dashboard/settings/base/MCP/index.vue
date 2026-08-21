@@ -42,11 +42,13 @@ const {
 } = useMcpSettings()
 
 const addNewMcpToken = () => {
+console.debug('>>> Entering addNewMcpToken()');
   _addNewMcpToken()
 
   nextTick(() => {
     newTokenInputRef.value.focus()
   })
+console.debug('<<< Exiting addNewMcpToken()');
 }
 
 const sortedMcpTokens = computed(() => handleGetSortedData(mcpTokens.value, sorts.value))
@@ -111,6 +113,7 @@ const regenerateToken = async (token: MCPTokenExtendedType) => {
 }
 
 const closeModal = async () => {
+console.debug('>>> Entering closeModal()');
   activeToken.value = null
   isTokenModalVisible.value = false
   await listMcpTokens()
@@ -130,6 +133,7 @@ const confirmDeleteToken = (token: MCPTokenExtendedType) => {
   })
 
   function closeDialog() {
+	console.debug('>>> Entering closeDialog()');
     isOpen.value = false
     close(1000)
   }

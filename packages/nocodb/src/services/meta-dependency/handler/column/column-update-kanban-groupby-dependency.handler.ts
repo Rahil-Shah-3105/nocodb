@@ -46,6 +46,7 @@ export class ColumnUpdateKanbanGroupByDependencyHandler
     param: MetaDependencyEventRequest,
     ncMeta = Noco.ncMeta,
   ): Promise<AffectedDependencyResult | undefined> {
+	logger.debug(`>>> Entering getAffectedDependency(context=${context},param=${param},ncMeta=${ncMeta})`);
     const oldCol = param.oldEntity;
     const newCol = param.newEntity;
     if (!oldCol?.id || !newCol?.id) return undefined;
@@ -61,6 +62,7 @@ export class ColumnUpdateKanbanGroupByDependencyHandler
       { condition: { fk_grp_col_id: oldCol.id }, limit: 1 },
     );
     if (!rows.length) return undefined;
+	logger.debug(`<<< Exiting getAffectedDependency(context=${context},param=${param},ncMeta=${ncMeta})`);
     return {};
   }
 
@@ -84,16 +86,20 @@ export class ColumnUpdateKanbanGroupByDependencyHandler
     const stillSingleSelect = newCol.uidt === UITypes.SingleSelect;
     let newOptions: Array<any> | undefined;
     if (stillSingleSelect) {
+	logger.debug(`>>> Entering handle(context=${context},param=${param},ncMeta=${ncMeta})`);
       const newColFull = await Column.get(
         context,
         { colId: newCol.id },
         ncMeta,
       );
       const opts = await newColFull.getColOptions<any>(context, ncMeta);
+	const _startApi_handle = Date.now();
+	logger.info(`handle(context=${context}, param=${param}, ncMeta=${ncMeta}): API call took ${Date.now() - _startApi_handle} ms`);
       newOptions = opts?.options ?? [];
     }
 
     const affectedViewIds = new Set<string>();
+	logger.debug(`handle(context=${context},param=${param},ncMeta=${ncMeta}): affectedViewIds → ${affectedViewIds}`);
 
     for (const kanbanView of kanbanViews) {
       const view = await View.get(
@@ -131,6 +137,7 @@ export class ColumnUpdateKanbanGroupByDependencyHandler
 
           for (const option of newOptions) {
             const existing = existingStacks.find((s) => s.id === option.id);
+			logger.debug(`handle(context=${context},param=${param},ncMeta=${ncMeta}): existing → ${existing}`);
             if (existing) {
               newStackMeta.push({
                 ...option,
@@ -172,6 +179,7 @@ export class ColumnUpdateKanbanGroupByDependencyHandler
         );
 
         const stackMetaObj = parseProp(kanbanView.meta) || {};
+		logger.debug(`handle(context=${context},param=${param},ncMeta=${ncMeta}): stackMetaObj → ${stackMetaObj}`);
         delete stackMetaObj[oldCol.id];
         await KanbanView.update(
           context,
@@ -182,6 +190,7 @@ export class ColumnUpdateKanbanGroupByDependencyHandler
       }
 
       affectedViewIds.add(view.id);
+	logger.debug(`<<< Exiting handle(context=${context},param=${param},ncMeta=${ncMeta})`);
     }
 
     this.broadcastViewUpdates(context, affectedViewIds).catch((e) =>
@@ -196,9 +205,13 @@ export class ColumnUpdateKanbanGroupByDependencyHandler
     context: NcContext,
     viewIds: Set<string>,
   ): Promise<void> {
+	const _start_broadcastViewUpdates = Date.now();
     for (const viewId of viewIds) {
+	logger.debug(`>>> Entering broadcastViewUpdates(context=${context},viewIds=${viewIds})`);
       const view = await View.get(context, viewId, false, Noco.ncMeta);
       if (!view) continue;
+	logger.debug(`broadcastViewUpdates(context=${context},viewIds=${viewIds}): view → ${view}`);
+	logger.info(`broadcastViewUpdates(context=${context}, viewIds=${viewIds}): API call took ${Date.now() - _start_broadcastViewUpdates} ms`);
       await view.getView(context, Noco.ncMeta);
       NocoSocket.broadcastEvent(context, {
         event: EventType.META_EVENT,

@@ -179,11 +179,13 @@ const actionPaneRef = ref()
 const { isMounted } = useIsMounted()
 
 const onDrop = async (event: DragEvent) => {
+console.debug(`>>> Entering onDrop(event=${event})`);
   event.preventDefault()
   try {
     // Access the dropped data
     const data = JSON.parse(event.dataTransfer!.getData('text/json') || '{}')
     // Do something with the received data
+	console.debug(`onDrop(event=${event}): data → ${data}`);
 
     // if dragged item is not from the same source, return
     if (data.sourceId !== meta.value?.source_id) return
@@ -194,11 +196,15 @@ const onDrop = async (event: DragEvent) => {
     const childMeta = await getMeta(meta.value.base_id!, data.id)
     const parentMeta = getMetaByKey(activeProjectId.value, meta.value.id!)
 
+	console.debug(`onDrop(event=${event}): childMeta → ${childMeta}`);
+	console.debug(`onDrop(event=${event}): parentMeta → ${parentMeta}`);
     if (!childMeta || !parentMeta) return
 
     const parentPkCol = parentMeta.columns?.find((c) => c.pk)
     const childPkCol = childMeta.columns?.find((c) => c.pk)
 
+	console.debug(`onDrop(event=${event}): parentPkCol → ${parentPkCol}`);
+	console.debug(`onDrop(event=${event}): childPkCol → ${childPkCol}`);
     // if already a link column exists, create a new Lookup column
     const relationCol = parentMeta.columns?.find((c: ColumnType) => {
       if (!isLinksOrLTAR(c)) return false
@@ -215,6 +221,7 @@ const onDrop = async (event: DragEvent) => {
         return true
       }
 
+	console.debug(`onDrop(event=${event}): relationCol → ${relationCol}`);
       return false
     })
 
@@ -227,6 +234,7 @@ const onDrop = async (event: DragEvent) => {
         fk_lookup_column_id: lookupCol?.id,
       })
     } else {
+	console.debug(`onDrop(event=${event}): lookupCol → ${lookupCol}`);
       if (!parentPkCol) {
         message.error('Parent table does not have a primary key column')
         return
@@ -251,6 +259,7 @@ const onDrop = async (event: DragEvent) => {
   } catch (e) {
     console.log('error', e)
   }
+console.debug(`<<< Exiting onDrop(event=${event})`);
 }
 
 const { leftSidebarWidth, windowSize, isFullScreen } = storeToRefs(useSidebarStore())
@@ -278,23 +287,28 @@ const contentMaxSize = computed(() => {
 })
 
 const onResize = () => {
+console.debug('>>> Entering onResize()');
   if (isPanelExpanded.value && !extensionPaneRef.value?.isReady) {
     extensionPaneRef.value?.onReady()
   }
   if (isActionPanelExpanded.value && !actionPaneRef.value?.isReady) {
     actionPaneRef.value?.onReady()
   }
+console.debug('<<< Exiting onResize()');
 }
 
 const onResized = (sizes: { min: number; max: number; size: number }[]) => {
+console.debug(`>>> Entering onResized(sizes=${sizes})`);
   if (sizes.length === 2) {
     if (!sizes[1]?.size) return
     if (isPanelExpanded.value) extensionPanelSize.value = sizes[1]!.size
     if (isActionPanelExpanded.value) actionPanelSize.value = sizes[1]!.size
+	console.debug(`<<< Exiting onResized(sizes=${sizes})`);
   }
 }
 
 const onReady = () => {
+console.debug('>>> Entering onReady()');
   if (isPanelExpanded.value && extensionPaneRef.value) {
     // wait until extension pane animation complete
     setTimeout(() => {
@@ -307,9 +321,11 @@ const onReady = () => {
       actionPaneRef.value?.onReady()
     }, 300)
   }
+console.debug('<<< Exiting onReady()');
 }
 
 const checkIfViewExists = async () => {
+console.debug('>>> Entering checkIfViewExists()');
   await until(() => isViewsLoading.value).toBe(false)
   const views = await viewStore.loadViews({
     baseId: activeProjectId.value,
@@ -326,6 +342,7 @@ const checkIfViewExists = async () => {
       baseId: activeProjectId.value,
     })
   }
+console.debug('<<< Exiting checkIfViewExists()');
 }
 
 onMounted(async () => {

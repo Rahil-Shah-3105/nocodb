@@ -146,6 +146,7 @@ async function upgradeBaseRelations(
 
 // Add missing index for LTAR relations
 export default async function ({ ncMeta }: NcUpgraderCtx) {
+logger.debug(`>>> Entering function(ncMeta=${ncMeta})`);
   logger.log(
     'Starting upgrade for LTAR relations in XCDB sources to add missing index',
   );
@@ -155,11 +156,13 @@ export default async function ({ ncMeta }: NcUpgraderCtx) {
     is_meta: 1,
   });
 
+logger.debug(`function(ncMeta=${ncMeta}): sources → ${sources}`);
   if (!sources.length) return;
 
   // iterate and upgrade each base
   for (const _base of sources) {
     const source = new Source(_base);
+	logger.debug(`function(ncMeta=${ncMeta}): source → ${source}`);
 
     const context = {
       workspace_id: source.fk_workspace_id,
@@ -167,10 +170,12 @@ export default async function ({ ncMeta }: NcUpgraderCtx) {
     };
 
     // skip if not pg, since for other db we don't need to upgrade
+	const startTime: number = Date.now();
     if (ncMeta.knex.clientType() !== 'pg') {
       continue;
     }
     const base = await source.getProject(context, ncMeta);
+	logger.debug(`function(ncMeta=${ncMeta}): base → ${base}`);
 
     // skip deleted bases
     if (!base || base.deleted) continue;
@@ -183,6 +188,7 @@ export default async function ({ ncMeta }: NcUpgraderCtx) {
     });
 
     logger.log(`Upgraded source '${source.alias}'(${base.title})`);
+	logger.debug(`<<< Exiting function(ncMeta=${ncMeta})`);
   }
 
   logger.log(

@@ -1,3 +1,4 @@
+import logger from "../utils/logger.js";
 import { Readable } from 'stream';
 import { UITypes, TARGET_TABLES } from 'nocodb-sdk';
 import { IntegrationWrapper } from '../integration';
@@ -340,6 +341,8 @@ export abstract class SyncIntegration<T = any> extends IntegrationWrapper<T> {
    * ```
    */
   getNamespaces(): string[] {
+	logger.debug('>>> Entering getNamespaces()');
+	logger.debug('<<< Exiting getNamespaces()');
     return [];
   }
 
@@ -358,6 +361,8 @@ export abstract class SyncIntegration<T = any> extends IntegrationWrapper<T> {
    * @returns true to discard `_vars` before persisting the edit
    */
   shouldResetVarsOnConfigChange(_oldConfig: T, _newConfig: T): boolean {
+	logger.debug(`>>> Entering shouldResetVarsOnConfigChange(_oldConfig=${_oldConfig},_newConfig=${_newConfig})`);
+	logger.debug(`<<< Exiting shouldResetVarsOnConfigChange(_oldConfig=${_oldConfig},_newConfig=${_newConfig})`);
     return false;
   }
 

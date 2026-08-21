@@ -1,6 +1,7 @@
 import { defaultOffscreen2DContext, isBoxHovered, renderSingleLineText, renderTag } from '../utils/canvas'
 import type { getSingleMultiselectColOptions } from '../utils/cell'
 import type { RenderRectangleProps } from '../utils/types'
+const logger = NcDebug.initLogger()
 
 export const MultiSelectCellRenderer: CellRenderer = {
   render: (ctx, props) => {
@@ -130,6 +131,7 @@ export const MultiSelectCellRenderer: CellRenderer = {
   },
 
   async handleHover({ row, column, mousePosition, getCellPosition, value }) {
+	logger.debug(`>>> Entering handleHover(row=${row},column=${column},mousePosition=${mousePosition},getCellPosition=${getCellPosition},value=${value})`);
     const { tryShowTooltip, hideTooltip } = useTooltipStore()
     hideTooltip()
     if (!row || !column?.id || !mousePosition) return
@@ -150,9 +152,11 @@ export const MultiSelectCellRenderer: CellRenderer = {
 
     const selectedOptions = MultiSelectCellRenderer.getSelectedOptions({ column: column.columnObj, value })
 
+	logger.debug(`handleHover(row=${row},column=${column},mousePosition=${mousePosition},getCellPosition=${getCellPosition},value=${value}): selectedOptions → ${selectedOptions}`);
     if (!selectedOptions.length) return
     const boxes: (RenderRectangleProps & { text: string })[] = []
     let count = 0
+	logger.debug(`handleHover(row=${row},column=${column},mousePosition=${mousePosition},getCellPosition=${getCellPosition},value=${value}): count → ${count}`);
     let line = 1
     const ctx = defaultOffscreen2DContext
     for (const option of selectedOptions) {
@@ -196,6 +200,7 @@ export const MultiSelectCellRenderer: CellRenderer = {
 
     const hoveredBox = boxes.find((box) => isBoxHovered(box, mousePosition))
     if (!hoveredBox) return
+	logger.debug(`<<< Exiting handleHover(row=${row},column=${column},mousePosition=${mousePosition},getCellPosition=${getCellPosition},value=${value})`);
     tryShowTooltip({
       rect: hoveredBox,
       mousePosition,
@@ -204,8 +209,10 @@ export const MultiSelectCellRenderer: CellRenderer = {
   },
 
   async handleClick({ row, column, makeCellEditable, selected }) {
+	logger.debug(`>>> Entering handleClick(row=${row},column=${column},makeCellEditable=${makeCellEditable},selected=${selected})`);
     if (column.columnObj?.readonly || !column?.isCellEditable || !selected || column.isSyncedColumn) return false
     makeCellEditable(row, column)
+	logger.debug(`<<< Exiting handleClick(row=${row},column=${column},makeCellEditable=${makeCellEditable},selected=${selected})`);
     return true
   },
 

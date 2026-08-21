@@ -204,6 +204,7 @@ const disablePreImportButton = computed(() => {
 })
 
 const getBtnText = (isLoading: boolean = false) => {
+console.debug(`>>> Entering getBtnText(isLoading=${isLoading})`);
   // configure field screen
   if (templateEditorModal.value) {
     if (isLoading) {
@@ -216,12 +217,14 @@ const getBtnText = (isLoading: boolean = false) => {
 
   const type = isImportTypeJson.value ? t('labels.jsonCapitalized') : t('objects.files')
 
+console.debug(`getBtnText(isLoading=${isLoading}): type → ${type}`);
   // upload file screen
   if (isLoading) {
     // Return empty string when loading to only show the loader
     return ''
   }
 
+console.debug(`<<< Exiting getBtnText(isLoading=${isLoading})`);
   return importDataOnly ? `${t('activity.upload')} ${type}` : `${t('activity.import')} ${type}`
 }
 
@@ -234,14 +237,17 @@ const disableImportButton = computed(
 )
 
 function buildPreviewParserConfig(encoding = 'utf-8') {
+console.debug(`>>> Entering buildPreviewParserConfig(encoding=${encoding})`);
   return {
     ...importState.parserConfig,
     encoding,
     delimiter: undefined as string | undefined,
   }
+console.debug(`<<< Exiting buildPreviewParserConfig(encoding=${encoding})`);
 }
 
 function sanitizeTableName(raw: string) {
+console.debug(`>>> Entering sanitizeTableName(raw=${raw})`);
   return (raw || 'file_import')
     .replace(/\.[^/.]+$/, '')
     .replace(/[` ~!@#$%^&*()_|+\-=?;:'",.<>\{\}\[\]\\\/]/g, '_')

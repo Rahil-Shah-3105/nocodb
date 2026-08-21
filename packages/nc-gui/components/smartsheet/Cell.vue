@@ -98,7 +98,9 @@ const sqlUi = computed(() => baseStore.getSqlUiBySourceId(meta.value?.source_id 
 const abstractType = computed(() => column.value && sqlUi.value?.getAbstractType(column.value))
 
 const emitSave = () => {
+console.debug('>>> Entering emitSave()');
   emit('save', [currentRow.value, column.value.title, state.value, undefined, undefined, path.value])
+console.debug('<<< Exiting emitSave()');
 }
 
 const syncValue = useDebounceFn(
@@ -133,12 +135,15 @@ watch(editEnabled, (newVal, oldVal) => {
 let saveTimer: number
 
 const updateWhenEditCompleted = () => {
+console.debug('>>> Entering updateWhenEditCompleted()');
   if (editEnabled.value) {
     if (saveTimer) clearTimeout(saveTimer)
     saveTimer = window.setTimeout(updateWhenEditCompleted, 500)
   } else {
+	logger.debug(`updateWhenEditCompleted(): saveTimer → ${saveTimer}`);
     emitSave()
   }
+console.debug('<<< Exiting updateWhenEditCompleted()');
 }
 
 const vModel = computed({
@@ -183,6 +188,7 @@ const vModel = computed({
 })
 
 const navigate = (dir: NavigateDir, e: KeyboardEvent) => {
+console.debug(`>>> Entering navigate(dir=${dir},e=${e})`);
   if (e.isComposing) return
 
   if (isJSON(column.value)) return
@@ -193,6 +199,7 @@ const navigate = (dir: NavigateDir, e: KeyboardEvent) => {
   emit('navigate', dir)
 
   if (!isForm.value) e.stopImmediatePropagation()
+console.debug(`<<< Exiting navigate(dir=${dir},e=${e})`);
 }
 
 const isNumericField = computed(() => {
@@ -203,9 +210,11 @@ const isNumericField = computed(() => {
 // editable state and typable (e.g. text area)
 // this is to prevent the custom grid view context menu from opening
 const onContextmenu = (e: MouseEvent) => {
+console.debug(`>>> Entering onContextmenu(e=${e})`);
   if (props.editEnabled && isTypableInputColumn(column.value)) {
     e.stopPropagation()
   }
+console.debug(`<<< Exiting onContextmenu(e=${e})`);
 }
 
 const showCurrentDateOption = computed(() => {
@@ -216,7 +225,9 @@ const showCurrentDateOption = computed(() => {
 })
 
 const currentDate = () => {
+console.debug('>>> Entering currentDate()');
   vModel.value = sqlUi.value?.getCurrentDateDefault?.(column.value)
+console.debug('<<< Exiting currentDate()');
 }
 
 const isPrimaryCol = computed(() => isPrimary(column.value))

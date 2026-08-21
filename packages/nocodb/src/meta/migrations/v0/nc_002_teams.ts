@@ -1,7 +1,9 @@
 import type { Knex } from 'knex';
+const logger = new Logger('CacheMgr');
 import { MetaTable } from '~/utils/globals';
 
 const up = async (knex: Knex) => {
+logger.debug(`>>> Entering up(knex=${knex})`);
   // Create nc_teams table
   await knex.schema.createTable(MetaTable.TEAMS, (table) => {
     table.string('id', 20).primary().notNullable();
@@ -37,6 +39,7 @@ const up = async (knex: Knex) => {
       'nc_principal_assignments_pk',
     );
 
+	logger.debug(`<<< Exiting up(knex=${knex})`);
     // Indexes for fast lookups
     table.index(
       ['principal_type', 'principal_ref_id'],
@@ -59,9 +62,11 @@ const up = async (knex: Knex) => {
 };
 
 const down = async (knex: Knex) => {
+logger.debug(`>>> Entering down(knex=${knex})`);
   // Drop tables in reverse order
   await knex.schema.dropTable(MetaTable.PRINCIPAL_ASSIGNMENTS);
   await knex.schema.dropTable(MetaTable.TEAMS);
+logger.info(`down(knex)=${knex}: database operation took ${Date.now() - startTime} ms`);
 };
 
 export { up, down };

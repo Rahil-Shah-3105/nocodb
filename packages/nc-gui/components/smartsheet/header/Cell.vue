@@ -80,6 +80,7 @@ const columnTypeName = computed(() => {
 })
 
 const addField = async (payload: any) => {
+console.debug(`>>> Entering addField(payload=${payload})`);
   columnOrder.value = payload
   editColumnDropdown.value = true
 }
@@ -95,6 +96,7 @@ watch(editColumnDropdown, (val) => {
 })
 
 const closeAddColumnDropdown = () => {
+console.debug('>>> Entering closeAddColumnDropdown()');
   columnOrder.value = null
   editColumnDropdown.value = false
 }
@@ -112,6 +114,7 @@ const isColumnEditAllowed = computed(() => {
 const fieldEditReason = computed(() => (!isForm.value ? sandboxRestrictionReason('fieldEdit') : null))
 
 const openHeaderMenu = (e?: MouseEvent, description = false) => {
+console.debug(`>>> Entering openHeaderMenu(e=${e},description=${description})`);
   if (
     (isExpandedForm.value && e?.type === 'dblclick') ||
     isExpandedBulkUpdateForm.value ||
@@ -137,6 +140,7 @@ const openHeaderMenu = (e?: MouseEvent, description = false) => {
 const isDateDependencyField = computed(() => isColumnDateDependencyField(meta.value, column?.value?.id))
 
 const openDropDown = (e: Event) => {
+console.debug(`>>> Entering openDropDown(e=${e})`);
   if (isForm.value || (!isUIAllowed('fieldEdit') && !fieldEditReason.value && !isMobileMenuHidden.value) || props.hideIconTooltip)
     return
 
@@ -147,14 +151,17 @@ const openDropDown = (e: Event) => {
 }
 
 const onVisibleChange = () => {
+console.debug('>>> Entering onVisibleChange()');
   editColumnDropdown.value = true
   if (!editOrAddProviderRef.value?.shouldKeepModalOpen?.()) {
     editColumnDropdown.value = false
     enableDescription.value = false
   }
+console.debug('<<< Exiting onVisibleChange()');
 }
 
 const onClick = (e: Event) => {
+console.debug(`>>> Entering onClick(e=${e})`);
   if (isMobileMenuHidden.value || (!isUIAllowed('fieldEdit') && !fieldEditReason.value) || props.hideIconTooltip) return
 
   // On mobile, only respond to clicks within the name wrapper
@@ -174,6 +181,7 @@ const onClick = (e: Event) => {
   }
 
   isDropDownOpen.value = false
+console.debug(`<<< Exiting onClick(e=${e})`);
 }
 </script>
 

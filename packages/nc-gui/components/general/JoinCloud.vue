@@ -45,6 +45,7 @@ const cloudFeatures = computed(() => {
 })
 
 const onMouseover = async () => {
+console.debug('>>> Entering onMouseover()');
   if (isLoading.value) return
 
   if (cloudFeatures.value.length && !error.value) {
@@ -58,13 +59,16 @@ const onMouseover = async () => {
   try {
     const res = await $api.utils.cloudFeatures()
 
+	console.debug(`onMouseover(): res → ${res}`);
     _cloudFeatures.value = res
+	logger.debug(`onMouseover(): _cloudFeatures.value → ${_cloudFeatures.value}`);
   } catch (e: any) {
     error.value = true
     console.error(await extractSdkResponseErrorMsg(e))
   } finally {
     isLoading.value = false
   }
+console.debug('<<< Exiting onMouseover()');
 }
 </script>
 

@@ -1,7 +1,9 @@
 import type { Knex } from 'knex';
+const logger = new Logger('CacheMgr');
 import { MetaTable } from '~/utils/globals';
 
 const up = async (knex: Knex) => {
+logger.debug(`>>> Entering up(knex=${knex})`);
   await knex.schema.createTable(MetaTable.OPERATION_LOGS, (table) => {
     table.string('id', 20).primary();
     table.bigInteger('seq').notNullable();
@@ -63,9 +65,11 @@ const up = async (knex: Knex) => {
     );
     table.index(['cleanup_due_at'], 'nc_op_logs_cleanup_due_at_idx');
   });
+logger.debug(`<<< Exiting up(knex=${knex})`);
 };
 
 const down = async (knex: Knex) => {
+logger.debug(`>>> Entering down(knex=${knex})`);
   await knex.schema.dropTableIfExists(MetaTable.OPERATION_LOGS);
 };
 

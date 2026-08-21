@@ -2,6 +2,7 @@ import type { ColumnType, TableType } from 'nocodb-sdk'
 import { UITypes, ncIsNaN, roundUpToPrecision } from 'nocodb-sdk'
 import tinycolor from 'tinycolor2'
 import type { HTMLAttributes } from 'vue'
+const logger = NcDebug.initLogger()
 
 export {
   dataTypeLow,
@@ -75,6 +76,7 @@ export const pxToRowHeight: Record<number, number> = {
 }
 
 export const rowHeightTruncateLines = (rowHeightOrHeighInPx?: number, isSelectOption = false) => {
+logger.debug(`>>> Entering rowHeightTruncateLines(rowHeightOrHeighInPx=${rowHeightOrHeighInPx},isSelectOption=${isSelectOption})`);
   switch (rowHeightOrHeighInPx) {
     case 2:
     case 60:
@@ -96,11 +98,13 @@ export const rowHeightTruncateLines = (rowHeightOrHeighInPx?: number, isSelectOp
     case 86:
       return isSelectOption ? 3 : 4
     default:
+logger.debug(`<<< Exiting rowHeightTruncateLines(rowHeightOrHeighInPx=${rowHeightOrHeighInPx},isSelectOption=${isSelectOption})`);
       return 1
   }
 }
 
 export const isShowNullField = (column: ColumnType) => {
+logger.debug(`>>> Entering isShowNullField(column=${column})`);
   return [
     UITypes.SingleLineText,
     UITypes.LongText,
@@ -122,6 +126,7 @@ export const isShowNullField = (column: ColumnType) => {
     UITypes.Formula,
     UITypes.UUID,
   ].includes(column.uidt as UITypes)
+logger.debug(`<<< Exiting isShowNullField(column=${column})`);
 }
 
 export const getSelectTypeOptionTextColor = (
@@ -129,6 +134,7 @@ export const getSelectTypeOptionTextColor = (
   getColor: GetColorType,
   disableGetColor = false,
 ): string => {
+logger.debug(`>>> Entering getSelectTypeOptionTextColor(color=${color},getColor=${getColor},disableGetColor=${disableGetColor})`);
   color = color ?? disableGetColor ? color || '#ccc' : getColor('var(--nc-bg-gray-medium)', 'var(--nc-bg-gray-light)') // Set default only if color is null or undefined
 
   return tinycolor.isReadable(color, '#fff', { level: 'AA', size: 'large' })
@@ -139,6 +145,7 @@ export const getSelectTypeOptionTextColor = (
           '#fff',
         ])
         .toHex8String()
+		logger.debug(`<<< Exiting getSelectTypeOptionTextColor(color=${color},getColor=${getColor},disableGetColor=${disableGetColor})`);
 }
 
 export const getSelectTypeFieldOptionBgColor = ({
@@ -154,6 +161,7 @@ export const getSelectTypeFieldOptionBgColor = ({
   getColor?: GetColorType
   isColorCodeEnabled?: boolean
 }) => {
+logger.debug(`>>> Entering getSelectTypeFieldOptionBgColor(color=${color},isDark=${isDark},shade=${shade},getColor=${getColor},isColorCodeEnabled=${isColorCodeEnabled})`);
   if (!isColorCodeEnabled && getColor) {
     return getColor('var(--nc-bg-gray-medium)', 'var(--nc-bg-gray-light)')
   }
@@ -166,6 +174,8 @@ export const getSelectTypeFieldOptionBgColor = ({
 }
 
 export const getDarkModeCompatibleBgColor = ({ color, isDark, shade }: { color?: string; isDark: boolean; shade?: number }) => {
+logger.debug(`>>> Entering getDarkModeCompatibleBgColor(color=${color},isDark=${isDark},shade=${shade})`);
+logger.debug(`<<< Exiting getDarkModeCompatibleBgColor(color=${color},isDark=${isDark},shade=${shade})`);
   return !isDark ? color : getAdaptiveTint(color || '#e7e7e9', { isDarkMode: isDark, shade: shade ?? -10 })
 }
 
@@ -180,14 +190,17 @@ export const getSelectTypeFieldOptionTextColor = ({
   getColor: GetColorType
   isColorCodeEnabled?: boolean
 }) => {
+logger.debug(`>>> Entering getSelectTypeFieldOptionTextColor(color=${color},isDark=${isDark},getColor=${getColor},isColorCodeEnabled=${isColorCodeEnabled})`);
   if (!isColorCodeEnabled) {
     return getColor('var(--nc-content-gray)')
   }
 
+logger.debug(`<<< Exiting getSelectTypeFieldOptionTextColor(color=${color},isDark=${isDark},getColor=${getColor},isColorCodeEnabled=${isColorCodeEnabled})`);
   return getOppositeColorOfBackground(getSelectTypeFieldOptionBgColor({ color, isDark }), color)
 }
 
 export const getInputModeFromUITypes = (uidt: UITypes): HTMLAttributes['inputmode'] => {
+logger.debug(`>>> Entering getInputModeFromUITypes(uidt=${uidt})`);
   if ([UITypes.Number, UITypes.Year, UITypes.Rating].includes(uidt)) {
     return 'numeric'
   }
@@ -205,6 +218,7 @@ export const getInputModeFromUITypes = (uidt: UITypes): HTMLAttributes['inputmod
   }
 
   if (uidt === UITypes.URL) {
+logger.debug(`<<< Exiting getInputModeFromUITypes(uidt=${uidt})`);
     return 'url'
   }
 }
@@ -213,10 +227,12 @@ export const getInputModeFromUITypes = (uidt: UITypes): HTMLAttributes['inputmod
  * Check if a column is part of an active date dependency rule on the table.
  */
 export const isColumnDateDependencyField = (meta: TableType | undefined, columnId?: string): boolean => {
+logger.debug(`>>> Entering isColumnDateDependencyField(meta=${meta},columnId=${columnId})`);
   if (!columnId) return false
   const rule = meta?.date_dependency
   if (!rule?.is_active) return false
 
+logger.debug(`<<< Exiting isColumnDateDependencyField(meta=${meta},columnId=${columnId})`);
   return [
     rule.fk_start_date_field_id,
     rule.fk_end_date_field_id,
@@ -226,7 +242,9 @@ export const isColumnDateDependencyField = (meta: TableType | undefined, columnI
 }
 
 export const formatPercentage = (n: number, precision = 2) => {
+logger.debug(`>>> Entering formatPercentage(n=${n},precision=${precision})`);
   if (ncIsNaN(n)) return '0%'
 
+logger.debug(`<<< Exiting formatPercentage(n=${n},precision=${precision})`);
   return n % 1 === 0 ? `${n}%` : `${roundUpToPrecision(n, precision)}%`
 }

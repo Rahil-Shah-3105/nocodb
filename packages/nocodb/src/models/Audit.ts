@@ -1,6 +1,7 @@
 import { type AuditV1OperationTypes } from 'nocodb-sdk';
 import type { NcContext } from '~/interface/config';
 import Noco from '~/Noco';
+const logger = new Logger('CacheMgr');
 import { extractProps } from '~/helpers/extractProps';
 import { MetaTable, RootScopes } from '~/utils/globals';
 import { stringifyMetaProp } from '~/utils/modelUtils';
@@ -27,16 +28,20 @@ export default class Audit {
   protected static limit = 25;
 
   constructor(audit: Partial<Audit>) {
+	logger.debug(`>>> Entering constructor(audit=${audit})`);
     Object.assign(this, audit);
+	logger.debug(`<<< Exiting constructor(audit=${audit})`);
   }
 
   public static async get(auditId: string, ncAudit = Noco.ncAudit) {
+	logger.debug(`>>> Entering get(auditId=${auditId},ncAudit=${ncAudit})`);
     const audit = await ncAudit.metaGet2(
       RootScopes.ROOT,
       RootScopes.ROOT,
       MetaTable.AUDIT,
       auditId,
     );
+	logger.debug(`<<< Exiting get(auditId=${auditId},ncAudit=${ncAudit})`);
     return audit && new Audit(audit);
   }
 
@@ -77,6 +82,7 @@ export default class Audit {
       ];
 
       const insertAudit = async () => {
+		logger.debug('>>> Entering insertAudit()');
         if (Array.isArray(audit)) {
           const insertObjs = audit
             .filter((k) => k)
@@ -93,7 +99,9 @@ export default class Audit {
           );
         } else {
           const insertObj = extractProps(audit, propsToExtract);
+		logger.debug(`insertAudit(): insertObj → ${insertObj}`);
 
+		logger.debug('<<< Exiting insertAudit()');
           return await ncAudit.metaInsert2(
             RootScopes.ROOT,
             RootScopes.ROOT,
@@ -133,12 +141,16 @@ export default class Audit {
     },
   ): Promise<PagedResponseImpl<Audit>> {
     if (!context.base_id || !fk_model_id || !row_id) {
+	logger.debug(`>>> Entering recordAuditList(context=${context})`);
+	logger.debug(`<<< Exiting recordAuditList(context=${context})`);
       return new PagedResponseImpl([], {}, { pageInfo: { isLastPage: true } });
     }
 
     const [id, _created_at] = cursor?.split('|') ?? [];
+	const startTime: number = Date.now();
 
     const query = Noco.ncAudit.knex(MetaTable.AUDIT);
+	logger.debug(`recordAuditList(context=${context}): query → ${query}`);
 
     if (context.workspace_id) {
       query.where('fk_workspace_id', context.workspace_id);
@@ -195,6 +207,7 @@ export default class Audit {
       };
     },
   ) {
+	logger.debug(`>>> Entering baseAuditList(context=${context})`);
     const offset = (Math.max(1, page ?? 1) - 1) * this.limit;
 
     if (!context.base_id) {
@@ -233,5 +246,6 @@ export default class Audit {
         },
       },
     );
+	logger.debug(`<<< Exiting baseAuditList(context=${context})`);
   }
 }

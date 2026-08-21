@@ -15,6 +15,7 @@ import {
 } from './params';
 import type { SwaggerColumn } from '../getSwaggerColumnMetas';
 import type { NcContext } from '~/interface/config';
+const logger = new Logger('CacheMgr');
 
 export const getModelPaths = async (
   context: NcContext,
@@ -613,6 +614,8 @@ export const getViewPaths = async (
 });
 
 function getPaginatedResponseType(type: string) {
+logger.debug(`>>> Entering getPaginatedResponseType(type=${type})`);
+logger.debug(`<<< Exiting getPaginatedResponseType(type=${type})`);
   return {
     type: 'object',
     properties: {
@@ -629,5 +632,7 @@ function getPaginatedResponseType(type: string) {
   };
 }
 export function isRelationExist(columns: SwaggerColumn[]) {
+logger.debug(`>>> Entering isRelationExist(columns=${columns})`);
+logger.debug(`<<< Exiting isRelationExist(columns=${columns})`);
   return columns.some((c) => isLinksOrLTAR(c.column) && !c.column.system);
 }

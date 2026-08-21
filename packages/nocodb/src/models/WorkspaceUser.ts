@@ -7,6 +7,7 @@ import {
 } from '~/utils/globals';
 import { extractProps } from '~/helpers/extractProps';
 import NocoCache from '~/cache/NocoCache';
+const logger = new Logger('CacheMgr');
 
 export default class WorkspaceUser {
   fk_workspace_id?: string;
@@ -17,13 +18,16 @@ export default class WorkspaceUser {
   deleted_at?: string;
 
   constructor(data: any) {
+	logger.debug(`>>> Entering constructor(data=${data})`);
     Object.assign(this, data);
+	logger.debug(`<<< Exiting constructor(data=${data})`);
   }
 
   public static async insert(
     workspaceUser: Partial<WorkspaceUser>,
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering insert(workspaceUser=${workspaceUser},ncMeta=${ncMeta})`);
     const insertObj = extractProps(workspaceUser, [
       'fk_user_id',
       'fk_workspace_id',
@@ -31,6 +35,7 @@ export default class WorkspaceUser {
       'invite_token',
     ]);
 
+	logger.debug(`<<< Exiting insert(workspaceUser=${workspaceUser},ncMeta=${ncMeta})`);
     return await ncMeta.metaInsert2(
       RootScopes.WORKSPACE,
       RootScopes.WORKSPACE,
@@ -46,6 +51,7 @@ export default class WorkspaceUser {
     _options: { include_deleted?: boolean } = {},
     ncMeta = Noco.ncMeta,
   ): Promise<WorkspaceUser | null> {
+	logger.debug(`>>> Entering get(workspaceId=${workspaceId},userId=${userId},_options=${_options},ncMeta=${ncMeta})`);
     const wsUser = await ncMeta.metaGet2(
       RootScopes.WORKSPACE,
       RootScopes.WORKSPACE,
@@ -58,6 +64,7 @@ export default class WorkspaceUser {
 
     if (!wsUser || wsUser.deleted) return null;
 
+	logger.debug(`<<< Exiting get(workspaceId=${workspaceId},userId=${userId},_options=${_options},ncMeta=${ncMeta})`);
     return new WorkspaceUser(wsUser);
   }
 
@@ -84,6 +91,7 @@ export default class WorkspaceUser {
         `${MetaTable.WORKSPACE_USER}.deleted`,
       )
       .innerJoin(MetaTable.WORKSPACE_USER, function () {
+		logger.debug(`>>> Entering userList(ncMeta=${ncMeta})`);
         this.on(
           `${MetaTable.WORKSPACE_USER}.fk_user_id`,
           '=',
@@ -93,6 +101,8 @@ export default class WorkspaceUser {
           '=',
           ncMeta.knexConnection.raw('?', [fk_workspace_id]),
         );
+		logger.debug(`<<< Exiting userList(ncMeta=${ncMeta})`);
+		logger.debug('>>> Entering innerJoin()');
       })
       .whereNot(`${MetaTable.WORKSPACE_USER}.deleted`, true);
 
@@ -103,12 +113,14 @@ export default class WorkspaceUser {
     workspaceId: string,
     ncMeta = Noco.ncMeta,
   ): Promise<number> {
+	logger.debug(`>>> Entering count(workspaceId=${workspaceId},ncMeta=${ncMeta})`);
     const result = await ncMeta
       .knexConnection(MetaTable.WORKSPACE_USER)
       .where('fk_workspace_id', workspaceId)
       .whereNot('deleted', true)
       .count('fk_user_id as count')
       .first();
+	logger.debug(`<<< Exiting count(workspaceId=${workspaceId},ncMeta=${ncMeta})`);
     return (result as any)?.count || 0;
   }
 
@@ -118,8 +130,10 @@ export default class WorkspaceUser {
     data: Partial<WorkspaceUser>,
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering update(workspaceId=${workspaceId},userId=${userId},data=${data},ncMeta=${ncMeta})`);
     const updateObj = extractProps(data, ['roles']);
 
+	logger.debug(`update(workspaceId=${workspaceId},userId=${userId},data=${data},ncMeta=${ncMeta}): updateObj → ${updateObj}`);
     await ncMeta
       .knexConnection(MetaTable.WORKSPACE_USER)
       .where('fk_workspace_id', workspaceId)
@@ -128,6 +142,7 @@ export default class WorkspaceUser {
 
     // Clear BASE_USER cache since workspace_roles is included in base user data
     await this.clearBaseUserCacheForWorkspace(workspaceId, ncMeta);
+	logger.debug(`<<< Exiting update(workspaceId=${workspaceId},userId=${userId},data=${data},ncMeta=${ncMeta})`);
   }
 
   static async softDelete(
@@ -135,6 +150,7 @@ export default class WorkspaceUser {
     userId: string,
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering softDelete(workspaceId=${workspaceId},userId=${userId},ncMeta=${ncMeta})`);
     await ncMeta
       .knexConnection(MetaTable.WORKSPACE_USER)
       .where('fk_workspace_id', workspaceId)
@@ -145,9 +161,11 @@ export default class WorkspaceUser {
       });
 
     await this.clearBaseUserCacheForWorkspace(workspaceId, ncMeta);
+	logger.debug(`<<< Exiting softDelete(workspaceId=${workspaceId},userId=${userId},ncMeta=${ncMeta})`);
   }
 
   static async softDeleteByUser(userId: string, ncMeta = Noco.ncMeta) {
+	logger.debug(`>>> Entering softDeleteByUser(userId=${userId},ncMeta=${ncMeta})`);
     const entries = await ncMeta
       .knexConnection(MetaTable.WORKSPACE_USER)
       .where('fk_user_id', userId)
@@ -164,6 +182,7 @@ export default class WorkspaceUser {
 
     for (const entry of entries) {
       await this.clearBaseUserCacheForWorkspace(entry.fk_workspace_id, ncMeta);
+	logger.debug(`<<< Exiting softDeleteByUser(userId=${userId},ncMeta=${ncMeta})`);
     }
   }
 
@@ -171,10 +190,13 @@ export default class WorkspaceUser {
     workspaceId: string,
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering clearBaseUserCacheForWorkspace(workspaceId=${workspaceId},ncMeta=${ncMeta})`);
     const { default: Base } = await import('~/models/Base');
     const bases = await Base.list(null, ncMeta);
+	logger.debug(`clearBaseUserCacheForWorkspace(workspaceId=${workspaceId},ncMeta=${ncMeta}): bases → ${bases}`);
     for (const base of bases) {
       if (base.fk_workspace_id === workspaceId) {
+		logger.debug(`<<< Exiting clearBaseUserCacheForWorkspace(workspaceId=${workspaceId},ncMeta=${ncMeta})`);
         await NocoCache.deepDel(
           { workspace_id: workspaceId, base_id: base.id },
           `${CacheScope.BASE_USER}:${base.id}:list`,
@@ -187,10 +209,14 @@ export default class WorkspaceUser {
   static async clearCache(..._args: any[]) {}
 
   static async getByToken(..._args: any[]) {
+	logger.debug(`>>> Entering getByToken(_args=${_args})`);
+	logger.debug(`<<< Exiting getByToken(_args=${_args})`);
     return null;
   }
 
   static async workspaceList(..._args: any[]) {
+	logger.debug(`>>> Entering workspaceList(_args=${_args})`);
+	logger.debug(`<<< Exiting workspaceList(_args=${_args})`);
     return [];
   }
 }

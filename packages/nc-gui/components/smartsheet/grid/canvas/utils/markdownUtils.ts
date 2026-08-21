@@ -1,4 +1,5 @@
 import type { UserType } from 'nocodb-sdk'
+const logger = NcDebug.initLogger()
 import { decode as decodeHtmlEntities } from 'html-entities'
 
 type MarkdownStyle = 'bold' | 'italic' | 'underline' | 'strikethrough' | 'link' | 'mention'
@@ -135,6 +136,7 @@ function parseTokens(
   let currentText = ''
 
   const flushText = () => {
+	logger.debug('>>> Entering flushText()');
     if (currentText) {
       // markdown-it (used by the DOM/expand renderer) decodes HTML character
       // references such as `&#39;` -> `'` in text. Mirror that here so the
@@ -142,6 +144,7 @@ function parseTokens(
       // `scope: 'strict'` requires the trailing `;`, same as CommonMark/markdown-it.
       tokens.push({ styles: [...activeStyles], value: decodeHtmlEntities(currentText, { scope: 'strict' }) })
       currentText = ''
+	logger.debug('<<< Exiting flushText()');
     }
   }
 
@@ -230,6 +233,7 @@ export const parseMarkdown = (
 ): Block[] => {
   const lines = text.split('\n')
   const blocks: Block[] = []
+logger.debug(`parseMarkdown(text=${text},options=${options}): lines → ${lines}`);
   const { users = [], currentUser = null } = options || {}
 
   for (const line of lines) {
@@ -249,6 +253,7 @@ export const parseMarkdown = (
       } else {
         const match = content.match(marker.open)
         if (match) {
+		logger.debug(`parseMarkdown(text=${text},options=${options}): match → ${match}`);
           blockType = marker.type
           content = content.slice(match[0].length)
           if (blockType === 'numbered-list-item') {

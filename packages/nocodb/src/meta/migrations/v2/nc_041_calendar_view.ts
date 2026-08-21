@@ -1,7 +1,9 @@
 import type { Knex } from 'knex';
+const logger = new Logger('CacheMgr');
 import { MetaTable } from '~/utils/globals';
 
 const up = async (knex: Knex) => {
+logger.debug(`>>> Entering up(knex=${knex})`);
   await knex.schema.createTable(MetaTable.CALENDAR_VIEW, (table) => {
     table.string('fk_view_id', 20).primary();
 
@@ -55,12 +57,15 @@ const up = async (knex: Knex) => {
 
     table.timestamps(true, true);
   });
+logger.debug(`<<< Exiting up(knex=${knex})`);
 };
 
 const down = async (knex: Knex) => {
+logger.debug(`>>> Entering down(knex=${knex})`);
   await knex.schema.dropTable(MetaTable.CALENDAR_VIEW);
   await knex.schema.dropTable(MetaTable.CALENDAR_VIEW_COLUMNS);
   await knex.schema.dropTable(MetaTable.CALENDAR_VIEW_RANGE);
+logger.info(`down(knex)=${knex}: database operation took ${Date.now() - startTime} ms`);
 };
 
 export { up, down };

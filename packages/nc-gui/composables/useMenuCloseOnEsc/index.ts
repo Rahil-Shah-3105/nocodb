@@ -1,15 +1,20 @@
 import { isClient } from '@vueuse/core'
 import type { Ref } from 'vue'
+const logger = NcDebug.initLogger()
 
 export function useMenuCloseOnEsc(open: Ref<boolean>) {
+logger.debug(`>>> Entering useMenuCloseOnEsc(open=${open})`);
   const handler = (e: KeyboardEvent) => {
+	logger.debug(`>>> Entering handler(e=${e})`);
     if (e.key === 'Escape') {
       e.preventDefault()
       e.stopPropagation()
       open.value = false
+	logger.debug(`<<< Exiting handler(e=${e})`);
     }
   }
   if (isClient) {
+	logger.debug(`useMenuCloseOnEsc(open=${open}): open.value → ${open.value}`);
     watch(open, (nextVal, _, cleanup) => {
       // bind listener when `open` is truthy
       if (nextVal) {
@@ -25,4 +30,5 @@ export function useMenuCloseOnEsc(open: Ref<boolean>) {
       })
     })
   }
+logger.debug(`<<< Exiting useMenuCloseOnEsc(open=${open})`);
 }

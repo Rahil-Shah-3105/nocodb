@@ -3,6 +3,7 @@ import type { ComputedRef, Ref } from 'vue'
 import type { EventHook } from '@vueuse/core'
 import { findGroupByPath } from '../components/smartsheet/grid/canvas/utils/groupby'
 import type { CanvasGroup } from '../lib/types'
+const logger = NcDebug.initLogger()
 import { useInfiniteGroups } from './useInfiniteGroups'
 import { type CellRange, type Row } from '#imports'
 
@@ -145,18 +146,23 @@ export function useGridViewData(
   }
 
   const reloadAggregateListener = (v: Record<string, any> = {}) => {
+	logger.debug(`>>> Entering reloadAggregateListener(v=${v})`);
     const { path, fields } = v
     if (!path?.length && isGroupBy.value) {
       const allGroups: CanvasGroup[] = []
+	logger.debug(`<<< Exiting reloadAggregateListener(v=${v})`);
 
       function collectAllGroups(groups: Map<number, CanvasGroup>) {
+		logger.debug(`>>> Entering collectAllGroups(groups=${groups})`);
         const groupArray = Array.from(groups.values())
         allGroups.push(...groupArray)
 
+		logger.debug(`collectAllGroups(groups=${groups}): groupArray → ${groupArray}`);
         for (const group of groupArray) {
           if (group.groups && group.groups.size > 0) {
             collectAllGroups(group.groups)
           }
+			logger.debug(`<<< Exiting collectAllGroups(groups=${groups})`);
         }
       }
 
@@ -175,6 +181,7 @@ export function useGridViewData(
   })
 
   function getCount(path?: Array<number>) {
+	logger.debug(`>>> Entering getCount(path=${path})`);
     if (!path?.length) return
     let currentGroups = cachedGroups.value
     const pathCopy = [...path]
@@ -199,10 +206,12 @@ export function useGridViewData(
       return undefined
     }
 
+	logger.debug(`<<< Exiting getCount(path=${path})`);
     return targetGroup.count
   }
 
   async function getGroupFilterArr(path: Array<number> = [], _ignoreWhereFilter = false) {
+	logger.debug(`>>> Entering getGroupFilterArr(path=${path},_ignoreWhereFilter=${_ignoreWhereFilter})`);
     let group = findGroupByPath(cachedGroups.value, path)
 
     if (!group) {
@@ -244,11 +253,14 @@ export function useGridViewData(
       }
     }
 
+	logger.debug(`<<< Exiting getGroupFilterArr(path=${path},_ignoreWhereFilter=${_ignoreWhereFilter})`);
     return buildNestedFilterArr(group)
   }
 
   function syncVisibleData() {
+	logger.debug('>>> Entering syncVisibleData()');
     reloadVisibleDataHook?.trigger()
+	logger.debug('<<< Exiting syncVisibleData()');
   }
 
   async function deleteSelectedRows(path: Array<number> = []): Promise<void> {
@@ -442,6 +454,7 @@ export function useGridViewData(
       const getPk = (row: Row) => extractPkFromRow(row.row, metaValue?.columns as ColumnType[])
 
       const cleanRow = (row: any) => {
+		logger.debug(`>>> Entering cleanRow(row=${row})`);
         const cleanedRow = { ...row }
         metaValue?.columns?.forEach((col) => {
           // Strip system, virtual and readonly (e.g. AutoNumber) columns — the backend
@@ -628,7 +641,9 @@ export function useGridViewData(
           const rowObj = row.row
           const rowPk = rowPkData(rowObj, meta.value?.columns as ColumnType[])
 
+		logger.debug(`deleteRangeOfRows(cellRange=${cellRange},path=${path}): rowPk → ${rowPk}`);
           const fullRecord = list.find((r: Record<string, any>) => {
+		logger.debug(`deleteRangeOfRows(cellRange=${cellRange},path=${path}): fullRecord → ${fullRecord}`);
             return Object.keys(rowPk).every((key) => r[key] === rowPk[key])
           })
 
@@ -696,6 +711,7 @@ export function useGridViewData(
   }
 
   async function bulkDeleteAll(path: Array<number> = []) {
+	logger.debug(`>>> Entering bulkDeleteAll(path=${path})`);
     try {
       isBulkOperationInProgress.value = true
 
@@ -717,6 +733,7 @@ export function useGridViewData(
       await syncCount(path)
       syncVisibleData?.()
       isBulkOperationInProgress.value = false
+	logger.debug(`<<< Exiting bulkDeleteAll(path=${path})`);
     }
   }
 

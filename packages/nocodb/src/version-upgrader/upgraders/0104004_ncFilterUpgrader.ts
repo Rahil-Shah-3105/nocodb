@@ -7,6 +7,7 @@ import { MetaTable } from '~/utils/globals';
 import Column from '~/models/Column';
 import Filter from '~/models/Filter';
 import Base from '~/models/Base';
+const logger = new Logger('CacheMgr');
 
 // as of 0.104.3, almost all filter operators are available to all column types
 // while some of them aren't supposed to be shown
@@ -37,33 +38,40 @@ import Base from '~/models/Base';
 //     - migrate `empty`, `null` to `blank`
 
 const removeEqualFilters = (filter, ncMeta) => {
+logger.debug(`>>> Entering removeEqualFilters(filter=${filter},ncMeta=${ncMeta})`);
   const actions = [];
   // remove `is equal`, `is not equal`
   if (['eq', 'neq'].includes(filter.comparison_op)) {
     actions.push(Filter.delete(filter.id, ncMeta));
   }
+logger.debug(`<<< Exiting removeEqualFilters(filter=${filter},ncMeta=${ncMeta})`);
   return actions;
 };
 
 const removeArithmeticFilters = (filter, ncMeta) => {
+logger.debug(`>>> Entering removeArithmeticFilters(filter=${filter},ncMeta=${ncMeta})`);
   const actions = [];
   // remove `>`, `<`, `>=`, `<=`
   if (['gt', 'lt', 'gte', 'lte'].includes(filter.comparison_op)) {
     actions.push(Filter.delete(filter.id, ncMeta));
   }
+logger.debug(`<<< Exiting removeArithmeticFilters(filter=${filter},ncMeta=${ncMeta})`);
   return actions;
 };
 
 const removeLikeFilters = (filter, ncMeta) => {
+logger.debug(`>>> Entering removeLikeFilters(filter=${filter},ncMeta=${ncMeta})`);
   const actions = [];
   // remove `is like`, `is not like`
   if (['like', 'nlike'].includes(filter.comparison_op)) {
     actions.push(Filter.delete(filter.id, ncMeta));
   }
+logger.debug(`<<< Exiting removeLikeFilters(filter=${filter},ncMeta=${ncMeta})`);
   return actions;
 };
 
 const migrateNullAndEmptyToBlankFilters = (filter, ncMeta) => {
+logger.debug(`>>> Entering migrateNullAndEmptyToBlankFilters(filter=${filter},ncMeta=${ncMeta})`);
   const actions = [];
   if (['empty', 'null'].includes(filter.comparison_op)) {
     // migrate to blank
@@ -88,6 +96,7 @@ const migrateNullAndEmptyToBlankFilters = (filter, ncMeta) => {
       ),
     );
   }
+logger.debug(`<<< Exiting migrateNullAndEmptyToBlankFilters(filter=${filter},ncMeta=${ncMeta})`);
   return actions;
 };
 
@@ -97,6 +106,8 @@ const migrateMultiSelectEq = async (
   col: Column,
   ncMeta,
 ) => {
+logger.debug(`>>> Entering migrateMultiSelectEq(context=${context},filter=${filter},col=${col},ncMeta=${ncMeta})`);
+const _start_migrateMultiSelectEq = Date.now();
   // only allow eq / neq
   if (!['eq', 'neq'].includes(filter.comparison_op)) return;
   // if there is no value -> delete this filter
@@ -105,8 +116,10 @@ const migrateMultiSelectEq = async (
   }
   // options inputted from users
   const options = filter.value.split(',');
+logger.debug(`migrateMultiSelectEq(context=${context},filter=${filter},col=${col},ncMeta=${ncMeta}): options → ${options}`);
   // retrieve the possible col options
   const colOptions = (await col.getColOptions(context)) as SelectOptionsType;
+logger.debug(`migrateMultiSelectEq(context=${context},filter=${filter},col=${col},ncMeta=${ncMeta}): colOptions → ${colOptions}`);
   // only include valid options as the input value becomes dropdown type now
   const validOptions = [];
   for (const option of options) {
@@ -115,6 +128,7 @@ const migrateMultiSelectEq = async (
     }
   }
   const newFilterValue = validOptions.join(',');
+logger.debug(`migrateMultiSelectEq(context=${context},filter=${filter},col=${col},ncMeta=${ncMeta}): newFilterValue → ${newFilterValue}`);
   // if all inputted options are invalid -> delete this filter
   if (!newFilterValue) {
     return await Filter.delete(filter.id, ncMeta);
@@ -146,11 +160,14 @@ const migrateMultiSelectEq = async (
     );
   }
   return await Promise.all(actions);
+logger.info(`migrateMultiSelectEq(context=${context}, filter=${filter}, col=${col}, ncMeta=${ncMeta}): API call took ${Date.now() - _start_migrateMultiSelectEq} ms`);
 };
 
 const migrateToCheckboxFilter = (filter, ncMeta) => {
+logger.debug(`>>> Entering migrateToCheckboxFilter(filter=${filter},ncMeta=${ncMeta})`);
   const actions = [];
   const possibleTrueValues = ['true', 'True', '1', 'T', 'Y'];
+logger.debug(`migrateToCheckboxFilter(filter=${filter},ncMeta=${ncMeta}): possibleTrueValues → ${possibleTrueValues}`);
   const possibleFalseValues = ['false', 'False', '0', 'F', 'N'];
   if (['empty', 'null'].includes(filter.comparison_op)) {
     // migrate to not checked
@@ -233,12 +250,16 @@ const migrateToCheckboxFilter = (filter, ncMeta) => {
       actions.push(Filter.delete(filter.id, ncMeta));
     }
   }
+logger.debug(`migrateToCheckboxFilter(filter=${filter},ncMeta=${ncMeta}): possibleFalseValues → ${possibleFalseValues}`);
   return actions;
 };
 
 async function migrateFilters(ncMeta: MetaService) {
+logger.debug(`>>> Entering migrateFilters(ncMeta=${ncMeta})`);
   const filters = await ncMeta.knexConnection(MetaTable.FILTER_EXP);
   for (const filter of filters) {
+	const _start_migrateFilters = Date.now();
+	logger.debug(`migrateFilters(ncMeta=${ncMeta}): filters → ${filters}`);
     if (!filter.fk_column_id || filter.is_group) {
       continue;
     }
@@ -262,6 +283,7 @@ async function migrateFilters(ncMeta: MetaService) {
         UITypes.URL,
       ].includes(col.uidt)
     ) {
+	logger.info(`migrateFilters(ncMeta=${ncMeta}): API call took ${Date.now() - _start_migrateFilters} ms`);
       await Promise.all(removeArithmeticFilters(filter, ncMeta));
     } else if (
       [
@@ -306,6 +328,7 @@ async function migrateFilters(ncMeta: MetaService) {
         ...migrateNullAndEmptyToBlankFilters(filter, ncMeta),
       ]);
     } else if (col.uidt === UITypes.Duration) {
+	logger.debug(`<<< Exiting migrateFilters(ncMeta=${ncMeta})`);
       await Promise.all([
         ...removeLikeFilters(filter, ncMeta),
         ...migrateNullAndEmptyToBlankFilters(filter, ncMeta),
@@ -315,9 +338,11 @@ async function migrateFilters(ncMeta: MetaService) {
 }
 
 async function updateProjectMeta(ncMeta: MetaService) {
+logger.debug(`>>> Entering updateProjectMeta(ncMeta=${ncMeta})`);
   const baseHasEmptyOrFilters: Record<string, boolean> = {};
 
   const filters = await ncMeta.knexConnection(MetaTable.FILTER_EXP);
+logger.debug(`updateProjectMeta(ncMeta=${ncMeta}): filters → ${filters}`);
 
   const actions = [];
 
@@ -330,6 +355,7 @@ async function updateProjectMeta(ncMeta: MetaService) {
   }
 
   const bases = await ncMeta.knexConnection(MetaTable.PROJECT);
+logger.debug(`updateProjectMeta(ncMeta=${ncMeta}): bases → ${bases}`);
 
   const defaultProjectMeta = {
     showNullAndEmptyInFilter: false,
@@ -344,6 +370,7 @@ async function updateProjectMeta(ncMeta: MetaService) {
           ? JSON.parse(oldProjectMeta)
           : oldProjectMeta) ?? defaultProjectMeta;
     } catch {}
+	logger.error(`Exception in updateProjectMeta(ncMeta=${ncMeta}): (no error binding)`);
 
     newProjectMeta = {
       ...newProjectMeta,
@@ -365,9 +392,11 @@ async function updateProjectMeta(ncMeta: MetaService) {
     );
   }
   await Promise.all(actions);
+logger.debug(`<<< Exiting updateProjectMeta(ncMeta=${ncMeta})`);
 }
 
 export default async function ({ ncMeta }: NcUpgraderCtx) {
+logger.debug(`>>> Entering function(ncMeta=${ncMeta})`);
   // fix the existing filter behaviours or
   // migrate `null` or `empty` filters to `blank`
   await migrateFilters(ncMeta);
@@ -376,4 +405,5 @@ export default async function ({ ncMeta }: NcUpgraderCtx) {
   // then set `showNullAndEmptyInFilter` to true
   // else set to false
   await updateProjectMeta(ncMeta);
+logger.debug(`<<< Exiting function(ncMeta=${ncMeta})`);
 }

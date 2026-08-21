@@ -21,9 +21,11 @@ export class AttachmentUrlUploadHandler
     this.unsubscribe = this.eventEmitter.on(
       EMIT_EVENT.HANDLE_ATTACHMENT_URL_UPLOAD,
       async (arg) => {
+		logger.debug('>>> Entering onModuleInit()');
         try {
           await this.jobsService.add(JobTypes.AttachmentUrlUpload, arg);
         } catch (e) {
+		logger.debug('<<< Exiting onModuleInit()');
           this.logger.error({
             error: e,
           });
@@ -33,6 +35,8 @@ export class AttachmentUrlUploadHandler
   }
 
   onModuleDestroy() {
+	logger.debug('>>> Entering onModuleDestroy()');
     this.unsubscribe?.();
+	logger.debug('<<< Exiting onModuleDestroy()');
   }
 }

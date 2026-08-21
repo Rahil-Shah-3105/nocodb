@@ -3,6 +3,7 @@ import type { NcContext } from '~/interface/config';
 import View from '~/models/View';
 import Noco from '~/Noco';
 import NocoCache from '~/cache/NocoCache';
+const logger = new Logger('CacheMgr');
 import { extractProps } from '~/helpers/extractProps';
 import { deserializeJSON } from '~/utils/serialize';
 import { CacheGetType, CacheScope, MetaTable } from '~/utils/globals';
@@ -22,7 +23,9 @@ export default class CalendarViewColumn {
   meta?: MetaType;
 
   constructor(data: CalendarViewColumn) {
+	logger.debug(`>>> Entering constructor(data=${data})`);
     Object.assign(this, data);
+	logger.debug(`<<< Exiting constructor(data=${data})`);
   }
 
   public static async get(
@@ -30,6 +33,7 @@ export default class CalendarViewColumn {
     calendarViewColumnId: string,
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering get(context=${context},calendarViewColumnId=${calendarViewColumnId},ncMeta=${ncMeta})`);
     let viewColumn =
       calendarViewColumnId &&
       (await NocoCache.get(
@@ -58,6 +62,7 @@ export default class CalendarViewColumn {
       }
     }
 
+	logger.debug(`<<< Exiting get(context=${context},calendarViewColumnId=${calendarViewColumnId},ncMeta=${ncMeta})`);
     return viewColumn && new CalendarViewColumn(viewColumn);
   }
 
@@ -66,6 +71,8 @@ export default class CalendarViewColumn {
     column: Partial<CalendarViewColumn>,
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering insert(context=${context},column=${column},ncMeta=${ncMeta})`);
+	const _start_insert = Date.now();
     const insertObj = extractProps(column, [
       'fk_view_id',
       'fk_column_id',
@@ -92,6 +99,7 @@ export default class CalendarViewColumn {
         ncMeta,
       );
       insertObj.source_id = viewRef.source_id;
+	logger.debug(`insert(context=${context},column=${column},ncMeta=${ncMeta}): insertObj.source_id → ${insertObj.source_id}`);
     }
 
     const { id } = await ncMeta.metaInsert2(
@@ -103,6 +111,7 @@ export default class CalendarViewColumn {
 
     {
       const view = await View.get(context, column.fk_view_id, false, ncMeta);
+	logger.debug(`insert(context=${context},column=${column},ncMeta=${ncMeta}): view → ${view}`);
       if (view) {
         await View.clearSingleQueryCache(
           context,
@@ -113,6 +122,7 @@ export default class CalendarViewColumn {
       }
     }
 
+	logger.debug(`<<< Exiting insert(context=${context},column=${column},ncMeta=${ncMeta})`);
     return this.get(context, id, ncMeta).then(async (viewColumn) => {
       await NocoCache.appendToList(
         context,
@@ -137,6 +147,7 @@ export default class CalendarViewColumn {
     let { list: viewColumns } = cachedList;
     const { isNoneList } = cachedList;
     if (!isNoneList && !viewColumns.length) {
+	logger.debug(`>>> Entering list(context=${context},viewId=${viewId},ncMeta=${ncMeta})`);
       viewColumns = await ncMeta.metaList2(
         context.workspace_id,
         context.base_id,
@@ -167,6 +178,7 @@ export default class CalendarViewColumn {
         (a.order != null ? a.order : Infinity) -
         (b.order != null ? b.order : Infinity),
     );
+	logger.debug(`<<< Exiting list(context=${context},viewId=${viewId},ncMeta=${ncMeta})`);
     return viewColumns?.map((v) => new CalendarViewColumn(v));
   }
 
@@ -176,6 +188,8 @@ export default class CalendarViewColumn {
     body: Partial<CalendarViewColumn>,
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering update(context=${context},columnId=${columnId},body=${body},ncMeta=${ncMeta})`);
+	const _start_update = Date.now();
     const updateObj = extractProps(body, [
       'show',
       'order',
@@ -202,14 +216,18 @@ export default class CalendarViewColumn {
     // on view column update, delete any optimised single query cache
     {
       const viewCol = await this.get(context, columnId, ncMeta);
+	logger.debug(`update(context=${context},columnId=${columnId},body=${body},ncMeta=${ncMeta}): viewCol → ${viewCol}`);
       if (viewCol?.fk_view_id) {
         const view = await View.get(context, viewCol.fk_view_id, false, ncMeta);
+		logger.debug(`update(context=${context},columnId=${columnId},body=${body},ncMeta=${ncMeta}): view → ${view}`);
         if (view) {
           await View.clearSingleQueryCache(context, view.fk_model_id, [view]);
         }
       }
     }
 
+	logger.info(`update(context=${context}, columnId=${columnId}, body=${body}, ncMeta=${ncMeta}): API call took ${Date.now() - _start_update} ms`);
+	logger.debug(`<<< Exiting update(context=${context},columnId=${columnId},body=${body},ncMeta=${ncMeta})`);
     return res;
   }
 }

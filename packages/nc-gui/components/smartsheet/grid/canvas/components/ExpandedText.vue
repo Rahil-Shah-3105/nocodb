@@ -33,6 +33,7 @@ const isSizeUpdated = ref(false)
 const skipSizeUpdate = ref(true)
 
 const onMouseMove = (e: MouseEvent) => {
+console.debug(`>>> Entering onMouseMove(e=${e})`);
   if (!isDragging.value) return
 
   e.stopPropagation()
@@ -47,6 +48,7 @@ const onMouseMove = (e: MouseEvent) => {
 }
 
 const onMouseUp = (e: MouseEvent) => {
+console.debug(`>>> Entering onMouseUp(e=${e})`);
   if (!isDragging.value) return
 
   e.stopPropagation()
@@ -57,11 +59,14 @@ const onMouseUp = (e: MouseEvent) => {
 
   document.removeEventListener('mousemove', onMouseMove)
   document.removeEventListener('mouseup', onMouseUp)
+console.debug(`<<< Exiting onMouseUp(e=${e})`);
 }
 
 const dragStart = (e: MouseEvent) => {
+console.debug(`>>> Entering dragStart(e=${e})`);
   const dom = document.querySelector('.nc-long-text-expanded .ant-modal-content') as HTMLElement
   if (!dom) return
+console.debug(`dragStart(e=${e}): dom → ${dom}`);
 
   mousePosition.value = {
     top: e.clientY - dom.getBoundingClientRect().top,
@@ -114,11 +119,15 @@ onClickOutside(inputWrapperRef, (e) => {
  * Retrieves the stored size and applies it to the corresponding text area element.
  */
 const updateSize = () => {
+console.debug('>>> Entering updateSize()');
   try {
     const size = localStorage.getItem(STORAGE_KEY)
     const elem = document.querySelector('.nc-long-text-expanded-textarea') as HTMLElement
+	console.debug(`updateSize(): size → ${size}`);
+	console.debug(`updateSize(): elem → ${elem}`);
     const parsedJSON = size ? JSON.parse(size) : null
 
+	console.debug(`updateSize(): parsedJSON → ${parsedJSON}`);
     if (parsedJSON && elem) {
       elem.style.width = `${parsedJSON.width}px`
       elem.style.height = `${parsedJSON.height}px`
@@ -126,6 +135,7 @@ const updateSize = () => {
   } catch (e) {
     console.error('Error updating size:', e)
   }
+console.debug('<<< Exiting updateSize()');
 }
 
 /**
@@ -133,8 +143,10 @@ const updateSize = () => {
  * @returns {HTMLElement | null} The resize target element.
  */
 const getResizeEl = () => {
+console.debug('>>> Entering getResizeEl()');
   if (!inputWrapperRef.value) return null
 
+console.debug('<<< Exiting getResizeEl()');
   return inputWrapperRef.value.querySelector('.nc-long-text-expanded-textarea') as HTMLElement
 }
 

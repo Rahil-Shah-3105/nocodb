@@ -4,6 +4,7 @@ import type { MetaService } from '~/meta/meta.service';
 // import type NcMetaIO from '~/meta/NcMetaIO';
 import type Source from '~/models/Source';
 import type { NcContext } from '~/interface/config';
+const logger = new Logger('CacheMgr');
 import { LRUMap } from '~/utils/LRUMap';
 
 const SQL_MGR_CACHE_MAX_SIZE = +(process.env.NC_SQL_MGR_CACHE_MAX_SIZE || 500);
@@ -20,8 +21,10 @@ export default class ProjectMgrv2 {
 
     let mgr = this.sqlMgrMap.get(base.id);
     if (!mgr) {
+	logger.debug(`>>> Entering getSqlMgr(context=${context},base=${base},ncMeta=${ncMeta})`);
       mgr = new SqlMgrv2(context, base);
       this.sqlMgrMap.set(base.id, mgr);
+	logger.debug(`getSqlMgr(context=${context},base=${base},ncMeta=${ncMeta}): mgr → ${mgr}`);
     }
     return mgr;
   }
@@ -33,8 +36,11 @@ export default class ProjectMgrv2 {
     ncMeta: any,
     source: Source,
   ): Promise<SqlMgrv2Trans> {
+	logger.debug(`>>> Entering getSqlMgrTrans(context=${context},base=${base},ncMeta=${ncMeta},source=${source})`);
     const sqlMgr = new SqlMgrv2Trans(context, base, ncMeta, source);
+	logger.debug(`getSqlMgrTrans(context=${context},base=${base},ncMeta=${ncMeta},source=${source}): sqlMgr → ${sqlMgr}`);
     await sqlMgr.startTransaction(source);
+	logger.debug(`<<< Exiting getSqlMgrTrans(context=${context},base=${base},ncMeta=${ncMeta},source=${source})`);
     return sqlMgr;
   }
 }

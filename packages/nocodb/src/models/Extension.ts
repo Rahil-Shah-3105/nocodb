@@ -10,6 +10,7 @@ import {
   MetaTable,
 } from '~/utils/globals';
 import NocoCache from '~/cache/NocoCache';
+const logger = new Logger('CacheMgr');
 import { isReplay } from '~/helpers/replayScope';
 
 export default class Extension {
@@ -24,7 +25,9 @@ export default class Extension {
   order?: number;
 
   constructor(extension: Partial<Extension>) {
+	logger.debug(`>>> Entering constructor(extension=${extension})`);
     Object.assign(this, extension);
+	logger.debug(`<<< Exiting constructor(extension=${extension})`);
   }
 
   public static async get(
@@ -33,12 +36,14 @@ export default class Extension {
     includeDeleted = false,
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering get(context=${context},extensionId=${extensionId},includeDeleted=${includeDeleted},ncMeta=${ncMeta})`);
     let extension = await NocoCache.get(
       context,
       `${CacheScope.EXTENSION}:${extensionId}`,
       CacheGetType.TYPE_OBJECT,
     );
 
+	logger.debug(`get(context=${context},extensionId=${extensionId},includeDeleted=${includeDeleted},ncMeta=${ncMeta}): extension → ${extension}`);
     if (!extension) {
       extension = await ncMeta.metaGet2(
         context.workspace_id,
@@ -59,6 +64,7 @@ export default class Extension {
 
     if (extension?.deleted && !includeDeleted) return null;
 
+	logger.debug(`<<< Exiting get(context=${context},extensionId=${extensionId},includeDeleted=${includeDeleted},ncMeta=${ncMeta})`);
     return extension && new Extension(extension);
   }
 
@@ -68,6 +74,7 @@ export default class Extension {
     includeDeleted = false,
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering list(context=${context},baseId=${baseId},includeDeleted=${includeDeleted},ncMeta=${ncMeta})`);
     const cachedList = await NocoCache.getList(context, CacheScope.EXTENSION, [
       baseId,
     ]);
@@ -108,6 +115,7 @@ export default class Extension {
     return extensionList
       ?.sort((a, b) => (a?.order ?? Infinity) - (b?.order ?? Infinity))
       .map((extension) => new Extension(extension));
+	logger.debug(`<<< Exiting list(context=${context},baseId=${baseId},includeDeleted=${includeDeleted},ncMeta=${ncMeta})`);
   }
 
   public static async insert(
@@ -156,6 +164,7 @@ export default class Extension {
         [context.base_id],
         `${CacheScope.EXTENSION}:${id}`,
       );
+	logger.debug(`<<< Exiting insert(context=${context},extension=${extension},ncMeta=${ncMeta})`);
       return res;
     });
   }
@@ -190,6 +199,7 @@ export default class Extension {
       prepareForResponse(updateObj, ['kv_store', 'meta']),
     );
 
+	logger.debug(`<<< Exiting update(context=${context},extensionId=${extensionId},extension=${extension},ncMeta=${ncMeta})`);
     return this.get(context, extensionId, false, ncMeta);
   }
 
@@ -199,6 +209,7 @@ export default class Extension {
     deleted: boolean,
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering softDelete(context=${context},extensionId=${extensionId},deleted=${deleted},ncMeta=${ncMeta})`);
     await ncMeta.metaUpdate(
       context.workspace_id,
       context.base_id,
@@ -211,6 +222,7 @@ export default class Extension {
       deleted,
     });
 
+	logger.debug(`<<< Exiting softDelete(context=${context},extensionId=${extensionId},deleted=${deleted},ncMeta=${ncMeta})`);
     // Adjust workspace resource stats cache: -1 on trash, +1 on restore
     await NocoCache.incrHashField(
       'root',
@@ -225,6 +237,7 @@ export default class Extension {
     extensionId: any,
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering delete(context=${context},extensionId=${extensionId},ncMeta=${ncMeta})`);
     const res = await ncMeta.metaDelete(
       context.workspace_id,
       context.base_id,
@@ -245,6 +258,7 @@ export default class Extension {
       -1,
     );
 
+	logger.debug(`<<< Exiting delete(context=${context},extensionId=${extensionId},ncMeta=${ncMeta})`);
     return res;
   }
 
@@ -253,6 +267,7 @@ export default class Extension {
     baseId: string,
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering deleteByBaseId(context=${context},baseId=${baseId},ncMeta=${ncMeta})`);
     await ncMeta.metaDelete(
       context.workspace_id,
       context.base_id,
@@ -262,6 +277,7 @@ export default class Extension {
       },
     );
 
+	logger.debug(`<<< Exiting deleteByBaseId(context=${context},baseId=${baseId},ncMeta=${ncMeta})`);
     // clear cache
     await NocoCache.deepDel(
       context,

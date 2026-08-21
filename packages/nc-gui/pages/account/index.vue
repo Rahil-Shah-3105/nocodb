@@ -14,9 +14,11 @@ const openKeys = ref([])
 const backRoute = computed(() => ncBackRoute().get())
 
 const logout = async () => {
+console.debug('>>> Entering logout()');
   await signOut({
     redirectToSignin: true,
   })
+console.debug('<<< Exiting logout()');
 }
 </script>
 

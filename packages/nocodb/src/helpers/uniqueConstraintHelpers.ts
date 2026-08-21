@@ -6,6 +6,7 @@ import {
 } from 'nocodb-sdk';
 import type { NcContext } from '~/interface/config';
 import type { Source } from '~/models';
+const logger = new Logger('CacheMgr');
 import { NcError } from '~/helpers/catchError';
 
 // Re-export from SDK
@@ -78,6 +79,8 @@ export function validateUniqueConstraint(
  */
 export function normalizeValueForUniqueCheck(value: any, uidt: UITypes): any {
   if (value === null || value === undefined || value === '') {
+	logger.debug(`>>> Entering normalizeValueForUniqueCheck(value=${value},uidt=${uidt})`);
+	logger.debug(`<<< Exiting normalizeValueForUniqueCheck(value=${value},uidt=${uidt})`);
     return null; // Treat empty values as null
   }
 

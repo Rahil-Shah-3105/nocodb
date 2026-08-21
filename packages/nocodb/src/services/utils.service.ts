@@ -93,6 +93,7 @@ export class UtilsService {
   lastSyncTime = null;
 
   async versionInfo() {
+	logger.debug('>>> Entering versionInfo()');
     if (
       !versionCache.lastFetched ||
       (versionCache.lastFetched &&
@@ -115,6 +116,7 @@ export class UtilsService {
         })
         .catch(() => null);
       if (nonBetaTags && nonBetaTags.length > 0) {
+		logger.error('Exception in versionInfo()');
         versionCache.releaseVersion = nonBetaTags[0];
       }
       versionCache.lastFetched = Date.now();
@@ -125,10 +127,14 @@ export class UtilsService {
       releaseVersion: versionCache.releaseVersion,
     };
 
+	logger.debug(`versionInfo(): response → ${response}`);
+	logger.debug('<<< Exiting versionInfo()');
     return response;
   }
 
   async appHealth() {
+	logger.debug('>>> Entering appHealth()');
+	logger.debug('<<< Exiting appHealth()');
     return {
       message: 'OK',
       timestamp: Date.now(),
@@ -141,6 +147,7 @@ export class UtilsService {
       apiMeta: any;
     };
   }) {
+	logger.debug(`>>> Entering _axiosRequestMake(param=${param})`);
     const { apiMeta } = param.body;
 
     if (apiMeta?.body) {
@@ -160,6 +167,7 @@ export class UtilsService {
     }
 
     apiMeta.response = {};
+	logger.debug(`_axiosRequestMake(param=${param}): apiMeta.response → ${apiMeta.response}`);
     const _req = {
       params: apiMeta.parameters
         ? apiMeta.parameters.reduce((paramsObj, param) => {
@@ -188,6 +196,8 @@ export class UtilsService {
       }),
     };
     const data = await axios(_req);
+	logger.debug(`>>> Entering axiosRequestMake(param=${param})`);
+	logger.debug(`<<< Exiting axiosRequestMake(param=${param})`);
     return data?.data;
   }
 
@@ -224,11 +234,15 @@ export class UtilsService {
       url: string;
     };
   }) {
+	logger.debug(`>>> Entering urlToDbConfig(param=${param})`);
     const { url } = param.body;
     try {
       const connectionConfig = jdbcToXcConfig(url);
+	logger.debug(`urlToDbConfig(param=${param}): connectionConfig → ${connectionConfig}`);
       return connectionConfig;
     } catch (error) {
+	logger.error(`Exception in urlToDbConfig(param=${param}): ${(error as Error).message}`, error);
+	logger.debug(`<<< Exiting urlToDbConfig(param=${param})`);
       return NcError.internalServerError(
         'Please check server log for more details',
       );
@@ -236,6 +250,7 @@ export class UtilsService {
   }
 
   async aggregatedMetaInfo() {
+	logger.debug('>>> Entering aggregatedMetaInfo()');
     // TODO: fix or deprecate for EE
     const [bases, userCount] = await Promise.all([
       Base.list(),
@@ -407,6 +422,7 @@ export class UtilsService {
       ),
     );
 
+	logger.debug('<<< Exiting aggregatedMetaInfo()');
     return result;
   }
 
@@ -420,12 +436,17 @@ export class UtilsService {
   };
 
   async testConnection(param: { body: any }) {
+	logger.debug(`>>> Entering testConnection(param=${param})`);
+	logger.debug(`<<< Exiting testConnection(param=${param})`);
     return await SqlMgrv2.testConnection(param.body);
   }
 
   async appInfo(param: { req: { ncSiteUrl: string } }) {
+	logger.debug(`>>> Entering appInfo(param=${param})`);
     const baseHasAdmin = !(await User.isFirst());
     const instance = await getInstance();
+	const _start_appInfo = Date.now();
+	logger.debug(`appInfo(param=${param}): baseHasAdmin → ${baseHasAdmin}`);
 
     const settings = await Noco.getAppSettings();
 
@@ -436,6 +457,8 @@ export class UtilsService {
       ? process.env.NC_OIDC_PROVIDER_NAME ?? 'OpenID Connect'
       : null;
 
+	logger.debug(`appInfo(param=${param}): instance → ${instance}`);
+	logger.debug(`appInfo(param=${param}): settings → ${settings}`);
     let giftUrl: string;
 
     if (instance.impacted >= 5) {
@@ -530,6 +553,7 @@ export class UtilsService {
   }
 
   async reportErrors(param: { body: ErrorReportReqType; req: NcRequest }) {
+	logger.debug(`>>> Entering reportErrors(param=${param})`);
     for (const error of param.body?.errors ?? []) {
       T.emit('evt', {
         evt_type: 'gui:error',
@@ -539,10 +563,12 @@ export class UtilsService {
           ...(param.body.extra || {}),
         },
       });
+	logger.debug(`<<< Exiting reportErrors(param=${param})`);
     }
   }
 
   async feed(req: NcRequest) {
+	logger.debug(`>>> Entering feed(req=${req})`);
     const {
       type = 'all',
       page = '1',
@@ -552,13 +578,17 @@ export class UtilsService {
       page: string;
       per_page: string;
     };
+	const _start_feed = Date.now();
 
     const perPage = Math.min(Math.max(parseInt(per_page, 10) || 10, 1), 100);
+	logger.debug(`feed(req=${req}): perPage → ${perPage}`);
     const pageNum = Math.max(parseInt(page, 10) || 1, 1);
+	logger.debug(`feed(req=${req}): pageNum → ${pageNum}`);
 
     const cacheKey = `${CacheScope.PRODUCT_FEED}:${type}:${pageNum}:${perPage}`;
 
     const cachedData = await NocoCache.get('root', cacheKey, 'json');
+	logger.debug(`feed(req=${req}): cachedData → ${cachedData}`);
 
     if (cachedData) {
       try {
@@ -575,6 +605,7 @@ export class UtilsService {
       dayjs().isAfter(this.lastSyncTime.add(3, 'hours'))
     ) {
       payload = await T.payload();
+	logger.debug(`feed(req=${req}): payload → ${payload}`);
       this.lastSyncTime = dayjs();
     }
 
@@ -608,13 +639,18 @@ export class UtilsService {
         : parseInt(process.env.NC_ATTACHMENT_EXPIRE_SECONDS),
     );
 
+	logger.info(`feed(req=${req}): API call took ${Date.now() - _start_feed} ms`);
+	logger.debug(`<<< Exiting feed(req=${req})`);
     return response.data;
   }
 
   async cloudFeatures(_req: NcRequest) {
+	logger.debug(`>>> Entering cloudFeatures(_req=${_req})`);
     const cacheKey = `${CacheScope.CLOUD_FEATURES}`;
 
+	const _start_cloudFeatures = Date.now();
     const cachedData = await NocoCache.get('root', cacheKey, 'json');
+	logger.debug(`cloudFeatures(_req=${_req}): cachedData → ${cachedData}`);
 
     if (cachedData) {
       try {
@@ -631,6 +667,7 @@ export class UtilsService {
       dayjs().isAfter(this.lastSyncTime.add(3, 'hours'))
     ) {
       payload = await T.payload();
+	logger.debug(`cloudFeatures(_req=${_req}): payload → ${payload}`);
       this.lastSyncTime = dayjs();
     }
 
@@ -653,6 +690,8 @@ export class UtilsService {
       3 * 60 * 60,
     );
 
+	logger.info(`cloudFeatures(_req=${_req}): API call took ${Date.now() - _start_cloudFeatures} ms`);
+	logger.debug(`<<< Exiting cloudFeatures(_req=${_req})`);
     return response.data;
   }
 }

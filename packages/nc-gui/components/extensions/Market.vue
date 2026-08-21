@@ -43,26 +43,32 @@ const showSearchBox = ref<boolean>(true)
 const activeTab = ref<TabKeysType>('extensions')
 
 const focusSearchInput = () => {
+console.debug('>>> Entering focusSearchInput()');
   if (activeTab.value === 'build-an-extension') return
 
   nextTick(() => {
     searchRef.value?.focus()
   })
+console.debug('<<< Exiting focusSearchInput()');
 }
 
 const handleShowSearchInput = () => {
+console.debug('>>> Entering handleShowSearchInput()');
   showSearchBox.value = true
 
   focusSearchInput()
+console.debug('<<< Exiting handleShowSearchInput()');
 }
 
 const handleSetActiveTab = (tab: TabItem) => {
+console.debug(`>>> Entering handleSetActiveTab(tab=${tab})`);
   if (tab.isDisabled) return
 
   searchQuery.value = ''
   activeTab.value = tab.tabKey
 
   handleShowSearchInput()
+console.debug(`<<< Exiting handleSetActiveTab(tab=${tab})`);
 }
 
 onClickOutside(searchWrapperRef, () => {

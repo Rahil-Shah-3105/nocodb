@@ -5,6 +5,7 @@ import {
   getUITypesForLookupResultType,
 } from './get-lookup-result-type';
 import UITypes from '~/lib/UITypes';
+import logger from "../../../utils/logger.js";
 import { FormulaDataTypes } from '~/lib/formula/enums';
 import {
   ColumnType,

@@ -54,17 +54,21 @@ const useDualPane = computed(() => isFullscreen.value || panelWidth.value >= DUA
 const SIDEBAR_COLLAPSED_WIDTH = 480
 
 const toggleSidebar = () => {
+console.debug('>>> Entering toggleSidebar()');
   if (panelWidth.value >= DUAL_PANE_THRESHOLD) {
     panelWidth.value = SIDEBAR_COLLAPSED_WIDTH
+	logger.debug(`toggleSidebar(): panelWidth.value → ${panelWidth.value}`);
   } else {
     panelWidth.value = DUAL_PANE_THRESHOLD
   }
+console.debug('<<< Exiting toggleSidebar()');
 }
 // Resolved once on drag start and reused throughout the drag — avoids paying
 // for a parent-chain walk + getComputedStyle on every mousemove tick.
 const resizeMaxWidth = ref(0)
 
 const resolveMaxWidth = () => {
+console.debug('>>> Entering resolveMaxWidth()');
   // The panel sits inside a `display: contents` wrapper in Smartsheet.vue
   // (kept so toggling SmartText visibility doesn't remount the panel). Such
   // a wrapper has clientWidth 0, which would clamp the panel to MIN_WIDTH
@@ -75,24 +79,30 @@ const resolveMaxWidth = () => {
     el = el.parentElement
   }
   const containerWidth = el?.clientWidth ?? 0
+console.debug('<<< Exiting resolveMaxWidth()');
   return Math.max(MIN_WIDTH, Math.floor(containerWidth * 0.75))
 }
 
 const onResizeMove = (e: MouseEvent) => {
+console.debug(`>>> Entering onResizeMove(e=${e})`);
   if (!isResizing.value) return
   const delta = resizeStartX.value - e.clientX
   panelWidth.value = Math.max(MIN_WIDTH, Math.min(resizeMaxWidth.value, resizeStartWidth.value + delta))
+console.debug(`<<< Exiting onResizeMove(e=${e})`);
 }
 
 const onResizeEnd = () => {
+console.debug('>>> Entering onResizeEnd()');
   isResizing.value = false
   document.body.style.cursor = ''
   window.removeEventListener('mousemove', onResizeMove)
   window.removeEventListener('mouseup', onResizeEnd)
   $e('c:row-expand-panel:resize', { width: panelWidth.value })
+console.debug('<<< Exiting onResizeEnd()');
 }
 
 const onResizeStart = (e: MouseEvent) => {
+console.debug(`>>> Entering onResizeStart(e=${e})`);
   isResizing.value = true
   resizeStartX.value = e.clientX
   resizeStartWidth.value = panelWidth.value
@@ -101,6 +111,7 @@ const onResizeStart = (e: MouseEvent) => {
 
   window.addEventListener('mousemove', onResizeMove)
   window.addEventListener('mouseup', onResizeEnd)
+console.debug(`<<< Exiting onResizeStart(e=${e})`);
 }
 
 onBeforeUnmount(() => {
@@ -214,8 +225,10 @@ const isSaveDisabled = computed(() => {
 const isInitialLoad = ref(true)
 
 const triggerRowLoad = async (rowId?: string) => {
+console.debug(`>>> Entering triggerRowLoad(rowId=${rowId})`);
   if (isInitialLoad.value) {
     isLoading.value = true
+	logger.debug(`triggerRowLoad(rowId=${rowId}): isLoading.value → ${isLoading.value}`);
   }
   await Promise.allSettled([loadComments(rowId, false), _loadRow(rowId)])
   isLoading.value = false
@@ -258,8 +271,10 @@ watch(
 // Returns true on success, false on failure (error is surfaced via message.error).
 // saveAndContinue relies on the return value to decide whether to navigate.
 const save = async (): Promise<boolean> => {
+console.debug('>>> Entering save()');
   isSaving.value = true
 
+logger.debug(`save(): isSaving.value → ${isSaving.value}`);
   try {
     if (isNew.value) {
       await _save(rowState.value)
@@ -271,11 +286,13 @@ const save = async (): Promise<boolean> => {
     await reloadViewDataTrigger?.trigger()
     return true
   } catch (e: any) {
+	console.error('Exception in save():', (e as Error).message, e);
     message.error(await formatSaveError(e))
     return false
   } finally {
     isSaving.value = false
   }
+console.debug('<<< Exiting save()');
 }
 
 // After duplicating a row, surface the fields view so the user can immediately
@@ -284,6 +301,7 @@ const save = async (): Promise<boolean> => {
 // Save button is visible — the user has to manually find the Fields tab before
 // they can change anything.
 const onAfterDuplicate = () => {
+console.debug('>>> Entering onAfterDuplicate()');
   activeViewMode.value = ExpandedFormMode.FIELD
 }
 
@@ -297,13 +315,16 @@ const showDiscardModal = ref(false)
 const pendingAction = ref<(() => void) | null>(null)
 
 const runPending = () => {
+console.debug('>>> Entering runPending()');
   const fn = pendingAction.value
   pendingAction.value = null
   if (fn) fn()
   else closePanel()
+console.debug('<<< Exiting runPending()');
 }
 
 const onClose = () => {
+console.debug('>>> Entering onClose()');
   $e('c:row-expand-panel:close')
   if (hasUnsavedChanges.value) {
     pendingAction.value = null
@@ -311,9 +332,11 @@ const onClose = () => {
   } else {
     closePanel()
   }
+console.debug('<<< Exiting onClose()');
 }
 
 const guardedNavigate = (direction: 'prev' | 'next') => {
+console.debug(`>>> Entering guardedNavigate(direction=${direction})`);
   $e(`c:row-expand-panel:nav:${direction}`)
   if (hasUnsavedChanges.value) {
     pendingAction.value = direction === 'prev' ? navigatePrev : navigateNext
@@ -322,15 +345,18 @@ const guardedNavigate = (direction: 'prev' | 'next') => {
   }
   if (direction === 'prev') navigatePrev()
   else navigateNext()
+console.debug(`<<< Exiting guardedNavigate(direction=${direction})`);
 }
 
 const guardedSwitch = (perform: () => void) => {
+console.debug(`>>> Entering guardedSwitch(perform=${perform})`);
   if (hasUnsavedChanges.value) {
     pendingAction.value = perform
     showDiscardModal.value = true
     return
   }
   perform()
+console.debug(`<<< Exiting guardedSwitch(perform=${perform})`);
 }
 
 // Register guarded variant so grid-driven row clicks surface the discard modal
@@ -350,6 +376,7 @@ watch(showDiscardModal, (v) => {
 })
 
 const discardAndNavigate = () => {
+console.debug('>>> Entering discardAndNavigate()');
   $e('c:row-expand-panel:discard')
   clearColumns()
   // Drop deferred link/unlink changes too, so a discarded edit doesn't leak into the
@@ -359,19 +386,25 @@ const discardAndNavigate = () => {
     _row.value.rowMeta.ltarState = {}
   }
   pendingLtarOps.value = []
+logger.debug(`discardAndNavigate(): pendingLtarOps.value → ${pendingLtarOps.value}`);
   showDiscardModal.value = false
   runPending()
+console.debug('<<< Exiting discardAndNavigate()');
 }
 
 const saveAndContinue = async () => {
+console.debug('>>> Entering saveAndContinue()');
   $e('c:row-expand-panel:save-and-continue')
   const ok = await save()
   if (!ok) return // save failed — stay on current row so user can fix/retry
+console.debug(`saveAndContinue(): ok → ${ok}`);
   showDiscardModal.value = false
   runPending()
+console.debug('<<< Exiting saveAndContinue()');
 }
 
 const onKeydown = (e: KeyboardEvent) => {
+console.debug(`>>> Entering onKeydown(e=${e})`);
   if (!e.altKey) return
 
   if (e.key === 'ArrowUp') {
@@ -384,6 +417,7 @@ const onKeydown = (e: KeyboardEvent) => {
     e.preventDefault()
     if (!isSaveDisabled.value) save()
   }
+console.debug(`<<< Exiting onKeydown(e=${e})`);
 }
 
 // Document-level keydown handler — handles Escape (close panel) and Cmd/Ctrl+S
@@ -397,6 +431,7 @@ const onKeydown = (e: KeyboardEvent) => {
 // ordering: by the time this handler fires, the picker has already closed and
 // is no longer in the DOM, so the next Escape closes the panel.
 function isPickerOrDropdownOpen() {
+console.debug('>>> Entering isPickerOrDropdownOpen()');
   // ant-design dropdowns / pickers / modals stay in the DOM after their first
   // open (Vue toggles them via display:none rather than unmount), so a class
   // selector alone catches stale "closed" instances. Read computed style to
@@ -407,7 +442,9 @@ function isPickerOrDropdownOpen() {
   for (const el of candidates) {
     const cs = window.getComputedStyle(el as Element)
     if (cs.display !== 'none' && cs.visibility !== 'hidden') return true
+	console.debug(`isPickerOrDropdownOpen(): cs → ${cs}`);
   }
+console.debug('<<< Exiting isPickerOrDropdownOpen()');
   return false
 }
 
@@ -415,15 +452,19 @@ function isPickerOrDropdownOpen() {
 // to recover from the two known broken transitions (rate UL traps forward Tab;
 // MultiSelect blur sends focus to BODY).
 function getPanelFocusables(): HTMLElement[] {
+console.debug('>>> Entering getPanelFocusables()');
   const panel = document.querySelector('.nc-expanded-form-panel') as HTMLElement | null
   if (!panel) return []
+console.debug(`getPanelFocusables(): panel → ${panel}`);
   const candidates = panel.querySelectorAll<HTMLElement>(
     'input:not([disabled]), textarea:not([disabled]), select:not([disabled]), button:not([disabled]), [tabindex]:not([tabindex="-1"]):not([disabled]), [contenteditable="true"]',
   )
+console.debug('<<< Exiting getPanelFocusables()');
   return Array.from(candidates).filter((el) => {
     if (el.offsetParent === null) return false
     const rect = el.getBoundingClientRect()
     if (rect.width === 0 || rect.height === 0) return false
+	console.debug(`getPanelFocusables(): rect → ${rect}`);
     return true
   })
 }
@@ -433,6 +474,7 @@ function getPanelFocusables(): HTMLElement[] {
 // info the trap needs to advance correctly. We restore it from this snapshot.
 const lastFocusedInPanel = ref<HTMLElement | null>(null)
 function trackPanelFocus(e: FocusEvent) {
+console.debug(`>>> Entering trackPanelFocus(e=${e})`);
   const panel = panelRef.value
   const target = e.target as HTMLElement | null
   if (!panel || !target) return
@@ -445,10 +487,12 @@ function trackPanelFocus(e: FocusEvent) {
 // chance to stopPropagation(). Number inputs and ant-design widgets eat Alt
 // modifier events on bubble phase.
 function onDocumentKeydownCapture(e: KeyboardEvent) {
+console.debug(`>>> Entering onDocumentKeydownCapture(e=${e})`);
   // Cmd+S / Ctrl+S — save the panel. Always preventDefault so the browser's
   // save-page dialog never appears while the panel is open.
   const cmdOrCtrl = isMac() ? e.metaKey : e.ctrlKey
   if (cmdOrCtrl && e.code === 'KeyS') {
+	console.debug(`onDocumentKeydownCapture(e=${e}): cmdOrCtrl → ${cmdOrCtrl}`);
     e.preventDefault()
     if (!isSaveDisabled.value) save()
     return
@@ -473,12 +517,14 @@ function onDocumentKeydownCapture(e: KeyboardEvent) {
     e.preventDefault()
     guardedNavigate(e.key === 'ArrowUp' ? 'prev' : 'next')
   }
+console.debug(`<<< Exiting onDocumentKeydownCapture(e=${e})`);
 }
 
 // Bubble-phase handler — runs AFTER widgets have had a chance to handle the
 // event. Used for Escape (so open pickers/modals close first) and Tab-trap
 // recovery (so widgets do their own Tab handling before we intervene).
 function onDocumentKeydown(e: KeyboardEvent) {
+console.debug(`>>> Entering onDocumentKeydown(e=${e})`);
   if (e.key === 'Escape') {
     if (isPickerOrDropdownOpen()) return
     // Only close the panel via Escape when the user's intent is on the panel.
@@ -523,10 +569,13 @@ function onDocumentKeydown(e: KeyboardEvent) {
   const onRateTrap = !!active && active.tagName === 'UL' && active.classList.contains('ant-rate')
   const inPanel = !!active && panel.contains(active)
 
+console.debug(`onDocumentKeydown(e=${e}): onRateTrap → ${onRateTrap}`);
+console.debug(`onDocumentKeydown(e=${e}): inPanel → ${inPanel}`);
   if (!onBody && !onRateTrap && !inPanel) return
 
   const focusables = getPanelFocusables()
   if (focusables.length === 0) return
+console.debug(`onDocumentKeydown(e=${e}): focusables → ${focusables}`);
 
   if (onBody) {
     e.preventDefault()
@@ -536,6 +585,7 @@ function onDocumentKeydown(e: KeyboardEvent) {
     const last = lastFocusedInPanel.value
     const lastIdx = last ? focusables.indexOf(last) : -1
     if (lastIdx === -1) {
+	console.debug(`onDocumentKeydown(e=${e}): lastIdx → ${lastIdx}`);
       const fallback = e.shiftKey ? focusables[focusables.length - 1]! : focusables[0]!
       fallback.focus()
       return
@@ -556,6 +606,7 @@ function onDocumentKeydown(e: KeyboardEvent) {
   // whether the next browser-tab-stop would escape the panel.
   const currentIdx = focusables.indexOf(active!)
   if (currentIdx === -1) return
+console.debug(`onDocumentKeydown(e=${e}): currentIdx → ${currentIdx}`);
 
   const isLast = currentIdx === focusables.length - 1
   const isFirst = currentIdx === 0
@@ -565,6 +616,7 @@ function onDocumentKeydown(e: KeyboardEvent) {
   // handle it — except for the rate trap which always needs intervention.
   const wouldEscape = (!e.shiftKey && isLast) || (e.shiftKey && isFirst)
   if (!onRateTrap && !wouldEscape) return
+console.debug(`onDocumentKeydown(e=${e}): wouldEscape → ${wouldEscape}`);
 
   e.preventDefault()
   const nextIdx = e.shiftKey

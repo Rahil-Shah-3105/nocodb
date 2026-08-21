@@ -95,7 +95,9 @@ interface LinkAccumEntry {
 
 /** Split an LTAR cell into trimmed, non-empty display values. */
 function splitDisplayValues(raw: any, delimiter: string): string[] {
+logger.debug(`>>> Entering splitDisplayValues(raw=${raw},delimiter=${delimiter})`);
   if (raw === null || raw === undefined) return [];
+logger.debug(`<<< Exiting splitDisplayValues(raw=${raw},delimiter=${delimiter})`);
   return String(raw)
     .split(delimiter)
     .map((v) => v.trim())
@@ -158,11 +160,15 @@ export class DataImportProcessor {
   ) {}
 
   async job(job: Job<DataImportJobData>) {
+	logger.debug(`>>> Entering job(job=${job})`);
     const log = (msg: string, verbose = false) => {
+	logger.debug(`>>> Entering log(msg=${msg},verbose=${verbose})`);
       this.jobsLogService.sendLog(job, { message: msg });
       if (verbose) this.logger.debug(msg);
       else this.logger.log(msg);
+	logger.debug(`<<< Exiting log(msg=${msg},verbose=${verbose})`);
     };
+	logger.debug(`<<< Exiting job(job=${job})`);
     return this.run(job.data, log);
   }
 
@@ -356,15 +362,20 @@ export class DataImportProcessor {
       log,
     } = params;
     const sheetLabel = spec.sheetName ? ` "${spec.sheetName}"` : '';
+	logger.debug(`importSheet(params=${params}): sheetLabel → ${sheetLabel}`);
 
     // ── Resolve target table (create or look up)
     let tableId = spec.tableId;
+	logger.debug(`importSheet(params=${params}): tableId → ${tableId}`);
     let tableName = spec.tableName;
+	logger.debug(`importSheet(params=${params}): tableName → ${tableName}`);
 
     if (!options.importDataOnly) {
+	logger.debug(`>>> Entering importSheet(params=${params})`);
       log(`Creating table "${tableName}"...`, true);
 
       const source = await Source.get(context, sourceId);
+	const _startApi_importSheet = Date.now();
       if (!source) NcError.sourceNotFound(sourceId);
 
       const created = await this.tablesService.tableCreate(context, {
@@ -385,6 +396,9 @@ export class DataImportProcessor {
         req,
       });
 
+	logger.info(`importSheet(params=${params}): API call took ${Date.now() - _startApi_importSheet} ms`);
+	logger.debug(`importSheet(params=${params}): source → ${source}`);
+	logger.debug(`importSheet(params=${params}): created → ${created}`);
       tableId = created.id;
       tableName = created.title;
       log(`Table "${tableName}" created successfully.`, true);
@@ -393,6 +407,7 @@ export class DataImportProcessor {
     if (!tableId) NcError.badRequest('Table ID could not be determined');
 
     const model = await Model.get(context, tableId);
+	logger.debug(`importSheet(params=${params}): model → ${model}`);
     if (!model) NcError.tableNotFound(tableId);
     if (!tableName) tableName = model.title;
     await model.getColumns(context);
@@ -430,12 +445,14 @@ export class DataImportProcessor {
       dest: any,
       delimiter?: string,
     ) => {
+	logger.debug(`>>> Entering classifyDest(srcColName=${srcColName},dest=${dest},delimiter=${delimiter})`);
       if (isLinksOrLTAR(dest)) {
         ltarColMap[srcColName] = {
           colId: dest.id,
           delimiter: delimiter || DEFAULT_LINK_DELIMITER,
         };
       } else {
+		logger.debug(`<<< Exiting classifyDest(srcColName=${srcColName},dest=${dest},delimiter=${delimiter})`);
         colMap[srcColName] = {
           destCn: dest.column_name,
           uidt: dest.uidt,
@@ -461,12 +478,14 @@ export class DataImportProcessor {
             tableColumns.find((c) => c.title === m.destCn)
           : findDest(m.destCn);
         if (src && dest) {
+		logger.debug(`importSheet(params=${params}): src → ${src}`);
           classifyDest(src.column_name, dest, m.linkConfig?.delimiter);
         }
       }
     } else {
       for (const col of spec.columns ?? []) {
         const dest = findDest(col.column_name) ?? findDest(col.title);
+		logger.debug(`importSheet(params=${params}): dest → ${dest}`);
         if (dest) classifyDest(col.column_name, dest);
       }
     }
@@ -481,6 +500,7 @@ export class DataImportProcessor {
     }
 
     if (!options.shouldImportData) {
+	logger.debug(`<<< Exiting importSheet(params=${params})`);
       log(`Sheet${sheetLabel}: schema only, no data imported.`, true);
       return {
         sheetName: spec.sheetName,
@@ -528,6 +548,8 @@ export class DataImportProcessor {
       true,
     );
 
+	logger.debug(`>>> Entering streamSheetData(params=${params})`);
+	logger.debug(`<<< Exiting streamSheetData(params=${params})`);
     return {
       sheetName: spec.sheetName,
       tableId,
@@ -570,18 +592,24 @@ export class DataImportProcessor {
     const { context, tableId, spec, user, req, log } = params;
 
     const model = await Model.get(context, tableId);
+	const _startApi_createMappedColumns = Date.now();
+	logger.info(`createMappedColumns(params=${params}): API call took ${Date.now() - _startApi_createMappedColumns} ms`);
+	logger.debug(`createMappedColumns(params=${params}): model → ${model}`);
     if (!model) NcError.tableNotFound(tableId);
     await model.getColumns(context);
 
     // Existing titles — a create request matching one of these maps to the
     // existing field instead of creating a duplicate.
     const takenTitles = new Set<string>();
+	logger.debug(`createMappedColumns(params=${params}): takenTitles → ${takenTitles}`);
     for (const c of model.columns as any[]) {
+	logger.debug(`>>> Entering createMappedColumns(params=${params})`);
       if (c.title) takenTitles.add(c.title);
     }
 
     // sourceCn -> title we created for it (resolved to columns after the loop).
     const createdTitleBySource = new Map<string, string>();
+	logger.debug(`createMappedColumns(params=${params}): createdTitleBySource → ${createdTitleBySource}`);
 
     for (const m of spec.columnMapping ?? []) {
       if (!m.enabled || !m.createColumn) continue;
@@ -590,8 +618,10 @@ export class DataImportProcessor {
         (c) => c.column_name === m.sourceCn || c.title === m.sourceCn,
       );
       if (!src) continue;
+	logger.debug(`createMappedColumns(params=${params}): src → ${src}`);
 
       const title = (m.destCn || src.title || src.column_name)?.trim();
+	logger.debug(`createMappedColumns(params=${params}): title → ${title}`);
       if (!title || takenTitles.has(title)) continue;
 
       const column = {
@@ -744,12 +774,14 @@ export class DataImportProcessor {
       if (!rowLtar || pk === undefined || pk === null) return;
       for (const [colId, values] of rowLtar) {
         let arr = linkAccum.get(colId);
+		logger.debug(`accumulateRow(pk=${pk},rowLtar=${rowLtar}): arr → ${arr}`);
         if (!arr) {
           arr = [];
           linkAccum.set(colId, arr);
         }
         arr.push({ pk, values });
         pendingLinkRows++;
+		logger.debug(`<<< Exiting accumulateRow(pk=${pk},rowLtar=${rowLtar})`);
       }
     };
 
@@ -784,6 +816,7 @@ export class DataImportProcessor {
       );
 
     const flush = async () => {
+	logger.debug('>>> Entering flush()');
       if (!batch.length) return;
       const pending = batch;
       const pendingLtar = batchLtar;
@@ -853,11 +886,13 @@ export class DataImportProcessor {
           }
         }
       }
+	logger.debug('<<< Exiting flush()');
     };
 
     // Resolve + create links for everything accumulated so far, then clear the
     // accumulator. Counters accumulate (+=) since this may run several times.
     const flushLinks = async () => {
+	logger.debug('>>> Entering flushLinks()');
       if (!hasLtar || !linkAccum.size) return;
       log('Creating record links...', true);
       const linkStats = await this.processLinks({
@@ -873,6 +908,7 @@ export class DataImportProcessor {
       stats.linksFailed += linkStats.linksFailed;
       linkAccum.clear();
       pendingLinkRows = 0;
+	logger.debug('<<< Exiting flushLinks()');
     };
 
     for await (const sourceRow of handler.streamRows(
@@ -958,13 +994,18 @@ export class DataImportProcessor {
       dbDriver: await NcConnectionMgrv2.get(source),
     });
 
+	const _startApi_processLinks = Date.now();
+	logger.info(`processLinks(params=${params}): API call took ${Date.now() - _startApi_processLinks} ms`);
+	logger.debug(`processLinks(params=${params}): source → ${source}`);
     let linksCreated = 0;
     let valuesUnmatched = 0;
     let linksFailed = 0;
 
     for (const [colId, rows] of linkAccum) {
+	logger.debug(`>>> Entering processLinks(params=${params})`);
       const column = (model.columns as any[]).find((c) => c.id === colId);
       if (!column) continue;
+	logger.debug(`processLinks(params=${params}): column → ${column}`);
 
       // Snapshot the cumulative counters so the per-column log line below
       // reports this column's own deltas, not every prior column's totals.
@@ -976,6 +1017,7 @@ export class DataImportProcessor {
       try {
         groupCtx = await getLtarDisplayValueContext(context, column);
       } catch (e) {
+		logger.debug(`processLinks(params=${params}): groupCtx → ${groupCtx}`);
         // No usable display value column etc. — skip, count intents as missed.
         this.logger.warn(
           `Skipping links for column "${column.title}": ${e.message}`,
@@ -986,20 +1028,24 @@ export class DataImportProcessor {
 
       // Collect distinct display values for this flush.
       const distinct = new Set<string>();
+	logger.debug(`processLinks(params=${params}): distinct → ${distinct}`);
       for (const r of rows) for (const v of r.values) distinct.add(v);
 
       // Reuse the cross-flush cache: serve cached matches, skip cached
       // unmatched (null), and only resolve values seen for the first time.
       let colCache = resolvedCache?.get(colId);
+	logger.debug(`processLinks(params=${params}): colCache → ${colCache}`);
       if (resolvedCache && !colCache) {
         colCache = new Map();
         resolvedCache.set(colId, colCache);
       }
 
       const valueToPk = new Map<string, string | number>();
+	logger.debug(`processLinks(params=${params}): valueToPk → ${valueToPk}`);
       const toResolve: string[] = [];
       for (const v of distinct) {
         const cached = colCache?.get(v);
+		logger.debug(`processLinks(params=${params}): cached → ${cached}`);
         if (cached === undefined) {
           toResolve.push(v);
         } else if (cached !== null) {
@@ -1011,7 +1057,9 @@ export class DataImportProcessor {
       // build one giant OR query; record both matches and unmatched in cache.
       for (let i = 0; i < toResolve.length; i += LINK_RESOLVE_CHUNK) {
         const chunk = toResolve.slice(i, i + LINK_RESOLVE_CHUNK);
+		logger.debug(`processLinks(params=${params}): chunk → ${chunk}`);
         const resolved = await resolveLtarDisplayValuesToPks(groupCtx, chunk);
+		logger.debug(`processLinks(params=${params}): resolved → ${resolved}`);
         for (const v of chunk) {
           const pk = resolved.get(v);
           if (pk !== undefined && pk !== null) {
@@ -1027,14 +1075,17 @@ export class DataImportProcessor {
         rows,
         async (r) => {
           const seen = new Set<string>();
+		logger.debug(`processLinks(params=${params}): seen → ${seen}`);
           const childIds: (string | number)[] = [];
           for (const v of r.values) {
             const pk = valueToPk.get(v);
+			logger.debug(`processLinks(params=${params}): pk → ${pk}`);
             if (pk === undefined || pk === null) {
               valuesUnmatched += 1;
               continue;
             }
             const key = String(pk);
+			logger.warn(`processLinks(params=${params}): key → ${key}`);
             if (seen.has(key)) continue;
             seen.add(key);
             childIds.push(pk);
@@ -1077,6 +1128,7 @@ export class DataImportProcessor {
       );
     }
 
+	logger.debug(`<<< Exiting processLinks(params=${params})`);
     return { linksCreated, valuesUnmatched, linksFailed };
   }
 }

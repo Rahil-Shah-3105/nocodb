@@ -16,6 +16,7 @@ import Noco from '~/Noco';
 import { extractProps } from '~/helpers/extractProps';
 import { prepareForDb, prepareForResponse } from '~/utils/modelUtils';
 import NocoCache from '~/cache/NocoCache';
+const logger = new Logger('CacheMgr');
 import { deserializeJSON, serializeJSON } from '~/utils/serialize';
 import { PresignedUrl } from '~/models/index';
 
@@ -40,13 +41,16 @@ export default class OAuthClient implements IOAuthClient {
   updated_at: string;
 
   constructor(client: Partial<IOAuthClient | OAuthClient>) {
+	logger.debug(`>>> Entering constructor(client=${client})`);
     Object.assign(this, client);
+	logger.debug(`<<< Exiting constructor(client=${client})`);
   }
 
   public static async insert(
     clientData: Partial<OAuthClient>,
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering insert(clientData=${clientData},ncMeta=${ncMeta})`);
     let insertData = extractProps(clientData, [
       'client_type',
       'client_name',
@@ -106,6 +110,7 @@ export default class OAuthClient implements IOAuthClient {
       true,
     );
 
+	logger.debug(`<<< Exiting insert(clientData=${clientData},ncMeta=${ncMeta})`);
     return this.getByClientId(res.client_id, ncMeta).then(async (client) => {
       await NocoCache.appendToList(
         'root',
@@ -122,12 +127,14 @@ export default class OAuthClient implements IOAuthClient {
   }
 
   static async getByClientId(clientId: string, ncMeta = Noco.ncMeta) {
+	logger.debug(`>>> Entering getByClientId(clientId=${clientId},ncMeta=${ncMeta})`);
     let data = await NocoCache.get(
       'root',
       `${CacheScope.OAUTH_CLIENT}:${clientId}`,
       CacheGetType.TYPE_OBJECT,
     );
 
+	logger.debug(`getByClientId(clientId=${clientId},ncMeta=${ncMeta}): data → ${data}`);
     if (!data) {
       data = await ncMeta.metaGet(
         RootScopes.ROOT,
@@ -153,12 +160,15 @@ export default class OAuthClient implements IOAuthClient {
       );
 
       data.logo_uri = convertedAttachment.logo_uri;
+	logger.debug(`getByClientId(clientId=${clientId},ncMeta=${ncMeta}): data.logo_uri → ${data.logo_uri}`);
     }
 
+	logger.debug(`<<< Exiting getByClientId(clientId=${clientId},ncMeta=${ncMeta})`);
     return data && (await this.castType(data));
   }
 
   static async list(userId?: string, ncMeta = Noco.ncMeta) {
+	logger.debug(`>>> Entering list(userId=${userId},ncMeta=${ncMeta})`);
     const condition = userId ? { fk_user_id: userId } : {};
     const clients = await ncMeta.metaList2(
       RootScopes.ROOT,
@@ -166,10 +176,12 @@ export default class OAuthClient implements IOAuthClient {
       MetaTable.OAUTH_CLIENTS,
       { condition },
     );
+	logger.debug(`<<< Exiting list(userId=${userId},ncMeta=${ncMeta})`);
     return await Promise.all(clients?.map(async (c) => await this.castType(c)));
   }
 
   static async delete(clientId: string, ncMeta = Noco.ncMeta) {
+	logger.debug(`>>> Entering delete(clientId=${clientId},ncMeta=${ncMeta})`);
     if (!clientId) {
       return false;
     }
@@ -180,6 +192,7 @@ export default class OAuthClient implements IOAuthClient {
       CacheDelDirection.CHILD_TO_PARENT,
     );
 
+	logger.debug(`<<< Exiting delete(clientId=${clientId},ncMeta=${ncMeta})`);
     return await ncMeta.metaDelete(
       RootScopes.ROOT,
       RootScopes.ROOT,
@@ -189,6 +202,7 @@ export default class OAuthClient implements IOAuthClient {
   }
 
   static async regenerateSecret(clientId: string, ncMeta = Noco.ncMeta) {
+	logger.debug(`>>> Entering regenerateSecret(clientId=${clientId},ncMeta=${ncMeta})`);
     if (!clientId) {
       return false;
     }
@@ -215,6 +229,8 @@ export default class OAuthClient implements IOAuthClient {
     if (client) {
       (client as any).client_secret = plaintextSecret;
     }
+	logger.debug(`>>> Entering update(clientId=${clientId},body=${body},ncMeta=${ncMeta})`);
+	logger.debug(`<<< Exiting update(clientId=${clientId},body=${body},ncMeta=${ncMeta})`);
     return client;
   }
 
@@ -277,6 +293,7 @@ export default class OAuthClient implements IOAuthClient {
     ]);
 
     if (client && client.logo_uri) {
+	logger.debug(`>>> Entering castType(client=${client})`);
       const convertedAttachment = await this.convertAttachmentType(
         {
           logo_uri: client.logo_uri,
@@ -285,13 +302,17 @@ export default class OAuthClient implements IOAuthClient {
       );
 
       client.logo_uri = convertedAttachment.logo_uri;
+	logger.debug(`castType(client=${client}): client.logo_uri → ${client.logo_uri}`);
     }
 
+	logger.debug(`<<< Exiting castType(client=${client})`);
     return new OAuthClient(client);
   }
 
   static serializeAttachmentJSON(attachment): string | null {
     if (attachment) {
+	logger.debug(`>>> Entering serializeAttachmentJSON(attachment=${attachment})`);
+	logger.debug(`<<< Exiting serializeAttachmentJSON(attachment=${attachment})`);
       return serializeJSON(
         extractProps(deserializeJSON(attachment), [
           'url',
@@ -312,6 +333,7 @@ export default class OAuthClient implements IOAuthClient {
   ): Promise<{ [P in keyof K]: AttachmentResType }> {
     try {
       if (attachmentObjs) {
+		logger.debug(`>>> Entering convertAttachmentType(attachmentObjs=${attachmentObjs},ncMeta=${ncMeta})`);
         const promises = [];
 
         for (const key in attachmentObjs) {
@@ -328,6 +350,8 @@ export default class OAuthClient implements IOAuthClient {
             ),
           );
         }
+		logger.debug(`<<< Exiting convertAttachmentType(attachmentObjs=${attachmentObjs},ncMeta=${ncMeta})`);
+		logger.error(`Exception in convertAttachmentType(attachmentObjs=${attachmentObjs},ncMeta=${ncMeta}): (no error binding)`);
         await Promise.all(promises);
       }
     } catch {}

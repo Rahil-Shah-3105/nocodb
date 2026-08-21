@@ -69,14 +69,20 @@ export default class Base implements BaseType {
   is_sandbox?: boolean; // Is this base a sandbox base?
 
   constructor(base: Partial<Base>) {
+	logger.debug(`>>> Entering constructor(base=${base})`);
     Object.assign(this, base);
+	logger.debug(`<<< Exiting constructor(base=${base})`);
   }
 
   public static castType(base: Base): Base {
+	logger.debug(`>>> Entering castType(base=${base})`);
+	logger.debug(`<<< Exiting castType(base=${base})`);
     return base && new Base(base);
   }
 
   public static async populateManagedAppInfo(_base: Base): Promise<void> {
+	logger.debug(`>>> Entering populateManagedAppInfo(_base=${_base})`);
+	logger.debug(`<<< Exiting populateManagedAppInfo(_base=${_base})`);
     return;
   }
 
@@ -167,6 +173,7 @@ export default class Base implements BaseType {
           [base.fk_workspace_id],
           `${CacheScope.PROJECT}:${base.id}`,
         );
+	logger.debug(`<<< Exiting createProject(base=${base},ncMeta=${ncMeta})`);
         return base;
       },
     );
@@ -190,6 +197,7 @@ export default class Base implements BaseType {
     let { list: baseList } = cachedList;
     const { isNoneList } = cachedList;
     if (!isNoneList && !baseList.length) {
+	logger.debug(`>>> Entering list(workspaceId=${workspaceId},ncMeta=${ncMeta})`);
       baseList = await ncMeta.metaList2(
         RootScopes.BASE,
         RootScopes.BASE,
@@ -251,12 +259,14 @@ export default class Base implements BaseType {
       )
       .map((p) => {
         const base = this.castType(p);
+		logger.debug(`list(workspaceId=${workspaceId},ncMeta=${ncMeta}): base → ${base}`);
         promises.push(base.getSources(false, ncMeta));
         return base;
       });
 
     await Promise.all(promises);
 
+	logger.debug(`<<< Exiting list(workspaceId=${workspaceId},ncMeta=${ncMeta})`);
     return castedProjectList;
   }
 
@@ -274,6 +284,7 @@ export default class Base implements BaseType {
         CacheGetType.TYPE_OBJECT,
       ));
     if (!baseData) {
+	logger.debug(`>>> Entering get(context=${context},baseId=${baseId},ncMeta=${ncMeta})`);
       baseData = await ncMeta.metaGet2(
         context.workspace_id,
         context.base_id,
@@ -297,11 +308,13 @@ export default class Base implements BaseType {
       }
     }
     const base = this.castType(baseData);
+	logger.debug(`get(context=${context},baseId=${baseId},ncMeta=${ncMeta}): base → ${base}`);
 
     if (base && base.managed_app_id) {
       await this.populateManagedAppInfo(base);
     }
 
+	logger.debug(`<<< Exiting get(context=${context},baseId=${baseId},ncMeta=${ncMeta})`);
     return base;
   }
 
@@ -315,12 +328,17 @@ export default class Base implements BaseType {
       ncMeta,
     );
     this.sources = sources;
+	logger.debug(`getSources(includeConfig=${includeConfig},ncMeta=${ncMeta}): sources → ${sources}`);
     if (!includeConfig) {
+	logger.debug(`>>> Entering getSources(includeConfig=${includeConfig},ncMeta=${ncMeta})`);
       sources.forEach((s) => {
         s.config = undefined;
+		logger.debug(`getSources(includeConfig=${includeConfig},ncMeta=${ncMeta}): this.sources → ${this.sources}`);
         s.integration_config = undefined;
       });
+	logger.debug(`<<< Exiting getSources(includeConfig=${includeConfig},ncMeta=${ncMeta})`);
     }
+	logger.debug(`getSources(includeConfig=${includeConfig},ncMeta=${ncMeta}): s.integration_config → ${s.integration_config}`);
     return sources;
   }
 
@@ -395,6 +413,7 @@ export default class Base implements BaseType {
     baseId: string,
     ncMeta = Noco.ncMeta,
   ): Promise<any> {
+	const _start_softDelete = Date.now();
     const base = (await this.get(context, baseId, ncMeta)) as Base;
 
     await this.clearConnectionPool(context, baseId, ncMeta);
@@ -580,6 +599,7 @@ export default class Base implements BaseType {
     }
 
     // set meta
+	logger.debug(`<<< Exiting update(context=${context},baseId=${baseId},base=${base},ncMeta=${ncMeta})`);
     return await ncMeta.metaUpdate(
       context.workspace_id,
       context.base_id,
@@ -595,6 +615,7 @@ export default class Base implements BaseType {
     baseId,
     ncMeta = Noco.ncMeta,
   ): Promise<any> {
+	const _start_delete = Date.now();
     const base = await ncMeta.metaGet2(
       context.workspace_id,
       context.base_id,
@@ -603,6 +624,7 @@ export default class Base implements BaseType {
     );
 
     if (!base) {
+	logger.debug(`>>> Entering delete(context=${context},baseId=${baseId},ncMeta=${ncMeta})`);
       NcError.baseNotFound(baseId);
     }
 
@@ -682,6 +704,8 @@ export default class Base implements BaseType {
 
     await Extension.deleteByBaseId(context, baseId, ncMeta);
 
+	logger.info(`delete(context=${context}, baseId=${baseId}, ncMeta=${ncMeta}): API call took ${Date.now() - _start_delete} ms`);
+	logger.debug(`<<< Exiting delete(context=${context},baseId=${baseId},ncMeta=${ncMeta})`);
     return await ncMeta.metaDelete(
       context.workspace_id,
       context.base_id,
@@ -691,6 +715,7 @@ export default class Base implements BaseType {
   }
 
   static async getByUuid(context: NcContext, uuid, ncMeta = Noco.ncMeta) {
+	logger.debug(`>>> Entering getByUuid(context=${context},uuid=${uuid},ncMeta=${ncMeta})`);
     const baseId =
       uuid &&
       (await NocoCache.get(
@@ -723,6 +748,7 @@ export default class Base implements BaseType {
         );
       }
     } else {
+	logger.debug(`<<< Exiting getByUuid(context=${context},uuid=${uuid},ncMeta=${ncMeta})`);
       return this.get(context, baseId, ncMeta);
     }
     return baseData?.id && this.get(context, baseData?.id, ncMeta);
@@ -738,6 +764,7 @@ export default class Base implements BaseType {
       await base.getSources(false, ncMeta);
     }
 
+	logger.debug(`<<< Exiting getWithInfoByTitle(context=${context},title=${title},ncMeta=${ncMeta})`);
     return base;
   }
 
@@ -746,6 +773,7 @@ export default class Base implements BaseType {
     title: string,
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering getByTitle(context=${context},title=${title},ncMeta=${ncMeta})`);
     const baseId =
       title &&
       (await NocoCache.get(
@@ -781,6 +809,7 @@ export default class Base implements BaseType {
     } else {
       return this.get(context, baseId, ncMeta);
     }
+	logger.debug(`<<< Exiting getByTitle(context=${context},title=${title},ncMeta=${ncMeta})`);
     return baseData?.id && this.get(context, baseData?.id, ncMeta);
   }
 
@@ -789,6 +818,7 @@ export default class Base implements BaseType {
     titleOrId: string,
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering getByTitleOrId(context=${context},titleOrId=${titleOrId},ncMeta=${ncMeta})`);
     const baseId =
       titleOrId &&
       (await NocoCache.get(
@@ -841,6 +871,7 @@ export default class Base implements BaseType {
     } else {
       return this.get(context, baseId, ncMeta);
     }
+	logger.debug(`<<< Exiting getByTitleOrId(context=${context},titleOrId=${titleOrId},ncMeta=${ncMeta})`);
     return baseData?.id && this.get(context, baseData?.id, ncMeta);
   }
 
@@ -857,6 +888,7 @@ export default class Base implements BaseType {
       await base.getSources(false, ncMeta);
     }
 
+	logger.debug(`<<< Exiting getWithInfoByTitleOrId(context=${context},titleOrId=${titleOrId},ncMeta=${ncMeta})`);
     return base;
   }
 
@@ -865,11 +897,17 @@ export default class Base implements BaseType {
     baseId: string,
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering clearConnectionPool(context=${context},baseId=${baseId},ncMeta=${ncMeta})`);
+	const _start_clearConnectionPool = Date.now();
+	logger.info(`clearConnectionPool(context=${context}, baseId=${baseId}, ncMeta=${ncMeta}): API call took ${Date.now() - _start_clearConnectionPool} ms`);
     const base = await this.get(context, baseId, ncMeta);
     if (base) {
       const sources = await base.getSources(false, ncMeta);
+	logger.debug(`clearConnectionPool(context=${context},baseId=${baseId},ncMeta=${ncMeta}): base → ${base}`);
+	logger.debug(`clearConnectionPool(context=${context},baseId=${baseId},ncMeta=${ncMeta}): sources → ${sources}`);
       for (const source of sources) {
         await NcConnectionMgrv2.deleteAwait(source);
+		logger.debug(`<<< Exiting clearConnectionPool(context=${context},baseId=${baseId},ncMeta=${ncMeta})`);
       }
     }
   }

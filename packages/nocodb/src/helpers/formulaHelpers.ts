@@ -3,6 +3,7 @@ import type FormulaColumn from '../models/FormulaColumn';
 import type { NcContext } from '~/interface/config';
 import type { ButtonColumn, Column } from '~/models';
 import Noco from '~/Noco';
+const logger = new Logger('CacheMgr');
 
 export async function getFormulasReferredTheColumn(
   context: NcContext,
@@ -16,12 +17,14 @@ export async function getFormulasReferredTheColumn(
   ncMeta = Noco.ncMeta,
 ): Promise<Column[]> {
   const fn = (pt) => {
+	logger.debug(`>>> Entering fn(pt=${pt})`);
     if (pt.type === 'CallExpression') {
       return pt.arguments.some((arg) => fn(arg));
     } else if (pt.type === 'Literal') {
     } else if (pt.type === 'Identifier') {
       return [column.id, column.title].includes(pt.name);
     } else if (pt.type === 'BinaryExpression') {
+	logger.debug(`<<< Exiting fn(pt=${pt})`);
       return fn(pt.left) || fn(pt.right);
     }
   };

@@ -16,11 +16,14 @@ const vModel = useVModel(props, 'modelValue', emits)
 const slots = useSlots()
 
 const slotHasChildren = (name?: string) => {
+console.debug(`>>> Entering slotHasChildren(name=${name})`);
+console.debug(`<<< Exiting slotHasChildren(name=${name})`);
   return (slots[name ?? 'default']?.()?.length ?? 0) > 0
 }
 
 const isOpenColorPicker = ref(false)
 const onColorChange = (value: string) => {
+console.debug(`>>> Entering onColorChange(value=${value})`);
   vModel.value = value
   emits('change', value)
 }

@@ -1,4 +1,5 @@
 import type { AttachmentType, ColumnType, CommentType, MetaType, TableType } from 'nocodb-sdk'
+const logger = NcDebug.initLogger()
 import { NcMarkdownParser } from '~/helpers/tiptap'
 
 export interface CommentTypeExtended extends CommentType {
@@ -57,6 +58,7 @@ const [useProvideRowComments, useRowComments] = useInjectionState((meta: Ref<Tab
   })
 
   const loadComments = async (_rowId?: string, ignoreLoadingIndicator = true) => {
+	logger.debug(`>>> Entering loadComments(_rowId=${_rowId},ignoreLoadingIndicator=${ignoreLoadingIndicator})`);
     // Interface consumers lack base ACL — the adapter's op is grant/toggle gated.
     if ((!ifaceSidebar && !isUIAllowed('commentList')) || (!row.value && !_rowId)) return
 
@@ -101,10 +103,12 @@ const [useProvideRowComments, useRowComments] = useInjectionState((meta: Ref<Tab
       )
     } finally {
       if (!ignoreLoadingIndicator) isCommentsLoading.value = false
+	logger.debug(`<<< Exiting loadComments(_rowId=${_rowId},ignoreLoadingIndicator=${ignoreLoadingIndicator})`);
     }
   }
 
   const deleteComment = async (commentId: string) => {
+	logger.debug(`>>> Entering deleteComment(commentId=${commentId})`);
     if (!ifaceSidebar && !isUIAllowed('commentDelete')) return
     const tempC = comments.value.find((c) => c.id === commentId)
 
@@ -141,10 +145,12 @@ const [useProvideRowComments, useRowComments] = useInjectionState((meta: Ref<Tab
         ),
       )
       comments.value = [...comments.value, tempC]
+	logger.debug(`<<< Exiting deleteComment(commentId=${commentId})`);
     }
   }
 
   const resolveComment = async (commentId: string) => {
+	logger.debug(`>>> Entering resolveComment(commentId=${commentId})`);
     if (!ifaceSidebar && !isUIAllowed('commentResolve')) return
     const tempC = comments.value.find((c) => c.id === commentId)
 
@@ -197,6 +203,7 @@ const [useProvideRowComments, useRowComments] = useInjectionState((meta: Ref<Tab
     commentMeta?: CommentType['meta'],
     parentCommentId?: string,
   ) => {
+	logger.debug(`>>> Entering saveComment(comment=${comment},attachments=${attachments},commentMeta=${commentMeta},parentCommentId=${parentCommentId})`);
     try {
       if (!row.value || (!comment && !attachments?.length)) {
         comments.value = comments.value.filter((c) => !c.id?.startsWith('temp-'))
@@ -252,10 +259,12 @@ const [useProvideRowComments, useRowComments] = useInjectionState((meta: Ref<Tab
       )
     }
 
+	logger.debug(`<<< Exiting saveComment(comment=${comment},attachments=${attachments},commentMeta=${commentMeta},parentCommentId=${parentCommentId})`);
     $e('a:row-expand:comment')
   }
 
   const updateComment = async (commentId: string, comment: Partial<CommentType>) => {
+	logger.debug(`>>> Entering updateComment(commentId=${commentId},comment=${comment})`);
     const tempEdit = comments.value.find((c) => c.id === commentId)
     if (!tempEdit) return
     try {
@@ -317,9 +326,11 @@ const [useProvideRowComments, useRowComments] = useInjectionState((meta: Ref<Tab
 export { useProvideRowComments, useRowComments }
 
 export function useRowCommentsOrThrow() {
+logger.debug('>>> Entering useRowCommentsOrThrow()');
   const rowComments = useRowComments()
   if (!rowComments) {
     throw new Error('useRowComments is not provided')
   }
+logger.debug(`useRowCommentsOrThrow(): rowComments → ${rowComments}`);
   return rowComments
 }

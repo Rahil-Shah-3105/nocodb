@@ -1,3 +1,4 @@
+const logger = new Logger('CacheMgr');
 const setNullableSwaggerType = ({
   field,
   type,
@@ -7,11 +8,14 @@ const setNullableSwaggerType = ({
   type: string;
   openApiVersion: '3.1' | '3.0';
 }) => {
+logger.debug(`>>> Entering setNullableSwaggerType(field=${field},type=${type},openApiVersion=${openApiVersion})`);
   if (openApiVersion === '3.0') {
     field.type = type;
+	logger.debug(`setNullableSwaggerType(field=${field},type=${type},openApiVersion=${openApiVersion}): field.type → ${field.type}`);
     field.nullable = true;
   } else {
     field.type = [type, 'null'];
+	logger.debug(`<<< Exiting setNullableSwaggerType(field=${field},type=${type},openApiVersion=${openApiVersion})`);
   }
 };
 
@@ -22,6 +26,7 @@ class SwaggerTypes {
     field,
     dbType = 'mysql',
   ) {
+	logger.debug(`>>> Entering setSwaggerType(openApiVersion=${openApiVersion},column=${column},field=${field},dbType=${dbType})`);
     switch (dbType) {
       case 'mysql':
       case 'mysql2':
@@ -35,9 +40,11 @@ class SwaggerTypes {
         SwaggerTypes.setSwaggerTypeForSqlite(openApiVersion, column, field);
         break;
     }
+	logger.debug(`<<< Exiting setSwaggerType(openApiVersion=${openApiVersion},column=${column},field=${field},dbType=${dbType})`);
   }
 
   static setSwaggerTypeForMysql(openApiVersion: '3.1' | '3.0', column, field) {
+	logger.debug(`>>> Entering setSwaggerTypeForMysql(openApiVersion=${openApiVersion},column=${column},field=${field})`);
     switch (column.dt) {
       case 'int':
       case 'tinyint':
@@ -54,6 +61,7 @@ class SwaggerTypes {
       case 'double':
         setNullableSwaggerType({ field, openApiVersion, type: 'number' });
         field.format = 'double';
+		logger.debug(`setSwaggerTypeForMysql(openApiVersion=${openApiVersion},column=${column},field=${field}): field.format → ${field.format}`);
         break;
       case 'bit':
         setNullableSwaggerType({ field, openApiVersion, type: 'integer' });
@@ -103,9 +111,11 @@ class SwaggerTypes {
         setNullableSwaggerType({ field, openApiVersion, type: 'string' });
         break;
     }
+	logger.debug(`<<< Exiting setSwaggerTypeForMysql(openApiVersion=${openApiVersion},column=${column},field=${field})`);
   }
 
   static setSwaggerTypeForPg(openApiVersion: '3.1' | '3.0', column, field) {
+	logger.debug(`>>> Entering setSwaggerTypeForPg(openApiVersion=${openApiVersion},column=${column},field=${field})`);
     switch (column.dt) {
       case 'decimal':
         setNullableSwaggerType({ field, openApiVersion, type: 'number' });
@@ -151,6 +161,7 @@ class SwaggerTypes {
       case 'double precision':
         setNullableSwaggerType({ field, openApiVersion, type: 'number' });
         field.format = 'double';
+		logger.debug(`setSwaggerTypeForPg(openApiVersion=${openApiVersion},column=${column},field=${field}): field.format → ${field.format}`);
         break;
 
       case 'event_trigger':
@@ -235,9 +246,11 @@ class SwaggerTypes {
         setNullableSwaggerType({ field, openApiVersion, type: 'string' });
         break;
     }
+	logger.debug(`<<< Exiting setSwaggerTypeForPg(openApiVersion=${openApiVersion},column=${column},field=${field})`);
   }
 
   static setSwaggerTypeForSqlite(openApiVersion: '3.1' | '3.0', column, field) {
+	logger.debug(`>>> Entering setSwaggerTypeForSqlite(openApiVersion=${openApiVersion},column=${column},field=${field})`);
     switch (column.dt) {
       case 'int':
       case 'integer':
@@ -259,6 +272,7 @@ class SwaggerTypes {
       case 'double precision':
         setNullableSwaggerType({ field, openApiVersion, type: 'number' });
         field.format = 'double';
+		logger.debug(`setSwaggerTypeForSqlite(openApiVersion=${openApiVersion},column=${column},field=${field}): field.format → ${field.format}`);
         break;
       case 'boolean':
         setNullableSwaggerType({ field, openApiVersion, type: 'boolean' });
@@ -276,6 +290,7 @@ class SwaggerTypes {
         setNullableSwaggerType({ field, openApiVersion, type: 'string' });
         break;
     }
+	logger.debug(`<<< Exiting setSwaggerTypeForSqlite(openApiVersion=${openApiVersion},column=${column},field=${field})`);
   }
 }
 

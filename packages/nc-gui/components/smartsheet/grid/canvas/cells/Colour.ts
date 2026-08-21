@@ -1,3 +1,4 @@
+const logger = NcDebug.initLogger()
 import { ColumnHelper, UITypes, isValidHexColour } from 'nocodb-sdk'
 import { renderTag, truncateText } from '../utils/canvas'
 
@@ -16,6 +17,7 @@ const SQUARE_BORDER_RADIUS = 3
 
 export const ColourCellRenderer: CellRenderer = {
   render(ctx: CanvasRenderingContext2D, props: CellRendererOptions) {
+	logger.debug(`>>> Entering render(ctx=${ctx},props=${props})`);
     const {
       value,
       x,
@@ -51,6 +53,7 @@ export const ColourCellRenderer: CellRenderer = {
 
     // Parse and validate the color value
     const colorValue = value ? String(value).trim() : null
+	logger.debug(`render(ctx=${ctx},props=${props}): colorValue → ${colorValue}`);
 
     // Don't render anything if no value
     if (!colorValue) {
@@ -60,18 +63,25 @@ export const ColourCellRenderer: CellRenderer = {
     const isValidColor = isValidHexColour(colorValue)
     const hexDisplayText = colorValue.toUpperCase()
 
+	logger.debug(`render(ctx=${ctx},props=${props}): isValidColor → ${isValidColor}`);
+	logger.debug(`render(ctx=${ctx},props=${props}): hexDisplayText → ${hexDisplayText}`);
     const showSwatch = columnMeta.displayFormat !== 'hex_only' && isValidColor
+	logger.debug(`render(ctx=${ctx},props=${props}): showSwatch → ${showSwatch}`);
     const showHex = columnMeta.displayFormat !== 'swatch_only'
+	logger.debug(`render(ctx=${ctx},props=${props}): showHex → ${showHex}`);
 
     // Swatch size: fixed 16px in regular cells (matches HTML Editor), configurable in tags
     const tagSwatchSize = TAG_SWATCH_SIZE[columnMeta.swatchSize] || TAG_SWATCH_SIZE.medium!
     const swatchSize = CELL_SWATCH_SIZE
     const borderRadius = columnMeta.swatchStyle === 'circle' ? swatchSize / 2 : SQUARE_BORDER_RADIUS
+	logger.debug(`render(ctx=${ctx},props=${props}): borderRadius → ${borderRadius}`);
 
     // Calculate positions — vertically center in default row, top-align in expanded rows
     const isDefaultRowHeight = rowHeightInPx['1'] === height
+	logger.debug(`render(ctx=${ctx},props=${props}): isDefaultRowHeight → ${isDefaultRowHeight}`);
     const swatchX = x + padding
     const swatchY = isDefaultRowHeight ? y + (height - swatchSize) / 2 : y + padding
+	logger.debug(`render(ctx=${ctx},props=${props}): swatchY → ${swatchY}`);
     const hexTextX = swatchX + swatchSize + 8
     const hexTextY = isDefaultRowHeight ? y + height / 2 : y + padding + swatchSize / 2
 
@@ -87,10 +97,13 @@ export const ColourCellRenderer: CellRenderer = {
 
     if (renderAsTag) {
       const tagBorderRadius = columnMeta.swatchStyle === 'circle' ? tagSwatchSize / 2 : SQUARE_BORDER_RADIUS
+	logger.debug(`render(ctx=${ctx},props=${props}): tagBorderRadius → ${tagBorderRadius}`);
       const showTagSwatch = columnMeta.displayFormat !== 'hex_only' && isValidColor
+	logger.debug(`render(ctx=${ctx},props=${props}): showTagSwatch → ${showTagSwatch}`);
 
       // Calculate tag width based on display format
       ctx.font = '12px Inter'
+	logger.debug(`render(ctx=${ctx},props=${props}): ctx.font → ${ctx.font}`);
       let tagWidth: number
 
       if (showTagSwatch && showHex) {
@@ -98,6 +111,7 @@ export const ColourCellRenderer: CellRenderer = {
         tagWidth = tagSwatchSize + 8 + hexTextWidth + tagPaddingX * 2
       } else if (showHex) {
         const hexTextWidth = ctx.measureText(hexDisplayText).width
+		logger.debug(`render(ctx=${ctx},props=${props}): hexTextWidth → ${hexTextWidth}`);
         tagWidth = hexTextWidth + tagPaddingX * 2
       } else {
         tagWidth = tagSwatchSize + tagPaddingX * 2
@@ -122,6 +136,7 @@ export const ColourCellRenderer: CellRenderer = {
 
         if (showTagSwatch) {
           ctx.fillStyle = colorValue
+		logger.debug(`render(ctx=${ctx},props=${props}): ctx.fillStyle → ${ctx.fillStyle}`);
           ctx.beginPath()
           if (columnMeta.swatchStyle === 'circle') {
             ctx.arc(contentX + tagSwatchSize / 2, initialY + tagHeight / 2, tagSwatchSize / 2, 0, 2 * Math.PI)
@@ -132,6 +147,7 @@ export const ColourCellRenderer: CellRenderer = {
 
           ctx.strokeStyle = getColor('#d0d5dd', themeV4Colors.gray['300'])
           ctx.lineWidth = 1
+		logger.debug(`render(ctx=${ctx},props=${props}): ctx.lineWidth → ${ctx.lineWidth}`);
           ctx.stroke()
 
           contentX += tagSwatchSize + 8
@@ -141,7 +157,9 @@ export const ColourCellRenderer: CellRenderer = {
           ctx.font = '12px Inter'
           ctx.fillStyle = getColor(themeV4Colors.gray['600'])
           ctx.textBaseline = 'middle'
+		logger.debug(`render(ctx=${ctx},props=${props}): ctx.textBaseline → ${ctx.textBaseline}`);
           ctx.textAlign = 'left'
+		logger.debug(`render(ctx=${ctx},props=${props}): ctx.textAlign → ${ctx.textAlign}`);
 
           const maxTagTextWidth = x + tagSpacing + tagWidth - contentX - tagPaddingX
           const truncatedTagText = truncateText(ctx, hexDisplayText, maxTagTextWidth)
@@ -185,9 +203,11 @@ export const ColourCellRenderer: CellRenderer = {
         ctx.fillText(truncatedText, contentX, hexTextY)
       }
     }
+	logger.debug(`<<< Exiting render(ctx=${ctx},props=${props})`);
   },
 
   async handleClick({ row, column, makeCellEditable, selected, readonly, formula }) {
+	logger.debug(`>>> Entering handleClick(row=${row},column=${column},makeCellEditable=${makeCellEditable},selected=${selected},readonly=${readonly},formula=${formula})`);
     if (
       !row ||
       !column ||
@@ -203,6 +223,7 @@ export const ColourCellRenderer: CellRenderer = {
     }
 
     makeCellEditable(row, column)
+	logger.debug(`<<< Exiting handleClick(row=${row},column=${column},makeCellEditable=${makeCellEditable},selected=${selected},readonly=${readonly},formula=${formula})`);
     return true
   },
 

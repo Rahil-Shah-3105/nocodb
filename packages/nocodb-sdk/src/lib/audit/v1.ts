@@ -1,5 +1,6 @@
 import { RelationTypes } from '~/lib/globals';
 import UITypes from '~/lib/UITypes';
+import logger from "../../utils/logger.js";
 
 enum AuditV1OperationTypes {
   USER_SIGNUP = 'USER_SIGNUP',
@@ -2260,6 +2261,8 @@ const descriptionTemplates = {
 };
 
 function auditDescription(audit: AuditV1) {
+logger.debug(`>>> Entering auditDescription(audit=${audit})`);
+logger.debug(`<<< Exiting auditDescription(audit=${audit})`);
   return descriptionTemplates[audit.op_type](audit);
 }
 

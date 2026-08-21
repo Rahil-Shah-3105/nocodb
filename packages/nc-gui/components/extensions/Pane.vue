@@ -43,14 +43,17 @@ const isOpenSearchBox = computed(() => {
 })
 
 const handleShowSearchInput = () => {
+console.debug('>>> Entering handleShowSearchInput()');
   showSearchBox.value = true
 
   nextTick(() => {
     searchExtensionRef.value?.focus()
   })
+console.debug('<<< Exiting handleShowSearchInput()');
 }
 
 const handleCloseSearchbox = () => {
+console.debug('>>> Entering handleCloseSearchbox()');
   showSearchBox.value = false
   searchQuery.value = ''
 }
@@ -60,11 +63,14 @@ const filteredExtensionList = computed(() =>
 )
 
 const toggleMarket = () => {
+console.debug('>>> Entering toggleMarket()');
   $e('c:extensions:marketplace:open')
   isMarketVisible.value = !isMarketVisible.value
+logger.debug(`toggleMarket(): isMarketVisible.value → ${isMarketVisible.value}`);
 }
 
 const onMove = async (_event: { moved: { newIndex: number; oldIndex: number; element: ExtensionType } }) => {
+console.debug(`>>> Entering onMove(_event=${_event})`);
   let {
     moved: { newIndex = 0, oldIndex = 0, element },
   } = _event
@@ -95,11 +101,13 @@ const onMove = async (_event: { moved: { newIndex: number; oldIndex: number; ele
 
   const _nextOrder = !isNaN(Number(nextOrder)) ? nextOrder : oldIndex
 
+console.debug(`onMove(_event=${_event}): _nextOrder → ${_nextOrder}`);
   await updateExtension(element.id, {
     order: _nextOrder,
   })
 
   $e('a:extension:reorder')
+console.debug(`<<< Exiting onMove(_event=${_event})`);
 }
 
 defineExpose({
@@ -126,21 +134,26 @@ onClickOutside(searchExtensionRef, () => {
 })
 
 const handleAutoScroll = async (id: string) => {
+console.debug(`>>> Entering handleAutoScroll(id=${id})`);
   await ncDelay(500)
 
   await nextTick()
 
   const extension = document.querySelector(`.nc-extension-list-wrapper .nc-extension-item-${id}`)
 
+console.debug(`handleAutoScroll(id=${id}): extension → ${extension}`);
   if (extension) {
     extension.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
+console.debug(`<<< Exiting handleAutoScroll(id=${id})`);
 }
 
 const extensionEventBusEvent = (event: ExtensionsEvents, payload: any) => {
+console.debug(`>>> Entering extensionEventBusEvent(event=${event},payload=${payload})`);
   if ([ExtensionsEvents.DUPLICATE, ExtensionsEvents.ADD].includes(event) && payload) {
     handleAutoScroll(payload)
   }
+console.debug(`<<< Exiting extensionEventBusEvent(event=${event},payload=${payload})`);
 }
 
 eventBus.on(extensionEventBusEvent)

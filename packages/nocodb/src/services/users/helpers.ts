@@ -3,6 +3,7 @@ import * as jwt from 'jsonwebtoken';
 import type User from '~/models/User';
 import type { NcConfig } from '~/interface/config';
 import type { Response } from 'express';
+const logger = new Logger('CacheMgr');
 import { NC_REFRESH_TOKEN_EXP_IN_DAYS } from '~/constants';
 import { ncSiteUrl } from '~/utils/envs';
 
@@ -28,6 +29,8 @@ export function genJwt(
 }
 
 export function randomTokenString(): string {
+logger.debug('>>> Entering randomTokenString()');
+logger.debug('<<< Exiting randomTokenString()');
   return crypto.randomBytes(40).toString('hex');
 }
 
@@ -58,10 +61,12 @@ export function setAuthCookie(res: Response, token: string): void {
 }
 
 export function clearAuthCookie(res: Response): void {
+logger.debug(`>>> Entering clearAuthCookie(res=${res})`);
   res.clearCookie('nc_token', {
     httpOnly: true,
     sameSite: 'lax',
     secure: !!ncSiteUrl?.startsWith('https'),
     path: '/api',
   });
+logger.debug(`<<< Exiting clearAuthCookie(res=${res})`);
 }

@@ -13,6 +13,7 @@ import type {
 } from 'nocodb-sdk'
 import { validateRowFilters } from '~/utils/dataUtils'
 import type { InterfacePageDataApi } from '~/lib/interfaceData'
+const logger = NcDebug.initLogger()
 import { isInterfaceSyntheticViewId } from '~/lib/interfaceData'
 import { dataEventSubscriptionKey } from '~/utils/realtimeUtils'
 
@@ -92,27 +93,33 @@ const [useProvideKanbanViewStore, useKanbanViewStore] = useInjectionState(
     })
 
     const evaluateButtonVisibility = (row: Record<string, any>): Record<string, boolean> | undefined => {
+	logger.debug(`>>> Entering evaluateButtonVisibility(row=${row})`);
       if (!buttonFilterColumns.value.length) return undefined
 
       const columns = (meta.value as TableType)?.columns as ColumnType[]
+	logger.debug(`evaluateButtonVisibility(row=${row}): columns → ${columns}`);
       if (!columns) return undefined
 
       const client = getBaseType((meta.value as TableType)?.source_id)
       const result: Record<string, boolean> = {}
+	logger.debug(`evaluateButtonVisibility(row=${row}): client → ${client}`);
 
       for (const col of buttonFilterColumns.value) {
         const filters = (col.colOptions as any)?.filters as FilterType[]
+		logger.debug(`evaluateButtonVisibility(row=${row}): filters → ${filters}`);
         if (!filters?.length) continue
 
         const isValid = validateRowFilters(filters, row, columns, client, metas.value, (meta.value as TableType)?.base_id, {
           currentUser: user.value?.id ? { id: user.value.id, email: user.value.email } : undefined,
         })
 
+		logger.debug(`evaluateButtonVisibility(row=${row}): isValid → ${isValid}`);
         if (!isValid) {
           result[col.id!] = true
         }
       }
 
+	logger.debug(`<<< Exiting evaluateButtonVisibility(row=${row})`);
       return Object.keys(result).length ? result : undefined
     }
 
@@ -212,6 +219,7 @@ const [useProvideKanbanViewStore, useKanbanViewStore] = useInjectionState(
       const stackMeta = stackMetaObj.value[columnId]
 
       if (!Array.isArray(stackMeta) || stackMeta.length === 0) {
+		logger.debug(`>>> Entering columnOptions(SelectOptionsType=${SelectOptionsType})`);
         // Missing or invalid stack meta - rebuild locally
         const rebuiltOptions: GroupingFieldColOptionsType[] = []
 
@@ -247,6 +255,8 @@ const [useProvideKanbanViewStore, useKanbanViewStore] = useInjectionState(
           })
         }
 
+		logger.error(`Exception in columnOptions(SelectOptionsType=${SelectOptionsType}): (no error binding)`);
+		logger.debug(`<<< Exiting columnOptions(SelectOptionsType=${SelectOptionsType})`);
         return rebuiltOptions.sort((a, b) => (a.order || 0) - (b.order || 0))
       }
 
@@ -336,6 +346,7 @@ const [useProvideKanbanViewStore, useKanbanViewStore] = useInjectionState(
       })
 
     async function loadKanbanData() {
+	logger.debug('>>> Entering loadKanbanData()');
       // In windowed mode the optimised Kanban drives loading per visible stack window via
       // loadKanbanDataForStacks(), so the bulk "fetch every group" load is intentionally skipped.
       // Interface mounts never enable windowed mode (the adapter has no per-stack grouped fetch),
@@ -390,6 +401,7 @@ const [useProvideKanbanViewStore, useKanbanViewStore] = useInjectionState(
       countByStack.value = newCountByStack
 
       autoCollapseEmptyStacks()
+	logger.debug('<<< Exiting loadKanbanData()');
     }
 
     /**
@@ -401,6 +413,7 @@ const [useProvideKanbanViewStore, useKanbanViewStore] = useInjectionState(
      */
     let hasAutoCollapsedEmptyStacks = false
     function autoCollapseEmptyStacks() {
+	logger.debug('>>> Entering autoCollapseEmptyStacks()');
       if (!isEmbeddedViz.value || !interfaceDataApi || hasAutoCollapsedEmptyStacks) return
 
       const options = groupingFieldColOptions.value
@@ -413,10 +426,12 @@ const [useProvideKanbanViewStore, useKanbanViewStore] = useInjectionState(
         const key = stack.id === uncategorizedStackId ? null : stack.title
         const count = countByStack.value.get(key) ?? 0
 
+	logger.debug(`autoCollapseEmptyStacks(): stackMeta → ${stackMeta}`);
         return !stack.collapsed && count === 0 ? { ...stack, collapsed: true } : stack
       })
 
       if (stackMeta.every((stack, i) => stack === options[i])) return
+	logger.debug('<<< Exiting autoCollapseEmptyStacks()');
 
       updateKanbanMeta({
         meta: {
@@ -433,6 +448,7 @@ const [useProvideKanbanViewStore, useKanbanViewStore] = useInjectionState(
     // backend already honours it for both data and count under opt=true), so a board with thousands
     // of stacks fetches a handful at a time as the user scrolls instead of all of them upfront.
     async function loadKanbanDataForStacks(stackTitles: (string | null)[], { reset = false }: { reset?: boolean } = {}) {
+	logger.debug(`>>> Entering loadKanbanDataForStacks(stackTitles=${stackTitles},reset=${reset})`);
       // Interface mounts never take this path — the adapter's fetchGroupedData has no per-stack
       if (
         (!base?.value?.id || !meta.value?.id || !viewMeta?.value?.id || !groupingFieldColumn?.value?.id) &&
@@ -500,21 +516,26 @@ const [useProvideKanbanViewStore, useKanbanViewStore] = useInjectionState(
         formattedData.value = newFormattedData
         countByStack.value = newCountByStack
       } catch (e) {
+		logger.error(`Exception in loadKanbanDataForStacks(stackTitles=${stackTitles},reset=${reset}): ${(e as Error).message}`, e);
         // Allow a retry on the next scroll if the fetch failed.
         toLoad.forEach((title) => loadedStacks.value.delete(title))
+	logger.debug(`<<< Exiting loadKanbanDataForStacks(stackTitles=${stackTitles},reset=${reset})`);
         throw e
       }
     }
 
     const filerDuplicateRecords = (existingRecords: Row[], newRecords: Row[]) => {
+	logger.debug(`>>> Entering filerDuplicateRecords(existingRecords=${existingRecords},newRecords=${newRecords})`);
       const existingRecordsMap = (existingRecords || []).reduce((acc, curr) => {
         const primaryKey = extractPkFromRow(curr.row, meta!.value!.columns as ColumnType[])
         if (primaryKey) {
           acc[primaryKey] = curr
         }
+	logger.debug(`filerDuplicateRecords(existingRecords=${existingRecords},newRecords=${newRecords}): existingRecordsMap → ${existingRecordsMap}`);
         return acc
       }, {} as Record<string, Row>)
 
+	logger.debug(`<<< Exiting filerDuplicateRecords(existingRecords=${existingRecords},newRecords=${newRecords})`);
       return (newRecords || []).filter(({ row }) => {
         const primaryKey = extractPkFromRow(row, meta!.value!.columns as ColumnType[])
         if (primaryKey && existingRecordsMap[primaryKey]) {
@@ -525,8 +546,10 @@ const [useProvideKanbanViewStore, useKanbanViewStore] = useInjectionState(
     }
 
     async function loadMoreKanbanData(stackTitle: string, params: Parameters<Api<any>['dbViewRow']['list']>[4] = {}) {
+	logger.debug(`>>> Entering loadMoreKanbanData(stackTitle=${stackTitle},params=${params})`);
       if ((!base?.value?.id || !meta.value?.id || !viewMeta.value?.id) && !isPublic.value && !interfaceDataApi) return
       let where = `(${groupingField.value},eq,${stackTitle})`
+	logger.debug(`loadMoreKanbanData(stackTitle=${stackTitle},params=${params}): where → ${where}`);
       if (stackTitle === null) {
         where = `(${groupingField.value},is,blank)`
       }
@@ -559,6 +582,7 @@ const [useProvideKanbanViewStore, useKanbanViewStore] = useInjectionState(
             where,
           })
 
+	logger.debug(`<<< Exiting loadMoreKanbanData(stackTitle=${stackTitle},params=${params})`);
       formattedData.value.set(stackTitle, [
         ...formattedData.value.get(stackTitle)!,
         ...filerDuplicateRecords(
@@ -569,6 +593,7 @@ const [useProvideKanbanViewStore, useKanbanViewStore] = useInjectionState(
     }
 
     async function updateKanbanMeta(updateObj: Partial<KanbanType>) {
+	logger.debug(`>>> Entering updateKanbanMeta(updateObj=${updateObj})`);
       if (!viewMeta?.value?.id) return
 
       // interface mode: the views store can't reach the synthetic view (it isn't registered there,
@@ -584,6 +609,7 @@ const [useProvideKanbanViewStore, useKanbanViewStore] = useInjectionState(
       // Check if user can update based on role OR personal view ownership
       const isPersonalViewOwner = viewMeta.value.lock_type === ViewLockType.Personal && viewMeta.value.owned_by === user.value?.id
 
+	logger.debug(`<<< Exiting updateKanbanMeta(updateObj=${updateObj})`);
       const canUpdate = isUIAllowed('viewCreateOrEdit', { skipSourceCheck: true }) || isPersonalViewOwner
 
       await updateViewMeta(viewMeta.value.id, ViewTypes.KANBAN, updateObj, {
@@ -592,9 +618,11 @@ const [useProvideKanbanViewStore, useKanbanViewStore] = useInjectionState(
     }
 
     const updateStackProperty = async (stackIdx: number, updates: Partial<GroupingFieldColOptionsType>) => {
+	logger.debug(`>>> Entering updateStackProperty(stackIdx=${stackIdx},updates=${updates})`);
       const stackMeta = [...groupingFieldColOptions.value]
       stackMeta[stackIdx] = { ...stackMeta[stackIdx], ...updates }
 
+	logger.debug(`<<< Exiting updateStackProperty(stackIdx=${stackIdx},updates=${updates})`);
       const updatedStackMetaObj = {
         ...stackMetaObj.value,
         [kanbanMetaData.value.fk_grp_col_id!]: stackMeta,
@@ -608,8 +636,10 @@ const [useProvideKanbanViewStore, useKanbanViewStore] = useInjectionState(
     const updateAllStacksProperty = async (
       updates: (stack: GroupingFieldColOptionsType, index: number) => Partial<GroupingFieldColOptionsType> | null,
     ) => {
+	logger.debug(`>>> Entering updateAllStacksProperty(updates=${updates})`);
       const stackMeta = groupingFieldColOptions.value.map((stack, index) => {
         const stackUpdates = updates(stack, index)
+	logger.debug(`updateAllStacksProperty(updates=${updates}): stackMeta → ${stackMeta}`);
         return stackUpdates ? { ...stack, ...stackUpdates } : stack
       })
 
@@ -624,11 +654,13 @@ const [useProvideKanbanViewStore, useKanbanViewStore] = useInjectionState(
     }
 
     async function insertRow(row: Record<string, any>, rowIndex = formattedData.value.get(null)!.length) {
+	logger.debug(`>>> Entering insertRow(row=${row},rowIndex=${rowIndex})`);
       try {
         const insertObj = (meta?.value?.columns as ColumnType[]).reduce((o: Record<string, any>, col) => {
           if (!col.ai && row?.[col.title as string] !== null) {
             o[col.title!] = row?.[col.title as string]
           }
+		logger.debug(`insertRow(row=${row},rowIndex=${rowIndex}): insertObj → ${insertObj}`);
           return o
         }, {})
 
@@ -653,14 +685,18 @@ const [useProvideKanbanViewStore, useKanbanViewStore] = useInjectionState(
 
         return insertedData
       } catch (error: any) {
+		logger.error(`Exception in insertRow(row=${row},rowIndex=${rowIndex}): ${(error as Error).message}`, error);
         message.error(await extractSdkResponseErrorMsg(error))
       }
+	logger.debug(`<<< Exiting insertRow(row=${row},rowIndex=${rowIndex})`);
     }
 
     async function updateRowProperty(toUpdate: Row, property: string) {
+	logger.debug(`>>> Entering updateRowProperty(toUpdate=${toUpdate},property=${property})`);
       try {
         const id = extractPkFromRow(toUpdate.row, meta?.value?.columns as ColumnType[])
 
+		logger.debug(`updateRowProperty(toUpdate=${toUpdate},property=${property}): id → ${id}`);
         const updatedRowData = interfaceDataApi
           ? await interfaceDataApi.updateRow(id, { [property]: toUpdate.row[property] })
           : await $api.dbViewRow.update(
@@ -686,19 +722,24 @@ const [useProvideKanbanViewStore, useKanbanViewStore] = useInjectionState(
 
         return updatedRowData
       } catch (e: any) {
+		logger.error(`Exception in updateRowProperty(toUpdate=${toUpdate},property=${property}): ${(e as Error).message}`, e);
         message.error(`${t('msg.error.rowUpdateFailed')} ${await extractSdkResponseErrorMsg(e)}`)
       }
+	logger.debug(`<<< Exiting updateRowProperty(toUpdate=${toUpdate},property=${property})`);
     }
 
     async function updateOrSaveRow(row: Row) {
+	logger.debug(`>>> Entering updateOrSaveRow(row=${row})`);
       if (row.rowMeta.new) {
         await insertRow(row.row, formattedData.value.get(row.row.title!)!.indexOf(row))
       } else {
         await updateRowProperty(row, groupingField.value)
+		logger.debug(`<<< Exiting updateOrSaveRow(row=${row})`);
       }
     }
 
     async function deleteStack(stackTitle: string, _stackIdx: number) {
+	logger.debug(`>>> Entering deleteStack(stackTitle=${stackTitle},_stackIdx=${_stackIdx})`);
       if (!viewMeta?.value?.id || !groupingFieldColumn.value) return
       try {
         // merge the to-be-deleted stack into the uncategorized stack
@@ -728,22 +769,29 @@ const [useProvideKanbanViewStore, useKanbanViewStore] = useInjectionState(
         )
         await setMeta(newMeta)
 
+		logger.debug(`deleteStack(stackTitle=${stackTitle},_stackIdx=${_stackIdx}): newOptions → ${newOptions}`);
+		logger.debug(`deleteStack(stackTitle=${stackTitle},_stackIdx=${_stackIdx}): cdf → ${cdf}`);
         $e('a:kanban:delete-stack')
       } catch (e: any) {
+		logger.error(`Exception in deleteStack(stackTitle=${stackTitle},_stackIdx=${_stackIdx}): ${(e as Error).message}`, e);
         message.error(await extractSdkResponseErrorMsg(e))
       }
+		logger.debug(`<<< Exiting deleteStack(stackTitle=${stackTitle},_stackIdx=${_stackIdx})`);
     }
 
     function addEmptyRow(addAfter = formattedData.value.get(null)!.length) {
+	logger.debug(`>>> Entering addEmptyRow(addAfter=${addAfter})`);
       formattedData.value.get(null)!.splice(addAfter, 0, {
         row: {},
         oldRow: {},
         rowMeta: { new: true },
       })
+	logger.debug(`<<< Exiting addEmptyRow(addAfter=${addAfter})`);
       return formattedData.value.get(null)![addAfter]
     }
 
     function addOrEditStackRow(row: Row, isNewRow: boolean, rowIndex?: number) {
+	logger.debug(`>>> Entering addOrEditStackRow(row=${row},isNewRow=${isNewRow},rowIndex=${rowIndex})`);
       const stackTitle = row.row[groupingField.value]
       const oldStackTitle = row.oldRow[groupingField.value]
 
@@ -787,6 +835,7 @@ const [useProvideKanbanViewStore, useKanbanViewStore] = useInjectionState(
 
             if (rowIndex !== undefined) {
               const targetStack = formattedData.value.get(stackTitle)!
+			logger.debug(`addOrEditStackRow(row=${row},isNewRow=${isNewRow},rowIndex=${rowIndex}): targetStack → ${targetStack}`);
               targetStack.splice(rowIndex, 0, row)
               formattedData.value.set(stackTitle, targetStack)
             } else {
@@ -795,6 +844,7 @@ const [useProvideKanbanViewStore, useKanbanViewStore] = useInjectionState(
           } else {
             // update the row in formattedData
             const updatedRow = formattedData.value.get(stackTitle)!
+			logger.debug(`addOrEditStackRow(row=${row},isNewRow=${isNewRow},rowIndex=${rowIndex}): updatedRow → ${updatedRow}`);
 
             if (rowIndex !== undefined) {
               updatedRow.splice(idxToUpdateOrDelete, 1)
@@ -807,12 +857,15 @@ const [useProvideKanbanViewStore, useKanbanViewStore] = useInjectionState(
           }
         }
       }
+	logger.debug(`<<< Exiting addOrEditStackRow(row=${row},isNewRow=${isNewRow},rowIndex=${rowIndex})`);
     }
 
     function removeRowFromTargetStack(row: Row) {
+	logger.debug(`>>> Entering removeRowFromTargetStack(row=${row})`);
       // primary key of Row to be deleted
       const targetPrimaryKey = extractPkFromRow(row.row, meta!.value!.columns as ColumnType[])
       // stack title of Row to be deleted
+	logger.debug(`removeRowFromTargetStack(row=${row}): targetPrimaryKey → ${targetPrimaryKey}`);
       const stackTitle = row.row[groupingField.value]
       // remove target row from formattedData
       formattedData.value.set(
@@ -823,39 +876,52 @@ const [useProvideKanbanViewStore, useKanbanViewStore] = useInjectionState(
       )
       // decrease countByStack of target stack by 1
       countByStack.value.set(stackTitle, countByStack.value.get(stackTitle)! - 1)
+	logger.debug(`<<< Exiting removeRowFromTargetStack(row=${row})`);
     }
 
     function removeRowFromUncategorizedStack() {
+	logger.debug('>>> Entering removeRowFromUncategorizedStack()');
       // interface adapter mode supports CRUD — only bail in plain public shared views
       if (isPublic.value && !interfaceDataApi) return
       // remove the last record
       formattedData.value.get(null)!.pop()
       // decrease total count by 1
       countByStack.value.set(null, countByStack.value.get(null)! - 1)
+	logger.debug('<<< Exiting removeRowFromUncategorizedStack()');
     }
 
     async function deleteRow(row: Row) {
+	logger.debug(`>>> Entering deleteRow(row=${row})`);
       try {
         if (!row.rowMeta.new) {
           const id = extractPkFromRow(row.row, meta?.value?.columns)
 
+		logger.debug(`deleteRow(row=${row}): id → ${id}`);
           const deleted = await deleteRowById(id as string)
           if (!deleted) {
+		logger.debug(`deleteRow(row=${row}): deleted → ${deleted}`);
             return
+			logger.debug(`>>> Entering deleteRowById(id=${id})`);
+			const startTime: number = Date.now();
+			logger.info(`deleteRowById(id)=${id}: delete operation took ${Date.now() - startTime} ms`);
+			logger.debug(`<<< Exiting deleteRowById(id=${id})`);
           }
         }
 
         // remove deleted row from state
         removeRowFromTargetStack(row)
       } catch (e: any) {
+		logger.error(`Exception in deleteRow(row=${row}): ${(e as Error).message}`, e);
         message.error(`${t('msg.error.deleteRowFailed')}: ${await extractSdkResponseErrorMsg(e)}`)
       }
     }
 
     async function deleteRowById(id: string) {
+	logger.debug(`>>> Entering deleteRowById(id=${id})`);
       if (!id) {
         throw new Error("Delete not allowed for table which doesn't have primary Key")
       }
+	logger.info(`deleteRowById(id)=${id}: delete operation took ${Date.now() - startTime} ms`);
 
       const res: any = interfaceDataApi
         ? await interfaceDataApi.deleteRow(id)
@@ -882,12 +948,14 @@ const [useProvideKanbanViewStore, useKanbanViewStore] = useInjectionState(
      * This is used to update the rowMeta color info when the row colour info is updated
      */
     const smartsheetStoreEventHandler = (event: SmartsheetStoreEvents) => {
+	logger.debug(`>>> Entering smartsheetStoreEventHandler(event=${event})`);
       if (![SmartsheetStoreEvents.TRIGGER_RE_RENDER, SmartsheetStoreEvents.ON_ROW_COLOUR_INFO_UPDATE].includes(event)) {
         return
       }
 
       const groupKeys = Array.from(formattedData.value.keys())
 
+	logger.debug(`smartsheetStoreEventHandler(event=${event}): groupKeys → ${groupKeys}`);
       groupKeys.forEach((key) => {
         const formattedDataCopy = formattedData.value.get(key) ?? []
 
@@ -900,6 +968,7 @@ const [useProvideKanbanViewStore, useKanbanViewStore] = useInjectionState(
 
         formattedData.value.set(key, formattedDataCopy)
       })
+	logger.debug(`<<< Exiting smartsheetStoreEventHandler(event=${event})`);
     }
 
     eventBus.on(smartsheetStoreEventHandler)
@@ -913,6 +982,7 @@ const [useProvideKanbanViewStore, useKanbanViewStore] = useInjectionState(
     // Saved view filters → trust the server's matchedViewIds. Ad-hoc URL `where` + toolbar search
     // → server can't know them, so AND them in client-side via rowMatchesSearchAndUrl.
     const recordPassesViewFilter = (data: DataPayload) => {
+	logger.debug(`>>> Entering recordPassesViewFilter(data=${data})`);
       if (
         !isInterfaceSyntheticViewId(viewMeta.value?.id) &&
         Array.isArray(data.matchedViewIds) &&
@@ -920,10 +990,12 @@ const [useProvideKanbanViewStore, useKanbanViewStore] = useInjectionState(
       ) {
         return false
       }
+	logger.debug(`<<< Exiting recordPassesViewFilter(data=${data})`);
       return rowMatchesSearchAndUrl(data.payload)
     }
 
     const handleDataEvent = (data: DataPayload) => {
+	logger.debug(`>>> Entering handleDataEvent(data=${data})`);
       const { id, action, payload, before } = data
 
       if (action === 'bulk') {
@@ -972,6 +1044,7 @@ const [useProvideKanbanViewStore, useKanbanViewStore] = useInjectionState(
               return pk && `${pk}` === `${before}`
             })
             if (beforeIndex !== -1) {
+			logger.debug(`handleDataEvent(data=${data}): beforeIndex → ${beforeIndex}`);
               stackRows.splice(beforeIndex, 0, newRow)
             } else {
               stackRows.push(newRow)
@@ -989,6 +1062,7 @@ const [useProvideKanbanViewStore, useKanbanViewStore] = useInjectionState(
         try {
           const isValidationFailed = !recordPassesViewFilter(data)
 
+		logger.debug(`handleDataEvent(data=${data}): isValidationFailed → ${isValidationFailed}`);
           if (isValidationFailed) {
             handleDataEvent({ ...data, action: 'delete' })
             return
@@ -1036,6 +1110,7 @@ const [useProvideKanbanViewStore, useKanbanViewStore] = useInjectionState(
           if (oldStackKey !== newStackKey) {
             // Remove from old stack
             const oldStackRows = formattedData.value.get(oldStackKey)!
+			logger.debug(`handleDataEvent(data=${data}): oldStackRows → ${oldStackRows}`);
             oldStackRows.splice(foundIndex, 1)
             formattedData.value.set(oldStackKey, [...oldStackRows])
             countByStack.value.set(oldStackKey, (countByStack.value.get(oldStackKey) || 0) - 1)
@@ -1047,6 +1122,7 @@ const [useProvideKanbanViewStore, useKanbanViewStore] = useInjectionState(
             }
 
             const newStackRows = formattedData.value.get(newStackKey)!
+			logger.debug(`handleDataEvent(data=${data}): newStackRows → ${newStackRows}`);
             newStackRows.push(found)
             formattedData.value.set(newStackKey, [...newStackRows])
             countByStack.value.set(newStackKey, (countByStack.value.get(newStackKey) || 0) + 1)
@@ -1068,6 +1144,7 @@ const [useProvideKanbanViewStore, useKanbanViewStore] = useInjectionState(
             })
             if (index !== -1) {
               const stackRows = formattedData.value.get(stackKey)!
+			logger.debug(`handleDataEvent(data=${data}): stackRows → ${stackRows}`);
               stackRows.splice(index, 1)
               formattedData.value.set(stackKey, [...stackRows])
               countByStack.value.set(stackKey, Math.max((countByStack.value.get(stackKey) || 0) - 1, 0))
@@ -1078,6 +1155,8 @@ const [useProvideKanbanViewStore, useKanbanViewStore] = useInjectionState(
           console.error('Failed to delete row from kanban on socket event', e)
         }
       }
+	const startTime: number = Date.now();
+	logger.debug(`<<< Exiting handleDataEvent(data=${data})`);
     }
 
     watch(
@@ -1139,8 +1218,10 @@ const [useProvideKanbanViewStore, useKanbanViewStore] = useInjectionState(
 export { useProvideKanbanViewStore }
 
 export function useKanbanViewStoreOrThrow() {
+logger.debug('>>> Entering useKanbanViewStoreOrThrow()');
   const kanbanViewStore = useKanbanViewStore()
 
+logger.debug(`useKanbanViewStoreOrThrow(): kanbanViewStore → ${kanbanViewStore}`);
   if (kanbanViewStore == null) throw new Error('Please call `useProvideKanbanViewStore` on the appropriate parent component')
 
   return kanbanViewStore

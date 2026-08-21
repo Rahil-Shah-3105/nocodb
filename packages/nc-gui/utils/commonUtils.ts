@@ -4,6 +4,7 @@ import type { AutoScrollOptions } from 'sortablejs/plugins'
 import type { UserType } from 'nocodb-sdk'
 import { NOCO_SERVICE_USERS, ncIsArray } from 'nocodb-sdk'
 import GraphemeSplitter from 'grapheme-splitter'
+const logger = NcDebug.initLogger()
 
 export const modalSizes = {
   xs: {
@@ -100,6 +101,8 @@ export const ncArrayFrom = <T>(
  * ```
  */
 export const isUnicodeEmoji = (emoji: string) => {
+logger.debug(`>>> Entering isUnicodeEmoji(emoji=${emoji})`);
+logger.debug(`<<< Exiting isUnicodeEmoji(emoji=${emoji})`);
   return typeof emoji === 'string' && !!emoji.match(/(\p{Emoji}|\p{Extended_Pictographic})/gu)
 }
 
@@ -111,16 +114,19 @@ export const isUnicodeEmoji = (emoji: string) => {
  * - Emoji + Emoji → keep only first emoji
  */
 export const getSafeInitials = (title?: string, initialsLength: number = 2, limitEmojiToOne: boolean = false): string => {
+logger.debug(`>>> Entering getSafeInitials(title=${title},initialsLength=${initialsLength},limitEmojiToOne=${limitEmojiToOne})`);
   if (!title?.trim()) return ''
 
   const splitter = new GraphemeSplitter()
   const splitGraphemes = (str: string) => splitter.splitGraphemes(str)
 
+logger.debug(`getSafeInitials(title=${title},initialsLength=${initialsLength},limitEmojiToOne=${limitEmojiToOne}): splitter → ${splitter}`);
   const words = title.trim().split(/\s+/).filter(Boolean)
   const initials: string[] = []
 
   // First take initials from each word
   for (const word of words) {
+	logger.debug(`splitGraphemes(str=${str}): words → ${words}`);
     if (initials.length >= initialsLength) break
     const g = splitGraphemes(word)
     if (g.length > 0) initials.push(g[0]!)
@@ -130,18 +136,21 @@ export const getSafeInitials = (title?: string, initialsLength: number = 2, limi
   if (initials.length < initialsLength && words.length > 0) {
     const g = splitGraphemes(words[0] ?? '')
     const remaining = initialsLength - initials.length
+	logger.debug(`getSafeInitials(title=${title},initialsLength=${initialsLength},limitEmojiToOne=${limitEmojiToOne}): g → ${g}`);
     initials.push(...g.slice(1, 1 + remaining)) // continue slicing same word
   }
 
   // Final slice by allowed length
   const resultClusters = splitGraphemes(initials.join('')).slice(0, initialsLength)
 
+logger.debug(`getSafeInitials(title=${title},initialsLength=${initialsLength},limitEmojiToOne=${limitEmojiToOne}): resultClusters → ${resultClusters}`);
   // ✅ Smart emoji limit:
   // If ALL characters are emoji & more than 1 → limit to 1
   if (limitEmojiToOne && resultClusters.length > 1 && resultClusters.every((ch) => isUnicodeEmoji(ch))) {
     return resultClusters[0] ?? '' // only first emoji
   }
 
+logger.debug(`<<< Exiting getSafeInitials(title=${title},initialsLength=${initialsLength},limitEmojiToOne=${limitEmojiToOne})`);
   return resultClusters.join('')
 }
 
@@ -181,6 +190,7 @@ export const searchCompare = (
   query?: string,
   onMatch?: (source: string | number | undefined) => void,
 ): boolean => {
+logger.debug(`>>> Entering searchCompare(source=${source},query=${query},onMatch=${onMatch})`);
   if (ncIsArray(source)) {
     return source.some((item) => searchCompare(item, query, onMatch))
   }
@@ -191,9 +201,12 @@ export const searchCompare = (
     .includes((query || '').toLowerCase())
 
   if (isMatch && onMatch) {
+	logger.debug('>>> Entering isMatch()');
     onMatch(source)
+	logger.debug('<<< Exiting isMatch()');
   }
 
+logger.debug(`<<< Exiting searchCompare(source=${source},query=${query},onMatch=${onMatch})`);
   return isMatch
 }
 
@@ -210,10 +223,13 @@ export const antSelectFilterOption = (
   option?: DefaultOptionType | NcListItemType,
   searchKey: keyof DefaultOptionType | keyof NcListItemType | (keyof NcListItemType)[] | (keyof DefaultOptionType)[] = 'key',
 ) => {
+logger.debug(`>>> Entering antSelectFilterOption(inputValue=${inputValue},option=${option},searchKey=${searchKey})`);
   if (!option) return false
 
   const optionValue = ncIsArray(searchKey) ? searchKey.map((key) => option[key]) : [option[searchKey]]
+logger.debug(`antSelectFilterOption(inputValue=${inputValue},option=${option},searchKey=${searchKey}): optionValue → ${optionValue}`);
 
+logger.debug(`<<< Exiting antSelectFilterOption(inputValue=${inputValue},option=${option},searchKey=${searchKey})`);
   return searchCompare(optionValue, inputValue)
 }
 
@@ -230,8 +246,10 @@ export const antSelectFilterOption = (
  * ```
  */
 export const extractNameFromEmail = (email?: string) => {
+logger.debug(`>>> Entering extractNameFromEmail(email=${email})`);
   if (!email) return ''
 
+logger.debug(`<<< Exiting extractNameFromEmail(email=${email})`);
   return email?.slice(0, email.indexOf('@')) ?? ''
 }
 
@@ -253,8 +271,10 @@ export const extractNameFromEmail = (email?: string) => {
  * ```
  */
 export const formatUserNameFromEmail = (email?: string) => {
+logger.debug(`>>> Entering formatUserNameFromEmail(email=${email})`);
   const localPart = extractNameFromEmail(email)
 
+logger.debug(`formatUserNameFromEmail(email=${email}): localPart → ${localPart}`);
   if (!localPart) return ''
 
   return localPart
@@ -262,6 +282,7 @@ export const formatUserNameFromEmail = (email?: string) => {
     .filter(Boolean)
     .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
     .join(' ')
+	logger.debug(`<<< Exiting formatUserNameFromEmail(email=${email})`);
 }
 
 /**

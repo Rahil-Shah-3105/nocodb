@@ -1,4 +1,6 @@
+const logger = new Logger('CacheMgr');
 const up = async (knex) => {
+logger.debug(`>>> Entering up(knex=${knex})`);
   const tablesToDrop = [
     'nc_plugins',
     'nc_disabled_models_for_role',
@@ -20,10 +22,13 @@ const up = async (knex) => {
   ];
 
   // check if table exist and remove if exist
+const startTime: number = Date.now();
   for (const table of tablesToDrop) {
     const tableExist = await knex.schema.hasTable(table);
+	logger.debug(`up(knex=${knex}): tableExist → ${tableExist}`);
     if (tableExist) {
       await knex.schema.dropTable(table);
+	logger.debug(`<<< Exiting up(knex=${knex})`);
     }
   }
 };

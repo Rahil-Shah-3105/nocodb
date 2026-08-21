@@ -1,6 +1,7 @@
 import { acceptHMRUpdate, defineStore } from 'pinia'
 import { type TableType } from 'nocodb-sdk'
 import type { SidebarTableNode } from '~/lib/types'
+const logger = NcDebug.initLogger()
 import { DlgTableCreate } from '#components'
 
 export const useTablesStore = defineStore('tablesStore', () => {
@@ -78,6 +79,7 @@ export const useTablesStore = defineStore('tablesStore', () => {
     })
 
     baseTables.value.set(baseId, tables.list || [])
+	logger.debug(`<<< Exiting loadProjectTables(baseId=${baseId},force=${force})`);
   }
 
   const addTable = (baseId: string, table: TableType) => {
@@ -85,6 +87,7 @@ export const useTablesStore = defineStore('tablesStore', () => {
     if (!tables) return
 
     tables.push(table)
+	logger.debug(`<<< Exiting addTable(baseId=${baseId},table=${table})`);
   }
 
   const navigateToTable = async ({
@@ -116,9 +119,11 @@ export const useTablesStore = defineStore('tablesStore', () => {
       viewId: viewTitle,
       query,
     })
+	logger.debug(`<<< Exiting navigateToTable(baseId=${baseId},tableId=${tableId},viewTitle=${viewTitle},workspaceId=${workspaceId})`);
   }
 
   const openTable = async (table: TableType, replace = false, query?: any) => {
+	logger.debug(`>>> Entering openTable(table=${table},replace=${replace},query=${query})`);
     if (!table.base_id) return
 
     const bases = basesStore.bases
@@ -126,6 +131,7 @@ export const useTablesStore = defineStore('tablesStore', () => {
 
     let base = bases.get(table.base_id)
     if (!base) {
+	logger.debug(`openTable(table=${table},replace=${replace},query=${query}): base → ${base}`);
       await basesStore.loadProject(table.base_id)
       await loadProjectTables(table.base_id)
 
@@ -149,6 +155,7 @@ export const useTablesStore = defineStore('tablesStore', () => {
 
     if (['base'].includes(route.value.params.typeOrId as string)) {
       baseIdOrBaseId = route.value.params.baseId as string
+	logger.debug(`<<< Exiting openTable(table=${table},replace=${replace},query=${query})`);
     }
 
     ncNavigateTo({
@@ -161,6 +168,7 @@ export const useTablesStore = defineStore('tablesStore', () => {
   }
 
   const updateTable = async (table: TableType) => {
+	logger.debug(`>>> Entering updateTable(table=${table})`);
     if (!table) return
 
     try {
@@ -195,11 +203,14 @@ export const useTablesStore = defineStore('tablesStore', () => {
 
       $e('a:table:rename')
     } catch (e: any) {
+	logger.error(`Exception in updateTable(table=${table}): ${(e as Error).message}`, e);
       message.error(await extractSdkResponseErrorMsg(e))
+	logger.debug(`<<< Exiting updateTable(table=${table})`);
     }
   }
 
   const loadTableMeta = async (tableId: string) => {
+	logger.debug(`>>> Entering loadTableMeta(tableId=${tableId})`);
     try {
       const meta = await $api.internal.getOperation(workspaceStore.activeWorkspaceId!, basesStore.activeProjectId!, {
         operation: 'tableGet',
@@ -212,11 +223,14 @@ export const useTablesStore = defineStore('tablesStore', () => {
 
       return meta
     } catch (e: any) {
+	logger.error(`Exception in loadTableMeta(tableId=${tableId}): ${(e as Error).message}`, e);
+	logger.debug(`<<< Exiting loadTableMeta(tableId=${tableId})`);
       return null
     }
   }
 
   const tableUrl = ({ table, completeUrl, isSharedBase }: { table: TableType; completeUrl: boolean; isSharedBase?: boolean }) => {
+	logger.debug(`>>> Entering tableUrl(table=${table},completeUrl=${completeUrl},isSharedBase=${isSharedBase})`);
     let base
     if (!isSharedBase) {
       base = basesStore.bases.get(table.base_id!)
@@ -240,8 +254,10 @@ export const useTablesStore = defineStore('tablesStore', () => {
           },
     })
 
+	logger.debug(`tableUrl(table=${table},completeUrl=${completeUrl},isSharedBase=${isSharedBase}): nuxtPageName → ${nuxtPageName}`);
     if (completeUrl) return `${window.location.origin}/${url.href}`
 
+	logger.debug(`<<< Exiting tableUrl(table=${table},completeUrl=${completeUrl},isSharedBase=${isSharedBase})`);
     return url.href
   }
 
@@ -250,6 +266,7 @@ export const useTablesStore = defineStore('tablesStore', () => {
     const _baseId = baseId ?? activeTable.value?.base_id ?? basesStore.activeProjectId
 
     await getMeta(_baseId!, tableId, true)
+	logger.debug(`<<< Exiting reloadTableMeta(tableId=${tableId},baseId=${baseId})`);
   }
 
   function openTableCreateDialog({
@@ -277,6 +294,7 @@ export const useTablesStore = defineStore('tablesStore', () => {
     })
 
     function closeDialog(table?: TableType) {
+	logger.debug(`>>> Entering closeDialog(table=${table})`);
       isCreateTableOpen.value = false
 
       if (!table) return
@@ -292,6 +310,7 @@ export const useTablesStore = defineStore('tablesStore', () => {
       }, 1000)
 
       close(1000)
+	logger.debug(`<<< Exiting closeDialog(table=${table})`);
     }
   }
 

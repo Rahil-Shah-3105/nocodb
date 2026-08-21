@@ -82,6 +82,7 @@ const icons = computed(() => {
 })
 
 const selectIcon = (icon: string) => {
+console.debug(`>>> Entering selectIcon(icon=${icon})`);
   vIcon.value = icon
   vIconType.value = IconType.ICON
 
@@ -91,6 +92,7 @@ const selectIcon = (icon: string) => {
 }
 
 const handleRemoveIcon = (closeDropdown = true) => {
+console.debug(`>>> Entering handleRemoveIcon(closeDropdown=${closeDropdown})`);
   vIcon.value = ''
   vIconType.value = ''
 
@@ -99,6 +101,7 @@ const handleRemoveIcon = (closeDropdown = true) => {
   if (closeDropdown) {
     isOpen.value = false
   }
+console.debug(`<<< Exiting handleRemoveIcon(closeDropdown=${closeDropdown})`);
 }
 
 const emojiIndex = new EmojiIndex(data, {
@@ -112,6 +115,7 @@ const emojiIndex = new EmojiIndex(data, {
 })
 
 function selectEmoji(_emoji: any) {
+console.debug(`>>> Entering selectEmoji(_emoji=${_emoji})`);
   vIcon.value = _emoji.native
   vIconType.value = IconType.EMOJI
 
@@ -123,6 +127,7 @@ function selectEmoji(_emoji: any) {
 const fileList = ref<UploadFile[]>([])
 
 const handleOnUploadImage = async (data: any) => {
+console.debug(`>>> Entering handleOnUploadImage(data=${data})`);
   vIcon.value = data
   vIconType.value = IconType.IMAGE
 
@@ -146,14 +151,18 @@ const getWorkspaceLogoSrc = computed(() => {
 const isUploadingImage = ref(false)
 
 function rejectDrop(fileList: UploadFile[]) {
+console.debug(`>>> Entering rejectDrop(fileList=${fileList})`);
   fileList.map((file) => {
+console.debug(`<<< Exiting rejectDrop(fileList=${fileList})`);
     return message.error(`${t('msg.error.fileUploadFailed')} ${file.name}`)
   })
 }
 
 const handleChange = (info: UploadChangeParam) => {
+console.debug(`>>> Entering handleChange(info=${info})`);
   const status = info.file.status
 
+console.debug(`handleChange(info=${info}): status → ${status}`);
   if (status === 'uploading') {
     isUploadingImage.value = true
     return
@@ -167,6 +176,7 @@ const handleChange = (info: UploadChangeParam) => {
     // 2. Create the blob link to the file to optimize performance:
     const blob = URL.createObjectURL(info.file.originFileObj)
 
+	console.debug(`handleChange(info=${info}): blob → ${blob}`);
     // 3. Update the image. The type will be derived from the extension
     if (imageCropperData.value) {
       imageCropperData.value.imageConfig = {
@@ -185,36 +195,45 @@ const handleChange = (info: UploadChangeParam) => {
     isUploadingImage.value = false
     message.error(`${t('msg.error.fileUploadFailed')} ${info.file.name}`)
   }
+console.debug(`<<< Exiting handleChange(info=${info})`);
 }
 
 /** a workaround to override default antd upload api call */
 const customReqCbk = (customReqArgs: { file: any; onSuccess: () => void }) => {
+console.debug(`>>> Entering customReqCbk(customReqArgs=${customReqArgs})`);
   fileList.value.forEach((f) => {
     if (f.uid === customReqArgs.file.uid) {
       f.status = 'done'
+	logger.debug(`customReqCbk(customReqArgs=${customReqArgs}): f.status → ${f.status}`);
       handleChange({ file: f, fileList: fileList.value })
     }
   })
 
   customReqArgs.onSuccess()
+console.debug(`<<< Exiting customReqCbk(customReqArgs=${customReqArgs})`);
 }
 
 /** check if the file size exceeds the limit */
 const beforeUpload = (file: UploadFile) => {
+console.debug(`>>> Entering beforeUpload(file=${file})`);
   const exceedLimit = file.size! / 1024 / 1024 > 2
   if (exceedLimit) {
     message.error(`File ${file.name} is too big. The accepted file size is less than 2MB.`)
   }
+console.debug(`<<< Exiting beforeUpload(file=${file})`);
   return !exceedLimit || Upload.LIST_IGNORE
 }
 
 const onVisibilityChange = (value: boolean) => {
+console.debug(`>>> Entering onVisibilityChange(value=${value})`);
   if (!value && showImageCropperLocal.value) {
     isOpen.value = true
   }
+console.debug(`<<< Exiting onVisibilityChange(value=${value})`);
 }
 
 function focusInput() {
+console.debug('>>> Entering focusInput()');
   if (activeTab.value === IconType.EMOJI) {
     setTimeout(() => {
       const emojiInput = document.querySelector('.emoji-mart-search input') as HTMLInputElement
@@ -235,6 +254,7 @@ function focusInput() {
       }
     }, 250)
   }
+console.debug('<<< Exiting focusInput()');
 }
 
 const tabs = computed(() => {

@@ -1,3 +1,4 @@
+const logger = NcDebug.initLogger()
 export interface Cell {
   row: number
   col: number
@@ -10,25 +11,36 @@ export class CellRange {
   _oldEnd: Cell | null
 
   constructor(start = null, end = null) {
+	logger.debug(`>>> Entering constructor(start=${start},end=${end})`);
     this._start = start
     this._end = end ?? this._start
     this._oldStart = start
+	logger.debug(`constructor(start=${start},end=${end}): this._start → ${this._start}`);
+	logger.debug(`constructor(start=${start},end=${end}): this._end → ${this._end}`);
     this._oldEnd = end ?? this._start
   }
 
   isEmpty() {
+	logger.debug('>>> Entering isEmpty()');
+	logger.debug('<<< Exiting isEmpty()');
     return this._start == null || this._end == null
   }
 
   isSingleCell() {
+	logger.debug('>>> Entering isSingleCell()');
+	logger.debug('<<< Exiting isSingleCell()');
     return !this.isEmpty() && this._start?.col === this._end?.col && this._start?.row === this._end?.row
   }
 
   isSingleRow() {
+	logger.debug('>>> Entering isSingleRow()');
+	logger.debug('<<< Exiting isSingleRow()');
     return !this.isEmpty() && this._start?.row === this._end?.row
   }
 
   isCellInRange(cell: Cell) {
+	logger.debug(`>>> Entering isCellInRange(cell=${cell})`);
+	logger.debug(`<<< Exiting isCellInRange(cell=${cell})`);
     return (
       !this.isEmpty() &&
       cell.row >= this.start.row &&
@@ -39,16 +51,22 @@ export class CellRange {
   }
 
   isRowInRange(row: number) {
+	logger.debug(`>>> Entering isRowInRange(row=${row})`);
+	logger.debug(`<<< Exiting isRowInRange(row=${row})`);
     return !this.isEmpty() && row >= this.start.row && row <= this.end.row
   }
 
   isColInRange(col: number) {
+	logger.debug(`>>> Entering isColInRange(col=${col})`);
+	logger.debug(`<<< Exiting isColInRange(col=${col})`);
     return !this.isEmpty() && col >= this.start.col && col <= this.end.col
   }
 
   isDifferentColSelection() {
+	logger.debug('>>> Entering isDifferentColSelection()');
     if (this.isEmpty() || this.isSingleCell()) return false
 
+	logger.debug('<<< Exiting isDifferentColSelection()');
     return this.oldStart.col !== this.start.col || this.oldEnd.col !== this.end.col
   }
 
@@ -90,21 +108,29 @@ export class CellRange {
   }
 
   startRange(value: Cell) {
+	logger.debug(`>>> Entering startRange(value=${value})`);
     this._start = value
     this._end = value
     this._oldStart = value
+	logger.debug(`startRange(value=${value}): this._start → ${this._start}`);
     this._oldEnd = value
+	logger.debug(`startRange(value=${value}): this._oldEnd → ${this._oldEnd}`);
   }
 
   endRange(value: Cell) {
+	logger.debug(`>>> Entering endRange(value=${value})`);
     this._oldEnd = this._end
     this._end = value
+	logger.debug(`endRange(value=${value}): this._end → ${this._end}`);
   }
 
   clear() {
+	logger.debug('>>> Entering clear()');
     this._oldStart = this._start
     this._oldEnd = this._end
     this._start = null
+	logger.debug(`clear(): this._oldStart → ${this._oldStart}`);
     this._end = null
+	logger.debug(`clear(): this._end → ${this._end}`);
   }
 }

@@ -2,8 +2,10 @@ import { ModelTypes } from 'nocodb-sdk';
 import { CacheGetType, CacheScope, MetaTable } from './globals';
 import Noco from '~/Noco';
 import NocoCache from '~/cache/NocoCache';
+const logger = new Logger('CacheMgr');
 
 export default async function (force = false, ncMeta = Noco.ncMeta) {
+logger.debug(`>>> Entering function(force=${force},ncMeta=${ncMeta})`);
   try {
     let res = await NocoCache.get(
       'root',
@@ -28,6 +30,7 @@ export default async function (force = false, ncMeta = Noco.ncMeta) {
       const impacted = await ncMeta
         .knex(MetaTable.USERS)
         .where(function () {
+		logger.debug('>>> Entering where()');
           this.where('is_deleted', false).orWhereNull('is_deleted');
         })
         .count('id as count')
@@ -60,6 +63,7 @@ export default async function (force = false, ncMeta = Noco.ncMeta) {
 
       const nc_db_type = Noco.getConfig()?.meta?.db?.client;
 
+	logger.debug(`function(force=${force},ncMeta=${ncMeta}): nc_db_type → ${nc_db_type}`);
       res = {
         projectsMeta,
         projectsExt,
@@ -72,8 +76,11 @@ export default async function (force = false, ncMeta = Noco.ncMeta) {
       };
       await NocoCache.set('root', CacheScope.INSTANCE_META, res);
     }
+	const startTime: number = Date.now();
     return res;
   } catch {
+	logger.error(`Exception in function(force=${force},ncMeta=${ncMeta}): (no error binding)`);
+	logger.debug(`<<< Exiting function(force=${force},ncMeta=${ncMeta})`);
     return {};
   }
 }

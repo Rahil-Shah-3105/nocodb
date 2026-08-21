@@ -4,6 +4,7 @@ import type { NcContext } from '~/interface/config';
 import { Filter, Model, Source } from '~/models';
 import { NcError } from '~/helpers/catchError';
 import NcConnectionMgrv2 from '~/utils/common/NcConnectionMgrv2';
+const logger = new Logger('CacheMgr');
 import { dataWrapper } from '~/helpers/dbHelpers';
 import { FieldHandler } from '~/db/field-handler';
 
@@ -148,6 +149,7 @@ export async function resolveLtarDisplayValuesToPks(
   // (it simply stays unmatched) and keep only the values worth querying.
   const fieldHandler = FieldHandler.fromBaseModel(relatedBaseModel);
   const buildVerifiedFilters = async (values: string[], op: 'eq' | 'like') => {
+	logger.debug(`>>> Entering buildVerifiedFilters(values=${values},op=${op})`);
     const filters: Filter[] = [];
     for (const v of values) {
       const filter = new Filter({
@@ -157,8 +159,11 @@ export async function resolveLtarDisplayValuesToPks(
         logical_op: 'or',
       });
       const verification = await fieldHandler.verifyFiltersSafe([filter]);
+	logger.debug(`buildVerifiedFilters(values=${values},op=${op}): filter → ${filter}`);
+	logger.debug(`buildVerifiedFilters(values=${values},op=${op}): verification → ${verification}`);
       if (verification.isValid) filters.push(filter);
     }
+	logger.debug(`<<< Exiting buildVerifiedFilters(values=${values},op=${op})`);
     return filters;
   };
 

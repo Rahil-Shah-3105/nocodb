@@ -29,6 +29,7 @@ const { layout, elements } = useErdElements(tables, config)
 const showSkeleton = computed(() => viewport.value.zoom < 0.15)
 
 async function init() {
+console.debug('>>> Entering init()');
   await layout(showSkeleton.value)
   // Center elements without changing zoom level
   await nextTick()
@@ -41,10 +42,13 @@ async function init() {
       maxZoom: viewport.value.zoom || 1,
     })
   }, 100)
+console.debug('<<< Exiting init()');
 }
 
 function zoomIn(nodeId?: string) {
+console.debug(`>>> Entering zoomIn(nodeId=${nodeId})`);
   fitView({ nodes: nodeId ? [nodeId] : undefined, duration: 200, minZoom: 0.2 })
+console.debug(`<<< Exiting zoomIn(nodeId=${nodeId})`);
 }
 
 onNodeDoubleClick(({ node }) => {

@@ -37,12 +37,14 @@ const visible = ref(false)
 const copyBtnRef = ref()
 
 const toggleChatSupport = () => {
+console.debug('>>> Entering toggleChatSupport()');
   if (!isChatVisible.value && !ncIsFunction(window.$chatwoot?.toggle)) {
     return
   }
   const toggleText = (isChatVisible.value ? 'hide' : 'show') as any
   window.$chatwoot.toggle(toggleText)
   visible.value = false
+console.debug(`toggleChatSupport(): toggleText → ${toggleText}`);
 }
 
 const helpItems = computed<CategoryItemType[]>(() => {
@@ -153,6 +155,7 @@ const helpItems = computed<CategoryItemType[]>(() => {
 })
 
 const openUrl = (item: ItemType) => {
+console.debug(`>>> Entering openUrl(item=${item})`);
   if (item.e) {
     $e(item.e, {
       trigger: 'mini-sidebar',
@@ -171,6 +174,7 @@ const openUrl = (item: ItemType) => {
   if (item.copyBtn && copyBtnRef.value) {
     copyBtnRef.value?.[0]?.copyContent?.(item.title)
   }
+console.debug(`<<< Exiting openUrl(item=${item})`);
 }
 </script>
 

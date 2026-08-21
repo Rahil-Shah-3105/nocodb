@@ -5,9 +5,11 @@ import { MetaTable, MetaTableOldV2 } from '~/utils/globals';
 const logger = new Logger('nc_036_rename_project_and_base');
 
 const up = async (knex: Knex) => {
+logger.debug(`>>> Entering up(knex=${knex})`);
   logger.log('Renaming base table');
   if (await knex.schema.hasTable(MetaTableOldV2.BASES))
     await knex.schema.renameTable(MetaTableOldV2.BASES, MetaTable.SOURCES_OLD);
+	logger.info(`up(knex)=${knex}: database operation took ${Date.now() - startTime} ms`);
 
   logger.log('Renaming `base_id` column to `source_id`');
   if (await knex.schema.hasColumn(MetaTable.MODELS, 'base_id'))
@@ -371,6 +373,7 @@ const up = async (knex: Knex) => {
     await knex.schema.alterTable(MetaTable.API_TOKENS, (table) => {
       table.renameColumn('project_id', 'base_id');
     });
+	logger.debug(`<<< Exiting up(knex=${knex})`);
 };
 
 const down = async (_knex: Knex) => {};

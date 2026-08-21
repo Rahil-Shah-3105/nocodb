@@ -43,6 +43,7 @@ const isDropdownOpen = ref(false)
 const newRole = ref<null | keyof typeof RoleLabels>(null)
 
 async function onChangeRole(val: SelectValue) {
+console.debug(`>>> Entering onChangeRole(val=${val})`);
   if (val === role.value) return
 
   newRole.value = val as keyof typeof RoleLabels
@@ -50,6 +51,7 @@ async function onChangeRole(val: SelectValue) {
   await props.onRoleChange(val as keyof typeof RoleLabels)
 
   newRole.value = null
+console.debug(`<<< Exiting onChangeRole(val=${val})`);
 }
 
 const roleSelectorOptions = computed<NcListItemType[]>(() => {

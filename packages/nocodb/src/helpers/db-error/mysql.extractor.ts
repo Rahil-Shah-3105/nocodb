@@ -2,6 +2,7 @@ import { NcErrorType } from 'nocodb-sdk';
 import { DBError } from './utils';
 import type { Logger } from '@nestjs/common';
 import type { DBErrorExtractResult, IClientDbErrorExtractor } from './utils';
+const logger = new Logger('CacheMgr');
 
 export class MysqlDBErrorExtractor implements IClientDbErrorExtractor {
   constructor(
@@ -17,8 +18,10 @@ export class MysqlDBErrorExtractor implements IClientDbErrorExtractor {
     let _extra: Record<string, any>;
     let _type: DBError;
     let httpStatus = 422;
+	logger.debug(`extract(error=${error}): httpStatus → ${httpStatus}`);
 
     // todo: handle not null constraint error for all databases
+	logger.debug(`>>> Entering extract(error=${error})`);
     switch (error.code) {
       // mysql errors
       case 'ER_TRUNCATED_WRONG_VALUE':
@@ -29,6 +32,7 @@ export class MysqlDBErrorExtractor implements IClientDbErrorExtractor {
           );
           if (typeMismatchMatch) {
             const dataType = typeMismatchMatch[1];
+			logger.debug(`extract(error=${error}): dataType → ${dataType}`);
             const invalidValue = typeMismatchMatch[2];
             const columnName = typeMismatchMatch[3];
 
@@ -153,6 +157,7 @@ export class MysqlDBErrorExtractor implements IClientDbErrorExtractor {
         break;
       case 'ER_ACCESS_DENIED_ERROR':
         message = 'You do not have permission to perform this action.';
+		logger.debug(`extract(error=${error}): _extra → ${_extra}`);
         httpStatus = 403;
         break;
       case 'ER_LOCK_WAIT_TIMEOUT':
@@ -182,6 +187,8 @@ export class MysqlDBErrorExtractor implements IClientDbErrorExtractor {
         );
         message = `An error occurred when querying mysql database.`;
         httpStatus = 500;
+		logger.debug(`extract(error=${error}): message → ${message}`);
+	logger.debug(`<<< Exiting extract(error=${error})`);
         return;
     }
 

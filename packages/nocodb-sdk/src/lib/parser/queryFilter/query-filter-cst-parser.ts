@@ -5,6 +5,7 @@ import {
   VariableRule,
 } from '../common-cst-parser';
 import type { Rule, Token } from '../common-type';
+import logger from "../../../utils/logger.js";
 
 export interface CstExpressionArguments
   extends Rule<
@@ -77,7 +78,9 @@ export interface FilterGroupSubType {
 export type FilterSubtype = (FilterClauseSubType | FilterGroupSubType)[];
 
 export const parseExpressionArguments = (cst: CstExpressionArguments) => {
+logger.debug(`>>> Entering parseExpressionArguments(cst=${cst})`);
   if (cst.children.VARIABLE) {
+logger.debug(`<<< Exiting parseExpressionArguments(cst=${cst})`);
     return parseVariableAsArray(cst.children.VARIABLE);
   }
   return undefined;
@@ -87,6 +90,7 @@ export const parseMultiClause = (
   cst: CstMultiClause,
   opt?: { logicalOperator?: string }
 ) => {
+logger.debug(`>>> Entering parseMultiClause(cst=${cst},opt=${opt})`);
   const result: FilterGroupSubType = {
     is_group: true,
     logical_op: opt?.logicalOperator ?? 'and',
@@ -102,17 +106,22 @@ export const parseMultiClause = (
         : parseParenClause(clause)
     );
   }
+logger.debug(`<<< Exiting parseMultiClause(cst=${cst},opt=${opt})`);
   return result;
 };
 
 export const parseNotClause = (cst: CstNotClause) => {
+logger.debug(`>>> Entering parseNotClause(cst=${cst})`);
+logger.debug(`<<< Exiting parseNotClause(cst=${cst})`);
   return parseParenClause(cst.children.clause[0], {
     logicalOperator: 'not',
   });
 };
 
 export const parseAndOrClause = (cst: CstAndOrClause) => {
+logger.debug(`>>> Entering parseAndOrClause(cst=${cst})`);
   if (!['~and', '~or'].includes(cst.children.operator[0].image)) {
+logger.debug(`<<< Exiting parseAndOrClause(cst=${cst})`);
     throw new InvalidFilterError({
       message: `Invalid filter expression. Expected a valid logical operator like '~or' or '~and', but found '${cst.children.operator[0].image}'`,
     });
@@ -126,10 +135,12 @@ export const parseParenClause = (
   cst: CstParenClause,
   opt?: { logicalOperator?: string }
 ) => {
+logger.debug(`>>> Entering parseParenClause(cst=${cst},opt=${opt})`);
   const clause = cst.children.clause[0];
   if (clause.name === 'multi_clause') {
     return parseMultiClause(clause, opt);
   } else {
+	logger.debug(`<<< Exiting parseParenClause(cst=${cst},opt=${opt})`);
     return parseCallExpression(clause, opt);
   }
 };
@@ -137,6 +148,7 @@ export const parseCallExpression = (
   cst: CstCallExpression,
   opt?: { logicalOperator?: string }
 ) => {
+logger.debug(`>>> Entering parseCallExpression(cst=${cst},opt=${opt})`);
   const operator = cst.children.OPERATOR[0].image;
 
   const result: FilterClauseSubType = {
@@ -153,18 +165,22 @@ export const parseCallExpression = (
       cst.children.expression_arguments[0]
     );
     result.value = variables;
+	logger.debug(`parseCallExpression(cst=${cst},opt=${opt}): result.value → ${result.value}`);
   }
   handleBlankOperator(result);
   handleInOperator(result);
   handleOperatorAndValue(result);
+logger.debug(`<<< Exiting parseCallExpression(cst=${cst},opt=${opt})`);
   return result;
 };
 
 const handleBlankOperator = (filter: FilterClauseSubType) => {
+logger.debug(`>>> Entering handleBlankOperator(filter=${filter})`);
   switch (filter.comparison_op) {
     case 'is':
       if (filter.value?.[0] === 'blank') {
         filter.comparison_op = 'blank';
+		logger.debug(`handleBlankOperator(filter=${filter}): filter.comparison_op → ${filter.comparison_op}`);
         filter.value = undefined;
       } else if (filter.value?.[0] === 'notblank') {
         filter.comparison_op = 'notblank';
@@ -181,15 +197,19 @@ const handleBlankOperator = (filter: FilterClauseSubType) => {
       filter.comparison_op = 'notblank';
       break;
   }
+logger.debug(`<<< Exiting handleBlankOperator(filter=${filter})`);
 };
 
 const handleInOperator = (filter: FilterClauseSubType) => {
+logger.debug(`>>> Entering handleInOperator(filter=${filter})`);
   if (filter.comparison_op === 'in' && !Array.isArray(filter.value)) {
     filter.value = (filter.value as string)?.split(',');
+	logger.debug(`<<< Exiting handleInOperator(filter=${filter})`);
   }
 };
 
 const handleOperatorAndValue = (filter: FilterClauseSubType) => {
+logger.debug(`>>> Entering handleOperatorAndValue(filter=${filter})`);
   if (
     Array.isArray(filter.value) &&
     [
@@ -233,9 +253,12 @@ const handleOperatorAndValue = (filter: FilterClauseSubType) => {
     ['eq', 'neq', 'gb_eq'].includes(filter.comparison_op)
   ) {
     filter.value = '';
+	logger.debug(`<<< Exiting handleOperatorAndValue(filter=${filter})`);
   }
 };
 
 export const parseCst = (cst: CstMultiClause) => {
+logger.debug(`>>> Entering parseCst(cst=${cst})`);
+logger.debug(`<<< Exiting parseCst(cst=${cst})`);
   return parseMultiClause(cst);
 };

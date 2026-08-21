@@ -27,7 +27,9 @@ const computedTags = computed(() => {
 })
 
 const removeColumnId = (colId: string) => {
+console.debug(`>>> Entering removeColumnId(colId=${colId})`);
   triggerFields.value = triggerFields.value?.filter((k) => k !== colId)
+console.debug(`<<< Exiting removeColumnId(colId=${colId})`);
 }
 </script>
 

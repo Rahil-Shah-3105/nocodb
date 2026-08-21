@@ -132,6 +132,7 @@ export class AtImportProcessor {
   ) {}
 
   async job(job: Job<AtImportJobData>) {
+	logger.debug(`>>> Entering job(job=${job})`);
     this.debugLog(`job started for ${job.id}`);
 
     const context = job.data.context;
@@ -139,6 +140,7 @@ export class AtImportProcessor {
     const syncDB = job.data;
 
     const parentAuditId = await Noco.ncAudit.genNanoid(MetaTable.AUDIT);
+	logger.debug(`job(job=${job}): parentAuditId → ${parentAuditId}`);
     const req = {
       user: {
         id: syncDB.user.id,
@@ -168,52 +170,70 @@ export class AtImportProcessor {
     }
 
     const sMapEM = new EntityMap('aTblId', 'ncId', 'ncName', 'ncParent');
+	logger.debug(`job(job=${job}): sMapEM → ${sMapEM}`);
     await sMapEM.init();
     const userRole = syncDB.user.roles
       .split(',')
       .reduce((rolesObj, role) => ({ [role]: true, ...rolesObj }));
 
+	logger.debug(`<<< Exiting job(job=${job})`);
     const sMap = {
       // static mapping records between aTblId && ncId
       async addToMappingTbl(aTblId, ncId, ncName, ncParent?) {
+		logger.debug(`>>> Entering addToMappingTbl(aTblId=${aTblId},ncId=${ncId},ncName=${ncName},ncParent=${ncParent})`);
         await sMapEM.addRow({ aTblId, ncId, ncName, ncParent });
+		logger.debug(`<<< Exiting addToMappingTbl(aTblId=${aTblId},ncId=${ncId},ncName=${ncName},ncParent=${ncParent})`);
       },
 
       // get NcID from airtable ID
       async getNcIdFromAtId(aId) {
+		logger.debug(`>>> Entering getNcIdFromAtId(aId=${aId})`);
+		logger.debug(`<<< Exiting getNcIdFromAtId(aId=${aId})`);
         return (await sMapEM.getRow('aTblId', aId, ['ncId']))?.ncId;
       },
 
       // get nc Parent from airtable ID
       async getNcParentFromAtId(aId) {
+		logger.debug(`>>> Entering getNcParentFromAtId(aId=${aId})`);
+		logger.debug(`<<< Exiting getNcParentFromAtId(aId=${aId})`);
         return (await sMapEM.getRow('aTblId', aId, ['ncParent']))?.ncParent;
       },
 
       // get nc-title from airtable ID
       async getNcNameFromAtId(aId) {
+		logger.debug(`>>> Entering getNcNameFromAtId(aId=${aId})`);
+		logger.debug(`<<< Exiting getNcNameFromAtId(aId=${aId})`);
         return (await sMapEM.getRow('aTblId', aId, ['ncName']))?.ncName;
       },
     };
 
     const logBasic = (log) => {
+	logger.debug(`>>> Entering logBasic(log=${log})`);
       this.jobsLogService.sendLog(job, { message: log });
       this.debugLog(log);
+	logger.debug(`<<< Exiting logBasic(log=${log})`);
     };
 
     const logWarning = (log) => {
+	logger.debug(`>>> Entering logWarning(log=${log})`);
       this.jobsLogService.sendLog(job, { message: `WARNING: ${log}` });
       this.debugLog(log);
+	logger.debug(`<<< Exiting logWarning(log=${log})`);
     };
 
     const logDetailed = (log) => {
+	logger.debug(`>>> Entering logDetailed(log=${log})`);
       if (debugMode) this.jobsLogService.sendLog(job, { message: log });
       this.debugLog(log);
+	logger.debug(`<<< Exiting logDetailed(log=${log})`);
     };
 
     const perfStats = [];
 
     const recordPerfStart = () => {
+	logger.debug('>>> Entering recordPerfStart()');
       if (!debugMode) return 0;
+	logger.debug('<<< Exiting recordPerfStart()');
       return Date.now();
     };
 
@@ -247,14 +267,18 @@ export class AtImportProcessor {
     const atFieldAliasToNcFieldAlias = {};
 
     const addFieldAlias = (ncTableTitle, atFieldAlias, ncFieldAlias) => {
+	logger.debug(`>>> Entering addFieldAlias(ncTableTitle=${ncTableTitle},atFieldAlias=${atFieldAlias},ncFieldAlias=${ncFieldAlias})`);
       if (!atFieldAliasToNcFieldAlias[ncTableTitle]) {
         atFieldAliasToNcFieldAlias[ncTableTitle] = {};
       }
       atFieldAliasToNcFieldAlias[ncTableTitle][atFieldAlias] = ncFieldAlias;
+	logger.debug(`<<< Exiting addFieldAlias(ncTableTitle=${ncTableTitle},atFieldAlias=${atFieldAlias},ncFieldAlias=${ncFieldAlias})`);
     };
     const uniqueTableNameGen = getUniqueNameGenerator('sheet');
 
     const getNcFieldAlias = (ncTableTitle, atFieldAlias) => {
+	logger.debug(`>>> Entering getNcFieldAlias(ncTableTitle=${ncTableTitle},atFieldAlias=${atFieldAlias})`);
+	logger.debug(`<<< Exiting getNcFieldAlias(ncTableTitle=${ncTableTitle},atFieldAlias=${atFieldAlias})`);
       return atFieldAliasToNcFieldAlias[ncTableTitle][atFieldAlias];
     };
 
@@ -266,9 +290,11 @@ export class AtImportProcessor {
 
     // Helper to get or initialize view names array for a table
     const getViewNames = (tableId: string): string[] => {
+	logger.debug(`>>> Entering getViewNames(tableId=${tableId})`);
       if (!viewNamesByTable.has(tableId)) {
         viewNamesByTable.set(tableId, []);
       }
+	logger.debug(`<<< Exiting getViewNames(tableId=${tableId})`);
       return viewNamesByTable.get(tableId)!;
     };
 
@@ -306,12 +332,14 @@ export class AtImportProcessor {
           type ? ` (${type})` : ``
         } :: ${reason}`,
       );
+	logger.debug(`<<< Exiting updateMigrationSkipLog(tbl=${tbl},col=${col},type=${type},reason=${reason})`);
     };
 
     // mapping table
     //
 
     const getAirtableSchema = async (sDB) => {
+	logger.debug(`>>> Entering getAirtableSchema(sDB=${sDB})`);
       const start = Date.now();
       if (!sDB.shareId)
         throw {
@@ -321,12 +349,15 @@ export class AtImportProcessor {
 
       if (sDB.shareId.startsWith('exp')) {
         const template = await FetchAT.readTemplate(sDB.shareId);
+		logger.debug(`getAirtableSchema(sDB=${sDB}): template → ${template}`);
         await FetchAT.initialize(template.template.exploreApplication.shareId);
       } else {
         await FetchAT.initialize(sDB.shareId, sDB.appId);
       }
       const ft = await FetchAT.read();
+	logger.debug(`getAirtableSchema(sDB=${sDB}): ft → ${ft}`);
       const duration = Date.now() - start;
+	logger.debug(`getAirtableSchema(sDB=${sDB}): duration → ${duration}`);
       rtc.fetchAt.count++;
       rtc.fetchAt.time += duration;
 
@@ -346,20 +377,27 @@ export class AtImportProcessor {
       // store copy of airtable schema globally
       g_aTblSchema = file.tableSchemas;
 
+	logger.debug(`<<< Exiting getAirtableSchema(sDB=${sDB})`);
       return file;
     };
 
     const getViewData = async (viewId) => {
+	logger.debug(`>>> Entering getViewData(viewId=${viewId})`);
       const start = Date.now();
       const ft = await FetchAT.readView(viewId);
+	logger.debug(`getViewData(viewId=${viewId}): ft → ${ft}`);
       const duration = Date.now() - start;
+	logger.debug(`getViewData(viewId=${viewId}): duration → ${duration}`);
       rtc.fetchAt.count++;
       rtc.fetchAt.time += duration;
 
+	logger.debug(`<<< Exiting getViewData(viewId=${viewId})`);
       return ft.view;
     };
 
     const getRootDbType = () => {
+	logger.debug('>>> Entering getRootDbType()');
+	logger.debug('<<< Exiting getRootDbType()');
       return ncCreatedProjectSchema?.sources.find(
         (el) => el.id === syncDB.sourceId,
       )?.type;
@@ -400,10 +438,12 @@ export class AtImportProcessor {
 
       // truncate to 50 chars if character if exceeds above 50
       const col_name = sanitizeColumnName(name, getRootDbType())?.slice(0, 50);
+	logger.debug(`nc_getSanitizedColumnName(name=${name},table_name=${table_name}): col_name → ${col_name}`);
 
       // for knex, replace . with _
       const col_alias = name.trim().replace(/\./g, '_');
 
+	logger.debug(`<<< Exiting nc_getSanitizedColumnName(name=${name},table_name=${table_name})`);
       return {
         title: uniqueFieldNameGen(col_alias),
         column_name: uniqueColNameGen(col_name),
@@ -418,9 +458,11 @@ export class AtImportProcessor {
     // aTbl: retrieve column name from column ID
     //
     const aTbl_getColumnName = (colId): any => {
+	logger.debug(`>>> Entering aTbl_getColumnName(colId=${colId})`);
       for (let i = 0; i < g_aTblSchema.length; i++) {
         const sheetObj = g_aTblSchema[i];
         const column = sheetObj.columns.find((col) => col.id === colId);
+		logger.debug(`aTbl_getColumnName(colId=${colId}): column → ${column}`);
         if (column !== undefined)
           return {
             tn: sheetObj.name,
@@ -432,12 +474,16 @@ export class AtImportProcessor {
     // retrieve nc column schema from using aTbl field ID as reference
     //
     const nc_getColumnSchema = async (aTblFieldId) => {
+	logger.debug(`>>> Entering nc_getColumnSchema(aTblFieldId=${aTblFieldId})`);
       const ncTblId = await sMap.getNcParentFromAtId(aTblFieldId);
       const ncColId = await sMap.getNcIdFromAtId(aTblFieldId);
+	logger.debug(`nc_getColumnSchema(aTblFieldId=${aTblFieldId}): ncTblId → ${ncTblId}`);
+	logger.debug(`nc_getColumnSchema(aTblFieldId=${aTblFieldId}): ncColId → ${ncColId}`);
 
       // not migrated column, skip
       if (!ncColId || !ncTblId) return 0;
 
+	logger.debug(`<<< Exiting nc_getColumnSchema(aTblFieldId=${aTblFieldId})`);
       return ncSchema.tablesById[ncTblId].columns.find((x) => x.id === ncColId);
     };
 
@@ -445,14 +491,18 @@ export class AtImportProcessor {
     // optimize: create a look-up table & re-use information
     //
     const nc_getTableSchema = async (tableName) => {
+	logger.debug(`>>> Entering nc_getTableSchema(tableName=${tableName})`);
+	logger.debug(`<<< Exiting nc_getTableSchema(tableName=${tableName})`);
       return ncSchema.tables.find((x) => x.title === tableName);
     };
 
     // map UIDT
     //
     const getNocoType = (col) => {
+	logger.debug(`>>> Entering getNocoType(col=${col})`);
       // start with default map
       let ncType = aTblNcTypeMap[col.type];
+	logger.debug(`getNocoType(col=${col}): ncType → ${ncType}`);
 
       // types email & url are marked as text
       // types currency & percent, duration are marked as number
@@ -495,12 +545,14 @@ export class AtImportProcessor {
           break;
       }
 
+	logger.debug(`<<< Exiting getNocoType(col=${col})`);
       return ncType;
     };
 
     // retrieve additional options associated with selected data types
     //
     const getNocoTypeOptions = async (col: any): Promise<any> => {
+	logger.debug(`>>> Entering getNocoTypeOptions(col=${col})`);
       switch (col.type) {
         case 'select':
         case 'multiSelect': {
@@ -548,6 +600,7 @@ export class AtImportProcessor {
           return { type: col.type, data: options };
         }
         default:
+		logger.debug(`<<< Exiting getNocoTypeOptions(col=${col})`);
           return { type: undefined };
       }
     };
@@ -555,6 +608,7 @@ export class AtImportProcessor {
     // convert to Nc schema (basic, excluding relations)
     //
     const tablesPrepare = async (tblSchema: any[]) => {
+	logger.debug(`>>> Entering tablesPrepare(tblSchema=${tblSchema})`);
       const tables: any[] = [];
 
       for (let i = 0; i < tblSchema.length; ++i) {
@@ -586,6 +640,7 @@ export class AtImportProcessor {
           getRootDbType(),
         );
 
+		logger.debug(`tablesPrepare(tblSchema=${tblSchema}): sanitizedName → ${sanitizedName}`);
         // truncate to 47 chars to leave room for _XX suffix (e.g., _2, _10)
         sanitizedName = sanitizedName?.slice(0, 47);
 
@@ -600,9 +655,13 @@ export class AtImportProcessor {
         table.columns = [];
 
         const source = await Source.get(context, syncDB.sourceId);
+		const _startApi_tablesPrepare = Date.now();
+		logger.info(`tablesPrepare(tblSchema=${tblSchema}): API call took ${Date.now() - _startApi_tablesPrepare} ms`);
+		logger.debug(`tablesPrepare(tblSchema=${tblSchema}): source → ${source}`);
 
         const sqlUi = SqlUiFactory.create({ client: source.type });
 
+		logger.debug(`tablesPrepare(tblSchema=${tblSchema}): sqlUi → ${sqlUi}`);
         const sysColumns = [
           ...sqlUi.getNewTableColumns().filter((c) => c.column_name === 'id'),
           {
@@ -653,6 +712,7 @@ export class AtImportProcessor {
           // Add description to column
           if (col?.description) {
             ncCol.description = col.description;
+			logger.debug(`tablesPrepare(tblSchema=${tblSchema}): ncCol.description → ${ncCol.description}`);
           }
 
           // not supported datatype: pure formula field
@@ -668,9 +728,12 @@ export class AtImportProcessor {
               continue;
             } else {
               ncCol.formula = '""';
+			logger.debug(`tablesPrepare(tblSchema=${tblSchema}): ncCol.formula → ${ncCol.formula}`);
               ncCol.formula_raw = '""';
+			logger.debug(`tablesPrepare(tblSchema=${tblSchema}): ncCol.formula_raw → ${ncCol.formula_raw}`);
 
               let formulaTextParsed = col.typeOptions?.formulaTextParsed || '';
+			logger.debug(`tablesPrepare(tblSchema=${tblSchema}): formulaTextParsed → ${formulaTextParsed}`);
               // Replace any column_*_fldId pattern with the corresponding column title
               formulaTextParsed = formulaTextParsed.replace(
                 /{column_[^{}]*?_(fld[a-zA-Z0-9]+)}/g,
@@ -710,7 +773,10 @@ export class AtImportProcessor {
           if (['sqlite3', 'mysql2'].includes(getRootDbType())) {
             if (ncCol.uidt === UITypes.Decimal) {
               ncCol.dt = 'double';
+			logger.debug(`tablesPrepare(tblSchema=${tblSchema}): ncCol.dt → ${ncCol.dt}`);
+			logger.debug(`tablesPrepare(tblSchema=${tblSchema}): ncCol.dtxs → ${ncCol.dtxs}`);
               ncCol.dtxp = 22;
+			logger.debug(`tablesPrepare(tblSchema=${tblSchema}): ncCol.dtxp → ${ncCol.dtxp}`);
               ncCol.dtxs = '2';
             }
           }
@@ -725,6 +791,8 @@ export class AtImportProcessor {
                 options: [...colOptions.data],
               };
 
+			logger.debug(`tablesPrepare(tblSchema=${tblSchema}): colOptions → ${colOptions}`);
+			logger.debug(`tablesPrepare(tblSchema=${tblSchema}): ncCol.colOptions → ${ncCol.colOptions}`);
               if (['mysql', 'mysql2'].includes(getRootDbType())) {
                 // if options are empty, configure '' as an option
                 ncCol.dtxp =
@@ -742,10 +810,12 @@ export class AtImportProcessor {
 
         tables.push(table);
       }
+	logger.debug(`<<< Exiting tablesPrepare(tblSchema=${tblSchema})`);
       return tables;
     };
 
     const nocoCreateBaseSchema = async (aTblSchema) => {
+	logger.debug(`>>> Entering nocoCreateBaseSchema(aTblSchema=${aTblSchema})`);
       // base schema preparation: exclude
       const tables: any[] = await tablesPrepare(aTblSchema);
 
@@ -765,11 +835,14 @@ export class AtImportProcessor {
           operationSource: OperationSource.AT_IMPORT,
         });
         recordPerfStats(_perfStart, 'dbTable.create');
+		logger.debug(`nocoCreateBaseSchema(aTblSchema=${aTblSchema}): _perfStart → ${_perfStart}`);
+		logger.debug(`nocoCreateBaseSchema(aTblSchema=${aTblSchema}): table → ${table}`);
 
         updateNcTblSchema(table);
 
         // Register table's default grid view in tracking map
         const viewNames = getViewNames(table.id);
+		logger.debug(`nocoCreateBaseSchema(aTblSchema=${aTblSchema}): viewNames → ${viewNames}`);
         const defaultView = table.views?.[0]; // First view is default grid
         if (defaultView?.title) {
           viewNames.push(defaultView.title);
@@ -821,6 +894,7 @@ export class AtImportProcessor {
           req,
         });
         recordPerfStats(_perfStart, 'dbView.update');
+		logger.debug(`nocoCreateBaseSchema(aTblSchema=${aTblSchema}): aTbl_grid → ${aTbl_grid}`);
 
         await updateNcTblSchemaById(table.id);
 
@@ -832,10 +906,12 @@ export class AtImportProcessor {
         );
       }
 
+	logger.debug(`<<< Exiting nocoCreateBaseSchema(aTblSchema=${aTblSchema})`);
       return tables;
     };
 
     const nocoCreateLinkToAnotherRecord = async (aTblSchema) => {
+	logger.debug(`>>> Entering nocoCreateLinkToAnotherRecord(aTblSchema=${aTblSchema})`);
       // Link to another RECORD
       for (let idx = 0; idx < aTblSchema.length; idx++) {
         const aTblLinkColumns = aTblSchema[idx].columns.filter(
@@ -867,6 +943,7 @@ export class AtImportProcessor {
             if (!nc_isLinkExists(aTblLinkColumns[i].id)) {
               // parent table ID
               const srcTableId = await sMap.getNcIdFromAtId(aTblSchema[idx].id);
+			logger.debug(`nocoCreateLinkToAnotherRecord(aTblSchema=${aTblSchema}): srcTableId → ${srcTableId}`);
 
               // find child table name from symmetric column ID specified
               // self link, symmetricColumnId field will be undefined
@@ -876,6 +953,7 @@ export class AtImportProcessor {
 
               // retrieve child table ID (nc) from table name
               let childTableId = srcTableId;
+			logger.debug(`nocoCreateLinkToAnotherRecord(aTblSchema=${aTblSchema}): childTableId → ${childTableId}`);
               if (childTable) {
                 childTableId = (await nc_getTableSchema(childTable.tn)).id;
               }
@@ -964,6 +1042,7 @@ export class AtImportProcessor {
               );
 
               let _perfStart = recordPerfStart();
+			logger.debug(`nocoCreateLinkToAnotherRecord(aTblSchema=${aTblSchema}): _perfStart → ${_perfStart}`);
               const childTblSchema: any =
                 await this.tablesService.getTableWithAccessibleViews(context, {
                   tableId: ncLinkMappingTable[x].nc.childId,
@@ -1057,6 +1136,7 @@ export class AtImportProcessor {
               );
               recordPerfStats(_perfStart, 'dbTableColumn.update');
 
+			logger.debug(`<<< Exiting nocoCreateLinkToAnotherRecord(aTblSchema=${aTblSchema})`);
               updateNcTblSchema(ncTbl);
 
               const ncId = ncTbl.columns.find(
@@ -1075,6 +1155,7 @@ export class AtImportProcessor {
     };
 
     const nocoCreateLookups = async (aTblSchema) => {
+	logger.debug(`>>> Entering nocoCreateLookups(aTblSchema=${aTblSchema})`);
       // LookUps
       for (let idx = 0; idx < aTblSchema.length; idx++) {
         const aTblColumns = aTblSchema[idx].columns.filter(
@@ -1253,6 +1334,7 @@ export class AtImportProcessor {
     };
 
     const getRollupNcFunction = (aTblFunction) => {
+	logger.debug(`>>> Entering getRollupNcFunction(aTblFunction=${aTblFunction})`);
       const fn = aTblFunction.split('(')[0];
       const aTbl_ncRollUp = {
         AND: '',
@@ -1270,10 +1352,12 @@ export class AtImportProcessor {
         SUM: 'sum',
         XOR: '',
       };
+	logger.debug(`getRollupNcFunction(aTblFunction=${aTblFunction}): fn → ${fn}`);
       return aTbl_ncRollUp[fn];
     };
 
     const nocoCreateRollup = async (aTblSchema) => {
+	logger.debug(`>>> Entering nocoCreateRollup(aTblSchema=${aTblSchema})`);
       // Rollup
       for (let idx = 0; idx < aTblSchema.length; idx++) {
         const aTblColumns = aTblSchema[idx].columns.filter(
@@ -1282,6 +1366,7 @@ export class AtImportProcessor {
 
         // parent table ID
         const srcTableId = await sMap.getNcIdFromAtId(aTblSchema[idx].id);
+		logger.debug(`nocoCreateRollup(aTblSchema=${aTblSchema}): srcTableId → ${srcTableId}`);
         const srcTableSchema = ncSchema.tablesById[srcTableId];
 
         if (aTblColumns.length) {
@@ -1410,6 +1495,7 @@ export class AtImportProcessor {
                 ncTbl.id,
               );
             } catch (e) {
+			logger.error(`Exception in nocoCreateRollup(aTblSchema=${aTblSchema}): ${(e as Error).message}`, e);
               logWarning(
                 `Skipped creating rollup column ${aTblColumns[i].name} :: ${e.message}`,
               );
@@ -1421,6 +1507,7 @@ export class AtImportProcessor {
     };
 
     const nocoLookupForRollup = async () => {
+	logger.debug('>>> Entering nocoLookupForRollup()');
       const nestedCnt = nestedLookupTbl.length;
       for (let i = 0; i < nestedLookupTbl.length; i++) {
         const srcTableId = nestedLookupTbl[0].srcTableId;
@@ -1465,6 +1552,7 @@ export class AtImportProcessor {
           operationSource: OperationSource.AT_IMPORT,
         });
         recordPerfStats(_perfStart, 'dbTableColumn.create');
+		logger.debug(`nocoLookupForRollup(): _perfStart → ${_perfStart}`);
 
         updateNcTblSchema(ncTbl);
 
@@ -1480,10 +1568,12 @@ export class AtImportProcessor {
 
         // remove entry
         nestedLookupTbl.splice(0, 1);
+		logger.debug('<<< Exiting nocoLookupForRollup()');
       }
     };
 
     const nocoSetPrimary = async (aTblSchema) => {
+	logger.debug(`>>> Entering nocoSetPrimary(aTblSchema=${aTblSchema})`);
       for (let idx = 0; idx < aTblSchema.length; idx++) {
         logDetailed(
           `[${idx + 1}/${aTblSchema.length}] Configuring Display value : ${
@@ -1493,6 +1583,7 @@ export class AtImportProcessor {
 
         const pColId = aTblSchema[idx].primaryColumnId;
         const ncColId = await sMap.getNcIdFromAtId(pColId);
+		logger.debug(`nocoSetPrimary(aTblSchema=${aTblSchema}): ncColId → ${ncColId}`);
 
         // skip primary column configuration if we field not migrated
         if (ncColId) {
@@ -1503,10 +1594,12 @@ export class AtImportProcessor {
             req,
           });
           recordPerfStats(_perfStart, 'dbTableColumn.primaryColumnSet');
+		logger.debug(`nocoSetPrimary(aTblSchema=${aTblSchema}): _perfStart → ${_perfStart}`);
 
           // update schema
           const ncTblId = await sMap.getNcIdFromAtId(aTblSchema[idx].id);
           await updateNcTblSchemaById(ncTblId);
+		logger.debug(`nocoSetPrimary(aTblSchema=${aTblSchema}): ncTblId → ${ncTblId}`);
         }
       }
     };
@@ -1738,12 +1831,15 @@ export class AtImportProcessor {
     };
 
     const nc_isLinkExists = (airtableFieldId) => {
+	logger.debug(`>>> Entering nc_isLinkExists(airtableFieldId=${airtableFieldId})`);
+	logger.debug(`<<< Exiting nc_isLinkExists(airtableFieldId=${airtableFieldId})`);
       return !!ncLinkMappingTable.find(
         (x) => x.aTbl.typeOptions.symmetricColumnId === airtableFieldId,
       );
     };
 
     const nocoCreateProject = async (projName) => {
+	logger.debug(`>>> Entering nocoCreateProject(projName=${projName})`);
       // create empty base (XC-DB)
       logDetailed(`Create Base: ${projName}`);
       const _perfStart = recordPerfStart();
@@ -1754,10 +1850,13 @@ export class AtImportProcessor {
         req,
       });
 
+	logger.debug(`nocoCreateProject(projName=${projName}): _perfStart → ${_perfStart}`);
       recordPerfStats(_perfStart, 'base.create');
+	logger.debug(`<<< Exiting nocoCreateProject(projName=${projName})`);
     };
 
     const nocoGetProject = async (projId) => {
+	logger.debug(`>>> Entering nocoGetProject(projId=${projId})`);
       // create empty base (XC-DB)
       logDetailed(`Getting base meta: ${projId}`);
       const _perfStart = recordPerfStart();
@@ -1768,9 +1867,11 @@ export class AtImportProcessor {
         },
       );
       recordPerfStats(_perfStart, 'base.read');
+	logger.debug(`nocoGetProject(projId=${projId}): _perfStart → ${_perfStart}`);
     };
 
     const nocoConfigureGalleryView = async (sDB, aTblSchema) => {
+	logger.debug(`>>> Entering nocoConfigureGalleryView(sDB=${sDB},aTblSchema=${aTblSchema})`);
       if (!sDB.options.syncViews) return;
       for (let idx = 0; idx < aTblSchema.length; idx++) {
         const tblId = (await nc_getTableSchema(aTblSchema[idx].name)).id;
@@ -1778,6 +1879,7 @@ export class AtImportProcessor {
           (x) => x.type === 'gallery',
         );
 
+		logger.debug(`nocoConfigureGalleryView(sDB=${sDB},aTblSchema=${aTblSchema}): tblId → ${tblId}`);
         const configuredViews =
           rtc.view.grid + rtc.view.gallery + rtc.view.form;
         rtc.view.gallery += galleryViews.length;
@@ -1798,6 +1900,7 @@ export class AtImportProcessor {
             { prefix: null, separator: '_', counterFormat: '{counter}' },
           );
           viewNames.push(viewName); // Add to tracking
+		logger.debug(`nocoConfigureGalleryView(sDB=${sDB},aTblSchema=${aTblSchema}): viewNames → ${viewNames}`);
           const viewDescription = aView?.description;
 
           logBasic(
@@ -1818,13 +1921,16 @@ export class AtImportProcessor {
             req,
           });
           recordPerfStats(_perfStart, 'dbView.galleryCreate');
+		logger.debug(`nocoConfigureGalleryView(sDB=${sDB},aTblSchema=${aTblSchema}): _perfStart → ${_perfStart}`);
 
           await updateNcTblSchemaById(tblId);
+		logger.debug(`<<< Exiting nocoConfigureGalleryView(sDB=${sDB},aTblSchema=${aTblSchema})`);
         }
       }
     };
 
     const nocoConfigureFormView = async (sDB, aTblSchema) => {
+	logger.debug(`>>> Entering nocoConfigureFormView(sDB=${sDB},aTblSchema=${aTblSchema})`);
       if (!sDB.options.syncViews) return;
       for (let idx = 0; idx < aTblSchema.length; idx++) {
         const tblId = await sMap.getNcIdFromAtId(aTblSchema[idx].id);
@@ -1832,6 +1938,7 @@ export class AtImportProcessor {
           (x) => x.type === 'form',
         );
 
+		logger.debug(`nocoConfigureFormView(sDB=${sDB},aTblSchema=${aTblSchema}): tblId → ${tblId}`);
         const configuredViews =
           rtc.view.grid + rtc.view.gallery + rtc.view.form;
         rtc.view.form += formViews.length;
@@ -1844,6 +1951,7 @@ export class AtImportProcessor {
             (x) => x.id === formViews[i].id,
           );
 
+		logger.debug(`nocoConfigureFormView(sDB=${sDB},aTblSchema=${aTblSchema}): vData → ${vData}`);
           const viewNames = getViewNames(tblId);
           const viewName = generateUniqueCopyName(
             aView?.name || 'Form',
@@ -1851,6 +1959,7 @@ export class AtImportProcessor {
             { prefix: null, separator: '_', counterFormat: '{counter}' },
           );
           viewNames.push(viewName); // Add to tracking
+		logger.debug(`nocoConfigureFormView(sDB=${sDB},aTblSchema=${aTblSchema}): viewNames → ${viewNames}`);
           const viewDescription = aView?.description;
 
           logBasic(
@@ -1861,8 +1970,11 @@ export class AtImportProcessor {
 
           // everything is default
           let refreshMode = 'NO_REFRESH';
+		logger.debug(`nocoConfigureFormView(sDB=${sDB},aTblSchema=${aTblSchema}): refreshMode → ${refreshMode}`);
           let msg = 'Thank you for submitting the form!';
+		logger.debug(`nocoConfigureFormView(sDB=${sDB},aTblSchema=${aTblSchema}): msg → ${msg}`);
           let desc = '';
+		logger.debug(`nocoConfigureFormView(sDB=${sDB},aTblSchema=${aTblSchema}): desc → ${desc}`);
 
           // response will not include form object if everything is default
           //
@@ -1887,6 +1999,7 @@ export class AtImportProcessor {
 
           logDetailed(`NC API dbView.formCreate :: ${viewName}`);
           const _perfStart = recordPerfStart();
+		logger.debug(`nocoConfigureFormView(sDB=${sDB},aTblSchema=${aTblSchema}): _perfStart → ${_perfStart}`);
           // const f = await api.dbView.formCreate(tblId, formData);
           const f = await this.formsService.formViewCreate(context, {
             tableId: tblId,
@@ -1902,22 +2015,27 @@ export class AtImportProcessor {
             }] Create ${viewName}`,
           );
 
+		logger.debug(`<<< Exiting nocoConfigureFormView(sDB=${sDB},aTblSchema=${aTblSchema})`);
           await updateNcTblSchemaById(tblId);
 
           logDetailed(`   Configure show/hide columns`);
           await nc_configureFields(f.id, vData, aTblSchema[idx].name, 'form');
         }
       }
+	logger.debug(`>>> Entering updateNcTblSchemaById(tblId=${tblId})`);
     };
 
     const nocoConfigureGridView = async (sDB, aTblSchema) => {
+	logger.debug(`>>> Entering nocoConfigureGridView(sDB=${sDB},aTblSchema=${aTblSchema})`);
       for (let idx = 0; idx < aTblSchema.length; idx++) {
         const tblId = await sMap.getNcIdFromAtId(aTblSchema[idx].id);
         const gridViews = aTblSchema[idx].views.filter(
           (x) => x.type === 'grid',
         );
 
+		logger.debug(`nocoConfigureGridView(sDB=${sDB},aTblSchema=${aTblSchema}): tblId → ${tblId}`);
         let viewCnt = idx;
+		logger.debug(`nocoConfigureGridView(sDB=${sDB},aTblSchema=${aTblSchema}): viewCnt → ${viewCnt}`);
         if (syncDB.options.syncViews)
           viewCnt = rtc.view.grid + rtc.view.gallery + rtc.view.form;
         rtc.view.grid += gridViews.length;
@@ -1930,6 +2048,7 @@ export class AtImportProcessor {
           logDetailed(`   Axios fetch view-data`);
           // fetch viewData JSON
           const vData = await getViewData(gridViews[i].id);
+		logger.debug(`nocoConfigureGridView(sDB=${sDB},aTblSchema=${aTblSchema}): vData → ${vData}`);
 
           // retrieve view name & associated NC-ID
           const aView = aTblSchema[idx].views.find(
@@ -1943,6 +2062,7 @@ export class AtImportProcessor {
             { prefix: null, separator: '_', counterFormat: '{counter}' },
           );
           viewNames.push(viewName); // Add to tracking
+		logger.debug(`nocoConfigureGridView(sDB=${sDB},aTblSchema=${aTblSchema}): viewNames → ${viewNames}`);
           const viewDescription = aView?.description;
 
           const _perfStart = recordPerfStart();
@@ -1967,6 +2087,7 @@ export class AtImportProcessor {
             } / ${viewName}`,
           );
 
+		logger.debug(`nocoConfigureGridView(sDB=${sDB},aTblSchema=${aTblSchema}): ncViewId → ${ncViewId}`);
           // create view (default already created)
           if (i > 0) {
             logDetailed(`NC API dbView.gridCreate :: ${viewName}`);
@@ -1983,6 +2104,8 @@ export class AtImportProcessor {
               },
             );
             recordPerfStats(_perfStart, 'dbView.gridCreate');
+			logger.debug(`nocoConfigureGridView(sDB=${sDB},aTblSchema=${aTblSchema}): _perfStart → ${_perfStart}`);
+			logger.debug(`nocoConfigureGridView(sDB=${sDB},aTblSchema=${aTblSchema}): viewCreated → ${viewCreated}`);
 
             await updateNcTblSchemaById(tblId);
             await sMap.addToMappingTbl(
@@ -2022,9 +2145,13 @@ export class AtImportProcessor {
           if (vData?.groupLevels) {
             logDetailed(`   Configure group set`);
             await nc_configureGroup(ncViewId, vData.groupLevels);
+			logger.debug(`<<< Exiting nocoConfigureGridView(sDB=${sDB},aTblSchema=${aTblSchema})`);
+			logger.debug(`>>> Entering nc_configureSort(viewId=${viewId},s=${s})`);
+			logger.debug(`<<< Exiting nc_configureSort(viewId=${viewId},s=${s})`);
           }
         }
       }
+	logger.debug(`>>> Entering nc_configureFields(viewId=${viewId},_c=${_c},tblName=${tblName},viewType=${viewType})`);
     };
 
     /* TODO: AT import user handling
@@ -2073,19 +2200,25 @@ export class AtImportProcessor {
           });
         recordPerfStats(_perfStart, 'auth.baseUserAdd');
       }
+	logger.debug(`>>> Entering nc_configureGroup(viewId=${viewId},g=${g})`);
+	logger.debug(`<<< Exiting nc_configureGroup(viewId=${viewId},g=${g})`);
+	logger.error(`Exception in nc_configureGroup(viewId=${viewId},g=${g}): ${(e as Error).message}`, e);
     };
     */
 
     const updateNcTblSchema = (tblSchema) => {
+	logger.debug(`>>> Entering updateNcTblSchema(tblSchema=${tblSchema})`);
       const tblId = tblSchema.id;
 
       // replace entry from array if already exists
       const idx = ncSchema.tables.findIndex((x) => x.id === tblId);
+	logger.debug(`updateNcTblSchema(tblSchema=${tblSchema}): idx → ${idx}`);
       if (idx !== -1) ncSchema.tables.splice(idx, 1);
       ncSchema.tables.push(tblSchema);
 
       // overwrite object if it exists
       ncSchema.tablesById[tblId] = tblSchema;
+	logger.debug(`<<< Exiting updateNcTblSchema(tblSchema=${tblSchema})`);
     };
 
     const updateNcTblSchemaById = async (tblId) => {
@@ -2098,6 +2231,7 @@ export class AtImportProcessor {
         },
       );
       recordPerfStats(_perfStart, 'dbTable.read');
+	logger.debug(`updateNcTblSchemaById(tblId=${tblId}): _perfStart → ${_perfStart}`);
 
       updateNcTblSchema(ncTbl);
     };
@@ -2109,6 +2243,7 @@ export class AtImportProcessor {
     const migrationStats = [];
 
     const generateMigrationStats = async (aTblSchema) => {
+	logger.debug(`>>> Entering generateMigrationStats(aTblSchema=${aTblSchema})`);
       const migrationStatsObj = {
         table_name: '',
         aTbl: {
@@ -2138,6 +2273,7 @@ export class AtImportProcessor {
           (x) => x.type === 'rollup' || x.type === 'count',
         );
 
+		logger.debug(`generateMigrationStats(aTblSchema=${aTblSchema}): migrationStatsObj.table_name → ${migrationStatsObj.table_name}`);
         let invalidColumnId = 0;
         for (let i = 0; i < aTblLookup.length; i++) {
           if (
@@ -2160,9 +2296,13 @@ export class AtImportProcessor {
         migrationStatsObj.aTbl.rollup = aTblRollup.length;
 
         const ncTbl = await nc_getTableSchema(aTblSchema[idx].name);
+		logger.debug(`generateMigrationStats(aTblSchema=${aTblSchema}): ncTbl → ${ncTbl}`);
         const linkColumn = ncTbl.columns.filter((x) => isLinksOrLTAR(x));
+		logger.debug(`generateMigrationStats(aTblSchema=${aTblSchema}): linkColumn → ${linkColumn}`);
         const lookup = ncTbl.columns.filter((x) => x.uidt === UITypes.Lookup);
+		logger.debug(`generateMigrationStats(aTblSchema=${aTblSchema}): lookup → ${lookup}`);
         const rollup = ncTbl.columns.filter((x) => x.uidt === UITypes.Rollup);
+		logger.debug(`generateMigrationStats(aTblSchema=${aTblSchema}): rollup → ${rollup}`);
 
         // all links hardwired as m2m. m2m generates additional tables per link
         // hence link/2
@@ -2181,12 +2321,16 @@ export class AtImportProcessor {
         return accumulator + object.nc.columns;
       }, 0);
       const linkSum = migrationStats.reduce((accumulator, object) => {
+		logger.debug(`generateMigrationStats(aTblSchema=${aTblSchema}): columnSum → ${columnSum}`);
         return accumulator + object.nc.links;
       }, 0);
       const lookupSum = migrationStats.reduce((accumulator, object) => {
+		logger.debug(`generateMigrationStats(aTblSchema=${aTblSchema}): linkSum → ${linkSum}`);
         return accumulator + object.nc.lookup;
       }, 0);
       const rollupSum = migrationStats.reduce((accumulator, object) => {
+		logger.debug(`generateMigrationStats(aTblSchema=${aTblSchema}): lookupSum → ${lookupSum}`);
+	logger.debug(`generateMigrationStats(aTblSchema=${aTblSchema}): rollupSum → ${rollupSum}`);
         return accumulator + object.nc.rollup;
       }, 0);
 
@@ -2206,8 +2350,10 @@ export class AtImportProcessor {
       logBasic(`:: Total Nested Links: ${rtc.data.nestedLinks}`);
 
       const duration = Date.now() - start;
+	logger.debug(`generateMigrationStats(aTblSchema=${aTblSchema}): duration → ${duration}`);
       logBasic(`:: Migration time:      ${duration}`);
       logBasic(`:: Axios fetch count:   ${rtc.fetchAt.count}`);
+	logger.debug(`<<< Exiting generateMigrationStats(aTblSchema=${aTblSchema})`);
       logBasic(`:: Axios fetch time:    ${rtc.fetchAt.time}`);
 
       this.telemetryService.sendEvent({
@@ -2378,6 +2524,7 @@ export class AtImportProcessor {
           rtc.filter++;
         }
       }
+	logger.debug(`<<< Exiting nc_configureFilters(viewId=${viewId},f=${f})`);
     };
 
     //////////////////////////////
@@ -2389,6 +2536,7 @@ export class AtImportProcessor {
       for (let i = 0; i < g.length; i++) {
         const group = g[i];
         const colSchema = await nc_getColumnSchema(group.columnId);
+		logger.debug(`nc_configureGroup(viewId=${viewId},g=${g}): colSchema → ${colSchema}`);
 
         // column not available;
         // one of not migrated column;
@@ -2417,6 +2565,7 @@ export class AtImportProcessor {
           datatype === UITypes.Collaborator ||
           datatype === UITypes.Number
         ) {
+		logger.debug(`nc_configureGroup(viewId=${viewId},g=${g}): datatype → ${datatype}`);
           ncGroup.push({
             group_column_id: columnId,
             direction: group.order,
@@ -2438,6 +2587,7 @@ export class AtImportProcessor {
         viewId: viewId,
       });
       for (let i = 0; i < ncGroup.length; i++) {
+		logger.debug(`nc_configureGroup(viewId=${viewId},g=${g}): viewDetails → ${viewDetails}`);
         const ncViewColumnId = viewDetails.find(
           (x) => x.fk_column_id === ncGroup[i].group_column_id,
         )?.id;
@@ -2453,6 +2603,7 @@ export class AtImportProcessor {
             req,
           });
         } catch (e) {
+		logger.debug(`<<< Exiting nc_configureGroup(viewId=${viewId},g=${g})`);
           // ignore
         }
       }
@@ -2461,8 +2612,10 @@ export class AtImportProcessor {
     //////////////////////////////
 
     const nc_configureSort = async (viewId, s) => {
+	logger.debug(`>>> Entering nc_configureSort(viewId=${viewId},s=${s})`);
       for (let i = 0; i < s.sortSet.length; i++) {
         const columnId = (await nc_getColumnSchema(s.sortSet[i].columnId))?.id;
+		logger.debug(`nc_configureSort(viewId=${viewId},s=${s}): columnId → ${columnId}`);
 
         if (columnId) {
           const _perfStart = recordPerfStart();
@@ -2475,8 +2628,10 @@ export class AtImportProcessor {
             req,
           });
           recordPerfStats(_perfStart, 'dbTableSort.create');
+		logger.debug(`nc_configureSort(viewId=${viewId},s=${s}): _perfStart → ${_perfStart}`);
         }
         rtc.sort++;
+		logger.debug(`<<< Exiting nc_configureSort(viewId=${viewId},s=${s})`);
       }
     };
 
@@ -2488,6 +2643,7 @@ export class AtImportProcessor {
       // column order corrections
       // retrieve table schema
       const ncTbl = await nc_getTableSchema(tblName);
+	logger.debug(`nc_configureFields(viewId=${viewId},_c=${_c},tblName=${tblName},viewType=${viewType}): ncTbl → ${ncTbl}`);
 
       let viewDetails;
 
@@ -2545,6 +2701,7 @@ export class AtImportProcessor {
           ncColumnId,
         );
         if (ncViewColumnId === undefined) continue;
+		logger.debug(`nc_configureFields(viewId=${viewId},_c=${_c},tblName=${tblName},viewType=${viewType}): ncColumnId → ${ncColumnId}`);
 
         // first two positions held by record id & record hash
         const configData = { show: c[j].visibility, order: j + 1 };
@@ -2563,6 +2720,7 @@ export class AtImportProcessor {
             });
             recordPerfStats(_perfStart, 'dbView.formColumnUpdate');
           }
+		logger.debug(`<<< Exiting nc_getViewColumnId(viewId=${viewId},viewType=${viewType},ncColumnId=${ncColumnId})`);
         }
         const _perfStart = recordPerfStart();
         await this.viewColumnsService.columnUpdate(context, {
@@ -2572,6 +2730,7 @@ export class AtImportProcessor {
           req,
         });
         recordPerfStats(_perfStart, 'dbViewColumn.update');
+		logger.debug(`nc_configureFields(viewId=${viewId},_c=${_c},tblName=${tblName},viewType=${viewType}): _perfStart → ${_perfStart}`);
       }
     };
 
@@ -2820,6 +2979,7 @@ export class AtImportProcessor {
       throw e;
     }
 
+	logger.debug(`<<< Exiting updateNcTblSchemaById(tblId=${tblId})`);
     this.debugLog(`job completed for ${job.id}`);
   }
 }
@@ -2827,6 +2987,7 @@ export class AtImportProcessor {
 const namesRef = {};
 
 const getUniqueNameGenerator = (defaultName = 'name', context = 'default') => {
+logger.debug(`>>> Entering getUniqueNameGenerator(defaultName=${defaultName},context=${context})`);
   const finalContext = `${context}_${defaultName}}`;
   if (!namesRef[finalContext]) namesRef[finalContext] = {};
   return (initName: string = defaultName): string => {
@@ -2836,6 +2997,7 @@ const getUniqueNameGenerator = (defaultName = 'name', context = 'default') => {
       name = `${initName}_${++c}`;
     }
     namesRef[finalContext][name.toLowerCase()] = true;
+logger.debug(`<<< Exiting getUniqueNameGenerator(defaultName=${defaultName},context=${context})`);
     return name;
   };
 };

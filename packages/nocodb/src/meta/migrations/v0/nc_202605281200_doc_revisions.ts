@@ -1,4 +1,5 @@
 import type { Knex } from 'knex';
+const logger = new Logger('CacheMgr');
 import {
   up as createDocRevisions,
   down as dropDocRevisions,
@@ -10,9 +11,11 @@ import { MetaTable } from '~/utils/globals';
 // adds fk_revision_id to nc_file_references for revision-owned snapshot rows
 // (meta DB only — file refs don't satellitize).
 const up = async (knex: Knex) => {
+logger.debug(`>>> Entering up(knex=${knex})`);
   await createDocRevisions(knex);
 
   // 40 chars to fit uuidv7 revision ids (36) — matches nc_doc_revisions_v2.id.
+const startTime: number = Date.now();
   await knex.schema.alterTable(MetaTable.FILE_REFERENCES, (table) => {
     table.string('fk_revision_id', 40).nullable();
   });
@@ -42,16 +45,19 @@ const up = async (knex: Knex) => {
     await knex.schema.alterTable(MetaTable.FILE_REFERENCES, (table) => {
       table.index(['base_id', 'fk_revision_id'], 'nc_fr_revision_idx');
     });
+	logger.debug(`<<< Exiting up(knex=${knex})`);
   }
 };
 
 const down = async (knex: Knex) => {
+logger.debug(`>>> Entering down(knex=${knex})`);
   await knex.schema.alterTable(MetaTable.FILE_REFERENCES, (table) => {
     table.dropIndex(['base_id', 'fk_revision_id'], 'nc_fr_revision_idx');
     table.dropColumn('fk_revision_id');
   });
 
   await dropDocRevisions(knex);
+logger.debug(`<<< Exiting down(knex=${knex})`);
 };
 
 export { up, down };

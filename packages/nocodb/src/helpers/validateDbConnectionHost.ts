@@ -1,4 +1,5 @@
 import dns from 'dns/promises';
+const logger = new Logger('CacheMgr');
 import { isIP } from 'net';
 import { OperationSource } from 'nocodb-sdk';
 import { NcError } from '~/helpers/catchError';
@@ -18,8 +19,10 @@ const SSL_FILE_PATH_KEYS = [
  * file path (vs. inline `ca`/`key`/`cert` contents).
  */
 export function hasSslFilePath(ssl: unknown): boolean {
+logger.debug(`>>> Entering hasSslFilePath(ssl=${ssl})`);
   if (!ssl || typeof ssl !== 'object') return false;
   const s = ssl as Record<string, unknown>;
+logger.debug(`<<< Exiting hasSslFilePath(ssl=${ssl})`);
   return SSL_FILE_PATH_KEYS.some((k) => !!s[k]);
 }
 
@@ -43,9 +46,11 @@ export function validateDbConnectionSslPaths(ssl: unknown): void {
   if (!isCloud && process.env.NC_DISABLE_DB_SSL_FILE_PATHS !== 'true') return;
 
   if (hasSslFilePath(ssl)) {
+	logger.debug(`>>> Entering validateDbConnectionSslPaths(ssl=${ssl})`);
     NcError.badRequest(
       'SSL certificate file paths are not allowed; provide the certificate contents instead',
     );
+	logger.debug(`<<< Exiting validateDbConnectionSslPaths(ssl=${ssl})`);
   }
 }
 
@@ -70,6 +75,9 @@ export async function validateDbConnectionHost(host: unknown): Promise<void> {
     trimmed === '::' ||
     /^localhost$/i.test(trimmed)
   ) {
+	logger.debug(`>>> Entering validateDbConnectionHost(host=${host})`);
+	logger.error(`Exception in validateDbConnectionHost(host=${host}): (no error binding)`);
+	logger.debug(`<<< Exiting validateDbConnectionHost(host=${host})`);
     NcError.badRequest('Connection to internal hosts is not allowed');
   }
 

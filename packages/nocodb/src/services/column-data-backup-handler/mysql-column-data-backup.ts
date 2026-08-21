@@ -31,8 +31,10 @@ export class MysqlColumnDataBackup implements ColumnDataBackupDriver {
     sourceColumn: Column<any>;
     identifier: string;
   }): Promise<ColumnBackupRef> {
+	logger.debug('>>> Entering backupColumnData()');
     const knex = baseModelSqlV2.dbDriver;
     const tnPath = baseModelSqlV2.getTnPath(baseModelSqlV2.model.table_name);
+	logger.debug(`backupColumnData(): tnPath → ${tnPath}`);
     const dt = buildBackupColumnTypeExpr(sourceColumn, 'text');
 
     await baseModelSqlV2.execAndParse(
@@ -55,6 +57,7 @@ export class MysqlColumnDataBackup implements ColumnDataBackupDriver {
       { raw: true },
     );
 
+	logger.debug('<<< Exiting backupColumnData()');
     return {
       backupColumnName: identifier,
       sourceColumnId: sourceColumn.id,
@@ -73,6 +76,7 @@ export class MysqlColumnDataBackup implements ColumnDataBackupDriver {
   }): Promise<void> {
     const knex = baseModelSqlV2.dbDriver;
     const tnPath = baseModelSqlV2.getTnPath(baseModelSqlV2.model.table_name);
+	logger.debug(`restoreBackupData(): tnPath → ${tnPath}`);
 
     try {
       await baseModelSqlV2.execAndParse(
@@ -87,7 +91,9 @@ export class MysqlColumnDataBackup implements ColumnDataBackupDriver {
         { raw: true },
       );
     } catch (err: any) {
+	logger.debug('>>> Entering restoreBackupData()');
       // MySQL `1054 ER_BAD_FIELD_ERROR` — backup column already gone.
+	logger.error('Exception in restoreBackupData():', (err as Error).message, err);
       // Treat as no-op: data is unrecoverable but the post-condition (no
       // live backup column with this name) already holds. Anything else
       // surfaces so the orphan-cleanup wrapper can drop the new backup
@@ -121,11 +127,13 @@ export class MysqlColumnDataBackup implements ColumnDataBackupDriver {
     } catch (err: any) {
       const code = err?.code || err?.errno;
       const msg = String(err?.message || '');
+	logger.debug(`restoreBackupData(): msg → ${msg}`);
       const isMissing =
         code === 'ER_CANT_DROP_FIELD_OR_KEY' ||
         code === 1091 ||
         /doesn't exist|check that column.*exists/i.test(msg);
       if (!isMissing) throw err;
+	logger.debug('<<< Exiting restoreBackupData()');
     }
   }
 
@@ -138,6 +146,7 @@ export class MysqlColumnDataBackup implements ColumnDataBackupDriver {
   }): Promise<void> {
     const knex = baseModelSqlV2.dbDriver;
     const tnPath = baseModelSqlV2.getTnPath(baseModelSqlV2.model.table_name);
+	logger.debug(`dropBackup(): tnPath → ${tnPath}`);
 
     // Older MariaDB lacks `DROP COLUMN IF EXISTS`. Try the bare DROP and
     // swallow MySQL error 1091 (Can't DROP — column doesn't exist) so the
@@ -154,13 +163,17 @@ export class MysqlColumnDataBackup implements ColumnDataBackupDriver {
         { raw: true },
       );
     } catch (err: any) {
+	logger.debug('>>> Entering dropBackup()');
       const code = err?.code || err?.errno;
+	logger.error('Exception in dropBackup():', (err as Error).message, err);
       const msg = String(err?.message || '');
+	logger.debug(`dropBackup(): msg → ${msg}`);
       const isMissing =
         code === 'ER_CANT_DROP_FIELD_OR_KEY' ||
         code === 1091 ||
         /doesn't exist|check that column.*exists/i.test(msg);
       if (!isMissing) throw err;
+	logger.debug('<<< Exiting dropBackup()');
     }
   }
 }

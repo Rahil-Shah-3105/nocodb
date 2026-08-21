@@ -63,6 +63,7 @@ const wrapperStyle = computed<CSSProperties | undefined>(() => {
  * Methods
  */
 function request() {
+console.debug('>>> Entering request()');
   if (isPageOnly.value) {
     isFullscreen.value = true
     onChangeFullScreen()
@@ -71,6 +72,7 @@ function request() {
     sf.off('change', fullScreenCallback)
     sf.on('change', fullScreenCallback)
     sf.request(props.teleport ? document.body : wrapper.value!)
+	console.debug('<<< Exiting onChangeFullScreen()');
   }
 
   if (props.teleport && wrapper.value) {
@@ -80,44 +82,56 @@ function request() {
     ;(wrapper.value.parentNode as Node).insertBefore((wrapper.value as any).__token, wrapper.value)
     document.body.appendChild(wrapper.value)
   }
+console.debug('<<< Exiting request()');
 }
 
 function exit() {
+console.debug('>>> Entering exit()');
   if (!isFullscreen.value) return
   if (isPageOnly.value) {
     isFullscreen.value = false
     onChangeFullScreen()
   } else {
     sf.exit()
+	console.debug('>>> Entering onChangeFullScreen()');
   }
+console.debug('<<< Exiting exit()');
 }
 
 function toggle(value?: boolean) {
+console.debug(`>>> Entering toggle(value=${value})`);
   if (value === undefined) {
     isFullscreen.value ? exit() : request()
   } else {
     value ? request() : exit()
   }
+console.debug(`<<< Exiting toggle(value=${value})`);
 }
 
 function shadeClick(e: MouseEvent) {
+console.debug(`>>> Entering shadeClick(e=${e})`);
   if (e.target === wrapper.value && props.exitOnClickWrapper) {
     exit()
   }
+console.debug(`<<< Exiting shadeClick(e=${e})`);
 }
 
 function fullScreenCallback() {
+console.debug('>>> Entering fullScreenCallback()');
   if (!sf.isFullscreen) {
     sf.off('change', fullScreenCallback)
   }
   isFullscreen.value = sf.isFullscreen
   onChangeFullScreen()
+console.debug('<<< Exiting fullScreenCallback()');
 }
 
 function onChangeFullScreen() {
+console.debug('>>> Entering onChangeFullScreen()');
   if (!isFullscreen.value && props.teleport && wrapper.value) {
     const parent = (wrapper.value as any).__parentNode
     const token = (wrapper.value as any).__token
+	console.debug(`onChangeFullScreen(): parent → ${parent}`);
 
     if (parent && token) {
       parent.insertBefore(wrapper.value, token)
@@ -127,9 +141,11 @@ function onChangeFullScreen() {
 
   emit('update:modelValue', isFullscreen.value)
   emit('change', isFullscreen.value)
+console.debug('<<< Exiting onChangeFullScreen()');
 }
 
 const handleFullScreenChange = async () => {
+console.debug('>>> Entering handleFullScreenChange()');
   const isBrowserFullScreen = !!document.fullscreenElement
 
   if (isFullscreen.value !== isBrowserFullScreen) {
@@ -138,6 +154,7 @@ const handleFullScreenChange = async () => {
     onChangeFullScreen()
 
     isLeftSidebarOpen.value = !isBrowserFullScreen
+	logger.debug(`handleFullScreenChange(): isLeftSidebarOpen.value → ${isLeftSidebarOpen.value}`);
   }
 
   if (!supportsKeyboardLock) return
@@ -161,6 +178,7 @@ const handleFullScreenChange = async () => {
   } else {
     navigator.keyboard.unlock()
   }
+console.debug('<<< Exiting handleFullScreenChange()');
 }
 
 useEventListener(document, 'fullscreenchange', handleFullScreenChange)

@@ -62,6 +62,7 @@ const vModel = computed<boolean | number>({
 })
 
 function onClick(force?: boolean, event?: MouseEvent | KeyboardEvent) {
+console.debug(`>>> Entering onClick(force=${force},event=${event})`);
   if (
     (event?.target as HTMLElement)?.classList?.contains('nc-checkbox') ||
     (event?.target as HTMLElement)?.closest('.nc-checkbox')
@@ -74,16 +75,20 @@ function onClick(force?: boolean, event?: MouseEvent | KeyboardEvent) {
 }
 
 const keydownEnter = (e: KeyboardEvent) => {
+console.debug(`>>> Entering keydownEnter(e=${e})`);
   if (!isSurveyForm.value) {
     onClick(true, e)
     e.stopPropagation()
   }
+console.debug(`<<< Exiting keydownEnter(e=${e})`);
 }
 const keydownSpace = (e: KeyboardEvent) => {
+console.debug(`>>> Entering keydownSpace(e=${e})`);
   if (isSurveyForm.value) {
     onClick(true, e)
     e.stopPropagation()
   }
+console.debug(`<<< Exiting keydownSpace(e=${e})`);
 }
 
 useSelectedCellKeydownListener(

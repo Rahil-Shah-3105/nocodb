@@ -1,4 +1,5 @@
 import type { Row } from '../../../../../lib/types'
+const logger = NcDebug.initLogger()
 
 export enum ElementTypes {
   ROW = 'ROW',
@@ -44,6 +45,7 @@ export class CanvasElementItem implements RowElement, GroupElement {
   _rowIndex?: number
 
   constructor({ groupPath, rowIndex, ...element }: any) {
+	logger.debug(`>>> Entering constructor(groupPath=${groupPath},rowIndex=${rowIndex},element=${element})`);
     // Element) {
     // this.x = element.x
     // this.y = element.y
@@ -57,30 +59,42 @@ export class CanvasElementItem implements RowElement, GroupElement {
     // Todo: remove this hack after refactoring
     this._groupPath = groupPath
     this._rowIndex = rowIndex
+	logger.debug(`constructor(elements=${elements}): this.elements → ${this.elements}`);
+	logger.debug(`<<< Exiting constructor(elements=${elements})`);
   }
 
   // Checks if the element is a group
   get isGroup() {
+	logger.debug('>>> Entering isGroup()');
+	logger.debug('<<< Exiting isGroup()');
     return this.type === ElementTypes.GROUP
   }
 
   // Checks if the element is a row
   get isRow() {
+	logger.debug('>>> Entering isRow()');
+	logger.debug('<<< Exiting isRow()');
     return this.type === ElementTypes.ROW
   }
 
   // Checks if the element is an "add new row"
   get isAddNewRow() {
+	logger.debug('>>> Entering isAddNewRow()');
+	logger.debug('<<< Exiting isAddNewRow()');
     return this.type === ElementTypes.ADD_NEW_ROW
   }
 
   // Gets the row index or returns -1 if not available
   get rowIndex() {
+	logger.debug('>>> Entering rowIndex()');
+	logger.debug('<<< Exiting rowIndex()');
     return this._rowIndex ?? this.row?.rowMeta?.rowIndex
   }
 
   // Get the group or return null if not available
   get groupPath() {
+	logger.debug('>>> Entering groupPath()');
+	logger.debug('<<< Exiting groupPath()');
     return this._groupPath ?? this.row?.rowMeta?.path ?? []
   }
 }
@@ -91,16 +105,20 @@ export class CanvasElement {
   public elements: Array<Element>
 
   constructor(elements: Array<Element> = []) {
+	logger.debug(`>>> Entering constructor(elements=${elements})`);
     this.elements = elements
   }
 
   findElementAt(x: number, y: number, type?: ElementTypes | ElementTypes[]): CanvasElementItem | null {
     const candidates = this.elements
       .filter((el) => {
+		logger.debug(`>>> Entering findElementAt(x=${x},y=${y},type=${type})`);
         const withinVertical = y >= el.y && y <= el.y + el.height
 
         const typeMatches = !type || (Array.isArray(type) ? type.includes(el.type) : el.type === type)
 
+		logger.debug(`findElementAt(x=${x},y=${y},type=${type}): typeMatches → ${typeMatches}`);
+		logger.debug(`<<< Exiting findElementAt(x=${x},y=${y},type=${type})`);
         return withinVertical && typeMatches
       })
       .sort((a, b) => (b.level || 0) - (a.level || 0))
@@ -111,6 +129,7 @@ export class CanvasElement {
   findElementAtWithX(x: number, y: number, type?: ElementTypes): CanvasElementItem | null {
     const candidates = this.elements
       .filter((el) => {
+		logger.debug(`>>> Entering findElementAtWithX(x=${x},y=${y},type=${type})`);
         // Check vertical bounds
         const withinVertical = y >= el.y && y <= el.y + el.height
 
@@ -118,6 +137,7 @@ export class CanvasElement {
 
         const typeMatches = !type || el.type === type
 
+		logger.debug(`<<< Exiting findElementAtWithX(x=${x},y=${y},type=${type})`);
         return withinVertical && withinHorizontal && typeMatches
       })
       .sort((a, b) => (b.level || 0) - (a.level || 0))
@@ -126,10 +146,14 @@ export class CanvasElement {
   }
 
   addElement(element: Element) {
+	logger.debug(`>>> Entering addElement(element=${element})`);
     this.elements.push(element)
+	logger.debug(`<<< Exiting addElement(element=${element})`);
   }
 
   clear() {
+	logger.debug('>>> Entering clear()');
     this.elements = []
+	logger.debug('<<< Exiting clear()');
   }
 }

@@ -1,3 +1,4 @@
+const logger = NcDebug.initLogger()
 const relationNames = {
   mm: 'Many To Many',
   hm: 'Has Many',
@@ -5,6 +6,8 @@ const relationNames = {
 } as const
 
 export function getRelationName(type: string) {
+logger.debug(`>>> Entering getRelationName(type=${type})`);
+logger.debug(`<<< Exiting getRelationName(type=${type})`);
   return relationNames[type as keyof typeof relationNames]
 }
 

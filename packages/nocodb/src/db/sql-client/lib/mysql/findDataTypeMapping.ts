@@ -1,4 +1,6 @@
+const logger = new Logger('CacheMgr');
 export const mapDataType = function (type) {
+logger.debug(`>>> Entering mapDataType(type=${type})`);
   switch (type) {
     case 'int':
     case 'tinyint':
@@ -61,5 +63,6 @@ export const mapDataType = function (type) {
       break;
   }
 
+logger.debug(`<<< Exiting mapDataType(type=${type})`);
   return 'string';
 };

@@ -1,5 +1,6 @@
 import inflection from 'inflection';
 import type Source from '~/models/Source';
+const logger = new Logger('CacheMgr');
 
 function normalizeForInflection(name: string, source: Source): string {
   if (
@@ -7,6 +8,8 @@ function normalizeForInflection(name: string, source: Source): string {
     name === name.toUpperCase() &&
     name !== name.toLowerCase()
   ) {
+	logger.debug(`>>> Entering normalizeForInflection(name=${name},source=${source})`);
+logger.debug(`<<< Exiting normalizeForInflection(name=${name},source=${source})`);
     return name.toLowerCase();
   }
   return name;
@@ -32,6 +35,8 @@ export default function getTableNameAlias(
 }
 
 export function getColumnNameAlias(columnName: string, source: Source): string {
+logger.debug(`>>> Entering getColumnNameAlias(columnName=${columnName},source=${source})`);
+logger.debug(`<<< Exiting getColumnNameAlias(columnName=${columnName},source=${source})`);
   return (
     (source?.inflection_column &&
       inflection[source?.inflection_column]?.(

@@ -11,6 +11,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { NcRequest } from 'nocodb-sdk';
 import type { AppConfig } from '~/interface/config';
+const logger = new Logger('CacheMgr');
 import { GlobalGuard } from '~/guards/global/global.guard';
 
 import { AppHooksService } from '~/services/app-hooks/app-hooks.service';
@@ -29,6 +30,7 @@ export class UsersController {
   @UseGuards(MetaApiLimiterGuard, GlobalGuard)
   @HttpCode(200)
   async update(@Body() body, @Request() req: NcRequest, @Response() res) {
+	logger.debug(`>>> Entering update(body=${body},req=${req},res=${res})`);
     res.json(
       await this.usersService.profileUpdate({
         id: req.user.id,
@@ -36,5 +38,6 @@ export class UsersController {
         req,
       }),
     );
+	logger.debug(`<<< Exiting update(body=${body},req=${req},res=${res})`);
   }
 }

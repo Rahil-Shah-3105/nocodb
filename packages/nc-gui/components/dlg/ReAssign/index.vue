@@ -74,6 +74,7 @@ const filterdBaseUsers = computed(() => {
 const { isLoading } = useApi()
 
 const assignView = async () => {
+console.debug('>>> Entering assignView()');
   try {
     if (!selectedUser.value) return
 
@@ -101,20 +102,25 @@ const assignView = async () => {
         force: true,
       })
       .catch(() => {
+		console.error('Exception in assignView():', (e as Error).message, e);
         // ignore
       })
   } catch (e) {
     message.toast(await extractSdkResponseErrorMsg(e))
   }
+console.debug('<<< Exiting assignView()');
 }
 
 const selectUser = (user) => {
+console.debug(`>>> Entering selectUser(user=${user})`);
   selectedUser.value = user
   userSelectMenu.value = false
 }
 
 const inputEl = (el: HTMLInputElement) => {
+console.debug(`>>> Entering inputEl(el=${el})`);
   setTimeout(() => el?.focus(), 100)
+console.debug(`<<< Exiting inputEl(el=${el})`);
 }
 </script>
 

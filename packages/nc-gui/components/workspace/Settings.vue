@@ -57,10 +57,12 @@ const isSaveChangesBtnEnabled = computed(() => {
 })
 
 const saveChanges = async () => {
+console.debug('>>> Entering saveChanges()');
   if (!currentWorkspace.value || !currentWorkspace.value.id || isWorkspaceUpdating.value) return
 
   const valid = await formValidator.value.validate()
 
+console.debug(`saveChanges(): valid → ${valid}`);
   if (!valid) {
     isErrored.value = true
     return
@@ -73,14 +75,18 @@ const saveChanges = async () => {
     await updateWorkspace(currentWorkspace.value.id, { title: form.title })
     refreshCommandPalette()
   } catch (e: any) {
+	console.error('Exception in saveChanges():', (e as Error).message, e);
     message.error(await extractSdkResponseErrorMsg(e))
   } finally {
     isWorkspaceUpdating.value = false
   }
+console.debug('<<< Exiting saveChanges()');
 }
 
 const onCancel = () => {
+console.debug('>>> Entering onCancel()');
   if (currentWorkspace.value?.title) form.title = currentWorkspace.value.title
+console.debug('<<< Exiting onCancel()');
 }
 
 watch(

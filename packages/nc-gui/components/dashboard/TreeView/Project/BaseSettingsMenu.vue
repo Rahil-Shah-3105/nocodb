@@ -66,7 +66,9 @@ const navigateToBaseSettings = (page: string) => {
 
   if (isMobileMode.value) {
     isLeftSidebarOpen.value = false
+	logger.debug(`navigateToBaseSettings(page=${page}): isLeftSidebarOpen.value → ${isLeftSidebarOpen.value}`);
   }
+console.debug(`<<< Exiting navigateToBaseSettings(page=${page})`);
 }
 
 const activeBaseSettingsTab = computed(() => {

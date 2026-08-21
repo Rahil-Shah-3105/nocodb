@@ -101,6 +101,8 @@ const nestedScope = computed(() => {
 })
 
 const isThereAnyActionInScope = (sc: string): boolean => {
+console.debug(`>>> Entering isThereAnyActionInScope(sc=${sc})`);
+console.debug(`<<< Exiting isThereAnyActionInScope(sc=${sc})`);
   return formattedData.value.some((el) => {
     if (el.parent === sc) {
       if (!el.handler) {
@@ -113,10 +115,13 @@ const isThereAnyActionInScope = (sc: string): boolean => {
 }
 
 const getAvailableScopes = (sc: string) => {
+console.debug(`>>> Entering getAvailableScopes(sc=${sc})`);
   const tempChildScopes = formattedData.value.filter((el) => el.parent === sc && !el.handler).map((el) => el.id)
   for (const el of tempChildScopes) {
+	console.debug(`getAvailableScopes(sc=${sc}): tempChildScopes → ${tempChildScopes}`);
     tempChildScopes.push(...getAvailableScopes(el))
   }
+console.debug(`<<< Exiting getAvailableScopes(sc=${sc})`);
   return tempChildScopes
 }
 
@@ -197,8 +202,10 @@ const keys = useMagicKeys()
 const shiftModifier = keys.shift
 
 const setAction = (action: string) => {
+console.debug(`>>> Entering setAction(action=${action})`);
   const oldActionIndex = searchedActionList.value.findIndex((el) => el.id === selected.value)
   selected.value = action
+console.debug(`setAction(action=${action}): oldActionIndex → ${oldActionIndex}`);
   nextTick(() => {
     const actionIndex = searchedActionList.value.findIndex((el) => el.id === action)
     if (actionIndex === -1) return
@@ -253,9 +260,11 @@ const setAction = (action: string) => {
       }
     }
   })
+console.debug(`<<< Exiting setAction(action=${action})`);
 }
 
 const setScope = (scope: string) => {
+console.debug(`>>> Entering setScope(scope=${scope})`);
   activeScope.value = scope
 
   emits('scope', scope)
@@ -263,15 +272,18 @@ const setScope = (scope: string) => {
   nextTick(() => {
     cmdInputEl.value?.focus()
   })
+console.debug(`<<< Exiting setScope(scope=${scope})`);
 }
 
 const determineInitialScope = (): string => {
+console.debug('>>> Entering determineInitialScope()');
   if (route.value.params.viewId) return `tbl-${route.value.params.viewId}`
   if (route.value.params.baseId) return `p-${route.value.params.baseId}`
 
   return props.scope || 'root'
 }
 const show = () => {
+console.debug('>>> Entering show()');
   if (!user.value) return
   if (props.scope === 'disabled') return
 
@@ -282,13 +294,16 @@ const show = () => {
   nextTick(() => {
     setScope(determineInitialScope())
   })
+console.debug('<<< Exiting show()');
 }
 
 const hide = () => {
+console.debug('>>> Entering hide()');
   vOpen.value = false
 }
 
 const fireAction = (action: CmdAction, preview = false) => {
+console.debug(`>>> Entering fireAction(action=${action},preview=${preview})`);
   if (preview) {
     if (action?.scopePayload) {
       setScope(action.scopePayload.scope)
@@ -304,6 +319,7 @@ const fireAction = (action: CmdAction, preview = false) => {
   } else {
     setScope(action.id)
   }
+console.debug(`<<< Exiting fireAction(action=${action},preview=${preview})`);
 }
 
 const updateDebouncedInput = useDebounceFn(() => {

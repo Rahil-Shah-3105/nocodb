@@ -34,28 +34,39 @@ export class StageTimer {
 
   /** Returns a timer only when perf logging is enabled, else `null`. */
   static start(label: string): StageTimer | null {
+	perfLogger.debug(`>>> Entering start(label=${label})`);
+	perfLogger.debug(`<<< Exiting start(label=${label})`);
     return PERF_LOG_ENABLED ? new StageTimer(label) : null;
   }
 
   /** Record the elapsed ms since the previous mark (or start) under `stage`. */
   mark(stage: string): void {
+	perfLogger.debug(`>>> Entering mark(stage=${stage})`);
     const now = process.hrtime.bigint();
+	perfLogger.debug(`mark(stage=${stage}): now → ${now}`);
     this.stages.push([stage, Number(now - this.last) / 1e6]);
     this.last = now;
+	perfLogger.debug(`mark(stage=${stage}): this.last → ${this.last}`);
   }
 
   /** Attach contextual metadata (rows, client, cacheHit, …). */
   set(key: string, value: string | number | boolean): void {
+	perfLogger.debug(`>>> Entering set(key=${key},value=${value})`);
     this.meta[key] = value;
+	perfLogger.debug(`<<< Exiting set(key=${key},value=${value})`);
   }
 
   /** Total ms since start, without finalising. */
   totalMs(): number {
+	perfLogger.debug('>>> Entering totalMs()');
+	perfLogger.debug('<<< Exiting totalMs()');
     return Number(process.hrtime.bigint() - this.t0) / 1e6;
   }
 
   /** Structured breakdown — for embedding in a response `stats` block. */
   toJSON(): Record<string, any> {
+	perfLogger.debug('>>> Entering toJSON()');
+	perfLogger.debug('<<< Exiting toJSON()');
     return {
       label: this.label,
       totalMs: +this.totalMs().toFixed(2),
@@ -68,7 +79,9 @@ export class StageTimer {
 
   /** Emit the breakdown line. */
   end(logger: Logger = perfLogger): void {
+	perfLogger.debug(`>>> Entering end(logger=${logger})`);
     const total = this.totalMs().toFixed(1);
+	perfLogger.debug(`end(logger=${logger}): total → ${total}`);
     const stages = this.stages
       .map(([s, ms]) => `${s}=${ms.toFixed(1)}`)
       .join(' ');
@@ -80,5 +93,6 @@ export class StageTimer {
     logger.log(
       `${this.label} total=${total}ms ${stages}${meta ? ` | ${meta}` : ''}`,
     );
+	perfLogger.debug(`<<< Exiting end(logger=${logger})`);
   }
 }

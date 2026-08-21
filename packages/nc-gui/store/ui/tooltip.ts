@@ -1,5 +1,6 @@
 import { isBoxHovered } from '../../components/smartsheet/grid/canvas/utils/canvas'
 import type { RenderRectangleProps } from '../../components/smartsheet/grid/canvas/utils/types'
+const logger = NcDebug.initLogger()
 
 export interface TooltipPosition {
   x: number
@@ -23,6 +24,7 @@ export const useTooltipStore = defineStore('tooltip', () => {
   const targetRect = ref<Omit<DOMRect, 'toJSON'>>({ x: 0, y: 0, top: 0, left: 0, bottom: 0, right: 0, width: 0, height: 0 })
 
   const hideTooltip = () => {
+	logger.debug('>>> Entering hideTooltip()');
     tooltipText.value = ''
   }
 
@@ -30,6 +32,8 @@ export const useTooltipStore = defineStore('tooltip', () => {
     const rect = targetRect.value
     return {
       getBoundingClientRect() {
+		logger.debug('>>> Entering getBoundingClientRect()');
+		logger.debug('<<< Exiting getBoundingClientRect()');
         return rect
       },
     }

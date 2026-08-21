@@ -1,3 +1,4 @@
+const logger = NcDebug.initLogger()
 export const buttonColorMap = {
   solid: {
     brand: {
@@ -195,6 +196,7 @@ export const getButtonColors = (
   isDisabled: boolean,
   getColor: GetColorType,
 ) => {
+logger.debug(`>>> Entering getButtonColors(theme=${theme},color=${color},isHovered=${isHovered},isDisabled=${isDisabled},getColor=${getColor})`);
   const themeColors = buttonColorMap[theme]?.[color]
   if (!themeColors) {
     return isHovered && !isDisabled
@@ -210,6 +212,7 @@ export const getButtonColors = (
     text: getColor(colors.text),
     loader: getColor(themeColors.loader),
   }
+logger.debug(`<<< Exiting getButtonColors(theme=${theme},color=${color},isHovered=${isHovered},isDisabled=${isDisabled},getColor=${getColor})`);
 }
 
 export const getButtonColorsCssVariables = (
@@ -217,10 +220,13 @@ export const getButtonColorsCssVariables = (
   color: 'brand' | 'red' | 'green' | 'maroon' | 'blue' | 'orange' | 'pink' | 'purple' | 'yellow' | 'gray',
   getColor: GetColorType,
 ) => {
+logger.debug(`>>> Entering getButtonColorsCssVariables(theme=${theme},color=${color},getColor=${getColor})`);
   const defaultColors = getButtonColors(theme, color, false, false, getColor)
 
+logger.debug(`getButtonColorsCssVariables(theme=${theme},color=${color},getColor=${getColor}): defaultColors → ${defaultColors}`);
   const hoverColors = getButtonColors(theme, color, true, false, getColor)
 
+logger.debug(`getButtonColorsCssVariables(theme=${theme},color=${color},getColor=${getColor}): hoverColors → ${hoverColors}`);
   const disabledColors = getButtonColors(theme, color, false, true, getColor)
 
   return {
@@ -233,4 +239,5 @@ export const getButtonColorsCssVariables = (
     '--btn-cell-disabled-bg': disabledColors.background,
     '--btn-cell-disabled-text': disabledColors.text,
   }
+logger.debug(`getButtonColorsCssVariables(theme=${theme},color=${color},getColor=${getColor}): disabledColors → ${disabledColors}`);
 }

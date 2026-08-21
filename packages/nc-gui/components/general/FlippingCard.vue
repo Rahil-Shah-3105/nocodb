@@ -42,17 +42,21 @@ onBeforeUnmount(() => {
 })
 
 function onHover(isHovering: boolean) {
+console.debug(`>>> Entering onHover(isHovering=${isHovering})`);
   hovered.value = isHovering
 
   if (props.triggers.find((trigger) => trigger === 'hover')) {
     flipped.value = isHovering
   }
+console.debug(`<<< Exiting onHover(isHovering=${isHovering})`);
 }
 
 function onClick() {
+console.debug('>>> Entering onClick()');
   if (props.triggers.find((trigger) => trigger === 'click')) {
     flipped.value = !flipped.value
   }
+console.debug('<<< Exiting onClick()');
 }
 
 const isFlipping = ref(false)

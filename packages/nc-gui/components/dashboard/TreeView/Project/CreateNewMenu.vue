@@ -20,6 +20,8 @@ const source = computed(() => {
 const { isUIAllowed } = useRoles()
 
 const showBaseOption = (source: SourceType) => {
+console.debug(`>>> Entering showBaseOption(source=${source})`);
+console.debug(`<<< Exiting showBaseOption(source=${source})`);
   return (
     (source.enabled || (base.value.sources || []).length > 1) &&
     ['airtableImport', 'csvImport', 'jsonImport', 'excelImport'].some((permission) => isUIAllowed(permission, { source }))

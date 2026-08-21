@@ -1,7 +1,9 @@
 import type { Knex } from 'knex';
+const logger = new Logger('CacheMgr');
 import { MetaTable, MetaTableOldV2 } from '~/utils/globals';
 
 const up = async (knex: Knex) => {
+logger.debug(`>>> Entering up(knex=${knex})`);
   await knex.schema.alterTable(MetaTable.SYNC_SOURCE, (table) => {
     table.string('base_id', 20);
     table.foreign('base_id').references(`${MetaTableOldV2.BASES}.id`);
@@ -15,12 +17,15 @@ const up = async (knex: Knex) => {
   await knex.schema.alterTable(MetaTable.AUDIT, (table) => {
     table.dropForeign('base_id');
   });
+logger.debug(`<<< Exiting up(knex=${knex})`);
 };
 
 const down = async (knex) => {
+logger.debug(`>>> Entering down(knex=${knex})`);
   await knex.schema.alterTable(MetaTable.SYNC_SOURCE, (table) => {
     table.dropColumn('base_id');
   });
+logger.info(`down(knex)=${knex}: database operation took ${Date.now() - startTime} ms`);
 
   await knex.schema.alterTable(MetaTableOldV2.BASES, (table) => {
     table.dropColumn('enabled');
@@ -30,6 +35,7 @@ const down = async (knex) => {
   await knex.schema.alterTable(MetaTable.AUDIT, (table) => {
     table.foreign('base_id').references(`${MetaTableOldV2.BASES}.id`);
   });
+logger.debug(`<<< Exiting down(knex=${knex})`);
 };
 
 export { up, down };

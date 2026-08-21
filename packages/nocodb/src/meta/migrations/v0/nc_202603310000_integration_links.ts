@@ -1,7 +1,9 @@
 import type { Knex } from 'knex';
+const logger = new Logger('CacheMgr');
 import { MetaTable } from '~/utils/globals';
 
 const up = async (knex: Knex) => {
+logger.debug(`>>> Entering up(knex=${knex})`);
   await knex.schema.createTable(MetaTable.INTEGRATION_LINKS, (table) => {
     table.string('id', 20).notNullable().primary();
     table.string('fk_integration_id', 20);
@@ -22,14 +24,17 @@ const up = async (knex: Knex) => {
   await knex.schema.alterTable(MetaTable.INTEGRATIONS, (table) => {
     table.boolean('is_restricted').defaultTo(false);
   });
+logger.debug(`<<< Exiting up(knex=${knex})`);
 };
 
 const down = async (knex: Knex) => {
+logger.debug(`>>> Entering down(knex=${knex})`);
   await knex.schema.dropTableIfExists(MetaTable.INTEGRATION_LINKS);
 
   await knex.schema.alterTable(MetaTable.INTEGRATIONS, (table) => {
     table.dropColumn('is_restricted');
   });
+logger.debug(`<<< Exiting down(knex=${knex})`);
 };
 
 export { up, down };

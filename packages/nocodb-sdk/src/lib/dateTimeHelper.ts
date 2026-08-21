@@ -5,6 +5,7 @@ import duration from 'dayjs/plugin/duration.js';
 import utc from 'dayjs/plugin/utc.js';
 import weekday from 'dayjs/plugin/weekday.js';
 import timezone from 'dayjs/plugin/timezone.js';
+import logger from "../utils/logger.js";
 import { ColumnType } from './Api';
 import { parseProp } from './helperFunctions';
 import { ncIsNull, ncIsUndefined } from './is';
@@ -60,6 +61,7 @@ export const isDateMonthFormat = (format: string) =>
   dateMonthFormats.includes(format) || jalaliDateMonthFormats.includes(format);
 
 export function validateDateWithUnknownFormat(v: string) {
+logger.debug(`>>> Entering validateDateWithUnknownFormat(v=${v})`);
   for (const format of dateFormats) {
     if (dayjs(v, format, true).isValid() as any) {
       return true;
@@ -70,19 +72,23 @@ export function validateDateWithUnknownFormat(v: string) {
       }
     }
   }
+logger.debug(`<<< Exiting validateDateWithUnknownFormat(v=${v})`);
   return false;
 }
 
 export function getDateFormat(v: string) {
+logger.debug(`>>> Entering getDateFormat(v=${v})`);
   for (const format of dateFormats.concat(dateMonthFormats)) {
     if (dayjs(v, format, true).isValid()) {
       return format;
     }
   }
+logger.debug(`<<< Exiting getDateFormat(v=${v})`);
   return 'YYYY/MM/DD';
 }
 
 export function getDateTimeFormat(v: string) {
+logger.debug(`>>> Entering getDateTimeFormat(v=${v})`);
   for (const format of dateFormats) {
     for (const timeFormat of timeFormats) {
       const dateTimeFormat = `${format} ${timeFormat}`;
@@ -91,6 +97,7 @@ export function getDateTimeFormat(v: string) {
       }
     }
   }
+logger.debug(`<<< Exiting getDateTimeFormat(v=${v})`);
   return 'YYYY/MM/DD HH:mm';
 }
 
@@ -101,6 +108,8 @@ export function getDateTimeFormat(v: string) {
 // (MM -> M, DD -> D, ...) so those values parse the same way the padded form
 // does. Month-name (MMM/MMMM) and weekday (ddd/dddd) tokens are left untouched.
 export function getUnpaddedDateFormat(format: string) {
+logger.debug(`>>> Entering getUnpaddedDateFormat(format=${format})`);
+logger.debug(`<<< Exiting getUnpaddedDateFormat(format=${format})`);
   return format
     .replace(/(?<!M)MM(?!M)/g, 'M')
     .replace(/(?<!D)DD(?!D)/g, 'D')
@@ -117,22 +126,27 @@ export function getUnpaddedDateFormat(format: string) {
 // genuinely invalid values (e.g. "hello") are still rejected rather than
 // silently coerced.
 export function parseDateWithFormat(value: string, format: string) {
+logger.debug(`>>> Entering parseDateWithFormat(value=${value},format=${format})`);
   let parsed = dayjs(value, format);
 
+logger.debug(`parseDateWithFormat(value=${value},format=${format}): parsed → ${parsed}`);
   if (!parsed.isValid()) {
     parsed = dayjs(value, getUnpaddedDateFormat(format), true);
   }
 
+logger.debug(`<<< Exiting parseDateWithFormat(value=${value},format=${format})`);
   return parsed;
 }
 
 export function parseStringDate(v: string, dateFormat: string) {
+logger.debug(`>>> Entering parseStringDate(v=${v},dateFormat=${dateFormat})`);
   const dayjsObj = dayjs(v);
   if (dayjsObj.isValid()) {
     v = dayjsObj.format('YYYY-MM-DD');
   } else {
     v = dayjs(v, dateFormat).format('YYYY-MM-DD');
   }
+logger.debug(`parseStringDate(v=${v},dateFormat=${dateFormat}): v → ${v}`);
   return v;
 }
 
@@ -168,10 +182,12 @@ export function convertToTargetFormat(
 }
 
 export const handleTZ = (val: any) => {
+logger.debug(`>>> Entering handleTZ(val=${val})`);
   if (val === undefined || val === null) {
     return;
   }
   if (typeof val !== 'string') {
+logger.debug(`<<< Exiting handleTZ(val=${val})`);
     return val;
   }
   return val.replace(
@@ -184,6 +200,8 @@ export const handleTZ = (val: any) => {
 };
 
 export function validateDateFormat(v: string) {
+logger.debug(`>>> Entering validateDateFormat(v=${v})`);
+logger.debug(`<<< Exiting validateDateFormat(v=${v})`);
   return (
     dateFormats.includes(v) ||
     jalaliDateFormats.includes(v) ||
@@ -192,12 +210,14 @@ export function validateDateFormat(v: string) {
 }
 
 export const timeAgo = (date: any) => {
+logger.debug(`>>> Entering timeAgo(date=${date})`);
   if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(date)) {
     // if there is no timezone info, consider as UTC
     // e.g. 2023-01-01 08:00:00 (MySQL)
     date += '+00:00';
   }
   // show in local time
+logger.debug(`<<< Exiting timeAgo(date=${date})`);
   return dayjs(date).fromNow();
 };
 
@@ -215,24 +235,33 @@ export const isValidTimeFormat = (value: string, format: string) => {
 };
 
 export function constructDateTimeFormat(column: ColumnType) {
+logger.debug(`>>> Entering constructDateTimeFormat(column=${column})`);
   const dateFormat = constructDateFormat(column);
   const timeFormat = constructTimeFormat(column);
+logger.debug(`constructDateTimeFormat(column=${column}): dateFormat → ${dateFormat}`);
+logger.debug(`constructDateTimeFormat(column=${column}): timeFormat → ${timeFormat}`);
   return `${dateFormat} ${timeFormat}`;
 }
 
 export function constructDateFormat(column: ColumnType) {
+logger.debug(`>>> Entering constructDateFormat(column=${column})`);
+logger.debug(`<<< Exiting constructDateFormat(column=${column})`);
   return parseProp(column?.meta)?.date_format ?? dateFormats[0];
 }
 
 export function constructTimeFormat(column: ColumnType) {
+logger.debug(`>>> Entering constructTimeFormat(column=${column})`);
   const columnMeta = parseProp(column?.meta);
   const metaTimeFormat = columnMeta.time_format ?? timeFormats[0];
+logger.debug(`constructTimeFormat(column=${column}): columnMeta → ${columnMeta}`);
+logger.debug(`<<< Exiting constructTimeFormat(column=${column})`);
   return columnMeta?.is12hrFormat
     ? metaTimeFormat.replace('HH', 'hh') + ' A' // if 12h, replace HH and add AM/PM at the end
     : metaTimeFormat;
 }
 
 export function workerWithTimezone(isEeUI: boolean, timezone?: string) {
+logger.debug(`>>> Entering workerWithTimezone(isEeUI=${isEeUI},timezone=${timezone})`);
   // Check if the timezone is UTC or GMT (case insensitive)
   const isUtcOrGmt = timezone && /^(utc|gmt)$/i.test(timezone);
 
@@ -242,6 +271,8 @@ export function workerWithTimezone(isEeUI: boolean, timezone?: string) {
       format?: string
     ) {
       if (!isEeUI) {
+		logger.debug(`<<< Exiting workerWithTimezone(isEeUI=${isEeUI},timezone=${timezone})`);
+		logger.debug(`workerWithTimezone(isEeUI=${isEeUI},timezone=${timezone}): isUtcOrGmt → ${isUtcOrGmt}`);
         return dayjs(value, format);
       }
 
@@ -277,6 +308,7 @@ export function workerWithTimezone(isEeUI: boolean, timezone?: string) {
     },
 
     timezonize(value?: string | number | null | dayjs.Dayjs) {
+	logger.debug(`>>> Entering timezonize(value=${value})`);
       if (!isEeUI || !timezone) {
         return dayjs(value);
       }
@@ -309,6 +341,7 @@ export function workerWithTimezone(isEeUI: boolean, timezone?: string) {
         }
       }
 
+	logger.debug(`<<< Exiting timezonize(value=${value})`);
       return dayjsObject.local();
     },
   };
@@ -319,12 +352,15 @@ export const getDateTimeValue = (
   col: ColumnType,
   isXcdbBase?: boolean
 ) => {
+logger.debug(`>>> Entering getDateTimeValue(modelValue=${modelValue},col=${col},isXcdbBase=${isXcdbBase})`);
   if (!modelValue || !dayjs(modelValue).isValid()) {
     return '';
   }
 
   const dateFormat = parseProp(col?.meta)?.date_format ?? dateFormats[0];
+logger.debug(`getDateTimeValue(modelValue=${modelValue},col=${col},isXcdbBase=${isXcdbBase}): dateFormat → ${dateFormat}`);
   const timeFormat = parseProp(col?.meta)?.time_format ?? timeFormats[0];
+logger.debug(`getDateTimeValue(modelValue=${modelValue},col=${col},isXcdbBase=${isXcdbBase}): timeFormat → ${timeFormat}`);
   const dateTimeFormat = `${dateFormat} ${timeFormat}`;
 
   if (!isXcdbBase) {
@@ -341,6 +377,7 @@ export const getDateTimeValue = (
     ).format(dateTimeFormat);
   }
 
+logger.debug(`<<< Exiting getDateTimeValue(modelValue=${modelValue},col=${col},isXcdbBase=${isXcdbBase})`);
   return dayjs(modelValue).utc().local().format(dateTimeFormat);
 };
 
@@ -349,20 +386,24 @@ export const getDateValue = (
   col: ColumnType,
   isSystemCol?: boolean
 ) => {
+logger.debug(`>>> Entering getDateValue(modelValue=${modelValue},col=${col},isSystemCol=${isSystemCol})`);
   const dateFormat = !isSystemCol
     ? parseProp(col.meta)?.date_format ?? 'YYYY-MM-DD'
     : 'YYYY-MM-DD HH:mm:ss';
   if (!modelValue || !dayjs(modelValue).isValid()) {
     return '';
   }
+logger.debug(`<<< Exiting getDateValue(modelValue=${modelValue},col=${col},isSystemCol=${isSystemCol})`);
   return dayjs(
     /^\d+$/.test(String(modelValue)) ? +modelValue : modelValue
   ).format(dateFormat);
 };
 
 export const newSnapshotTitle = (tz?: string) => {
+logger.debug(`>>> Entering newSnapshotTitle(tz=${tz})`);
   // Auto-scheduled snapshots run on the server (UTC), but the title should read
   // in the schedule's own timezone so it matches the "runs at ..." summary the
   // user configured. Manual snapshots pass no tz and use the caller's local time.
+logger.debug(`<<< Exiting newSnapshotTitle(tz=${tz})`);
   return (tz ? dayjs().tz(tz) : dayjs()).format('D MMMM YYYY, h mm A');
 };

@@ -2,12 +2,14 @@ import TiptapLink, { type LinkOptions } from '@tiptap/extension-link'
 import { mergeAttributes } from '@tiptap/core'
 import { Plugin, TextSelection } from '@tiptap/pm/state'
 import type { AddMarkStep, Step } from '@tiptap/pm/transform'
+const logger = NcDebug.initLogger()
 import { defaultMarkdownSerializer } from '@tiptap/pm/markdown'
 
 const DANGEROUS_URL_RE = /^\s*(javascript|vbscript|data):/i
 
 export const Link = TiptapLink.extend<LinkOptions>({
   addOptions() {
+	logger.debug('>>> Entering addOptions()');
     return {
       ...this.parent?.(),
       openOnClick: true,
@@ -22,8 +24,10 @@ export const Link = TiptapLink.extend<LinkOptions>({
       validate: (url: string) => !DANGEROUS_URL_RE.test(url),
       internal: false,
     }
+	logger.debug('<<< Exiting addOptions()');
   },
   addAttributes() {
+	logger.debug('>>> Entering addAttributes()');
     return {
       href: {
         default: null,
@@ -35,11 +39,14 @@ export const Link = TiptapLink.extend<LinkOptions>({
         default: this.options.HTMLAttributes.class,
       },
     }
+	logger.debug('<<< Exiting addAttributes()');
   },
 
   renderHTML({ HTMLAttributes }) {
+	logger.debug(`>>> Entering renderHTML(HTMLAttributes=${HTMLAttributes})`);
     const attr = mergeAttributes(this.options.HTMLAttributes, HTMLAttributes)
 
+	logger.debug(`renderHTML(HTMLAttributes=${HTMLAttributes}): attr → ${attr}`);
     // Block dangerous URL protocols
     if (attr.href && DANGEROUS_URL_RE.test(attr.href)) {
       return ['span', {}, 0]
@@ -61,11 +68,14 @@ export const Link = TiptapLink.extend<LinkOptions>({
     // The class is used to identify the text that needs to show the tooltip
     // The data-tooltip is the content of the tooltip
     attr.class = 'nc-rich-link-tooltip'
+	logger.debug(`renderHTML(HTMLAttributes=${HTMLAttributes}): attr.class → ${attr.class}`);
     attr['data-tooltip'] = attr.href?.split('~~~###~~~')[1]?.replace(/_/g, ' ')
+	logger.debug(`<<< Exiting renderHTML(HTMLAttributes=${HTMLAttributes})`);
     return ['span', attr]
   },
 
   addKeyboardShortcuts() {
+	logger.debug('>>> Entering addKeyboardShortcuts()');
     return {
       'Mod-j': () => {
         const selection = this.editor.view.state.selection
@@ -97,21 +107,26 @@ export const Link = TiptapLink.extend<LinkOptions>({
         // Check if the cursor is inside a link
         const linkMark = linkMarkType.isInSet(nodeBefore.marks)
         if (!linkMark) return false
+		logger.debug(`addKeyboardShortcuts(): linkMark → ${linkMark}`);
 
         // Ensure space is typed at the very end of the link
         const isAtEndOfLink = !nodeAfter || !linkMarkType.isInSet(nodeAfter.marks)
         if (!isAtEndOfLink) return false
+		logger.debug(`addKeyboardShortcuts(): isAtEndOfLink → ${isAtEndOfLink}`);
 
         // ✅ Insert space and then remove ALL marks
         const tr = state.tr.insertText(' ', $to.pos)
         this.editor.view.dispatch(tr)
         this.editor.commands.unsetAllMarks() // This clears bold, italic, underline, link, etc.
+		logger.debug(`addKeyboardShortcuts(): tr → ${tr}`);
 
         return true
       },
     } as any
+	logger.debug('<<< Exiting addKeyboardShortcuts()');
   },
   addProseMirrorPlugins() {
+	logger.debug('>>> Entering addProseMirrorPlugins()');
     return [
       // To have proseMirror plugins from the parent extension
       ...(this.parent?.() ?? []),
@@ -206,9 +221,11 @@ export const Link = TiptapLink.extend<LinkOptions>({
         },
       }),
     ]
+	logger.debug('<<< Exiting addProseMirrorPlugins()');
   },
 
   addStorage() {
+	logger.debug('>>> Entering addStorage()');
     return {
       markdown: {
         // Reuse prosemirror's default link serialiser, but force the markdown
@@ -228,6 +245,7 @@ export const Link = TiptapLink.extend<LinkOptions>({
         },
       },
     }
+	logger.debug('<<< Exiting addStorage()');
   },
 }).configure({
   openOnClick: false,

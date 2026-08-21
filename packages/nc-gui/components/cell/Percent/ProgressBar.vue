@@ -30,6 +30,8 @@ const circleDashOffset = computed(() => circleCircumference.value * (1 - cPercen
 const slots = useSlots()
 
 const slotHasChildren = (name?: string) => {
+console.debug(`>>> Entering slotHasChildren(name=${name})`);
+console.debug(`<<< Exiting slotHasChildren(name=${name})`);
   return (slots[name ?? 'default']?.()?.length ?? 0) > 0
 }
 </script>

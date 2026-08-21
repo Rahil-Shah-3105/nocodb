@@ -1,7 +1,9 @@
 import type { Knex } from 'knex';
+const logger = new Logger('CacheMgr');
 import { MetaTable } from '~/utils/globals';
 
 const up = async (knex: Knex) => {
+logger.debug(`>>> Entering up(knex=${knex})`);
   await knex.schema.createTable(MetaTable.INTERFACES, (table) => {
     table.string('id', 20).notNullable();
 
@@ -91,14 +93,18 @@ const up = async (knex: Knex) => {
   await knex.schema.alterTable(MetaTable.PRINCIPAL_ASSIGNMENTS, (table) => {
     table.string('hierarchy_scope', 30);
   });
+logger.debug(`<<< Exiting up(knex=${knex})`);
 };
 
 const down = async (knex: Knex) => {
+logger.debug(`>>> Entering down(knex=${knex})`);
   await knex.schema.alterTable(MetaTable.PRINCIPAL_ASSIGNMENTS, (table) => {
     table.dropColumn('hierarchy_scope');
   });
+logger.info(`down(knex)=${knex}: database operation took ${Date.now() - startTime} ms`);
   await knex.schema.dropTable(MetaTable.INTERFACE_PAGES);
   await knex.schema.dropTable(MetaTable.INTERFACES);
+logger.debug(`<<< Exiting down(knex=${knex})`);
 };
 
 export { up, down };

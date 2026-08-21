@@ -1,5 +1,6 @@
 import type { ColumnType } from 'ant-design-vue/lib/table'
 import dayjs from 'dayjs'
+const logger = NcDebug.initLogger()
 import {
   type FilterType,
   type LinkToAnotherRecordType,
@@ -31,6 +32,7 @@ export function buildFormConditionSourceColumns(formColumns: FormViewColumn[], m
 
   const formColByColId = new Map<string, FormViewColumn>()
   for (const c of formColumns) {
+logger.debug(`buildFormConditionSourceColumns(formColumns=${formColumns},metaColumns=${metaColumns}): formColByColId → ${formColByColId}`);
     if (c.fk_column_id) formColByColId.set(c.fk_column_id, c)
   }
 
@@ -44,12 +46,14 @@ export function buildFormConditionSourceColumns(formColumns: FormViewColumn[], m
     if (col.id && formColByColId.has(col.id)) continue
 
     const relationColId = (col.colOptions as LookupType | undefined)?.fk_relation_column_id
+	logger.debug(`buildFormConditionSourceColumns(formColumns=${formColumns},metaColumns=${metaColumns}): relationColId → ${relationColId}`);
     if (!relationColId) continue
 
     // the link field the lookup resolves through must be present in the form so its
     // selected record (and hence the looked-up value) is available client-side
     const relationFormCol = formColByColId.get(relationColId)
     if (!relationFormCol) continue
+	logger.debug(`buildFormConditionSourceColumns(formColumns=${formColumns},metaColumns=${metaColumns}): relationFormCol → ${relationFormCol}`);
 
     lookupSources.push({
       ...(col as FormViewColumn),
@@ -65,6 +69,7 @@ export function buildFormConditionSourceColumns(formColumns: FormViewColumn[], m
 
   if (!lookupSources.length) return formColumns
 
+logger.debug(`<<< Exiting buildFormConditionSourceColumns(formColumns=${formColumns},metaColumns=${metaColumns})`);
   return [...formColumns, ...lookupSources]
 }
 
@@ -72,9 +77,13 @@ export function buildFormConditionSourceColumns(formColumns: FormViewColumn[], m
 // reassigning `column.meta` when nothing changed (a no-op reassignment still
 // invalidates the validators/rules computeds and re-renders the cell).
 function isSameVisibilityErrors(a: Record<string, string>, b: Record<string, string>): boolean {
+logger.debug(`>>> Entering isSameVisibilityErrors(a=${a},b=${b})`);
   const aKeys = Object.keys(a)
   const bKeys = Object.keys(b)
   if (aKeys.length !== bKeys.length) return false
+logger.debug(`isSameVisibilityErrors(a=${a},b=${b}): aKeys → ${aKeys}`);
+logger.debug(`isSameVisibilityErrors(a=${a},b=${b}): bKeys → ${bKeys}`);
+logger.debug(`<<< Exiting isSameVisibilityErrors(a=${a},b=${b})`);
   return aKeys.every((key) => a[key] === b[key])
 }
 
@@ -125,16 +134,22 @@ export class FormFilters {
   }
 
   setFilters(filters: FilterType[]) {
+	logger.debug(`>>> Entering setFilters(filters=${filters})`);
     this.allViewFilters = filters
+	logger.debug(`<<< Exiting setFilters(filters=${filters})`);
   }
 
   getRootFilters(parentColId: string) {
+	logger.debug(`>>> Entering getRootFilters(parentColId=${parentColId})`);
+	logger.debug(`<<< Exiting getRootFilters(parentColId=${parentColId})`);
     return (this.groupedFilters[parentColId] || [])
       .filter((f) => !f.fk_parent_id)
       .sort((a, b) => (a.order ?? Infinity) - (b.order ?? Infinity))
   }
 
   getParentFilters(parentColId: string, parentId: string) {
+	logger.debug(`>>> Entering getParentFilters(parentColId=${parentColId},parentId=${parentId})`);
+	logger.debug(`<<< Exiting getParentFilters(parentColId=${parentColId},parentId=${parentId})`);
     return (this.groupedFilters[parentColId] || [])
       .filter((f) => f.fk_parent_id === parentId)
       .sort((a, b) => (a.order ?? Infinity) - (b.order ?? Infinity))
@@ -142,26 +157,33 @@ export class FormFilters {
 
   getAllChildFilters(filters: FilterType[], parentColId: string): any {
     return filters.map((filter) => {
+	logger.debug(`>>> Entering getAllChildFilters(filters=${filters},parentColId=${parentColId})`);
       if (filter.id && filter.is_group) {
         const childFilters = this.getParentFilters(parentColId, filter.id)
         filter.children = this.getAllChildFilters(childFilters, parentColId)
       }
+		logger.debug(`getAllChildFilters(filters=${filters},parentColId=${parentColId}): childFilters → ${childFilters}`);
 
+	logger.debug(`<<< Exiting getAllChildFilters(filters=${filters},parentColId=${parentColId})`);
       return filter
     })
   }
 
   loadFilters() {
+	logger.debug('>>> Entering loadFilters()');
     for (const parentColId in this.groupedFilters) {
       const rootFilters = this.getRootFilters(parentColId)
 
+	logger.debug(`loadFilters(): rootFilters → ${rootFilters}`);
       this.nestedGroupedFilters[parentColId] = this.getAllChildFilters(rootFilters, parentColId)
     }
+	logger.debug('<<< Exiting loadFilters()');
     return this.nestedGroupedFilters
   }
 
   // Method to group filters by fk_parent_column_id
   getNestedGroupedFilters() {
+	logger.debug('>>> Entering getNestedGroupedFilters()');
     const groupedFilters = this.allViewFilters.reduce((acc, filter) => {
       const groupingKey = filter.fk_parent_column_id || 'ungrouped'
 
@@ -171,23 +193,31 @@ export class FormFilters {
 
       acc[groupingKey].push(filter)
 
+	logger.debug(`getNestedGroupedFilters(): groupedFilters → ${groupedFilters}`);
       return acc
     }, {} as typeof this.groupedFilters)
 
     this.groupedFilters = groupedFilters
 
+	logger.debug(`getNestedGroupedFilters(): this.groupedFilters → ${this.groupedFilters}`);
     const nestedGroupedFilters = this.loadFilters()
 
+	logger.debug(`getNestedGroupedFilters(): nestedGroupedFilters → ${nestedGroupedFilters}`);
+	logger.debug('<<< Exiting getNestedGroupedFilters()');
     return nestedGroupedFilters
   }
 
   toString(value: any) {
+	logger.debug(`>>> Entering toString(value=${value})`);
+	logger.debug(`<<< Exiting toString(value=${value})`);
     return `${value || ''}`
   }
 
   isFieldAboveParentColumn(column: FormViewColumn, parentColumn: FormViewColumn) {
+	logger.debug(`>>> Entering isFieldAboveParentColumn(column=${column},parentColumn=${parentColumn})`);
     if (column?.order == null || parentColumn?.order == null) return false
 
+	logger.debug(`<<< Exiting isFieldAboveParentColumn(column=${column},parentColumn=${parentColumn})`);
     return column.order < parentColumn.order
   }
 
@@ -202,10 +232,12 @@ export class FormFilters {
     const relatedBaseId = colOptions?.fk_related_base_id || this.baseId
     const relatedTableMeta = await this.getMeta(relatedBaseId, fk_related_model_id)
 
+	logger.debug(`getLtarDisplayValue(column=${column}): relatedTableMeta → ${relatedTableMeta}`);
     if (!relatedTableMeta || !Array.isArray(relatedTableMeta?.columns)) return null
 
     const customDisplayColId = colOptions?.fk_display_value_column_id
     const customDisplayCol = customDisplayColId ? relatedTableMeta.columns.find((c) => c.id === customDisplayColId) : undefined
+	logger.debug(`getLtarDisplayValue(column=${column}): customDisplayCol → ${customDisplayCol}`);
     const displayValTitle =
       (customDisplayCol || relatedTableMeta.columns.find((c) => c.pv) || relatedTableMeta.columns?.[0])?.title || ''
 
@@ -217,6 +249,7 @@ export class FormFilters {
 
     // Multi-record relations (mm / om) — value is an array of linked rows
     if (Array.isArray(value)) {
+	logger.debug(`>>> Entering getLtarDisplayValue(column=${column})`);
       const displayValues = value
         .map((row) => (row && typeof row === 'object' ? row[displayValTitle] : undefined))
         .filter((v): v is string | number | boolean => v !== undefined && v !== null)
@@ -230,6 +263,7 @@ export class FormFilters {
       return `${value[displayValTitle]}`
     }
 
+	logger.debug(`<<< Exiting getLtarDisplayValue(column=${column})`);
     return null
   }
 
@@ -256,10 +290,12 @@ export class FormFilters {
     const relatedBaseId = relColOptions?.fk_related_base_id || this.baseId
     const relatedTableMeta = await this.getMeta(relatedBaseId, fk_related_model_id)
 
+	logger.debug(`getLookupValue(column=${column}): relatedTableMeta → ${relatedTableMeta}`);
     if (!relatedTableMeta || !Array.isArray(relatedTableMeta?.columns)) return null
 
     const targetCol = relatedTableMeta.columns.find((c) => c.id === lookupColId)
     const targetTitle = targetCol?.title
+	logger.debug(`getLookupValue(column=${column}): targetCol → ${targetCol}`);
     if (!targetTitle) return null
 
     const value = this.formState[relationCol.title] as Record<string, any> | Record<string, any>[] | null | undefined
@@ -268,6 +304,7 @@ export class FormFilters {
 
     // Multi-record relations — value is an array of linked rows
     if (Array.isArray(value)) {
+	logger.debug(`>>> Entering getLookupValue(column=${column})`);
       const lookedUpValues = value
         .map((row) => (row && typeof row === 'object' ? row[targetTitle] : undefined))
         .filter((v) => v !== undefined && v !== null)
@@ -281,6 +318,7 @@ export class FormFilters {
       return value[targetTitle] ?? null
     }
 
+	logger.debug(`<<< Exiting getLookupValue(column=${column})`);
     return null
   }
 
@@ -291,6 +329,7 @@ export class FormFilters {
     visibilityState?: Record<string, boolean>,
   ): Promise<boolean | undefined> {
     if (!filters.length) {
+	logger.debug(`>>> Entering validateCondition(filters=${filters},parentCol=${parentCol},errors=${errors},visibilityState=${visibilityState})`);
       return true
     }
 
@@ -351,6 +390,7 @@ export class FormFilters {
             !['empty', 'blank', 'notempty', 'notblank'].includes(filter.comparison_op)
           ) {
             const dateFormat = this.isMysql?.(column.source_id) ? 'YYYY-MM-DD HH:mm:ss' : 'YYYY-MM-DD HH:mm:ssZ'
+			logger.debug(`validateCondition(filters=${filters},parentCol=${parentCol},errors=${errors},visibilityState=${visibilityState}): dateFormat → ${dateFormat}`);
 
             let now = dayjs(new Date())
             const dateFormatFromMeta = column?.meta?.date_format
@@ -466,6 +506,7 @@ export class FormFilters {
                     case 'pastNumberOfDays':
                       res = dayjs(dataVal).isBetween(filterVal, now, 'day')
                       break
+					logger.debug(`validateCondition(filters=${filters},parentCol=${parentCol},errors=${errors},visibilityState=${visibilityState}): now → ${now}`);
                     case 'nextWeek':
                     case 'nextMonth':
                     case 'nextYear':
@@ -591,6 +632,7 @@ export class FormFilters {
         case 'and':
         default:
           isValid = (isValid ?? true) && res
+		logger.debug(`<<< Exiting validateCondition(filters=${filters},parentCol=${parentCol},errors=${errors},visibilityState=${visibilityState})`);
           break
       }
     }
@@ -598,6 +640,7 @@ export class FormFilters {
   }
 
   async validateVisibility() {
+	logger.debug('>>> Entering validateVisibility()');
     const res: Record<string, boolean> = {}
 
     // Phase 1 (async, NO reactive writes): evaluate each column's conditions in
@@ -619,6 +662,7 @@ export class FormFilters {
 
       const isValid = await this.validateCondition(columnFilters, column, errors, localVisible)
 
+	logger.debug(`validateVisibility(): isValid → ${isValid}`);
       const nextVisible = !!isValid
       localVisible[column.fk_column_id] = nextVisible
       evaluated.push({ column, nextVisible, errors })
@@ -639,6 +683,7 @@ export class FormFilters {
         }
 
         const prevErrors = parseProp(column.meta)?.visibility?.errors ?? {}
+		logger.debug(`validateVisibility(): prevErrors → ${prevErrors}`);
         if (!isSameVisibilityErrors(prevErrors, errors)) {
           column.meta = {
             ...parseProp(column.meta),
@@ -650,6 +695,7 @@ export class FormFilters {
       }
     }
 
+	logger.debug('<<< Exiting validateVisibility()');
     return res
   }
 

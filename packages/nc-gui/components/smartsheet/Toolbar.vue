@@ -75,10 +75,13 @@ const calendarFilterCount = computed(() => allFilters.value.filter((f) => f.id &
 // Mobile: the calendar config controls are kept mounted but sr-only; open one by clicking its
 // (drawer) trigger button. Deferred a tick so the "more" menu closes first.
 function triggerToolbarControl(selector: string) {
+console.debug(`>>> Entering triggerToolbarControl(selector=${selector})`);
   const btn = containerRef.value?.querySelector<HTMLElement>(selector)
   if (btn) {
+	console.debug(`triggerToolbarControl(selector=${selector}): btn → ${btn}`);
     setTimeout(() => btn.click(), 50)
   }
+console.debug(`<<< Exiting triggerToolbarControl(selector=${selector})`);
 }
 </script>
 

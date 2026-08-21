@@ -1,3 +1,4 @@
+const logger = NcDebug.initLogger()
 import {
   type BaseType,
   type CalendarType,
@@ -16,18 +17,24 @@ import {
 import { setI18nLanguage } from '~/plugins/a.i18n'
 
 export function useSharedView() {
+logger.debug('>>> Entering useSharedView()');
   const router = useRouter()
 
+logger.debug(`useSharedView(): router → ${router}`);
   const nestedFilters = ref<(FilterType & { status?: 'update' | 'delete' | 'create'; parentId?: string })[]>([])
 
+logger.debug(`useSharedView(): nestedFilters → ${nestedFilters}`);
   const { appInfo } = useGlobal()
 
   const workspaceStore = useWorkspace()
 
+logger.debug(`useSharedView(): workspaceStore → ${workspaceStore}`);
   const baseStore = useBase()
 
+logger.debug(`useSharedView(): baseStore → ${baseStore}`);
   const basesStore = useBases()
 
+logger.debug(`useSharedView(): basesStore → ${basesStore}`);
   const { basesUser } = storeToRefs(basesStore)
 
   const { base } = storeToRefs(baseStore)
@@ -44,14 +51,18 @@ export function useSharedView() {
     () => undefined,
   )
 
+logger.debug(`useSharedView(): paginationData → ${paginationData}`);
+logger.debug(`useSharedView(): sharedView → ${sharedView}`);
   const sorts = ref<SortType[]>([])
 
+logger.debug(`useSharedView(): sorts → ${sorts}`);
   const password = useState<string | undefined>('password', () => undefined)
 
   provide(SharedViewPasswordInj, password)
 
   const allowCSVDownload = useState<boolean>('allowCSVDownload', () => false)
 
+logger.debug(`useSharedView(): allowCSVDownload → ${allowCSVDownload}`);
   const meta = useState<TableType | KanbanType | MapType | CalendarType | undefined>('meta', () => undefined)
 
   const formColumns = computed(
@@ -70,6 +81,7 @@ export function useSharedView() {
         .map((c: Record<string, any>) => ({ ...c, required: !!(c.required || 0) })) ?? [],
   )
 
+logger.debug(`useSharedView(): meta → ${meta}`);
   const { $api } = useNuxtApp()
 
   const { setMeta } = useMetas()
@@ -89,12 +101,16 @@ export function useSharedView() {
     try {
       allowCSVDownload.value = parseProp(viewMeta.meta)?.allowCSVDownload
     } catch {
+	logger.error('Exception in useSharedView()');
       allowCSVDownload.value = false
+	logger.debug(`useSharedView(): allowCSVDownload.value → ${allowCSVDownload.value}`);
     }
 
     if (localPassword) password.value = localPassword
     sharedView.value = { title: '', ...viewMeta } as ViewType
+	logger.debug(`useSharedView(): sharedView.value → ${sharedView.value}`);
     meta.value = { ...viewMeta.model }
+	logger.debug(`useSharedView(): meta.value → ${meta.value}`);
 
     if (parseProp(viewMeta.meta)?.language) {
       setI18nLanguage(parseProp(viewMeta.meta).language)
@@ -198,6 +214,7 @@ export function useSharedView() {
     nested?: any
     offset?: number
   }) => {
+	logger.debug(`>>> Entering fetchSharedCalendarViewData(param=${param})`);
     if (!sharedView.value)
       return {
         list: [],
@@ -225,6 +242,7 @@ export function useSharedView() {
         },
       },
     )
+	logger.debug(`<<< Exiting fetchSharedCalendarViewData(param=${param})`);
   }
 
   const fetchAggregatedData = async (param: {
@@ -235,6 +253,7 @@ export function useSharedView() {
     filtersArr?: FilterType[]
     where?: string
   }) => {
+	logger.debug(`>>> Entering fetchAggregatedData(param=${param})`);
     if (!sharedView.value) return {}
 
     return await $api.public.dataTableAggregate(
@@ -249,6 +268,7 @@ export function useSharedView() {
         },
       },
     )
+	logger.debug(`<<< Exiting fetchAggregatedData(param=${param})`);
   }
 
   const fetchBulkAggregatedData = async (
@@ -265,6 +285,7 @@ export function useSharedView() {
       alias: string
     }>,
   ) => {
+	logger.debug(`>>> Entering fetchBulkAggregatedData(param=${param},bulkFilterList=${bulkFilterList})`);
     if (!sharedView.value) return {}
 
     return await $api.public.dataTableBulkAggregate(
@@ -317,6 +338,7 @@ export function useSharedView() {
     sort?: any[]
     where?: string
   }) => {
+	logger.debug(`>>> Entering fetchSharedViewActiveDate(param=${param})`);
     if (!sharedView.value)
       return {
         list: [],
@@ -336,9 +358,11 @@ export function useSharedView() {
         },
       },
     )
+	logger.debug(`<<< Exiting fetchSharedViewActiveDate(param=${param})`);
   }
 
   const fetchCount = async (param: { filtersArr: FilterType[]; where?: string }) => {
+	logger.debug(`>>> Entering fetchCount(param=${param})`);
     const data = await $api.public.dbViewRowCount(
       sharedView.value.uuid!,
       {
@@ -352,6 +376,8 @@ export function useSharedView() {
       },
     )
 
+	logger.debug(`fetchCount(param=${param}): data → ${data}`);
+	logger.debug(`<<< Exiting fetchCount(param=${param})`);
     return data
   }
 
@@ -364,6 +390,7 @@ export function useSharedView() {
       where,
     }: { sortsArr: SortType[]; filtersArr: FilterType[]; include_row_color?: boolean; where?: string },
   ) => {
+	logger.debug(`>>> Entering fetchSharedViewGroupedData(columnId=${columnId},sortsArr=${sortsArr},filtersArr=${filtersArr},include_row_color=${include_row_color},where=${where})`);
     if (!sharedView.value) return
 
     const page = paginationData.value.page || 1
@@ -388,6 +415,7 @@ export function useSharedView() {
   }
 
   const fetchSharedViewAttachment = async (columnId: string, rowId: string, urlOrPath: string) => {
+	logger.debug(`>>> Entering fetchSharedViewAttachment(columnId=${columnId},rowId=${rowId},urlOrPath=${urlOrPath})`);
     if (!sharedView.value) return
 
     return await $api.public.dataAttachmentDownload(
@@ -403,6 +431,7 @@ export function useSharedView() {
         },
       },
     )
+	logger.debug(`<<< Exiting fetchSharedViewAttachment(columnId=${columnId},rowId=${rowId},urlOrPath=${urlOrPath})`);
   }
 
   const exportFile = async (
@@ -431,10 +460,13 @@ export function useSharedView() {
   }
 
   const triggerNotFound = () => {
+	logger.debug('>>> Entering triggerNotFound()');
     const isNcNotFoundQueryExists = router.currentRoute.value.query.ncNotFound === 'true'
 
+	logger.debug(`triggerNotFound(): isNcNotFoundQueryExists → ${isNcNotFoundQueryExists}`);
     if (isNcNotFoundQueryExists) return
 
+	logger.debug('<<< Exiting triggerNotFound()');
     const currentQuery = { ...router.currentRoute.value.query, ncNotFound: 'true' }
 
     router.push({

@@ -3,6 +3,7 @@ import type { Knex } from 'knex';
 import type CustomKnex from '~/db/CustomKnex';
 import type { FilterOptions } from '~/db/field-handler/field-handler.interface';
 import type { Column, Filter } from '~/models';
+const logger = new Logger('CacheMgr');
 import { sanitize } from '~/helpers/sqlSanitize';
 import { ncIsStringHasValue } from '~/db/field-handler/utils/handlerUtils';
 import { NcError } from '~/helpers/ncError';
@@ -16,6 +17,7 @@ const appendIsNull = ({
   knex: CustomKnex;
   field: string | any;
 }) => {
+logger.debug(`>>> Entering appendIsNull(qb=${qb},field=${field},knex=${knex})`);
   qb.where((nestedQb) => {
     nestedQb
       .where(knex.raw("??::jsonb = '{}'::jsonb", [field]))
@@ -33,6 +35,7 @@ const appendIsNotNull = ({
   knex: CustomKnex;
   field: string | any;
 }) => {
+logger.debug(`>>> Entering appendIsNotNull(qb=${qb},field=${field},knex=${knex})`);
   qb.where((nestedQb) => {
     nestedQb
       .whereNot(knex.raw("??::jsonb = '{}'::jsonb", [field]))
@@ -49,6 +52,7 @@ export class JsonPgHandler extends JsonGeneralHandler {
     column: Column,
     options: FilterOptions,
   ) {
+	logger.debug(`>>> Entering filter(knex=${knex},filter=${filter},column=${column},options=${options})`);
     const { alias } = options;
     const field = sanitize(
       alias ? `${alias}.${column.column_name}` : column.column_name,
@@ -58,6 +62,7 @@ export class JsonPgHandler extends JsonGeneralHandler {
     return {
       rootApply: undefined,
       clause: (qb: Knex.QueryBuilder) => {
+		logger.debug(`<<< Exiting filter(knex=${knex},filter=${filter},column=${column},options=${options})`);
         switch (filter.comparison_op) {
           case 'eq':
             if (!ncIsStringHasValue(val)) {
@@ -156,5 +161,6 @@ export class JsonPgHandler extends JsonGeneralHandler {
         }
       },
     };
+logger.info(`filter(knex,filter,column,options)=${knex},${filter},${column},${options}: database operation took ${Date.now() - startTime} ms`);
   }
 }

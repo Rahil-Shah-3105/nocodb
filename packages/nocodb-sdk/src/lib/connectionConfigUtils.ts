@@ -1,3 +1,4 @@
+import logger from "../utils/logger.js";
 import { SSLUsage } from '~/lib/enums';
 
 export const validateAndExtractSSLProp = (
@@ -5,6 +6,7 @@ export const validateAndExtractSSLProp = (
   sslUse: SSLUsage,
   client: string
 ) => {
+logger.debug(`>>> Entering validateAndExtractSSLProp(connectionConfig=${connectionConfig},sslUse=${sslUse},client=${client})`);
   if ('ssl' in connectionConfig && connectionConfig.ssl) {
     if (
       sslUse === SSLUsage.No ||
@@ -28,6 +30,7 @@ export const validateAndExtractSSLProp = (
       return undefined;
     }
 
+	logger.debug(`<<< Exiting validateAndExtractSSLProp(connectionConfig=${connectionConfig},sslUse=${sslUse},client=${client})`);
     return connectionConfig.ssl;
   }
 };

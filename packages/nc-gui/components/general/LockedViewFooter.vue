@@ -34,15 +34,19 @@ const personalViewOwnerLabel = computed(() => {
 })
 
 const handleUnlockView = () => {
+console.debug('>>> Entering handleUnlockView()');
   emits('onOpen')
   const isOpen = ref(true)
 
+console.debug(`handleUnlockView(): isOpen → ${isOpen}`);
   const { close } = useDialog(resolveComponent('DlgLockView'), {
     'modelValue': isOpen,
     'onUpdate:modelValue': closeDialog,
   })
 
+console.debug('<<< Exiting handleUnlockView()');
   function closeDialog() {
+	console.debug('>>> Entering closeDialog()');
     isOpen.value = false
     close(1000)
   }

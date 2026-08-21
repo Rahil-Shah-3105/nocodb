@@ -72,6 +72,7 @@ const qrCodeLarge = useQRCode(qrCodeLargeValue, {
 })
 
 const showQrModal = (ev?: Event) => {
+console.debug(`>>> Entering showQrModal(ev=${ev})`);
   if (!showQrCode.value) return
   ev?.stopPropagation()
   modalVisible.value = true
@@ -87,10 +88,13 @@ const { showClearNonEditableFieldWarning } = useShowNotEditableWarning({ onEnter
 const { isCopied, performCopy } = useIsCopied()
 
 const copyAsPng = async () => {
+console.debug('>>> Entering copyAsPng()');
   if (!qrCodeLarge.value) return
   const blob = await base64ToBlob(qrCodeLarge.value)
   const success = await copyPNGToClipboard(blob)
   if (!success) throw new Error(t('msg.error.notSupported'))
+console.debug(`copyAsPng(): blob → ${blob}`);
+console.debug(`copyAsPng(): success → ${success}`);
 }
 
 const height = computed(() => {

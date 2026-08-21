@@ -12,6 +12,7 @@ import Debug from '../../util/Debug';
 import * as dataHelp from './data.helper';
 import SqlClient from './SqlClient';
 import type { Knex } from 'knex';
+const logger = new Logger('CacheMgr');
 import { T } from '~/utils';
 import { NcError } from '~/helpers/ncError';
 
@@ -145,12 +146,14 @@ abstract class KnexClient extends SqlClient {
 
   constructor(connectionConfig) {
     super(connectionConfig);
+	logger.debug(`>>> Entering constructor(connectionConfig=${connectionConfig})`);
     this.validateInput();
     if (connectionConfig.connection && connectionConfig.connection.port)
       connectionConfig.connection.port = +connectionConfig.connection.port;
 
     this._connectionConfig = connectionConfig;
     if (connectionConfig.knex) {
+	logger.debug(`constructor(connectionConfig=${connectionConfig}): this._connectionConfig → ${this._connectionConfig}`);
       this.sqlClient = connectionConfig.knex;
     } else {
       const tmpConnectionConfig =
@@ -159,14 +162,19 @@ abstract class KnexClient extends SqlClient {
           : connectionConfig;
       this.sqlClient = knex(tmpConnectionConfig);
     }
+	logger.info(`constructor(connectionConfig)=${connectionConfig}: database operation took ${Date.now() - startTime} ms`);
+	const startTime: number = Date.now();
     this.knex = this.sqlClient;
     this.metaDb = {};
     this.metaDb.tables = {};
+	logger.debug(`constructor(connectionConfig=${connectionConfig}): this.knex → ${this.knex}`);
 
     this.evt = new Emit();
+	logger.debug(`constructor(connectionConfig=${connectionConfig}): this.metaDb → ${this.metaDb}`);
   }
 
   async _validateInput() {
+	logger.debug('>>> Entering _validateInput()');
     try {
       const packageJson = JSON.parse(
         await promisify(fs.readFile)(
@@ -178,6 +186,8 @@ abstract class KnexClient extends SqlClient {
         packageJson.name === 'nocodb' || 'nocodb' in packageJson.dependencies
       );
     } catch (e) {}
+	logger.error('Exception in _validateInput():', (e as Error).message, e);
+	logger.debug('<<< Exiting _validateInput()');
     return true;
   }
 
@@ -197,6 +207,7 @@ abstract class KnexClient extends SqlClient {
   }
 
   emitTele(data) {
+	logger.debug(`>>> Entering emitTele(data=${data})`);
     this.evt.evt.emit('tele', {
       table_count: 0,
       relation_count: 0,
@@ -209,6 +220,7 @@ abstract class KnexClient extends SqlClient {
       graphql: 0,
       ...data,
     });
+	logger.debug(`<<< Exiting emitTele(data=${data})`);
   }
 
   abstract schemaCreateWithCredentials(_args): Promise<any>;
@@ -222,24 +234,29 @@ abstract class KnexClient extends SqlClient {
   abstract sequenceDelete(_args?: any): Promise<any>;
 
   _isColumnPrimary(columnObj) {
+	logger.debug(`>>> Entering _isColumnPrimary(columnObj=${columnObj})`);
     if (
       columnObj.ck === 'PRI' ||
       columnObj.ck === 'PRIMARY KEY' ||
       columnObj.ck === 'P'
     ) {
+	logger.debug(`<<< Exiting _isColumnPrimary(columnObj=${columnObj})`);
       return true;
     }
     return false;
   }
 
   _isColumnForeignKey(tableObj, cn) {
+	logger.debug(`>>> Entering _isColumnForeignKey(tableObj=${tableObj},cn=${cn})`);
     if (findIndex(tableObj.foreignKeys, { cn: cn }) === -1) {
+	logger.debug(`<<< Exiting _isColumnForeignKey(tableObj=${tableObj},cn=${cn})`);
       return false;
     }
     return true;
   }
 
   _isColumnPrimaryForInserting(tableObj, columnObj) {
+	logger.debug(`>>> Entering _isColumnPrimaryForInserting(tableObj=${tableObj},columnObj=${columnObj})`);
     if (
       columnObj.ck === 'PRI' ||
       columnObj.ck === 'PRIMARY KEY' ||
@@ -254,12 +271,14 @@ abstract class KnexClient extends SqlClient {
           return false;
         }
       }
+	logger.debug(`<<< Exiting _isColumnPrimaryForInserting(tableObj=${tableObj},columnObj=${columnObj})`);
       return true;
     }
     return false;
   }
 
   _getMaxPksPossible(columnObject) {
+	logger.debug(`>>> Entering _getMaxPksPossible(columnObject=${columnObject})`);
     const max = {
       int: 2147483647,
       tinyint: 127,
@@ -277,12 +296,14 @@ abstract class KnexClient extends SqlClient {
     };
 
     if (columnObject.un) {
+	logger.debug(`<<< Exiting _getMaxPksPossible(columnObject=${columnObject})`);
       return maxUnsigned[columnObject.dt];
     }
     return max[columnObject.dt];
   }
 
   _getMaxNumPossible(columnObject) {
+	logger.debug(`>>> Entering _getMaxNumPossible(columnObject=${columnObject})`);
     const max = {
       int: 2147483647,
       tinyint: 127,
@@ -300,12 +321,14 @@ abstract class KnexClient extends SqlClient {
     };
 
     if (columnObject.un) {
+	logger.debug(`<<< Exiting _getMaxNumPossible(columnObject=${columnObject})`);
       return maxUnsigned[columnObject.dt];
     }
     return max[columnObject.dt];
   }
 
   _getMaxRowsPossible(tableObj, maxy) {
+	logger.debug(`>>> Entering _getMaxRowsPossible(tableObj=${tableObj},maxy=${maxy})`);
     let max = 10000;
     const pk = tableObj.primaryKeys[0];
 
@@ -367,14 +390,17 @@ abstract class KnexClient extends SqlClient {
     }
 
     // console.log('min of: ', max, max1, max2, maxy);
+	logger.debug(`<<< Exiting _getMaxRowsPossible(tableObj=${tableObj},maxy=${maxy})`);
     return Math.min(max, max1, max2, maxy);
   }
 
   getKnexDataTypeMock(databaseType) {
+	logger.debug(`>>> Entering getKnexDataTypeMock(databaseType=${databaseType})`);
     try {
       const Type = databaseType;
 
       let colValidation = {};
+	logger.debug(`getKnexDataTypeMock(databaseType=${databaseType}): colValidation → ${colValidation}`);
 
       if (dataHelp.getType(Type, strTypes)) {
         colValidation = 'string';
@@ -419,39 +445,50 @@ abstract class KnexClient extends SqlClient {
       return colValidation;
     } catch (e) {
       console.log(e);
+	logger.debug(`<<< Exiting getKnexDataTypeMock(databaseType=${databaseType})`);
       return 'string';
     }
   }
 
   async mockDb(_args) {
+	logger.debug(`>>> Entering mockDb(_args=${_args})`);
     // todo: remove method
+	logger.debug(`<<< Exiting mockDb(_args=${_args})`);
   }
 
   emit(data) {
+	logger.debug(`>>> Entering emit(data=${data})`);
     log.api(data);
     evt.evt.emit('UI', {
       status: 0,
       data: `SQL : ${data}`,
     });
+	logger.debug(`<<< Exiting emit(data=${data})`);
   }
 
   emitW(data) {
+	logger.debug(`>>> Entering emitW(data=${data})`);
     log.warn(data);
     evt.evt.emit('UI', {
       status: 1,
       data: `SQL : ${data}`,
     });
+	logger.debug(`<<< Exiting emitW(data=${data})`);
   }
 
   emitE(data) {
+	logger.debug(`>>> Entering emitE(data=${data})`);
     log.error(data);
     evt.evt.emit('UI', {
       status: -1,
       data: `SQL : ${data}`,
     });
+	logger.debug(`<<< Exiting emitE(data=${data})`);
   }
 
   async selectAll(tn) {
+	logger.debug(`>>> Entering selectAll(tn=${tn})`);
+	logger.debug(`<<< Exiting selectAll(tn=${tn})`);
     return await this.sqlClient.raw(this.sqlClient(tn).select().toQuery());
   }
 
@@ -470,9 +507,11 @@ abstract class KnexClient extends SqlClient {
    * @return {Promise<Result>}
    */
   async list(args) {
+	logger.debug(`>>> Entering list(args=${args})`);
     const { size = 10, page = 1, orderBy } = args;
 
     const result = new Result();
+	logger.debug(`list(args=${args}): result → ${result}`);
 
     try {
       const countResult = await this.sqlClient.raw(
@@ -488,10 +527,12 @@ abstract class KnexClient extends SqlClient {
           query.orderBy(orderBy).toQuery(),
         );
       else result.data.list = await this.sqlClient.raw(query.toQuery());
+	logger.debug(`list(args=${args}): query → ${query}`);
     } catch (e) {
       console.log(e);
       result.data.list = [];
     }
+	logger.debug(`<<< Exiting list(args=${args})`);
     return result;
   }
 
@@ -500,16 +541,20 @@ abstract class KnexClient extends SqlClient {
   abstract createTableIfNotExists(_args): Promise<any>;
 
   async raw(statements, ...args) {
+	logger.debug(`>>> Entering raw(statements=${statements},args=${args})`);
     const start = new Date().getTime();
     let response = null;
+	logger.debug(`raw(statements=${statements},args=${args}): response → ${response}`);
     let end = null,
       timeTaken = null;
+	logger.debug(`raw(statements=${statements},args=${args}): end → ${end}`);
     try {
       response = await this.sqlClient.raw(statements, ...args);
       end = new Date().getTime();
       timeTaken = end - start;
       log.api(`Query: (${statements}) [Took: ${timeTaken} ms]`);
       this.emit(`${statements} [Took: ${timeTaken} ms]`);
+	logger.debug(`<<< Exiting raw(statements=${statements},args=${args})`);
       return response;
     } catch (e) {
       end = new Date().getTime();
@@ -522,33 +567,41 @@ abstract class KnexClient extends SqlClient {
 
   // Todo: error handling
   async insert(args) {
+	logger.debug(`>>> Entering insert(args=${args})`);
     const { tn, data } = args;
     const res = await this.sqlClient.raw(
       this.sqlClient(tn).insert(data).toQuery(),
     );
     log.debug(res);
+	logger.debug(`<<< Exiting insert(args=${args})`);
     return res;
   }
 
   async update(args) {
+	logger.debug(`>>> Entering update(args=${args})`);
     const { tn, data, whereConditions } = args;
     const res = await this.sqlClient.raw(
       this.sqlClient(tn).where(whereConditions).update(data).toQuery(),
     );
+	logger.debug(`<<< Exiting update(args=${args})`);
     return res;
   }
 
   async delete(args) {
+	logger.debug(`>>> Entering delete(args=${args})`);
     const { tn, whereConditions } = args;
     const res = await this.sqlClient.raw(
       this.sqlClient(tn).where(whereConditions).del().toQuery(),
     );
     log.debug(res);
+	logger.debug(`<<< Exiting delete(args=${args})`);
     return res;
   }
 
   async remove(tn, where) {
+	logger.debug(`>>> Entering remove(tn=${tn},where=${where})`);
     await this.sqlClient.raw(this.sqlClient(tn).del().where(where).toQuery());
+	logger.debug(`<<< Exiting remove(tn=${tn},where=${where})`);
   }
 
   abstract hasTable(_tn);
@@ -558,8 +611,10 @@ abstract class KnexClient extends SqlClient {
   abstract getKnexDataTypes();
 
   getKnexDataTypesAdvanced(args = {}) {
+	logger.debug(`>>> Entering getKnexDataTypesAdvanced(args=${args})`);
     const result = new Result();
 
+	logger.debug(`getKnexDataTypesAdvanced(args=${args}): result → ${result}`);
     result.data.list = [
       {
         type: 'int',
@@ -842,6 +897,7 @@ abstract class KnexClient extends SqlClient {
       );
     }
 
+	logger.debug(`<<< Exiting getKnexDataTypesAdvanced(args=${args})`);
     return result;
   }
 
@@ -941,12 +997,15 @@ abstract class KnexClient extends SqlClient {
    * @returns {Promise<{upStatement, downStatement}>}
    */
   async tableRename(args) {
+	logger.debug(`>>> Entering tableRename(args=${args})`);
     const _func = this.tableCreate.name;
     const result = new Result();
+	logger.debug(`tableRename(args=${args}): result → ${result}`);
     log.api(`${_func}:args:`, args);
 
     try {
       args.table = args.tn;
+	logger.debug(`tableRename(args=${args}): args.table → ${args.table}`);
 
       /** ************** create table *************** */
       await this.sqlClient.raw(
@@ -971,6 +1030,7 @@ abstract class KnexClient extends SqlClient {
       };
     } catch (e) {
       log.ppe(e, _func);
+	logger.debug(`<<< Exiting tableRename(args=${args})`);
       throw e;
     }
 
@@ -1129,21 +1189,26 @@ abstract class KnexClient extends SqlClient {
    * @returns {Promise<{upStatement, downStatement}>}
    */
   async indexCreate(args) {
+	logger.debug(`>>> Entering indexCreate(args=${args})`);
     const _func = this.indexCreate.name;
     const result = new Result();
+	logger.debug(`indexCreate(args=${args}): result → ${result}`);
     log.api(`${_func}:args:`, args);
 
     const indexName = args.indexName || null;
 
     try {
       args.table = args.tn;
+	logger.debug(`indexCreate(args=${args}): args.table → ${args.table}`);
 
       // s = await this.sqlClient.schema.index(Object.keys(args.columns));
       const query = this.sqlClient.schema.table(args.table, function (table) {
+		logger.debug('>>> Entering table()');
         if (args.non_unique) {
           table.index(args.columns, indexName);
         } else {
           table.unique(args.columns, indexName);
+		logger.debug('<<< Exiting table()');
         }
       });
 
@@ -1186,6 +1251,7 @@ abstract class KnexClient extends SqlClient {
       // };
     } catch (e) {
       log.ppe(e, _func);
+	logger.debug(`<<< Exiting indexCreate(args=${args})`);
       throw e;
     }
 
@@ -1202,14 +1268,17 @@ abstract class KnexClient extends SqlClient {
    * @returns {Promise<{upStatement, downStatement}>}
    */
   async indexDelete(args) {
+	logger.debug(`>>> Entering indexDelete(args=${args})`);
     const _func = this.indexDelete.name;
     const result = new Result();
+	logger.debug(`indexDelete(args=${args}): result → ${result}`);
     log.api(`${_func}:args:`, args);
 
     const indexName = args.indexName || null;
 
     try {
       args.table = args.tn;
+	logger.debug(`indexDelete(args=${args}): args.table → ${args.table}`);
 
       // s = await this.sqlClient.schema.index(Object.keys(args.columns));
       const query = this.sqlClient.schema.table(args.table, function (table) {
@@ -1254,6 +1323,7 @@ abstract class KnexClient extends SqlClient {
       };
     } catch (e) {
       log.ppe(e, _func);
+	logger.debug(`<<< Exiting indexDelete(args=${args})`);
       throw e;
     }
 
@@ -1270,8 +1340,10 @@ abstract class KnexClient extends SqlClient {
    * @returns {Promise<{upStatement, downStatement}>}
    */
   async relationCreate(args) {
+	logger.debug(`>>> Entering relationCreate(args=${args})`);
     const _func = this.relationCreate.name;
     const result = new Result();
+	logger.debug(`relationCreate(args=${args}): result → ${result}`);
     log.api(`${_func}:args:`, args);
 
     const foreignKeyName = args.foreignKeyName || null;
@@ -1280,6 +1352,7 @@ abstract class KnexClient extends SqlClient {
       const upQb = this.sqlClient.schema.table(
         args.childTable,
         function (table) {
+		logger.debug(`>>> Entering function(table=${table})`);
           table = table
             .foreign(args.childColumn, foreignKeyName)
             .references(args.parentColumn)
@@ -1290,6 +1363,7 @@ abstract class KnexClient extends SqlClient {
           }
           if (args.onDelete) {
             table.onDelete(args.onDelete);
+			logger.debug(`<<< Exiting function(table=${table})`);
           }
         },
       );
@@ -1327,6 +1401,7 @@ abstract class KnexClient extends SqlClient {
       };
     } catch (e) {
       log.ppe(e, _func);
+	logger.debug(`<<< Exiting relationCreate(args=${args})`);
       throw e;
     }
 
@@ -1344,8 +1419,10 @@ abstract class KnexClient extends SqlClient {
    * @returns {Promise<{upStatement, downStatement}>}
    */
   async relationDelete(args) {
+	logger.debug(`>>> Entering relationDelete(args=${args})`);
     const _func = this.relationDelete.name;
     const result = new Result();
+	logger.debug(`relationDelete(args=${args}): result → ${result}`);
     log.api(`${_func}:args:`, args);
 
     const foreignKeyName = args.foreignKeyName || null;
@@ -1403,6 +1480,7 @@ abstract class KnexClient extends SqlClient {
       };
     } catch (e) {
       log.ppe(e, _func);
+	logger.debug(`<<< Exiting relationDelete(args=${args})`);
       throw e;
     }
 
@@ -1410,6 +1488,7 @@ abstract class KnexClient extends SqlClient {
   }
 
   getKnexDataType(dt) {
+	logger.debug(`>>> Entering getKnexDataType(dt=${dt})`);
     try {
       // const Type = dt;
       //
@@ -1558,11 +1637,13 @@ abstract class KnexClient extends SqlClient {
       // return knexDataType;
     } catch (e) {
       log.debug(e);
+	logger.debug(`<<< Exiting getKnexDataType(dt=${dt})`);
       return 'string';
     }
   }
 
   getType(colType, typesArr) {
+	logger.debug(`>>> Entering getType(colType=${colType},typesArr=${typesArr})`);
     for (let i = 0; i < typesArr.length; ++i) {
       // if (typesArr[i].indexOf(colType) !== -1) {
       //   return 1;
@@ -1572,6 +1653,7 @@ abstract class KnexClient extends SqlClient {
         return 1;
       }
     }
+	logger.debug(`<<< Exiting getType(colType=${colType},typesArr=${typesArr})`);
     return 0;
   }
 
@@ -1624,14 +1706,18 @@ abstract class KnexClient extends SqlClient {
    * @returns {Promise<Result>}
    */
   async fakerColumnsList(args) {
+	logger.debug(`>>> Entering fakerColumnsList(args=${args})`);
     const _func = this.fakerColumnsList.name;
     const result = new Result();
+	logger.debug(`fakerColumnsList(args=${args}): result → ${result}`);
     log.api(`${_func}:args:`, args);
 
     try {
       const fakerColumnPath = path.join(args.seedsFolder, `${args.tn}.json`);
+	logger.debug(`fakerColumnsList(args=${args}): fakerColumnPath → ${fakerColumnPath}`);
 
       const data = await promisify(jsonfile.readFile)(fakerColumnPath);
+	logger.debug(`fakerColumnsList(args=${args}): data → ${data}`);
 
       // this.emit(`Success :`)
 
@@ -1642,6 +1728,7 @@ abstract class KnexClient extends SqlClient {
       result.data.list = [];
     }
 
+	logger.debug(`<<< Exiting fakerColumnsList(args=${args})`);
     return result;
   }
 
@@ -1654,8 +1741,10 @@ abstract class KnexClient extends SqlClient {
    * @returns {Promise<Result>}
    */
   async fakerColumnsCreate(args) {
+	logger.debug(`>>> Entering fakerColumnsCreate(args=${args})`);
     const _func = this.fakerColumnsCreate.name;
     const result = new Result();
+	logger.debug(`fakerColumnsCreate(args=${args}): result → ${result}`);
     log.api(`${_func}:args:`, args);
 
     try {
@@ -1665,9 +1754,11 @@ abstract class KnexClient extends SqlClient {
         spaces: 2,
       });
 
+	logger.debug(`fakerColumnsCreate(args=${args}): fakerColumnPath → ${fakerColumnPath}`);
       this.emit(`Created : ${fakerColumnPath}`);
     } catch (e) {
       log.ppe(e, _func);
+	logger.debug(`<<< Exiting fakerColumnsCreate(args=${args})`);
       throw e;
     }
 
@@ -1675,14 +1766,17 @@ abstract class KnexClient extends SqlClient {
   }
 
   async fakerColumnsUpdate(args) {
+	logger.debug(`>>> Entering fakerColumnsUpdate(args=${args})`);
     const _func = this.fakerColumnsUpdate.name;
     const result = new Result();
+	logger.debug(`fakerColumnsUpdate(args=${args}): result → ${result}`);
     log.api(`${_func}:args:`, args);
 
     try {
       this.emit(`Success :`);
     } catch (e) {
       log.ppe(e, _func);
+	logger.debug(`<<< Exiting fakerColumnsUpdate(args=${args})`);
       throw e;
     }
 
@@ -1690,14 +1784,17 @@ abstract class KnexClient extends SqlClient {
   }
 
   async fakerColumnsDelete(args) {
+	logger.debug(`>>> Entering fakerColumnsDelete(args=${args})`);
     const _func = this.fakerColumnsDelete.name;
     const result = new Result();
+	logger.debug(`fakerColumnsDelete(args=${args}): result → ${result}`);
     log.api(`${_func}:args:`, args);
 
     try {
       this.emit(`Success :`);
     } catch (e) {
       log.ppe(e, _func);
+	logger.debug(`<<< Exiting fakerColumnsDelete(args=${args})`);
       throw e;
     }
 
@@ -1716,8 +1813,10 @@ abstract class KnexClient extends SqlClient {
    * @returns {Promise<Result>}
    */
   async seedInit(args) {
+	logger.debug(`>>> Entering seedInit(args=${args})`);
     const _func = this.seedInit.name;
     const result = new Result();
+	logger.debug(`seedInit(args=${args}): result → ${result}`);
     log.api(`${_func}:args:`, args);
 
     console.log('in knex SeedInit');
@@ -1726,6 +1825,7 @@ abstract class KnexClient extends SqlClient {
       await mkdirp(args.seedsFolder);
     } catch (e) {
       log.ppe(e, _func);
+	logger.debug(`<<< Exiting seedInit(args=${args})`);
       throw e;
     }
 
@@ -1733,14 +1833,17 @@ abstract class KnexClient extends SqlClient {
   }
 
   async seedTerm(args) {
+	logger.debug(`>>> Entering seedTerm(args=${args})`);
     const _func = this.seedInit.name;
     const result = new Result();
+	logger.debug(`seedTerm(args=${args}): result → ${result}`);
     log.api(`${_func}:args:`, args);
 
     try {
       this.emit(`Success : seedTerm`);
     } catch (e) {
       log.ppe(e, _func);
+	logger.debug(`<<< Exiting seedTerm(args=${args})`);
       throw e;
     }
 
@@ -1754,8 +1857,10 @@ abstract class KnexClient extends SqlClient {
    * @returns {Promise<Result>}
    */
   async seedStart(args) {
+	logger.debug(`>>> Entering seedStart(args=${args})`);
     const _func = this.seedStart.name;
     const result = new Result();
+	logger.debug(`seedStart(args=${args}): result → ${result}`);
     log.api(`${_func}:args:`, args);
 
     try {
@@ -1765,6 +1870,7 @@ abstract class KnexClient extends SqlClient {
       this.emit(`Seeding : Finished`);
     } catch (e) {
       log.ppe(e, _func);
+	logger.debug(`<<< Exiting seedStart(args=${args})`);
       throw e;
     }
 
@@ -1772,14 +1878,17 @@ abstract class KnexClient extends SqlClient {
   }
 
   async seedStop(args) {
+	logger.debug(`>>> Entering seedStop(args=${args})`);
     const _func = this.seedStop.name;
     const result = new Result();
+	logger.debug(`seedStop(args=${args}): result → ${result}`);
     log.api(`${_func}:args:`, args);
 
     try {
       this.emit(`Success : seedStop`);
     } catch (e) {
       log.ppe(e, _func);
+	logger.debug(`<<< Exiting seedStop(args=${args})`);
       throw e;
     }
 
@@ -1794,20 +1903,26 @@ abstract class KnexClient extends SqlClient {
    * @returns {result.data} - json file content
    */
   async seedSettingsRead(args) {
+	logger.debug(`>>> Entering seedSettingsRead(args=${args})`);
     const _func = this.seedSettingsRead.name;
     const result = new Result();
+	logger.debug(`seedSettingsRead(args=${args}): result → ${result}`);
     log.api(`${_func}:args:`, args);
 
     try {
       // this.emit(`Success : seedSettingsRead`)
       const seedSettings = path.join(args.seedsFolder, '__xseeds.json');
+	logger.debug(`seedSettingsRead(args=${args}): seedSettings → ${seedSettings}`);
       const data = await promisify(jsonfile.readFile)(seedSettings);
+	logger.debug(`seedSettingsRead(args=${args}): data → ${data}`);
       result.data = data;
     } catch (e) {
       log.ppe(e, _func);
+	logger.debug(`seedSettingsRead(args=${args}): result.data → ${result.data}`);
       // throw e;
     }
 
+	logger.debug(`<<< Exiting seedSettingsRead(args=${args})`);
     return result;
   }
 
@@ -1819,8 +1934,10 @@ abstract class KnexClient extends SqlClient {
    * @returns {Promise<Result>}
    */
   async seedSettingsCreate(args) {
+	logger.debug(`>>> Entering seedSettingsCreate(args=${args})`);
     const _func = this.seedSettingsCreate.name;
     const result = new Result();
+	logger.debug(`seedSettingsCreate(args=${args}): result → ${result}`);
     log.api(`${_func}:args:`, args);
 
     try {
@@ -1830,8 +1947,10 @@ abstract class KnexClient extends SqlClient {
         spaces: 2,
       });
       this.emit(`Success : Seed settings updated`);
+	logger.debug(`seedSettingsCreate(args=${args}): seedSettings → ${seedSettings}`);
     } catch (e) {
       log.ppe(e, _func);
+	logger.debug(`<<< Exiting seedSettingsCreate(args=${args})`);
       throw e;
     }
 
@@ -1839,10 +1958,14 @@ abstract class KnexClient extends SqlClient {
   }
 
   querySeparator() {
+	logger.debug('>>> Entering querySeparator()');
+	logger.debug('<<< Exiting querySeparator()');
     return '/* xc */\n';
   }
 
   getTnPath(t) {
+	logger.debug(`>>> Entering getTnPath(t=${t})`);
+	logger.debug(`<<< Exiting getTnPath(t=${t})`);
     return t;
   }
 
@@ -1863,51 +1986,67 @@ abstract class KnexClient extends SqlClient {
   async sequelizeModelCreate(_args): Promise<any> {}
 
   genQuery(query, args = [], shouldSanitize: any = 0) {
+	logger.debug(`>>> Entering genQuery(query=${query},args=${args},shouldSanitize=${shouldSanitize})`);
     if (shouldSanitize) {
       args = ((Array.isArray(args) ? args : [args]) || []).map((s) =>
         typeof s === 'string' ? this.sanitize(s) : s,
       );
     }
     const rawQuery = this.sqlClient.raw(query, args).toQuery();
+	logger.debug(`genQuery(query=${query},args=${args},shouldSanitize=${shouldSanitize}): rawQuery → ${rawQuery}`);
     return shouldSanitize ? this.sanitize(rawQuery) : this.unsanitize(rawQuery);
   }
 
   sanitize(str) {
+	logger.debug(`>>> Entering sanitize(str=${str})`);
+	logger.debug(`<<< Exiting sanitize(str=${str})`);
     return str.replace(/([^\\]|^)(\?+)/g, (_, m1, m2) => {
       return `${m1}${m2.split('?').join('\\?')}`;
     });
   }
 
   unsanitize(str) {
+	logger.debug(`>>> Entering unsanitize(str=${str})`);
+	logger.debug(`<<< Exiting unsanitize(str=${str})`);
     return str.replace(/\\[?]/g, '?');
   }
 
   genValue(value) {
+	logger.debug(`>>> Entering genValue(value=${value})`);
+	logger.debug(`<<< Exiting genValue(value=${value})`);
     return this.genQuery('?', [value], true);
   }
 
   genIdentifier(identifier) {
+	logger.debug(`>>> Entering genIdentifier(identifier=${identifier})`);
+	logger.debug(`<<< Exiting genIdentifier(identifier=${identifier})`);
     return this.genQuery('??', [identifier], true);
   }
 
   genRaw(raw) {
+	logger.debug(`>>> Entering genRaw(raw=${raw})`);
     const q = this.genQuery('?', [raw], true);
 
+	logger.debug(`genRaw(raw=${raw}): q → ${q}`);
     if (typeof raw === 'number' || typeof raw === 'boolean') return q;
 
+	logger.debug(`<<< Exiting genRaw(raw=${raw})`);
     return q.substring(1, q.length - 1);
   }
 
   sanitiseDataType(dt: string) {
+	logger.debug(`>>> Entering sanitiseDataType(dt=${dt})`);
     // allow only alphanumeric and space
     // eg: varchar, int, bigint, text, character varying, etc
     if (/^[\w -]+(?:\(\d+(?:\s?,\s?\d+)?\))?$/.test(dt)) return dt;
+	logger.debug(`<<< Exiting sanitiseDataType(dt=${dt})`);
 
     throw new Error(`Invalid data type: ${dt}`);
   }
 
   // todo: add support to complex default values with functions and expressions
   sanitiseDefaultValue(value: string | number | boolean) {
+	logger.debug(`>>> Entering sanitiseDefaultValue(value=${value})`);
     if (value === null || value === undefined) return undefined;
 
     if (typeof value === 'string') {
@@ -1942,6 +2081,7 @@ abstract class KnexClient extends SqlClient {
       // if value wrapped in single/double quotes, then extract value and sanitise
       const m = value.match(/^(['"])(.*)\1$/);
       if (m) {
+		logger.debug(`sanitiseDefaultValue(value=${value}): m → ${m}`);
         return this.genQuery('?', [
           // escape for single/double quotes no longer needed remove it
           m[2].replace(m[1] === '"' ? /\\"/g : /\\'/g, m[1]),
@@ -1952,6 +2092,7 @@ abstract class KnexClient extends SqlClient {
       return this.genQuery('?', [value]);
     } else {
       // if any other type of value, just sanitise and return
+	logger.debug(`<<< Exiting sanitiseDefaultValue(value=${value})`);
       return this.genQuery('?', [value]);
     }
   }

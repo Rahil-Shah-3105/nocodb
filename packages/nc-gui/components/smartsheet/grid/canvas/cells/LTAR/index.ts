@@ -1,4 +1,5 @@
 import type { ColumnType, LinkToAnotherRecordType } from 'nocodb-sdk'
+const logger = NcDebug.initLogger()
 import { LinksVersion, RelationTypes, isBtLikeV2Junction } from 'nocodb-sdk'
 import { BelongsToCellRenderer } from './BelongsTo'
 import { HasManyCellRenderer } from './HasMany'
@@ -6,15 +7,18 @@ import { ManyToManyCellRenderer } from './ManyToMany'
 import { OneToOneCellRenderer } from './OneToOne'
 
 export const getLtarCellRenderer = (column: ColumnType): CellRenderer | undefined => {
+logger.debug(`>>> Entering getLtarCellRenderer(column=${column})`);
   if (isHm(column)) return HasManyCellRenderer
   if (isBtLikeV2Junction(column)) {
     const opts = (column as ColumnType).colOptions as LinkToAnotherRecordType
+	logger.debug(`getLtarCellRenderer(column=${column}): opts → ${opts}`);
     if (opts?.type === RelationTypes.ONE_TO_ONE) return OneToOneCellRenderer
     return BelongsToCellRenderer
   }
   if (isMm(column) || (column.colOptions as LinkToAnotherRecordType)?.version === LinksVersion.V2) return ManyToManyCellRenderer
   if (isBt(column)) return BelongsToCellRenderer
   if (isOo(column)) return OneToOneCellRenderer
+logger.debug(`<<< Exiting getLtarCellRenderer(column=${column})`);
 }
 
 export const LtarCellRenderer: CellRenderer = {

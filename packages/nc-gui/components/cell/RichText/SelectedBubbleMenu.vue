@@ -66,6 +66,7 @@ const addRecent = (type: 'text' | 'bg', color: string) => {
   if (!color) return
   const entry = { type, color }
   recentColors.value = [entry, ...recentColors.value.filter((r) => !(r.type === type && r.color === color))].slice(0, MAX_RECENT)
+console.debug(`<<< Exiting addRecent(type=${type},color=${color})`);
 }
 
 const activeTextColor = computed(() => {
@@ -85,6 +86,7 @@ const activeHighlightColor = computed(() => {
 })
 
 const applyTextColor = (color: string) => {
+console.debug(`>>> Entering applyTextColor(color=${color})`);
   if (color === '#1f2937' || !color) {
     editor.value?.chain().focus().unsetTextColor().run()
   } else if (editor.value?.isActive('textColor', { color })) {
@@ -93,9 +95,11 @@ const applyTextColor = (color: string) => {
     editor.value?.chain().focus().setTextColor({ color }).run()
     addRecent('text', color)
   }
+console.debug(`<<< Exiting applyTextColor(color=${color})`);
 }
 
 const applyBgColor = (color: string) => {
+console.debug(`>>> Entering applyBgColor(color=${color})`);
   if (!color) {
     editor.value?.chain().focus().unsetHighlight().run()
   } else if (editor.value?.isActive('highlight', { color })) {
@@ -104,17 +108,20 @@ const applyBgColor = (color: string) => {
     editor.value?.chain().focus().setHighlight({ color }).run()
     addRecent('bg', color)
   }
+console.debug(`<<< Exiting applyBgColor(color=${color})`);
 }
 
 const applyRecent = (entry: { type: 'text' | 'bg'; color: string }) => {
   if (entry.type === 'text') applyTextColor(entry.color)
   else applyBgColor(entry.color)
+console.debug(`<<< Exiting applyRecent(entry=${entry})`);
 }
 
 const onDocClick = (e: MouseEvent) => {
   if (!showColorPicker.value) return
   const hit = (e.target as HTMLElement)?.closest?.('.nc-color-picker-dropdown, .nc-highlight-btn')
   if (!hit) showColorPicker.value = false
+console.debug(`onDocClick(e=${e}): hit → ${hit}`);
 }
 onMounted(() => document.addEventListener('mousedown', onDocClick))
 onBeforeUnmount(() => document.removeEventListener('mousedown', onDocClick))
@@ -134,10 +141,13 @@ const tooltipPlacement = computed(() => {
 const tabIndex = computed(() => (isFormField.value ? -1 : 0))
 
 const hasExtension = (name: string) => {
+console.debug(`>>> Entering hasExtension(name=${name})`);
+console.debug(`<<< Exiting hasExtension(name=${name})`);
   return editor.value?.extensionManager.extensions.some((ext: any) => ext.name === name) ?? false
 }
 
 const isOptionVisible = (option: RichTextBubbleMenuOptions) => {
+console.debug(`>>> Entering isOptionVisible(option=${option})`);
   if (option === RichTextBubbleMenuOptions.image && editor.value?.storage?.markdown?.options?.renderImagesAsLinks) {
     return false
   }
@@ -153,18 +163,22 @@ const isOptionVisible = (option: RichTextBubbleMenuOptions) => {
   const extName = optionToExtName[option] ?? option
   if (!hasExtension(extName)) return false
 
+console.debug(`<<< Exiting isOptionVisible(option=${option})`);
   return true
 }
 
 // ── Link toggle ──
 
 const onToggleLink = () => {
+console.debug('>>> Entering onToggleLink()');
   const activeNode = editor.value?.state?.selection?.$from?.nodeBefore || editor.value?.state?.selection?.$from?.nodeAfter
 
   const isLinkMarkedStoredInEditor = editor.value?.state?.storedMarks?.some((mark: any) => mark.type.name === 'link')
 
+console.debug(`onToggleLink(): isLinkMarkedStoredInEditor → ${isLinkMarkedStoredInEditor}`);
   const isActiveNodeMarkActive = activeNode?.marks?.some((mark: any) => mark.type.name === 'link') || isLinkMarkedStoredInEditor
 
+console.debug(`onToggleLink(): isActiveNodeMarkActive → ${isActiveNodeMarkActive}`);
   if (isActiveNodeMarkActive) {
     editor.value!.chain().focus().unsetLink().run()
   } else {
@@ -198,11 +212,13 @@ const onToggleLink = () => {
       }
     }, 100)
   }
+console.debug('<<< Exiting onToggleLink()');
 }
 
 // ── Mention ──
 
 const newMentionNode = () => {
+console.debug('>>> Entering newMentionNode()');
   if (!editor.value) return
 
   const lastCharacter = editor.value.state.doc.textBetween(
@@ -222,6 +238,7 @@ const newMentionNode = () => {
     editor.value?.commands.insertContent('@')
     editor.value?.chain().focus().run()
   }
+console.debug('<<< Exiting newMentionNode()');
 }
 
 // ── Menu entries factory ──

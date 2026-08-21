@@ -1,3 +1,4 @@
+const logger = NcDebug.initLogger()
 import { useStorage } from '@vueuse/core'
 import { isEeUI } from '#imports'
 
@@ -24,8 +25,10 @@ export class UserLocalStorageInfoManager {
   }
 
   constructor() {
+	logger.debug('>>> Entering constructor()');
     this.storage = useStorage<UserLocalStorageInfo>('nc-user-local-storage-info', {})
     this.cleanExpired()
+	logger.debug('<<< Exiting constructor()');
   }
 
   /** Cleanup expired workspace settings */
@@ -34,8 +37,11 @@ export class UserLocalStorageInfoManager {
 
     const now = Date.now()
     const data = this.storage.value
+	logger.debug(`cleanExpired(): now → ${now}`);
+	logger.debug(`cleanExpired(): data → ${data}`);
 
     Object.keys(data).forEach((userId) => {
+	logger.debug('>>> Entering cleanExpired()');
       const workspaces = data[userId]
       if (!workspaces) return
 
@@ -48,6 +54,7 @@ export class UserLocalStorageInfoManager {
       // remove user entirely if no workspaces left
       if (Object.keys(workspaces).length === 0) {
         delete data[userId]
+		logger.debug('<<< Exiting cleanExpired()');
       }
     })
   }
@@ -60,6 +67,7 @@ export class UserLocalStorageInfoManager {
     if (!userWorkspaces) return
 
     Object.keys(userWorkspaces).forEach((wsId) => {
+	logger.debug(`>>> Entering cleanMissingWorkspaces(userId=${userId},workspaceIds=${workspaceIds})`);
       if (!workspaceIds.includes(wsId)) {
         delete userWorkspaces[wsId]
       } else {
@@ -70,6 +78,7 @@ export class UserLocalStorageInfoManager {
     // Remove user if no workspace left
     if (Object.keys(userWorkspaces).length === 0) {
       delete this.storage.value[userId]
+	logger.debug(`<<< Exiting cleanMissingWorkspaces(userId=${userId},workspaceIds=${workspaceIds})`);
     }
   }
 
@@ -82,6 +91,7 @@ export class UserLocalStorageInfoManager {
     if (!this.storage.value[userId]) this.storage.value[userId] = {}
 
     if (!this.storage.value[userId][workspaceId]) {
+	logger.debug(`>>> Entering ensureWorkspace(userId=${userId},workspaceId=${workspaceId})`);
       this.storage.value[userId][workspaceId] = {
         data: {},
         lastAccessed: Date.now(),
@@ -94,8 +104,10 @@ export class UserLocalStorageInfoManager {
     if (!userId || !workspaceId || !isEeUI) return
 
     if (this.storage.value[userId]?.[workspaceId]) {
+	logger.debug(`>>> Entering touch(userId=${userId},workspaceId=${workspaceId})`);
       this.storage.value[userId][workspaceId].lastAccessed = Date.now()
     } else {
+	logger.debug(`<<< Exiting touch(userId=${userId},workspaceId=${workspaceId})`);
       this.storage.value[userId] = {
         ...(this.storage.value[userId] || {}),
         [workspaceId]: {
@@ -113,19 +125,23 @@ export class UserLocalStorageInfoManager {
     this.touch(userId, workspaceId)
 
     if (defaultValue !== null && ncIsUndefined(this.storage.value[userId]![workspaceId]!.data[key])) {
+	logger.debug(`>>> Entering get(userId=${userId},workspaceId=${workspaceId},key=${key},defaultValue=${defaultValue})`);
       this.storage.value[userId]![workspaceId]!.data[key] = defaultValue
     }
 
+	logger.debug(`<<< Exiting get(userId=${userId},workspaceId=${workspaceId},key=${key},defaultValue=${defaultValue})`);
     return this.storage.value[userId]![workspaceId]!.data[key]
   }
 
   /** Set a workspace-level key */
   set(userId: string, workspaceId: string, key: string, value: any): void {
+	logger.debug(`>>> Entering set(userId=${userId},workspaceId=${workspaceId},key=${key},value=${value})`);
     if (!userId || !workspaceId || !key || !isEeUI) return
 
     this.ensureWorkspace(userId, workspaceId)
     this.storage.value[userId]![workspaceId]!.data[key] = value
     this.touch(userId, workspaceId)
+	logger.debug(`<<< Exiting set(userId=${userId},workspaceId=${workspaceId},key=${key},value=${value})`);
   }
 
   /** Clear workspace for user */
@@ -133,7 +149,9 @@ export class UserLocalStorageInfoManager {
     if (!userId || !workspaceId || !isEeUI) return
 
     if (this.storage.value[userId]?.[workspaceId]) {
+	logger.debug(`>>> Entering clearWorkspace(userId=${userId},workspaceId=${workspaceId})`);
       delete this.storage.value[userId][workspaceId]
+	logger.debug(`<<< Exiting clearWorkspace(userId=${userId},workspaceId=${workspaceId})`);
     }
   }
 
@@ -142,7 +160,9 @@ export class UserLocalStorageInfoManager {
     if (!userId || !isEeUI) return
 
     if (this.storage.value[userId]) {
+	logger.debug(`>>> Entering clearUser(userId=${userId})`);
       delete this.storage.value[userId]
+	logger.debug(`<<< Exiting clearUser(userId=${userId})`);
     }
   }
 }

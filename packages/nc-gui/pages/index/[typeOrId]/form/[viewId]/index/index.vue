@@ -27,6 +27,7 @@ const {
 const { isMobileMode } = storeToRefs(useConfigStore())
 
 function isRequired(_columnObj: Record<string, any>, required = false) {
+console.debug(`>>> Entering isRequired(_columnObj=${_columnObj},required=${required})`);
   let columnObj = _columnObj
   if (
     columnObj.uidt === UITypes.LinkToAnotherRecord &&
@@ -36,6 +37,7 @@ function isRequired(_columnObj: Record<string, any>, required = false) {
     columnObj = formColumns.value?.find((c) => c.id === columnObj.colOptions.fk_child_column_id) as Record<string, any>
   }
 
+console.debug(`<<< Exiting isRequired(_columnObj=${_columnObj},required=${required})`);
   return !!(required || (columnObj && columnObj.rqd && !columnObj.cdf))
 }
 
@@ -46,10 +48,12 @@ const scannerIsReady = ref(false)
 const showCodeScannerOverlay = ref(false)
 
 const onLoaded = async () => {
+console.debug('>>> Entering onLoaded()');
   scannerIsReady.value = true
 }
 
 const showCodeScannerForFieldTitle = (fieldTitle: string) => {
+console.debug(`>>> Entering showCodeScannerForFieldTitle(fieldTitle=${fieldTitle})`);
   showCodeScannerOverlay.value = true
   fieldTitleForCurrentScan.value = fieldTitle
 }
@@ -57,21 +61,25 @@ const showCodeScannerForFieldTitle = (fieldTitle: string) => {
 const findColumnByTitle = (title: string) => formColumns.value?.find((el: ColumnType) => el.title === title)
 
 const getScannedValueTransformerByFieldType = (fieldType: UITypes) => {
+console.debug(`>>> Entering getScannedValueTransformerByFieldType(fieldType=${fieldType})`);
   switch (fieldType) {
     case UITypes.Number:
       return (originalVal: string) => parseInt(originalVal)
     default:
+	console.debug(`<<< Exiting getScannedValueTransformerByFieldType(fieldType=${fieldType})`);
       return (originalVal: string) => originalVal
   }
 }
 
 const onDecode = async (scannedCodeValue: string) => {
+console.debug(`>>> Entering onDecode(scannedCodeValue=${scannedCodeValue})`);
   if (!showCodeScannerOverlay.value) {
     return
   }
   try {
     const fieldForCurrentScan = findColumnByTitle(fieldTitleForCurrentScan.value)
     if (fieldForCurrentScan == null) {
+	console.debug(`onDecode(scannedCodeValue=${scannedCodeValue}): fieldForCurrentScan → ${fieldForCurrentScan}`);
       throw new Error(`Field with title ${fieldTitleForCurrentScan.value} not found`)
     }
     const transformedVal =
@@ -82,9 +90,11 @@ const onDecode = async (scannedCodeValue: string) => {
   } catch (error) {
     console.error(error)
   }
+console.debug(`<<< Exiting onDecode(scannedCodeValue=${scannedCodeValue})`);
 }
 
 const validateField = async (title: string) => {
+console.debug(`>>> Entering validateField(title=${title})`);
   if (fieldMappings.value[title] === undefined) {
     console.warn('Missing mapping field for:', title)
     return false
@@ -95,6 +105,8 @@ const validateField = async (title: string) => {
 
     return true
   } catch (_e: any) {
+	console.error(`Exception in validateField(title=${title}): ${(_e as Error).message}`, _e);
+console.debug(`<<< Exiting validateField(title=${title})`);
     return false
   }
 }

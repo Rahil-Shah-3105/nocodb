@@ -21,6 +21,7 @@ import {
 } from '~/utils/globals';
 import Noco from '~/Noco';
 import NocoCache from '~/cache/NocoCache';
+const logger = new Logger('CacheMgr');
 import { extractProps } from '~/helpers/extractProps';
 import { NcError } from '~/helpers/catchError';
 import { isReplay } from '~/helpers/replayScope';
@@ -82,6 +83,7 @@ export default class Hook implements HookType {
     includeDeleted = false,
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering get(context=${context},hookId=${hookId},includeDeleted=${includeDeleted},ncMeta=${ncMeta})`);
     let hook =
       hookId &&
       (await NocoCache.get(
@@ -110,10 +112,13 @@ export default class Hook implements HookType {
       await NocoCache.set(context, `${CacheScope.HOOK}:${hookId}`, hook);
     }
     if (hook?.deleted && !includeDeleted) return null;
+	logger.debug(`<<< Exiting get(context=${context},hookId=${hookId},includeDeleted=${includeDeleted},ncMeta=${ncMeta})`);
     return hook && new Hook(hook);
   }
 
   public async getFilters(context: NcContext, ncMeta = Noco.ncMeta) {
+	logger.debug(`>>> Entering getFilters(context=${context},ncMeta=${ncMeta})`);
+	logger.debug(`<<< Exiting getFilters(context=${context},ncMeta=${ncMeta})`);
     return await Filter.rootFilterListByHook(
       context,
       { hookId: this.id },
@@ -132,6 +137,7 @@ export default class Hook implements HookType {
     },
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering list(context=${context},param=${param},ncMeta=${ncMeta})`);
     const cachedList = await NocoCache.getList(context, CacheScope.HOOK, [
       param.fk_model_id,
     ]);
@@ -216,6 +222,7 @@ export default class Hook implements HookType {
         });
       }
     }
+	logger.debug(`<<< Exiting list(context=${context},param=${param},ncMeta=${ncMeta})`);
     return hooks?.map((h) => new Hook(h));
   }
 
@@ -315,6 +322,7 @@ export default class Hook implements HookType {
         [hook.fk_model_id],
         `${CacheScope.HOOK}:${id}`,
       );
+	logger.debug(`<<< Exiting insert(context=${context},hook=${hook},ncMeta=${ncMeta})`);
       return hook;
     });
   }
@@ -414,6 +422,7 @@ export default class Hook implements HookType {
         [hook.fk_model_id],
         `${CacheScope.HOOK}:${id}`,
       );
+	logger.debug(`<<< Exiting insertV2(context=${context},hook=${hook},ncMeta=${ncMeta})`);
       return hook;
     });
   }
@@ -514,6 +523,7 @@ export default class Hook implements HookType {
 
     await NocoCache.update(context, `${CacheScope.HOOK}:${hookId}`, updateObj);
 
+	logger.debug(`<<< Exiting update(context=${context},hookId=${hookId},hook=${hook},ncMeta=${ncMeta})`);
     return this.get(context, hookId, false, ncMeta);
   }
 
@@ -523,6 +533,7 @@ export default class Hook implements HookType {
     deleted: boolean,
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering softDelete(context=${context},hookId=${hookId},deleted=${deleted},ncMeta=${ncMeta})`);
     await ncMeta.metaUpdate(
       context.workspace_id,
       context.base_id,
@@ -534,6 +545,7 @@ export default class Hook implements HookType {
       deleted,
     });
 
+	logger.debug(`<<< Exiting softDelete(context=${context},hookId=${hookId},deleted=${deleted},ncMeta=${ncMeta})`);
     // Adjust workspace resource stats cache: -1 on trash, +1 on restore.
     await NocoCache.incrHashField(
       'root',
@@ -544,6 +556,7 @@ export default class Hook implements HookType {
   }
 
   static async delete(context: NcContext, hookId: any, ncMeta = Noco.ncMeta) {
+	logger.debug(`>>> Entering delete(context=${context},hookId=${hookId},ncMeta=${ncMeta})`);
     // Delete Hook Filters
     const filterList = await ncMeta.metaList2(
       context.workspace_id,
@@ -554,6 +567,7 @@ export default class Hook implements HookType {
       },
     );
     for (const filter of filterList) {
+	const _start_delete = Date.now();
       await NocoCache.deepDel(
         context,
         `${CacheScope.FILTER_EXP}:${filter.id}`,
@@ -584,6 +598,8 @@ export default class Hook implements HookType {
       },
     );
 
+	logger.info(`delete(context=${context}, hookId=${hookId}, ncMeta=${ncMeta}): API call took ${Date.now() - _start_delete} ms`);
+	logger.debug(`<<< Exiting delete(context=${context},hookId=${hookId},ncMeta=${ncMeta})`);
     return await ncMeta.metaDelete(
       context.workspace_id,
       context.base_id,
@@ -597,6 +613,7 @@ export default class Hook implements HookType {
     hookId: string,
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering hookUsages(context=${context},hookId=${hookId},ncMeta=${ncMeta})`);
     return await ncMeta.metaList2(
       context.workspace_id,
       context.base_id,
@@ -605,6 +622,7 @@ export default class Hook implements HookType {
         condition: { fk_webhook_id: hookId },
       },
     );
+	logger.debug(`<<< Exiting hookUsages(context=${context},hookId=${hookId},ncMeta=${ncMeta})`);
   }
 
   static async deleteTriggersByColumnId(
@@ -612,6 +630,7 @@ export default class Hook implements HookType {
     columnId: string,
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering deleteTriggersByColumnId(context=${context},columnId=${columnId},ncMeta=${ncMeta})`);
     await ncMeta.metaDelete(
       context.workspace_id,
       context.base_id,

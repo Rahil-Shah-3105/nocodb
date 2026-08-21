@@ -1,3 +1,4 @@
+const logger = NcDebug.initLogger()
 import {
   ncIsArray,
   ncIsArrayIncludes,
@@ -15,11 +16,15 @@ import {
 } from 'nocodb-sdk'
 
 const ncIsPlaywright = () => {
+logger.debug('>>> Entering ncIsPlaywright()');
+logger.debug('<<< Exiting ncIsPlaywright()');
   return !!(window as any)?.isPlaywright
 }
 
 const ncIsSharedViewOrBase = () => {
+logger.debug('>>> Entering ncIsSharedViewOrBase()');
   // Use sessionStorage instead of localStorage to make it tab-specific
+logger.debug('<<< Exiting ncIsSharedViewOrBase()');
   return sessionStorage.getItem('ncIsSharedViewOrBase') === 'true'
 }
 

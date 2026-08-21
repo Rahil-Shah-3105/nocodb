@@ -1,6 +1,7 @@
 import { isLinksOrLTAR, isSelfLinkCol, UITypes } from 'nocodb-sdk';
 import type { SwaggerColumn } from '../getSwaggerColumnMetasV3';
 import type { SwaggerView } from '~/services/api-docs/shared/swaggerUtils';
+const logger = new Logger('CacheMgr');
 
 export const recordIdParam = {
   schema: {
@@ -71,6 +72,7 @@ export const nestedPageParam = {
 };
 
 export const linkFieldNameParam = (columns: SwaggerColumn[]) => {
+logger.debug(`>>> Entering linkFieldNameParam(columns=${columns})`);
   const linkColumnIds = [];
   const description = [
     '**Links Field Identifier** corresponding to the relation field **Links** or **LinkToAnotherRecord** established between tables.\n\nLink Columns:',
@@ -85,6 +87,7 @@ export const linkFieldNameParam = (columns: SwaggerColumn[]) => {
     description.push(`* ${column.id} - ${column.title}`);
   }
 
+logger.debug(`<<< Exiting linkFieldNameParam(columns=${columns})`);
   return {
     schema: {
       type: 'string',
@@ -97,6 +100,7 @@ export const linkFieldNameParam = (columns: SwaggerColumn[]) => {
   };
 };
 export const viewIdParam = (views: SwaggerView[]) => {
+logger.debug(`>>> Entering viewIdParam(views=${views})`);
   const viewIds = [];
   const description = [
     'Fetches records that are visible within a specific view. If the view has sorting enabled, the API returns records in the same order as displayed in the view. Specifying a **sort** query parameter overrides the view’s sorting configuration. Similarly, a **where** query parameter applies additional filtering on top of the view’s filters. By default, all fields—including those disabled in the view—are included in the response. Use the **fields** query parameter to include or exclude specific fields and customize the output.\n\n**Views:**',
@@ -107,6 +111,7 @@ export const viewIdParam = (views: SwaggerView[]) => {
     description.push(`* ${view.id} - ${view.title}`);
   }
 
+logger.debug(`<<< Exiting viewIdParam(views=${views})`);
   return {
     schema: {
       type: 'string',
@@ -120,6 +125,7 @@ export const viewIdParam = (views: SwaggerView[]) => {
 };
 
 export const attachmentFieldIdParam = (columns: SwaggerColumn[]) => {
+logger.debug(`>>> Entering attachmentFieldIdParam(columns=${columns})`);
   const attachmentColumnIds = [];
   const description = [
     '**Attachment Field Identifier** corresponding to the attachment field where you want to upload the file.\n\nAttachment Fields:',
@@ -132,6 +138,7 @@ export const attachmentFieldIdParam = (columns: SwaggerColumn[]) => {
     description.push(`* ${column.id} - ${column.title}`);
   }
 
+logger.debug(`<<< Exiting attachmentFieldIdParam(columns=${columns})`);
   return {
     schema: {
       type: 'string',
@@ -145,5 +152,7 @@ export const attachmentFieldIdParam = (columns: SwaggerColumn[]) => {
 };
 
 export function hasAttachmentColumns(columns: SwaggerColumn[]): boolean {
+logger.debug(`>>> Entering hasAttachmentColumns(columns=${columns})`);
+logger.debug(`<<< Exiting hasAttachmentColumns(columns=${columns})`);
   return columns.some(({ column }) => column.uidt === UITypes.Attachment);
 }

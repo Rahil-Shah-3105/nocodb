@@ -5,6 +5,7 @@ import type {
 } from './elements';
 import { InterfaceVisualizationTypes } from './pageConfigs';
 import type { InterfaceVisualizationConfig } from './pageConfigs';
+import logger from "../../utils/logger.js";
 
 /**
  * Viz types whose cards render the DISPLAY VALUE ONLY when `visible_field_ids`
@@ -47,8 +48,10 @@ export function collectVizStructuralFieldIds(
   const ids = new Set<string>();
 
   const push = (...candidates: Array<string | null | undefined>) => {
+	logger.debug('>>> Entering push()');
     for (const id of candidates) {
       if (id) ids.add(id);
+	logger.debug('<<< Exiting push()');
     }
   };
 

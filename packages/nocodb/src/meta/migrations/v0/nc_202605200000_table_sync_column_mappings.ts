@@ -1,10 +1,13 @@
 import type { Knex } from 'knex';
+const logger = new Logger('CacheMgr');
 import { MetaTable } from '~/utils/globals';
 
 const up = async (knex: Knex) => {
+logger.debug(`>>> Entering up(knex=${knex})`);
   await knex.schema.createTable(
     MetaTable.TABLE_SYNC_COLUMN_MAPPINGS,
     (table) => {
+	const startTime: number = Date.now();
       table.string('id', 20);
       table.string('base_id', 20);
       table.string('fk_workspace_id', 20);
@@ -40,11 +43,13 @@ const up = async (knex: Knex) => {
 
       // Reverse lookup when a dest col is dropped externally.
       table.index(['dest_column_id'], 'nc_tscm_dest_col_idx');
+	logger.debug(`<<< Exiting up(knex=${knex})`);
     },
   );
 };
 
 const down = async (knex: Knex) => {
+logger.debug(`>>> Entering down(knex=${knex})`);
   await knex.schema.dropTable(MetaTable.TABLE_SYNC_COLUMN_MAPPINGS);
 };
 

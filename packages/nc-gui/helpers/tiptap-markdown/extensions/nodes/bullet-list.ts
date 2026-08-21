@@ -1,16 +1,20 @@
 import { Node } from '@tiptap/core'
 import type { MarkdownNodeSpec } from '../../types'
+const logger = NcDebug.initLogger()
 
 // TODO: Extend from tiptap extension
 export const BulletList = Node.create<any, { markdown: MarkdownNodeSpec }>({
   name: 'bulletList',
 
   addStorage() {
+	logger.debug('>>> Entering addStorage()');
     return {
       markdown: {
         serialize(state, node, parent, index) {
+		logger.debug(`>>> Entering serialize(state=${state},node=${node},parent=${parent},index=${index})`);
           // Get the previous sibling node
           const previousNode = parent && index > 0 ? parent.child(index - 1) : null
+		logger.debug(`serialize(state=${state},node=${node},parent=${parent},index=${index}): previousNode → ${previousNode}`);
 
           // Check if the previous node is a different type of list
           const isDifferentListType =
@@ -22,6 +26,7 @@ export const BulletList = Node.create<any, { markdown: MarkdownNodeSpec }>({
           }
 
           state.renderList(node, '  ', () => `${this.editor.storage.markdown.options.bulletListMarker || '-'} `)
+		logger.debug(`<<< Exiting serialize(state=${state},node=${node},parent=${parent},index=${index})`);
         },
 
         parse: {
@@ -29,5 +34,6 @@ export const BulletList = Node.create<any, { markdown: MarkdownNodeSpec }>({
         },
       },
     }
+	logger.debug('<<< Exiting addStorage()');
   },
 })

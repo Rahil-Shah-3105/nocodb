@@ -14,12 +14,15 @@ import { assertLookupSortLimitLicensed } from '~/helpers/lookupSortLimitGate';
 import { NcError } from '~/helpers/catchError';
 import { Column, Sort, View } from '~/models';
 import NocoSocket from '~/socket/NocoSocket';
+const logger = new Logger('CacheMgr');
 
 @Injectable()
 export class SortsService {
   constructor(protected readonly appHooksService: AppHooksService) {}
 
   async sortGet(context: NcContext, param: { sortId: string }) {
+	logger.debug(`>>> Entering sortGet(context=${context},param=${param})`);
+	logger.debug(`<<< Exiting sortGet(context=${context},param=${param})`);
     return Sort.get(context, param.sortId);
   }
 
@@ -32,11 +35,14 @@ export class SortsService {
     },
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering sortDelete(context=${context},param=${param},ncMeta=${ncMeta})`);
+	const _start_sortDelete = Date.now();
     if (context.schema_locked) {
       NcError.get(context).schemaLocked();
     }
 
     const sort = await Sort.get(context, param.sortId, ncMeta);
+	logger.debug(`sortDelete(context=${context},param=${param},ncMeta=${ncMeta}): sort → ${sort}`);
 
     if (!sort) {
       NcError.badRequest('Sort not found');
@@ -63,6 +69,7 @@ export class SortsService {
     }
 
     const view = await View.get(context, sort.fk_view_id, false, ncMeta);
+	logger.debug(`sortDelete(context=${context},param=${param},ncMeta=${ncMeta}): view → ${view}`);
 
     const viewWebhookManager =
       param.viewWebhookManager ??
@@ -100,6 +107,8 @@ export class SortsService {
       (await viewWebhookManager.withNewViewId(view.id)).emit();
     }
 
+	logger.info(`sortDelete(context=${context}, param=${param}, ncMeta=${ncMeta}): API call took ${Date.now() - _start_sortDelete} ms`);
+	logger.debug(`<<< Exiting sortDelete(context=${context},param=${param},ncMeta=${ncMeta})`);
     return true;
   }
 
@@ -113,6 +122,8 @@ export class SortsService {
     },
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering sortUpdate(context=${context},param=${param},ncMeta=${ncMeta})`);
+	const _start_sortUpdate = Date.now();
     if (context.schema_locked) {
       NcError.get(context).schemaLocked();
     }
@@ -133,6 +144,7 @@ export class SortsService {
     }
 
     const sort = await Sort.get(context, param.sortId, ncMeta);
+	logger.debug(`sortUpdate(context=${context},param=${param},ncMeta=${ncMeta}): sort → ${sort}`);
 
     if (!sort) {
       NcError.badRequest('Sort not found');
@@ -163,6 +175,7 @@ export class SortsService {
     }
 
     const view = await View.get(context, sort.fk_view_id, false, ncMeta);
+	logger.debug(`sortUpdate(context=${context},param=${param},ncMeta=${ncMeta}): view → ${view}`);
 
     const viewWebhookManager =
       param.viewWebhookManager ??
@@ -203,9 +216,11 @@ export class SortsService {
       context.socket_id,
     );
 
+	logger.debug(`sortUpdate(context=${context},param=${param},ncMeta=${ncMeta}): res → ${res}`);
     if (!param.viewWebhookManager) {
       (await viewWebhookManager.withNewViewId(view.id)).emit();
     }
+	logger.info(`sortUpdate(context=${context}, param=${param}, ncMeta=${ncMeta}): API call took ${Date.now() - _start_sortUpdate} ms`);
     return res;
   }
 
@@ -219,6 +234,8 @@ export class SortsService {
     },
     ncMeta?: MetaService,
   ) {
+	logger.debug(`>>> Entering sortCreate(context=${context},param=${param},ncMeta=${ncMeta})`);
+	const _start_sortCreate = Date.now();
     if (context.schema_locked) {
       NcError.get(context).schemaLocked();
     }
@@ -238,6 +255,7 @@ export class SortsService {
     }
 
     const view = await View.get(context, param.viewId, false, ncMeta);
+	logger.debug(`sortCreate(context=${context},param=${param},ncMeta=${ncMeta}): view → ${view}`);
 
     if (!view) {
       NcError.badRequest('View not found');
@@ -290,10 +308,14 @@ export class SortsService {
       (await viewWebhookManager.withNewViewId(view.id)).emit();
     }
 
+	logger.info(`sortCreate(context=${context}, param=${param}, ncMeta=${ncMeta}): API call took ${Date.now() - _start_sortCreate} ms`);
+	logger.debug(`<<< Exiting sortCreate(context=${context},param=${param},ncMeta=${ncMeta})`);
     return sort;
   }
 
   async sortList(context: NcContext, param: { viewId: string }) {
+	logger.debug(`>>> Entering sortList(context=${context},param=${param})`);
+	logger.debug(`<<< Exiting sortList(context=${context},param=${param})`);
     return Sort.list(context, { viewId: param.viewId });
   }
 
@@ -305,6 +327,8 @@ export class SortsService {
     param: { columnId: string; sort: SortReqType; req: NcRequest },
     ncMeta?: MetaService,
   ) {
+	logger.debug(`>>> Entering lookupSortCreate(context=${context},param=${param},ncMeta=${ncMeta})`);
+	const _start_lookupSortCreate = Date.now();
     if (context.schema_locked) {
       NcError.get(context).schemaLocked();
     }
@@ -359,6 +383,7 @@ export class SortsService {
           relatedModelId = targetCol?.fk_model_id;
         }
       } catch {
+		logger.error(`Exception in lookupSortCreate(context=${context},param=${param},ncMeta=${ncMeta}): (no error binding)`);
         relatedModelId = undefined;
       }
       if (relatedModelId) {
@@ -370,6 +395,7 @@ export class SortsService {
       }
     }
 
+	logger.info(`lookupSortCreate(context=${context}, param=${param}, ncMeta=${ncMeta}): API call took ${Date.now() - _start_lookupSortCreate} ms`);
     return await Sort.insert(
       context,
       {
@@ -378,6 +404,7 @@ export class SortsService {
       },
       ncMeta,
     );
+	logger.debug(`lookupSortCreate(context=${context},param=${param},ncMeta=${ncMeta}): relatedModelId → ${relatedModelId}`);
   }
 
   async lookupSortList(
@@ -385,6 +412,8 @@ export class SortsService {
     param: { columnId: string },
     ncMeta?: MetaService,
   ) {
+	logger.debug(`>>> Entering lookupSortList(context=${context},param=${param},ncMeta=${ncMeta})`);
+	logger.debug(`<<< Exiting lookupSortList(context=${context},param=${param},ncMeta=${ncMeta})`);
     return await Sort.listByLookupColumn(
       context,
       { columnId: param.columnId },

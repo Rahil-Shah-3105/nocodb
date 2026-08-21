@@ -8,6 +8,7 @@ import { NodeModulesPolyfillPlugin } from '@esbuild-plugins/node-modules-polyfil
 import { FileSystemIconLoader } from 'unplugin-icons/loaders'
 
 import PurgeIcons from 'vite-plugin-purge-icons'
+const logger = NcDebug.initLogger()
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
   future: {
@@ -163,7 +164,9 @@ export default defineNuxtConfig({
       rollupOptions: {
         output: {
           manualChunks(id) {
+			logger.debug(`>>> Entering manualChunks(id=${id})`);
             if (id.includes('/nocodb-sdk/')) {
+			logger.debug(`<<< Exiting manualChunks(id=${id})`);
               return 'nocodb-sdk'
             }
           },

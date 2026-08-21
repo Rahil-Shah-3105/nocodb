@@ -232,6 +232,7 @@ const notificationTypes = computed(() => {
 })
 
 const filterScripts = (script: any) => {
+console.debug(`>>> Entering filterScripts(script=${script})`);
   if (hasInputCalls(script.script)) {
     return {
       ...script,
@@ -239,10 +240,12 @@ const filterScripts = (script: any) => {
       ncItemTooltip: `Script with user inputs can't be used with webhooks`,
     }
   }
+console.debug(`<<< Exiting filterScripts(script=${script})`);
   return script
 }
 
 const toggleOperation = (operation: string) => {
+console.debug(`>>> Entering toggleOperation(operation=${operation})`);
   const ops = [...hookRef.operation]
   const index = ops?.indexOf(operation) ?? -1
 
@@ -263,9 +266,11 @@ const toggleOperation = (operation: string) => {
   // event other than 'field', 'view', 'after' has no 'send me everything'
   sendMeEverythingChecked.value =
     ['field', 'view', 'after', 'comment'].includes(hookRef.event) && ops?.length === operationsEnum.value?.length
+	console.debug(`<<< Exiting toggleOperation(operation=${operation})`);
 }
 
 const toggleSendMeEverythingChecked = (_evt: Event) => {
+console.debug(`>>> Entering toggleSendMeEverythingChecked(_evt=${_evt})`);
   sendMeEverythingChecked.value = !sendMeEverythingChecked.value
   hookRef.operation = sendMeEverythingChecked.value ? [...operationsEnum.value.map((k) => k.value)] : []
   if (!sendMeEverythingChecked.value) {
@@ -274,8 +279,10 @@ const toggleSendMeEverythingChecked = (_evt: Event) => {
     hookRef.notification.trigger_form = false
     hookRef.notification.trigger_form_id = undefined
   }
+console.debug(`<<< Exiting toggleSendMeEverythingChecked(_evt=${_evt})`);
 }
 const handleEventChange = (e: string) => {
+console.debug(`>>> Entering handleEventChange(e=${e})`);
   sendMeEverythingChecked.value = false
   hookRef.operation = []
   hookRef.event = e as any
@@ -298,6 +305,7 @@ const handleEventChange = (e: string) => {
   // Comment source carries its own filter config; initialise it on switch-in
   // and clear it when switching away so stale filters aren't persisted.
   hookRef.comment_config = e === 'comment' ? defaultCommentConfig() : undefined
+console.debug(`<<< Exiting handleEventChange(e=${e})`);
 }
 
 const formInput = ref({
@@ -500,6 +508,7 @@ const validators = computed(() => {
 const { validate, validateInfos } = useForm(hookRef, validators)
 
 const getChannelsArray = (val: unknown) => {
+console.debug(`>>> Entering getChannelsArray(val=${val})`);
   if (val) {
     if (Array.isArray(val)) {
       return val
@@ -507,16 +516,19 @@ const getChannelsArray = (val: unknown) => {
       return [val]
     }
   }
+console.debug(`<<< Exiting getChannelsArray(val=${val})`);
   return []
 }
 
 function onNotificationTypeChange(reset = false) {
+console.debug(`>>> Entering onNotificationTypeChange(reset=${reset})`);
   if (reset) {
     hookRef.notification.payload = {} as Record<string, any>
     if (['Slack', 'Microsoft Teams', 'Discord', 'Mattermost'].includes(hookRef.notification.type)) {
       hookRef.notification.payload.channels = []
       hookRef.notification.payload.body = ''
     }
+	console.debug(`<<< Exiting onNotificationTypeChange(reset=${reset})`);
   }
 
   if (hookRef.notification.type === 'Slack') {
@@ -551,9 +563,11 @@ function onNotificationTypeChange(reset = false) {
 }
 
 function setHook(newHook: HookType) {
+console.debug(`>>> Entering setHook(newHook=${newHook})`);
   const toAssign = { ...newHook }
   if (newHook.version === 'v2') {
     toAssign.version = 'v3'
+	logger.debug(`setHook(newHook=${newHook}): toAssign.version → ${toAssign.version}`);
     toAssign.operation =
       typeof newHook.operation === 'string'
         ? ([(newHook.operation as string).replace('bulk', '').toLowerCase()] as any[])
@@ -576,6 +590,7 @@ function setHook(newHook: HookType) {
     sendMeEverythingChecked.value = true
   } else {
     sendMeEverythingChecked.value = false
+	console.debug(`<<< Exiting setHook(newHook=${newHook})`);
   }
 
   hookRef.trigger_field = !!hookRef?.trigger_field
@@ -590,6 +605,7 @@ function setHook(newHook: HookType) {
 }
 
 function onEventChange() {
+console.debug('>>> Entering onEventChange()');
   const { notification: { payload = {}, type = {} } = {} } = hookRef
 
   Object.assign(hookRef, {
@@ -607,6 +623,7 @@ function onEventChange() {
   switch (hookRef.notification.type) {
     case 'Slack':
       channels.value = slackChannels.value
+	logger.debug(`onEventChange(): channels.value → ${channels.value}`);
       break
     case 'Microsoft Teams':
       channels.value = teamsChannels.value
@@ -633,6 +650,7 @@ function onEventChange() {
     hookRef.notification.payload.headers = hookRef.notification.payload.headers || [{}]
     hookRef.notification.payload.method = hookRef.notification.payload.method || 'POST'
   }
+console.debug('<<< Exiting onEventChange()');
 }
 
 // The condition toggle (`hookRef.condition`) is driven purely by the user switch and the saved
@@ -645,6 +663,7 @@ function onEventChange() {
 // last filter is removed (webhook.spec deleteCondition).
 
 async function loadPluginList() {
+console.debug('>>> Entering loadPluginList()');
   if (isEeUI) return
   try {
     const plugins = (
@@ -669,8 +688,10 @@ async function loadPluginList() {
       return o
     }, {} as Record<string, any>)
   } catch (e: any) {
+	console.error('Exception in loadPluginList():', (e as Error).message, e);
     message.error(await extractSdkResponseErrorMsg(e))
   }
+console.debug('<<< Exiting loadPluginList()');
 }
 
 const isConditionSupport = computed(() => {
@@ -678,8 +699,10 @@ const isConditionSupport = computed(() => {
 })
 
 async function saveHooks() {
+console.debug('>>> Entering saveHooks()');
   loading.value = true
   try {
+	logger.debug(`saveHooks(): loading.value → ${loading.value}`);
     await validate()
     if (hookRef.operation?.length === 0 && sendMeEverythingChecked.value === false) {
       message.error('At least one operation need to be selected')
@@ -697,14 +720,17 @@ async function saveHooks() {
     if (fieldErrors?.length) {
       const fieldName = (f: { name?: string | string[] }) => (Array.isArray(f?.name) ? f.name.join('.') : f?.name ?? '')
 
+	console.debug(`saveHooks(): fieldName → ${fieldName}`);
       const hasBodyError = fieldErrors.some((f) => fieldName(f) === 'notification.payload.body')
 
+	console.debug(`saveHooks(): hasBodyError → ${hasBodyError}`);
       if (hasBodyError && hookRef.notification.type === 'URL') {
         urlTabKey.value = 'body'
       }
 
       const firstMsg = fieldErrors.find((f) => f?.errors?.length)?.errors?.[0]
 
+	console.debug(`saveHooks(): firstMsg → ${firstMsg}`);
       if (firstMsg) {
         message.error(firstMsg)
       }
@@ -717,10 +743,12 @@ async function saveHooks() {
 
   let operations = [...(hookRef.operation ?? [])]
   if (sendMeEverythingChecked.value === true) {
+	console.debug(`saveHooks(): operations → ${operations}`);
     operations = eventList.value.filter((k) => k.value[0] === hookRef.event).map((k) => k.value[1])
   }
 
   const projectFilter = (f: any): any => {
+	console.debug(`>>> Entering projectFilter(f=${f})`);
     const out: any = {
       id: f.id,
       fk_column_id: f.fk_column_id,
@@ -738,6 +766,7 @@ async function saveHooks() {
     if (f.children?.length) {
       out.children = f.children.filter((c: any) => c.status !== 'delete').map(projectFilter)
     }
+	console.debug(`<<< Exiting projectFilter(f=${f})`);
     return out
   }
   let bundledFilters: FilterType[] | undefined
@@ -874,10 +903,13 @@ async function saveHooks() {
     getMeta(activeTable.value.base_id!, activeTable.value.id, true)
     loading.value = false
   }
+console.debug('<<< Exiting saveHooks()');
 }
 
 const closeModal = () => {
+console.debug('>>> Entering closeModal()');
   emits('close', hookRef)
+console.debug('<<< Exiting closeModal()');
 }
 
 const isTestLoading = ref(false)
@@ -887,10 +919,12 @@ const sampleData = ref()
 const containerElem = ref()
 
 const resolveInitialTab = (): HookTab => {
+console.debug('>>> Entering resolveInitialTab()');
   if (props.initialTab && props.hook) {
     if (props.initialTab === 'log') return HookTab.Log
     if (props.initialTab === 'settings') return HookTab.Settings
   }
+console.debug('<<< Exiting resolveInitialTab()');
   return HookTab.Configuration
 }
 
@@ -899,15 +933,18 @@ const activeTab = ref<HookTab>(resolveInitialTab())
 const [isVisible, toggleVisibility] = useToggle()
 
 const toggleSamplePayload = () => {
+console.debug('>>> Entering toggleSamplePayload()');
   toggleVisibility()
   nextTick(() => {
     if (isVisible.value) {
       containerElem.value.scrollTop = containerElem.value.scrollHeight
     }
   })
+console.debug('<<< Exiting toggleSamplePayload()');
 }
 
 async function testWebhook() {
+console.debug('>>> Entering testWebhook()');
   try {
     testConnectionError.value = ''
     testSuccess.value = false
@@ -926,10 +963,12 @@ async function testWebhook() {
     )
     testSuccess.value = true
   } catch (e: any) {
+	console.error('Exception in testWebhook():', (e as Error).message, e);
     testConnectionError.value = await extractSdkResponseErrorMsg(e)
   } finally {
     isTestLoading.value = false
   }
+console.debug('<<< Exiting testWebhook()');
 }
 
 const supportedDocs: SupportedDocsType[] = [
@@ -968,6 +1007,7 @@ watch(
 )
 
 async function loadSampleData() {
+console.debug('>>> Entering loadSampleData()');
   const samplePayload = await $api.internal.getOperation(base.value!.fk_workspace_id!, base.value!.id!, {
     operation: 'tableSampleData',
     tableId: meta?.value?.id as string,
@@ -985,9 +1025,12 @@ async function loadSampleData() {
   } else {
     sampleData.value = samplePayload
   }
+console.debug('<<< Exiting loadSampleData()');
 }
 
 const getDefaultHookName = (hooks: HookType[]) => {
+console.debug(`>>> Entering getDefaultHookName(hooks=${hooks})`);
+console.debug(`<<< Exiting getDefaultHookName(hooks=${hooks})`);
   return extractNextDefaultName([...hooks.map((el) => el?.title || '')], defaultHookName)
 }
 
@@ -1008,11 +1051,13 @@ const _getNotificationIconName = (type: string): keyof typeof iconMap => {
     case 'Twilio':
       return 'twilio'
     case 'Whatsapp Twilio':
+console.debug(`<<< Exiting _getNotificationIconName(type=${type})`);
       return 'whatsapp'
   }
 }
 
 const handleChangeTab = (tab: HookTab) => {
+console.debug(`>>> Entering handleChangeTab(tab=${tab})`);
   if (tab === HookTab.Log && showWebhookLogsFeatureAccessModal()) return
 
   activeTab.value = tab
@@ -1058,9 +1103,11 @@ watch(
 
 const { $eventBus } = useNuxtApp()
 const realtimeListener = (evt: string, payload: any) => {
+console.debug(`>>> Entering realtimeListener(evt=${evt},payload=${payload})`);
   if (!hookRef.id || payload?.id !== hookRef.id) return
   if (evt === 'hook_update') externallyModified.value = true
   else if (evt === 'hook_delete') externallyDeleted.value = true
+console.debug(`<<< Exiting realtimeListener(evt=${evt},payload=${payload})`);
 }
 
 onMounted(async () => {
@@ -1088,10 +1135,12 @@ onBeforeUnmount(() => {
 // authoritative state. Used by the "modified by another user" banner so the
 // user can pull the remote change without losing the editor.
 async function reloadFromRemote() {
+console.debug('>>> Entering reloadFromRemote()');
   if (!hookRef.id) return
   try {
     const fresh = hooks.value.find((h) => h.id === hookRef.id)
     if (fresh) {
+	console.debug(`reloadFromRemote(): fresh → ${fresh}`);
       Object.assign(hookRef, fresh)
       if (typeof hookRef.notification === 'string') {
         hookRef.notification = JSON.parse(hookRef.notification as any)
@@ -1100,13 +1149,17 @@ async function reloadFromRemote() {
     }
     externallyModified.value = false
   } catch (e: any) {
+	console.error('Exception in reloadFromRemote():', (e as Error).message, e);
     message.error(await extractSdkResponseErrorMsg(e))
   }
+console.debug('<<< Exiting reloadFromRemote()');
 }
 
 const toggleIncludeUser = async () => {
+console.debug('>>> Entering toggleIncludeUser()');
   hookRef.notification.include_user = !hookRef.notification.include_user
   await loadSampleData()
+console.debug('<<< Exiting toggleIncludeUser()');
 }
 
 const triggerSubType = computed(() => {
@@ -1133,9 +1186,12 @@ const triggerSubType = computed(() => {
 })
 
 const formatData = (data: any) => {
+console.debug(`>>> Entering formatData(data=${data})`);
   try {
     return typeof data === 'object' ? JSON.stringify(data, null, 2) : JSON.stringify(JSON.parse(data), null, 2)
   } catch {
+	console.error(`Exception in formatData(data=${data}): (no error binding)`);
+console.debug(`<<< Exiting formatData(data=${data})`);
     return data
   }
 }

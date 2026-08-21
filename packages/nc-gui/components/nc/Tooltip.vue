@@ -220,9 +220,11 @@ const divStyles = computed(() => ({
 }))
 
 const onClick = () => {
+console.debug('>>> Entering onClick()');
   if (hideOnClick.value && showTooltip.value) {
     showTooltip.value = false
   }
+console.debug('<<< Exiting onClick()');
 }
 </script>
 

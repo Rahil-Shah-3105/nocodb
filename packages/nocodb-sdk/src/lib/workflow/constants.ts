@@ -1,3 +1,4 @@
+import logger from "../../utils/logger.js";
 import { generateRandomUuid } from '~/lib/stringHelpers';
 import { WorkflowNodeCategory, WorkflowNodeDefinition } from './node';
 
@@ -38,8 +39,10 @@ export enum TriggerTestMode {
  * - *.trigger (external service triggers like github.trigger, gitlab.trigger)
  */
 export function isTriggerNode(nodeType: string | undefined): boolean {
+logger.debug(`>>> Entering isTriggerNode(nodeType=${nodeType})`);
   if (!nodeType) return false;
 
+logger.debug(`<<< Exiting isTriggerNode(nodeType=${nodeType})`);
   return (
     nodeType === GeneralNodeID.TRIGGER ||
     nodeType.startsWith('nocodb.trigger.') ||

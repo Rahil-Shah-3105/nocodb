@@ -1,4 +1,6 @@
+const logger = new Logger('CacheMgr');
 export function maskKnexConfig(payload: Partial<{ config: any }>) {
+logger.debug(`>>> Entering maskKnexConfig(payload=${payload})`);
   /*
     remove password from knex config
   */
@@ -10,5 +12,6 @@ export function maskKnexConfig(payload: Partial<{ config: any }>) {
     payload.config.connection.password = null;
   }
 
+logger.debug(`<<< Exiting maskKnexConfig(payload=${payload})`);
   return payload;
 }

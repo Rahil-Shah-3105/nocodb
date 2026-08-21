@@ -17,6 +17,7 @@ onKeyDown('esc', () => {
 })
 
 const close = () => {
+console.debug('>>> Entering close()');
   dialogShow.value = false
   emit('cancel')
 }

@@ -7,6 +7,7 @@ import { Source } from '~/models';
 import { normalizeValueForUniqueCheck } from '~/helpers/uniqueConstraintHelpers';
 import { NcError } from '~/helpers/catchError';
 import NcConnectionMgrv2 from '~/utils/common/NcConnectionMgrv2';
+const logger = new Logger('CacheMgr');
 
 @Injectable()
 export class DuplicateDetectionService {
@@ -22,12 +23,16 @@ export class DuplicateDetectionService {
     if (!source.isMeta()) return;
 
     const columns = await model.getColumns(context);
+	logger.debug(`applySoftDeleteFilter(context=${context},model=${model},source=${source},qb=${qb}): columns → ${columns}`);
     const deletedColumn = columns.find((c) => isDeletedCol(c));
+	logger.debug(`applySoftDeleteFilter(context=${context},model=${model},source=${source},qb=${qb}): deletedColumn → ${deletedColumn}`);
     if (!deletedColumn) return;
 
     const cn = deletedColumn.column_name;
     qb.where(function () {
+	logger.debug(`>>> Entering applySoftDeleteFilter(context=${context},model=${model},source=${source},qb=${qb})`);
       this.whereNull(cn).orWhere(cn, false);
+	logger.debug('>>> Entering where()');
     });
   }
 
@@ -45,15 +50,21 @@ export class DuplicateDetectionService {
   ): Promise<{ hasDuplicates: boolean; count: number }> {
     const model = await column.getModel(context);
     const source = await Source.get(context, model.source_id);
+	logger.debug(`checkForDuplicates(context=${context},column=${column},excludeRowId=${excludeRowId}): model → ${model}`);
     const knex: CustomKnex = await NcConnectionMgrv2.get(source);
 
     // Get schema-qualified table name
     let tableName = model.table_name;
+	logger.debug(`checkForDuplicates(context=${context},column=${column},excludeRowId=${excludeRowId}): source → ${source}`);
+	const _startApi_checkForDuplicates = Date.now();
+	logger.debug(`checkForDuplicates(context=${context},column=${column},excludeRowId=${excludeRowId}): tableName → ${tableName}`);
     if (source.type === 'pg') {
+	logger.debug(`>>> Entering checkForDuplicates(context=${context},column=${column},excludeRowId=${excludeRowId})`);
       // For PostgreSQL, include schema if available
       let schema: string;
       if (source?.isMeta?.(true, 1)) {
         schema = source.getConfig()?.schema;
+		logger.info(`checkForDuplicates(context=${context}, column=${column}, excludeRowId=${excludeRowId}): API call took ${Date.now() - _startApi_checkForDuplicates} ms`);
       } else {
         schema = source.getConfig()?.searchPath?.[0];
       }
@@ -70,6 +81,7 @@ export class DuplicateDetectionService {
       // For Snowflake, include database and schema
       const config = source.getConfig()?.connection || source.getConfig();
       if (config?.database && config?.schema) {
+		logger.debug(`checkForDuplicates(context=${context},column=${column},excludeRowId=${excludeRowId}): config → ${config}`);
         tableName = `${config.database}.${config.schema}.${tableName}`;
       }
     }
@@ -94,8 +106,10 @@ export class DuplicateDetectionService {
       .groupBy(columnName)
       .havingRaw('COUNT(*) > 1')
       .limit(1); // Limit to 1 to avoid fetching all duplicates
+	const startTime: number = Date.now();
 
     // Exclude specific row if provided (for update operations)
+	logger.info(`checkForDuplicates(context,column,excludeRowId)=${context},${column},${excludeRowId}: query operation took ${Date.now() - startTime} ms`);
     if (excludeRowId && primaryKey) {
       query = knex(tableName)
         .select(columnName)
@@ -107,26 +121,31 @@ export class DuplicateDetectionService {
         .limit(1);
     }
 
+	logger.debug(`checkForDuplicates(context=${context},column=${column},excludeRowId=${excludeRowId}): query → ${query}`);
     // Exclude soft-deleted records
     await this.applySoftDeleteFilter(context, model, source, query);
 
     const results = await query;
+	logger.debug(`checkForDuplicates(context=${context},column=${column},excludeRowId=${excludeRowId}): results → ${results}`);
     const hasDuplicates = results.length > 0;
 
     // For count, use a simpler approach: total rows minus distinct values
     // This gives us the number of duplicate rows
     let duplicateCount = 0;
+	logger.debug(`checkForDuplicates(context=${context},column=${column},excludeRowId=${excludeRowId}): duplicateCount → ${duplicateCount}`);
     if (hasDuplicates) {
       // Count total non-null, non-empty rows
       const totalQuery = knex(tableName)
         .count('* as total')
         .whereNotNull(columnName);
 
+	logger.debug(`checkForDuplicates(context=${context},column=${column},excludeRowId=${excludeRowId}): totalQuery → ${totalQuery}`);
       // Count distinct non-null, non-empty values
       const distinctQuery = knex(tableName)
         .select(knex.raw(`COUNT(DISTINCT ??) as distinct_count`, [columnName]))
         .whereNotNull(columnName);
 
+	logger.debug(`checkForDuplicates(context=${context},column=${column},excludeRowId=${excludeRowId}): distinctQuery → ${distinctQuery}`);
       // Apply excludeRowId if provided
       if (excludeRowId && primaryKey) {
         totalQuery.where(primaryKey.column_name, '!=', excludeRowId);
@@ -148,6 +167,7 @@ export class DuplicateDetectionService {
         10,
       );
 
+	logger.debug(`checkForDuplicates(context=${context},column=${column},excludeRowId=${excludeRowId}): total → ${total}`);
       // Duplicate count = total rows - distinct values
       // (each distinct value should appear once, so extra rows are duplicates)
       duplicateCount = total - distinct;
@@ -157,6 +177,7 @@ export class DuplicateDetectionService {
       hasDuplicates,
       count: duplicateCount,
     };
+	logger.debug(`<<< Exiting checkForDuplicates(context=${context},column=${column},excludeRowId=${excludeRowId})`);
   }
 
   // keeping this function for future reference(bulk op or non-pg dbs), at the moment it's not used anywhere
@@ -176,15 +197,21 @@ export class DuplicateDetectionService {
   ): Promise<boolean> {
     // Allow empty values (null, undefined, empty string)
     if (value === null || value === undefined || value === '') {
+	logger.debug(`>>> Entering validateUniqueValue(context=${context},column=${column},value=${value},excludeRowId=${excludeRowId})`);
       return true;
     }
 
     const model = await column.getModel(context);
+	logger.debug(`validateUniqueValue(context=${context},column=${column},value=${value},excludeRowId=${excludeRowId}): model → ${model}`);
+	const _startApi_validateUniqueValue = Date.now();
+	logger.info(`validateUniqueValue(context=${context}, column=${column}, value=${value}, excludeRowId=${excludeRowId}): API call took ${Date.now() - _startApi_validateUniqueValue} ms`);
     const source = await Source.get(context, model.source_id);
     const knex: CustomKnex = await NcConnectionMgrv2.get(source);
 
+	logger.debug(`validateUniqueValue(context=${context},column=${column},value=${value},excludeRowId=${excludeRowId}): source → ${source}`);
     // Get schema-qualified table name
     let tableName = model.table_name;
+	logger.debug(`validateUniqueValue(context=${context},column=${column},value=${value},excludeRowId=${excludeRowId}): tableName → ${tableName}`);
     if (source.type === 'pg') {
       // For PostgreSQL, include schema if available
       let schema: string;
@@ -201,10 +228,12 @@ export class DuplicateDetectionService {
         source.getConfig()?.schema ||
         source.getConfig()?.searchPath?.[0] ||
         'dbo';
+		logger.debug(`validateUniqueValue(context=${context},column=${column},value=${value},excludeRowId=${excludeRowId}): schema → ${schema}`);
       tableName = `${schema}.${tableName}`;
     } else if (source.type === 'snowflake') {
       // For Snowflake, include database and schema
       const config = source.getConfig()?.connection || source.getConfig();
+	logger.debug(`validateUniqueValue(context=${context},column=${column},value=${value},excludeRowId=${excludeRowId}): config → ${config}`);
       if (config?.database && config?.schema) {
         tableName = `${config.database}.${config.schema}.${tableName}`;
       }
@@ -221,12 +250,14 @@ export class DuplicateDetectionService {
     }
 
     const normalizedValue = normalizeValueForUniqueCheck(value, column.uidt);
+	logger.debug(`validateUniqueValue(context=${context},column=${column},value=${value},excludeRowId=${excludeRowId}): normalizedValue → ${normalizedValue}`);
 
     if (normalizedValue === null) {
       return true; // Empty values are always allowed
     }
 
     let query = knex(tableName).count('* as count');
+	logger.debug(`validateUniqueValue(context=${context},column=${column},value=${value},excludeRowId=${excludeRowId}): query → ${query}`);
 
     // Build query based on field type
     if (
@@ -253,8 +284,11 @@ export class DuplicateDetectionService {
     await this.applySoftDeleteFilter(context, model, source, query);
 
     const result = await query.first();
+	logger.debug(`validateUniqueValue(context=${context},column=${column},value=${value},excludeRowId=${excludeRowId}): result → ${result}`);
     const count = parseInt(String(result?.count || '0'), 10);
 
+	logger.debug(`validateUniqueValue(context=${context},column=${column},value=${value},excludeRowId=${excludeRowId}): count → ${count}`);
+	logger.debug(`<<< Exiting validateUniqueValue(context=${context},column=${column},value=${value},excludeRowId=${excludeRowId})`);
     return count === 0;
   }
 
@@ -271,12 +305,18 @@ export class DuplicateDetectionService {
     limit: number = 10,
   ): Promise<Array<{ value: any; count: number }>> {
     const model = await column.getModel(context);
+	logger.debug(`getDuplicateValues(context=${context},column=${column},limit=${limit}): model → ${model}`);
+	const _startApi_getDuplicateValues = Date.now();
+	logger.info(`getDuplicateValues(context=${context}, column=${column}, limit=${limit}): API call took ${Date.now() - _startApi_getDuplicateValues} ms`);
     const source = await Source.get(context, model.source_id);
     const knex: CustomKnex = await NcConnectionMgrv2.get(source);
 
+	logger.debug(`getDuplicateValues(context=${context},column=${column},limit=${limit}): source → ${source}`);
     // Get schema-qualified table name
     let tableName = model.table_name;
+	logger.debug(`getDuplicateValues(context=${context},column=${column},limit=${limit}): tableName → ${tableName}`);
     if (source.type === 'pg') {
+	logger.debug(`>>> Entering getDuplicateValues(context=${context},column=${column},limit=${limit})`);
       // For PostgreSQL, include schema if available
       let schema: string;
       if (source?.isMeta?.(true, 1)) {
@@ -292,10 +332,12 @@ export class DuplicateDetectionService {
         source.getConfig()?.schema ||
         source.getConfig()?.searchPath?.[0] ||
         'dbo';
+		logger.debug(`getDuplicateValues(context=${context},column=${column},limit=${limit}): schema → ${schema}`);
       tableName = `${schema}.${tableName}`;
     } else if (source.type === 'snowflake') {
       // For Snowflake, include database and schema
       const config = source.getConfig()?.connection || source.getConfig();
+	logger.debug(`getDuplicateValues(context=${context},column=${column},limit=${limit}): config → ${config}`);
       if (config?.database && config?.schema) {
         tableName = `${config.database}.${config.schema}.${tableName}`;
       }
@@ -311,10 +353,13 @@ export class DuplicateDetectionService {
       .having('count', '>', 1)
       .orderBy('count', 'desc')
       .limit(limit);
+	logger.info(`getDuplicateValues(context,column,limit)=${context},${column},${limit}: query operation took ${Date.now() - startTime} ms`);
 
     // Exclude soft-deleted records
     await this.applySoftDeleteFilter(context, model, source, query);
+	logger.debug(`getDuplicateValues(context=${context},column=${column},limit=${limit}): query → ${query}`);
 
+	logger.debug(`<<< Exiting getDuplicateValues(context=${context},column=${column},limit=${limit})`);
     const results = await query;
 
     return results.map((row) => ({

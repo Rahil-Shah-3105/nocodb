@@ -5,6 +5,7 @@ import axios from 'axios';
 import isDocker from 'is-docker';
 import { packageVersion } from '~/utils/packageVersion';
 import TeleBatchProcessor from '~/utils/TeleBatchProcessor';
+const logger = new Logger('CacheMgr');
 import { getRedisURL } from '~/helpers/redisHelpers';
 import { ncSiteUrl } from '~/utils/envs';
 
@@ -18,6 +19,7 @@ const litestream = !!(
 );
 
 const sendEvt = () => {
+logger.debug('>>> Entering sendEvt()');
   try {
     const upTime = Math.round(process.uptime() / 3600);
     Tele.emit('evt', {
@@ -39,34 +41,45 @@ class Tele {
   static client: TeleBatchProcessor;
 
   static emit(event, data) {
+	logger.debug(`>>> Entering emit(event=${event},data=${data})`);
     try {
       this._init();
       Tele.emitter.emit(event, data);
     } catch (e) {}
+	logger.error(`Exception in emit(event=${event},data=${data}): ${(e as Error).message}`, e);
   }
 
   static init(config: Record<string, any>) {
+	logger.debug(`>>> Entering init(config=${config})`);
     Tele.config = config;
     Tele._init();
+	logger.debug(`init(config=${config}): Tele.config → ${Tele.config}`);
   }
 
   static page(args: Record<string, any>) {
+	logger.debug(`>>> Entering page(args=${args})`);
     this.emit('page', args);
+	logger.debug(`<<< Exiting page(args=${args})`);
   }
 
   static event(args: Record<string, any>) {
+	logger.debug(`>>> Entering event(args=${args})`);
     this.emit('ph_event', args);
+	logger.debug(`<<< Exiting event(args=${args})`);
   }
 
   static _init() {
+	logger.debug('>>> Entering _init()');
     try {
       if (!Tele.emitter) {
         Tele.emitter = new Emittery();
         Tele.machineId = machineIdSync();
 
         let package_id = '';
+		logger.debug(`_init(): package_id → ${package_id}`);
         let xc_version = '';
         xc_version = process.env.NC_SERVER_UUID;
+		logger.debug(`_init(): xc_version → ${xc_version}`);
         package_id = packageVersion;
 
         const teleData: Record<string, any> = {
@@ -88,6 +101,8 @@ class Tele {
 
             if (msg && msg.count !== undefined) {
               global.NC_COUNT = msg.count;
+			logger.debug(`_init(): global.NC_COUNT → ${global.NC_COUNT}`);
+			logger.debug(`<<< Exiting waitForMachineId(teleData=${teleData})`);
             }
 
             await axios.post('https://telemetry.nocodb.com/api/v1/telemetry', {
@@ -98,8 +113,11 @@ class Tele {
               },
             });
           } catch (e) {
+		const _start__init = Date.now();
+		logger.info(`_init(): API call took ${Date.now() - _start__init} ms`);
           } finally {
             sendEvt();
+			logger.error('Exception in _init():', (e as Error).message, e);
           }
         });
 
@@ -201,6 +219,7 @@ class Tele {
             )
               return;
             const instanceMeta = await this.getInstanceMeta();
+			logger.debug(`_init(): instanceMeta → ${instanceMeta}`);
             let id = payload.id;
 
             if (!id) {
@@ -209,6 +228,8 @@ class Tele {
               } else {
                 id = `${this.machineId}:public`;
               }
+			logger.debug('>>> Entering id()');
+			logger.debug('<<< Exiting id()');
             }
             await this.client.capture({
               // userId: id,
@@ -233,6 +254,7 @@ class Tele {
   }
 
   static async getInstanceMeta() {
+	logger.debug('>>> Entering getInstanceMeta()');
     try {
       return (
         (Tele.config &&
@@ -241,15 +263,20 @@ class Tele {
         {}
       );
     } catch {
+	logger.error('Exception in getInstanceMeta()');
+	logger.debug('<<< Exiting getInstanceMeta()');
       return {};
     }
   }
 
   static get id() {
+	logger.debug('>>> Entering id()');
+	logger.debug('<<< Exiting id()');
     return this.machineId || machineIdSync();
   }
 
   static async payload() {
+	logger.debug('>>> Entering payload()');
     // Skip telemetry payload in test/dev environments
     // For EE builds: skip only when licensed (Noco.isEE()) or cloud — free/unlicensed users should send
     if (
@@ -276,6 +303,7 @@ class Tele {
       payload.os_release = os.release();
       payload.docker = isDocker();
       payload.machine_id = `${this.id},,`;
+	logger.debug(`payload(): payload.machine_id → ${payload.machine_id}`);
       payload.payload = {
         ...((await Tele.getInstanceMeta()) || {}),
         count: global.NC_COUNT,
@@ -285,16 +313,20 @@ class Tele {
         executable,
       };
     } catch {
+	logger.error('Exception in payload()');
       // ignore
     }
+	logger.debug('<<< Exiting payload()');
     return payload;
   }
 }
 
 async function waitForMachineId(teleData) {
+logger.debug(`>>> Entering waitForMachineId(teleData=${teleData})`);
   let i = 5;
   while (i-- && !teleData.machine_id) {
     await new Promise((resolve) => setTimeout(() => resolve(null), 500));
+	logger.debug(`<<< Exiting waitForMachineId(teleData=${teleData})`);
   }
 }
 

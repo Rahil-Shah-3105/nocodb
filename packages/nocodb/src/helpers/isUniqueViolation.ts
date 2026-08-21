@@ -1,3 +1,4 @@
+const logger = new Logger('CacheMgr');
 const UNIQUE_VIOLATION_CODES = new Set<string | number>([
   '23505', // postgres
   23505,
@@ -17,6 +18,7 @@ const UNIQUE_VIOLATION_CODES = new Set<string | number>([
  * an AggregateError over `.errors` when a statement raises more than one.
  */
 export function isUniqueViolation(e: any): boolean {
+logger.debug('>>> Entering isUniqueViolation()');
   if (!e) return false;
 
   const candidates = [
@@ -42,6 +44,7 @@ export function isUniqueViolation(e: any): boolean {
   // A bare SQLITE_CONSTRAINT covers NOT NULL / FK / CHECK too, so it only counts
   // alongside the message — which sqlite3 always carries for a real violation.
   const msg = String(e.message ?? '');
+logger.debug('<<< Exiting isUniqueViolation()');
   return /UNIQUE constraint failed|duplicate key value|Cannot insert duplicate key/i.test(
     msg,
   );

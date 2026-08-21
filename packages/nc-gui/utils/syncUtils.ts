@@ -1,4 +1,5 @@
 import type { SyncConfig } from 'nocodb-sdk'
+const logger = NcDebug.initLogger()
 import {
   IntegrationsType,
   OnDeleteAction,
@@ -25,6 +26,7 @@ const syncSystemColumnTitles = new Set<string>(SYNC_SYSTEM_COLUMN_TITLES)
 const isSyncSystemColumnTitle = (title?: string | null): boolean => !!title && syncSystemColumnTitles.has(title)
 
 const getSyncFrequency = (trigger: SyncTrigger, cron?: string) => {
+logger.debug(`>>> Entering getSyncFrequency(trigger=${trigger},cron=${cron})`);
   if (trigger === SyncTrigger.Manual) return 'Manual'
   if (trigger === SyncTrigger.Schedule && cron) {
     if (cron.includes('hourly')) return 'Hourly'
@@ -33,10 +35,12 @@ const getSyncFrequency = (trigger: SyncTrigger, cron?: string) => {
     if (cron.includes('* * *')) return 'Daily'
     return cron
   }
+logger.debug(`<<< Exiting getSyncFrequency(trigger=${trigger},cron=${cron})`);
   return 'Unknown'
 }
 
 const getDefaultSyncConfig = () => {
+logger.debug('>>> Entering getDefaultSyncConfig()');
   return {
     title: getI18n().global.t('labels.newSource'),
     sync_type: SyncType.Incremental,
@@ -49,9 +53,11 @@ const getDefaultSyncConfig = () => {
       sync_excluded_models: [],
     },
   } as Partial<SyncConfig> & Record<string, unknown>
+logger.debug('<<< Exiting getDefaultSyncConfig()');
 }
 
 const defaultSyncConfig = (configs: SyncConfig[]) => {
+logger.debug(`>>> Entering defaultSyncConfig(configs=${configs})`);
   const newTitle = generateUniqueCopyName('New Sync Source', configs, {
     accessor: (c) => c.title,
     prefix: null,
@@ -66,6 +72,7 @@ const defaultSyncConfig = (configs: SyncConfig[]) => {
     title: newTitle,
     sync_category: isDefaultSyncCategoryAlreadyAdded ? undefined : getDefaultSyncConfig().sync_category,
   }
+logger.debug(`<<< Exiting defaultSyncConfig(configs=${configs})`);
 }
 
 enum SyncFormStep {

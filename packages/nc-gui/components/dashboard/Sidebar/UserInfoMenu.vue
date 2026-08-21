@@ -48,6 +48,7 @@ const copyBtnRef = ref()
 const { $e } = useNuxtApp()
 
 const logout = async () => {
+console.debug('>>> Entering logout()');
   isLoggingOut.value = true
   try {
     const isSsoUser = !!(user?.value as any)?.sso_client_id
@@ -56,15 +57,19 @@ const logout = async () => {
       signinUrl: isSsoUser ? '/sso' : '/signin',
     })
   } catch (e) {
+	console.debug(`logout(): isSsoUser → ${isSsoUser}`);
     console.error(e)
   } finally {
     isLoggingOut.value = false
   }
+console.debug('<<< Exiting logout()');
 }
 
 const openExperimentationMenu = () => {
+console.debug('>>> Entering openExperimentationMenu()');
   emits('closeMenu')
   isExperimentalFeatureModalOpen.value = true
+logger.debug(`openExperimentationMenu(): isExperimentalFeatureModalOpen.value → ${isExperimentalFeatureModalOpen.value}`);
 }
 
 const route = useRoute()
@@ -72,26 +77,34 @@ const route = useRoute()
 const accountUrl = computed(() => '/account/profile')
 
 const saveBackRoute = () => {
+console.debug('>>> Entering saveBackRoute()');
   ncBackRoute().set(route.fullPath)
+console.debug('<<< Exiting saveBackRoute()');
 }
 
 const copyEmail = () => {
+console.debug('>>> Entering copyEmail()');
   if (!user?.value?.email) return
   copyBtnRef.value?.copyContent?.(user.value?.email)
+console.debug('<<< Exiting copyEmail()');
 }
 
 const openKeyboardShortcutDialog = () => {
+console.debug('>>> Entering openKeyboardShortcutDialog()');
   emits('closeMenu')
   $e('a:actions:keyboard-shortcut')
 
   const isOpen = ref(true)
 
+console.debug(`openKeyboardShortcutDialog(): isOpen → ${isOpen}`);
   const { close } = useDialog(resolveComponent('DlgKeyboardShortcuts'), {
     'modelValue': isOpen,
     'onUpdate:modelValue': closeDialog,
   })
 
+console.debug('<<< Exiting openKeyboardShortcutDialog()');
   function closeDialog() {
+	console.debug('>>> Entering closeDialog()');
     isOpen.value = false
     close(300)
   }

@@ -45,6 +45,7 @@ export class BaseUsersService {
     context: NcContext,
     param: { baseId: string; mode?: 'full' | 'viewer' },
   ) {
+	logger.debug(`>>> Entering userList(context=${context},param=${param})`);
     const baseUsers = await BaseUser.getUsersList(context, {
       base_id: param.baseId,
       mode: param.mode,
@@ -52,6 +53,7 @@ export class BaseUsersService {
 
     await PresignedUrl.signMetaIconImage(baseUsers);
 
+	logger.debug(`<<< Exiting userList(context=${context},param=${param})`);
     return new PagedResponseImpl(baseUsers, {
       count: baseUsers.length,
     });
@@ -67,6 +69,7 @@ export class BaseUsersService {
     },
     ncMeta = Noco.ncMeta,
   ): Promise<any> {
+	const _start_userInvite = Date.now();
     validatePayload(
       'swagger.json#/components/schemas/ProjectUserReq',
       param.baseUser,
@@ -77,6 +80,7 @@ export class BaseUsersService {
         base_roles: extractRolesObj(param.baseUser.roles),
       }) > getProjectRolePower(param.req.user)
     ) {
+	logger.debug(`>>> Entering userInvite(context=${context},param=${param},ncMeta=${ncMeta})`);
       NcError.forbidden(`Insufficient privilege to invite with this role`);
     }
 
@@ -100,8 +104,10 @@ export class BaseUsersService {
       .map((v) => sanitizeEmail(v))
       .filter(Boolean);
 
+	logger.debug(`userInvite(context=${context},param=${param},ncMeta=${ncMeta}): emails → ${emails}`);
     // check for invalid emails
     const invalidEmails = emails.filter((v) => !validator.isEmail(v));
+	logger.debug(`userInvite(context=${context},param=${param},ncMeta=${ncMeta}): invalidEmails → ${invalidEmails}`);
     if (!emails.length) {
       return NcError.baseUserError('Invalid email address');
     }
@@ -118,6 +124,7 @@ export class BaseUsersService {
       param.baseUser.roles as ProjectRoles,
     );
 
+	logger.debug(`userInvite(context=${context},param=${param},ncMeta=${ncMeta}): reverseOrderedProjectRoles → ${reverseOrderedProjectRoles}`);
     // Check if current user has sufficient privilege to assign this role
     if (newRolePower > getProjectRolePower(param.req.user)) {
       NcError.forbidden(`Insufficient privilege to assign this role`);
@@ -129,6 +136,7 @@ export class BaseUsersService {
       const user = await User.getByCanonicalEmail(email, ncMeta);
 
       const base = await Base.get(context, param.baseId, ncMeta);
+	logger.debug(`userInvite(context=${context},param=${param},ncMeta=${ncMeta}): base → ${base}`);
 
       if (!base) {
         return NcError.baseNotFound(param.baseId);
@@ -357,6 +365,8 @@ export class BaseUsersService {
         msg: 'The user has been invited successfully',
       };
     } else {
+	logger.info(`userInvite(context=${context}, param=${param}, ncMeta=${ncMeta}): API call took ${Date.now() - _start_userInvite} ms`);
+	logger.debug(`<<< Exiting userInvite(context=${context},param=${param},ncMeta=${ncMeta})`);
       return { msg: 'success', emails, error };
     }
   }
@@ -368,6 +378,7 @@ export class BaseUsersService {
     workspaceRole: string | Record<string, boolean>;
     base: Base;
   }) {
+	logger.debug('>>> Entering getInheritedBaseRole()');
     if (base?.default_role) return base?.default_role;
 
     if (
@@ -379,9 +390,11 @@ export class BaseUsersService {
         (role) => workspaceRole?.[role],
       )[0];
 
+	logger.debug(`getInheritedBaseRole(): wsRole → ${wsRole}`);
       return wsRole && WorkspaceRolesToProjectRoles[wsRole];
     }
 
+	logger.debug('<<< Exiting getInheritedBaseRole()');
     return WorkspaceRolesToProjectRoles[workspaceRole as string];
   }
 
@@ -395,16 +408,19 @@ export class BaseUsersService {
     },
     ncMeta = Noco.ncMeta,
   ): Promise<any> {
+	const _start_baseUserUpdate = Date.now();
     validatePayload(
       'swagger.json#/components/schemas/ProjectUserUpdateReq',
       param.baseUser,
     );
 
     if (!param.baseId) {
+	logger.debug(`>>> Entering baseUserUpdate(context=${context},param=${param},ncMeta=${ncMeta})`);
       NcError.baseUserError('Missing base id');
     }
 
     const base = await Base.get(context, param.baseId, ncMeta);
+	logger.debug(`baseUserUpdate(context=${context},param=${param},ncMeta=${ncMeta}): base → ${base}`);
 
     if (!base) {
       return NcError.baseNotFound(param.baseId);
@@ -425,6 +441,7 @@ export class BaseUsersService {
     }
 
     const user = await User.get(param.userId, ncMeta);
+	logger.debug(`baseUserUpdate(context=${context},param=${param},ncMeta=${ncMeta}): user → ${user}`);
 
     if (!user) {
       NcError.baseUserError(`User with id '${param.userId}' doesn't exist`);
@@ -472,6 +489,7 @@ export class BaseUsersService {
       param.baseUser.roles as ProjectRoles,
     );
 
+	logger.debug(`baseUserUpdate(context=${context},param=${param},ncMeta=${ncMeta}): reverseOrderedProjectRoles → ${reverseOrderedProjectRoles}`);
     // Check if current user has sufficient privilege to assign this role
     if (newRolePower > getProjectRolePower(param.req.user)) {
       NcError.forbidden(`Insufficient privilege to assign this role`);
@@ -539,6 +557,7 @@ export class BaseUsersService {
     return {
       msg: 'User has been updated successfully',
     };
+	logger.info(`baseUserUpdate(context=${context}, param=${param}, ncMeta=${ncMeta}): API call took ${Date.now() - _start_baseUserUpdate} ms`);
   }
 
   /**
@@ -546,6 +565,7 @@ export class BaseUsersService {
    * This considers both base roles and workspace roles.
    */
   protected isOldRoleIsOwner(targetUser, base: Base) {
+	logger.debug(`>>> Entering isOldRoleIsOwner(targetUser=${targetUser},base=${base})`);
     // Super admins get OWNER via override, not from an actual base role —
     // don't treat them as a real base owner for the single-owner guard
     if (extractRolesObj(targetUser.roles)?.[OrgUserRoles.SUPER_ADMIN]) {
@@ -555,6 +575,7 @@ export class BaseUsersService {
     // Check if a base role is defined and if it includes the OWNER role.
     if (targetUser.base_roles) {
       const baseRole = getProjectRole(targetUser);
+	logger.debug(`isOldRoleIsOwner(targetUser=${targetUser},base=${base}): baseRole → ${baseRole}`);
       if (baseRole) {
         return baseRole === ProjectRoles.OWNER;
       }
@@ -565,6 +586,7 @@ export class BaseUsersService {
       !base?.default_role &&
       (targetUser as { workspace_roles?: string }).workspace_roles
     ) {
+	logger.debug(`<<< Exiting isOldRoleIsOwner(targetUser=${targetUser},base=${base})`);
       return extractRolesObj(
         (targetUser as { workspace_roles?: string }).workspace_roles,
       )?.[WorkspaceUserRoles.OWNER];
@@ -582,9 +604,11 @@ export class BaseUsersService {
     baseUsers: (Partial<User> & BaseUser)[],
     base: Base,
   ) {
+	logger.debug(`>>> Entering checkMultipleOwnerExist(baseUsers=${baseUsers},base=${base})`);
     const ownersCount = baseUsers.filter((u) => {
       // Check if the user has an explicit OWNER role in base roles.
       if (u.roles?.includes(ProjectRoles.OWNER)) return true;
+	logger.debug(`checkMultipleOwnerExist(baseUsers=${baseUsers},base=${base}): ownersCount → ${ownersCount}`);
 
       // If no base roles, check if the workspace role maps to an OWNER role.
       // if default role is set, it will be used as the user role
@@ -611,6 +635,7 @@ export class BaseUsersService {
     // Throw error if no valid owner is found.
     if (ownersCount <= 1) {
       NcError.baseUserError('At least one owner is required');
+	logger.debug(`<<< Exiting checkMultipleOwnerExist(baseUsers=${baseUsers},base=${base})`);
     }
   }
 
@@ -636,15 +661,19 @@ export class BaseUsersService {
     },
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering ensureBaseOwner(context=${context},ncMeta=${ncMeta})`);
     const base = _base || (await Base.get(context, baseId, ncMeta));
 
+	const _startApi_ensureBaseOwner = Date.now();
     // Check if at least one user (excluding ignored user) has an assigned OWNER role.
     const ownerUser = baseUsers.find(
       (u) => u.id !== ignoreUserId && u.roles?.includes(ProjectRoles.OWNER),
     );
 
+	logger.info(`ensureBaseOwner(context=${context}, ncMeta=${ncMeta}): API call took ${Date.now() - _startApi_ensureBaseOwner} ms`);
     // If an owner exists, no further action is required.
     if (ownerUser) {
+	logger.debug(`ensureBaseOwner(context=${context},ncMeta=${ncMeta}): base → ${base}`);
       return;
     }
 
@@ -681,6 +710,7 @@ export class BaseUsersService {
         ncMeta,
       );
     } else {
+	logger.debug(`<<< Exiting ensureBaseOwner(context=${context},ncMeta=${ncMeta})`);
       // Insert a new baseUser with OWNER role if it doesn't exist.
       await BaseUser.insert(
         context,
@@ -705,15 +735,19 @@ export class BaseUsersService {
     },
     ncMeta = Noco.ncMeta,
   ): Promise<any> {
+	const _start_baseUserDelete = Date.now();
     const base_id = param.baseId;
 
     if (param.req.user?.id === param.userId) {
+	logger.debug(`>>> Entering baseUserDelete(context=${context},param=${param},ncMeta=${ncMeta})`);
       NcError.baseUserError("Admin can't delete themselves!");
     }
 
     const user = await User.get(param.userId, ncMeta);
+	logger.debug(`baseUserDelete(context=${context},param=${param},ncMeta=${ncMeta}): user → ${user}`);
 
     const base = await Base.get(context, base_id, ncMeta);
+	logger.debug(`baseUserDelete(context=${context},param=${param},ncMeta=${ncMeta}): base → ${base}`);
 
     if (!user) {
       NcError.userNotFound(param.userId);
@@ -783,6 +817,7 @@ export class BaseUsersService {
       req: param.req,
       context,
     });
+	logger.info(`baseUserDelete(context=${context}, param=${param}, ncMeta=${ncMeta}): API call took ${Date.now() - _start_baseUserDelete} ms`);
     return true;
   }
 
@@ -796,13 +831,17 @@ export class BaseUsersService {
       req: any;
     },
   ): Promise<any> {
+	const _start_baseUserInviteResend = Date.now();
     const user = await User.get(param.userId);
+	logger.debug(`baseUserInviteResend(context=${context},param=${param}): user → ${user}`);
 
     if (!user) {
+	logger.debug(`>>> Entering baseUserInviteResend(context=${context},param=${param})`);
       NcError.baseUserError(`User with id '${param.userId}' not found`);
     }
 
     const base = await Base.get(context, param.baseId);
+	logger.debug(`baseUserInviteResend(context=${context},param=${param}): base → ${base}`);
 
     if (!base) {
       return NcError.baseNotFound(param.baseId);
@@ -827,6 +866,7 @@ export class BaseUsersService {
       },
     );
 
+	logger.debug(`baseUserInviteResend(context=${context},param=${param}): baseUser → ${baseUser}`);
     if (!pluginData) {
       NcError.baseUserError(
         `No Email Plugin is found. Please go to App Store to configure first or copy the invitation URL to users instead.`,
@@ -852,6 +892,8 @@ export class BaseUsersService {
       context,
     });
 
+	logger.info(`baseUserInviteResend(context=${context}, param=${param}): API call took ${Date.now() - _start_baseUserInviteResend} ms`);
+	logger.debug(`<<< Exiting baseUserInviteResend(context=${context},param=${param})`);
     return true;
   }
 
@@ -864,6 +906,8 @@ export class BaseUsersService {
       req: NcRequest;
     },
   ) {
+	logger.debug(`>>> Entering baseUserMetaUpdate(context=${context},param=${param})`);
+	const _start_baseUserMetaUpdate = Date.now();
     // update base user data
     const baseUserData = extractProps(param.body, [
       'starred',
@@ -872,6 +916,7 @@ export class BaseUsersService {
     ]);
 
     const base = await Base.get(context, param.baseId);
+	logger.debug(`baseUserMetaUpdate(context=${context},param=${param}): base → ${base}`);
 
     if (Object.keys(baseUserData).length) {
       const existingBaseUserData = await BaseUser.get(
@@ -913,6 +958,8 @@ export class BaseUsersService {
       }
     }
 
+	logger.info(`baseUserMetaUpdate(context=${context}, param=${param}): API call took ${Date.now() - _start_baseUserMetaUpdate} ms`);
+	logger.debug(`<<< Exiting baseUserMetaUpdate(context=${context},param=${param})`);
     return true;
   }
 
@@ -920,6 +967,8 @@ export class BaseUsersService {
     base: Base;
     req: NcRequest;
   }) {
+	logger.debug(`>>> Entering isUserManagementRestricted(_params=${_params})`);
     // placeholder for future logic
+	logger.debug(`<<< Exiting isUserManagementRestricted(_params=${_params})`);
   }
 }

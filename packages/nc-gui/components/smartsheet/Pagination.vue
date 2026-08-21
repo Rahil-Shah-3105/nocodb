@@ -78,6 +78,8 @@ const size = computed({
 const isRTLLanguage = computed(() => isRtlLang(locale.value as keyof typeof Language))
 
 const renderAltOrOptlKey = () => {
+console.debug('>>> Entering renderAltOrOptlKey()');
+console.debug('<<< Exiting renderAltOrOptlKey()');
   return isMac() ? '⌥' : 'ALT'
 }
 

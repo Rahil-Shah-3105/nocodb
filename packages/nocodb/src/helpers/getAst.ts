@@ -104,6 +104,8 @@ const getAst = async (
   dependencyFields.fieldsSet = dependencyFields.fieldsSet || new Set();
 
   const getFieldKey = (col: Column) => {
+	logger.debug(`>>> Entering getFieldKey(col=${col})`);
+	logger.debug(`<<< Exiting getFieldKey(col=${col})`);
     return skipSubstitutingColumnIds ? col.id : col.title;
   };
 
@@ -129,6 +131,8 @@ const getAst = async (
     const addingColumns = await getViewRowColorFields({ context, view });
     for (const addColumn of addingColumns) {
       rowColoringColumnIds.add(addColumn);
+	logger.debug(`>>> Entering getViewRowColorFields(params=${params})`);
+	const startTime: number = Date.now();
     }
   }
 
@@ -137,6 +141,8 @@ const getAst = async (
     const addingColumns = await getButtonFilterFields({ context, model, view });
     for (const addColumn of addingColumns) {
       buttonFilterColumnIds.add(addColumn);
+	logger.debug(`>>> Entering getButtonFilterFields(params=${params})`);
+	logger.debug(`<<< Exiting getButtonFilterFields(params=${params})`);
     }
   }
 
@@ -191,6 +197,7 @@ const getAst = async (
       ),
     );
 
+	logger.debug(`<<< Exiting extractDependencies(context=${context},column=${column},dependencyFields=${dependencyFields},_visited=${_visited})`);
     return { ast, dependencyFields, parsedQuery: dependencyFields };
   }
 
@@ -374,6 +381,7 @@ const getViewRowColorFields = async (params: {
 }) => {
   if (params.view.row_coloring_mode === ROW_COLORING_MODE.SELECT) {
     const viewMeta = parseProp(params.view.meta) as ViewMetaRowColoring;
+	logger.debug(`getViewRowColorFields(params=${params}): viewMeta → ${viewMeta}`);
     return [viewMeta?.rowColoringInfo?.fk_column_id];
   } else if (params.view.row_coloring_mode === ROW_COLORING_MODE.FILTER) {
     const ncMeta = params.ncMeta ?? Noco.ncMeta;
@@ -412,6 +420,7 @@ const getButtonFilterFields = async (params: {
   view?: View;
   ncMeta?: MetaService;
 }): Promise<string[]> => {
+logger.debug(`>>> Entering getButtonFilterFields(params=${params})`);
   const ncMeta = params.ncMeta ?? Noco.ncMeta;
 
   // Find all button columns in this table
@@ -422,6 +431,7 @@ const getButtonFilterFields = async (params: {
     .filter((col) => col.uidt === UITypes.Button)
     .map((col) => col.id);
 
+logger.debug(`getButtonFilterFields(params=${params}): buttonColIds → ${buttonColIds}`);
   // If a view is provided, only include button columns visible in the view
   if (params.view && buttonColIds.length) {
     const viewColumns = await View.getColumns(params.context, params.view.id);
@@ -429,6 +439,7 @@ const getButtonFilterFields = async (params: {
       viewColumns.filter((vc) => vc.show).map((vc) => vc.fk_column_id),
     );
     buttonColIds = buttonColIds.filter((id) => visibleColIds.has(id));
+	logger.debug(`getButtonFilterFields(params=${params}): viewColumns → ${viewColumns}`);
   }
 
   if (!buttonColIds.length) return [];
@@ -442,7 +453,9 @@ const getButtonFilterFields = async (params: {
       xcCondition: (knex) => knex.whereIn('fk_button_col_id', buttonColIds),
     },
   );
+const startTime: number = Date.now();
 
+logger.debug(`<<< Exiting getButtonFilterFields(params=${params})`);
   return filters
     .filter((f) => f.fk_column_id)
     .map((f) => f.fk_column_id as string)
@@ -458,6 +471,7 @@ const extractDependencies = async (
   },
   _visited: Set<string> = new Set(),
 ) => {
+logger.debug(`>>> Entering extractDependencies(context=${context},column=${column},dependencyFields=${dependencyFields},_visited=${_visited})`);
   // Cycle guard: a Lookup chain that loops back on itself (A→B→A) would
   // recurse forever and either blow the JS stack or, worse, build a SELECT
   // QueryBuilder that contains itself — which is what trips the Knex
@@ -484,6 +498,7 @@ const extractDependencies = async (
       break;
     case UITypes.LinkToAnotherRecord:
       await extractRelationDependencies(context, column, dependencyFields);
+	logger.debug(`<<< Exiting extractLookupDependencies(context=${context},lookUpColumn=${lookUpColumn},dependencyFields=${dependencyFields},_visited=${_visited})`);
       break;
     default:
       dependencyFields.fieldsSet.add(column.title);
@@ -500,9 +515,12 @@ const extractLookupDependencies = async (
   },
   _visited: Set<string> = new Set(),
 ) => {
+logger.debug(`>>> Entering extractLookupDependencies(context=${context},lookUpColumn=${lookUpColumn},dependencyFields=${dependencyFields},_visited=${_visited})`);
   const lookupColumnOpts = await lookUpColumn.getColOptions(context);
   if (lookupColumnOpts?.error) return;
+logger.debug(`extractLookupDependencies(context=${context},lookUpColumn=${lookUpColumn},dependencyFields=${dependencyFields},_visited=${_visited}): lookupColumnOpts → ${lookupColumnOpts}`);
   const relationColumn = await lookupColumnOpts.getRelationColumn(context);
+logger.debug(`extractLookupDependencies(context=${context},lookUpColumn=${lookUpColumn},dependencyFields=${dependencyFields},_visited=${_visited}): relationColumn → ${relationColumn}`);
   if (!relationColumn) return;
   const relationColumnOpts =
     await relationColumn.getColOptions<LinkToAnotherRecordColumn>(context);
@@ -520,6 +538,7 @@ const extractLookupDependencies = async (
     dependencyFields.nested[relationColumn.title] || {};
   const nestedDependencyFields = dependencyFields.nested[relationColumn.title];
   nestedDependencyFields.nested = nestedDependencyFields.nested || {};
+logger.debug(`extractLookupDependencies(context=${context},lookUpColumn=${lookUpColumn},dependencyFields=${dependencyFields},_visited=${_visited}): nestedDependencyFields.nested → ${nestedDependencyFields.nested}`);
   nestedDependencyFields.fieldsSet =
     nestedDependencyFields.fieldsSet || new Set();
 
@@ -529,6 +548,7 @@ const extractLookupDependencies = async (
     nestedDependencyFields,
     _visited,
   );
+logger.debug(`<<< Exiting extractRelationDependencies(context=${context},relationColumn=${relationColumn},dependencyFields=${dependencyFields})`);
 };
 
 const extractRelationDependencies = async (
@@ -539,6 +559,7 @@ const extractRelationDependencies = async (
     fieldsSet: new Set(),
   },
 ) => {
+logger.debug(`>>> Entering extractRelationDependencies(context=${context},relationColumn=${relationColumn},dependencyFields=${dependencyFields})`);
   const relationColumnOpts = await relationColumn.getColOptions(context);
   if (!relationColumnOpts) return;
 
@@ -552,6 +573,7 @@ const extractRelationDependencies = async (
       break;
     case RelationTypes.BELONGS_TO:
     case RelationTypes.MANY_TO_MANY:
+	logger.debug(`extractRelationDependencies(context=${context},relationColumn=${relationColumn},dependencyFields=${dependencyFields}): relationColumnOpts → ${relationColumnOpts}`);
       dependencyFields.fieldsSet.add(
         await relationColumnOpts
           .getChildColumn(context)

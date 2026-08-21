@@ -1,3 +1,4 @@
+const logger = new Logger('CacheMgr');
 import {
   Body,
   Controller,
@@ -24,6 +25,8 @@ export class WorkspaceUsersController {
     scope: 'workspace',
   })
   async list(@Param('workspaceId') workspaceId: string) {
+	logger.debug(`>>> Entering list(workspaceId=${workspaceId})`);
+	logger.debug(`<<< Exiting list(workspaceId=${workspaceId})`);
     return await this.workspaceUsersService.list({ workspaceId });
   }
 
@@ -37,6 +40,8 @@ export class WorkspaceUsersController {
     @Body() body: any,
     @Req() req: NcRequest,
   ) {
+	logger.debug(`>>> Entering update(workspaceId=${workspaceId},userId=${userId},body=${body},req=${req})`);
+	logger.debug(`<<< Exiting update(workspaceId=${workspaceId},userId=${userId},body=${body},req=${req})`);
     return await this.workspaceUsersService.update({
       workspaceId,
       userId,
@@ -55,6 +60,8 @@ export class WorkspaceUsersController {
     @Body() body: any,
     @Req() req: NcRequest,
   ) {
+	logger.debug(`>>> Entering invite(workspaceId=${workspaceId},body=${body},req=${req})`);
+	logger.debug(`<<< Exiting invite(workspaceId=${workspaceId},body=${body},req=${req})`);
     return await this.workspaceUsersService.invite({
       workspaceId,
       body,

@@ -1,3 +1,4 @@
+import logger from "../utils/logger.js";
 import { ncIsNumber } from './is';
 
 /**
@@ -16,20 +17,24 @@ export const getCurrencySymbol = (
   currencyCode = 'USD',
   currencyLocale = 'en-US'
 ): string => {
+logger.debug(`>>> Entering getCurrencySymbol(currencyCode=${currencyCode},currencyLocale=${currencyLocale})`);
   try {
     const formatter = new Intl.NumberFormat(currencyLocale || 'en-US', {
       style: 'currency',
       currency: currencyCode || 'USD',
     });
     if (!(formatter as any).formatToParts) return currencyCode || 'USD';
+	logger.debug(`getCurrencySymbol(currencyCode=${currencyCode},currencyLocale=${currencyLocale}): formatter → ${formatter}`);
     const parts = (formatter as any).formatToParts(0) as Array<{
       type: string;
       value: string;
     }>;
+	logger.debug(`<<< Exiting getCurrencySymbol(currencyCode=${currencyCode},currencyLocale=${currencyLocale})`);
     return (
       parts.find((p) => p.type === 'currency')?.value || currencyCode || 'USD'
     );
   } catch {
+	logger.error(`Exception in getCurrencySymbol(currencyCode=${currencyCode},currencyLocale=${currencyLocale}): (no error binding)`);
     return currencyCode || 'USD';
   }
 };
@@ -46,6 +51,7 @@ export const getCurrencyFormatExample = (
   precision = 2,
   sampleValue = 1234.56
 ): string => {
+logger.debug(`>>> Entering getCurrencyFormatExample(currencyCode=${currencyCode},currencyLocale=${currencyLocale},precision=${precision},sampleValue=${sampleValue})`);
   try {
     return new Intl.NumberFormat(currencyLocale || 'en-US', {
       style: 'currency',
@@ -54,13 +60,17 @@ export const getCurrencyFormatExample = (
       maximumFractionDigits: precision ?? 2,
     }).format(sampleValue);
   } catch {
+	logger.debug(`<<< Exiting getCurrencyFormatExample(currencyCode=${currencyCode},currencyLocale=${currencyLocale},precision=${precision},sampleValue=${sampleValue})`);
     return `${getCurrencySymbol(currencyCode, currencyLocale)}${sampleValue}`;
   }
 };
 
 export const getGroupDecimalSymbolFromLocale = (locale?: string) => {
+logger.debug(`>>> Entering getGroupDecimalSymbolFromLocale(locale=${locale})`);
   let group = ',';
   let decimal = '.';
+logger.debug(`getGroupDecimalSymbolFromLocale(locale=${locale}): group → ${group}`);
+logger.debug(`getGroupDecimalSymbolFromLocale(locale=${locale}): decimal → ${decimal}`);
   if (!locale) {
     return {
       group,
@@ -69,6 +79,7 @@ export const getGroupDecimalSymbolFromLocale = (locale?: string) => {
   }
 
   const formatter = new Intl.NumberFormat(locale || 'en-US');
+logger.debug(`getGroupDecimalSymbolFromLocale(locale=${locale}): formatter → ${formatter}`);
   if (!(formatter as any).formatToParts) {
     return {
       group,
@@ -87,6 +98,7 @@ export const getGroupDecimalSymbolFromLocale = (locale?: string) => {
   // Extract decimal separator (e.g., ',' in 'de-DE', '.' in 'en-US')
   decimal = parts.find((p) => p.type === 'decimal')?.value || decimal;
 
+logger.debug(`<<< Exiting getGroupDecimalSymbolFromLocale(locale=${locale})`);
   return {
     group,
     decimal,
@@ -94,6 +106,7 @@ export const getGroupDecimalSymbolFromLocale = (locale?: string) => {
 };
 
 export const getNumericValue = (value: string, locale?: string) => {
+logger.debug(`>>> Entering getNumericValue(value=${value},locale=${locale})`);
   // accept valid decimal string as well, like '9.123', '9.1234', '9.123456789'
   if (/^(?:\d+(?:\.\d+)?|\.\d+)$/.test(value)) {
     return {
@@ -121,6 +134,7 @@ export const getNumericValue = (value: string, locale?: string) => {
     };
   }
   const integerParts = integerString.split(group);
+logger.debug(`getNumericValue(value=${value},locale=${locale}): integerParts → ${integerParts}`);
   // check if there's group that doesn't have 3 digit
   if (integerParts.slice(1).some((p) => p.length !== 3)) {
     return {
@@ -137,7 +151,9 @@ export const getNumericValue = (value: string, locale?: string) => {
     .replace(/[^\d.-]/g, '') // 3. Remove any non-digit, non-dot, non-minus characters (e.g., currency symbols, spaces)
     .trim();
   const numericValue = parseFloat(valueToParse);
+logger.debug(`getNumericValue(value=${value},locale=${locale}): numericValue → ${numericValue}`);
   const isValid = ncIsNumber(numericValue);
+logger.debug(`<<< Exiting getNumericValue(value=${value},locale=${locale})`);
   return {
     value: value,
     pointDecimalValue: isValid ? valueToParse : undefined,

@@ -8,6 +8,7 @@ const isAdminPanel = inject(IsAdminPanelInj, ref(false))
 const openedCategory = ref<string | null>(null)
 
 const navigateToSetup = (category: 'email' | 'storage', app?: string) => {
+console.debug(`>>> Entering navigateToSetup(category=${category},app=${app})`);
   if (isAdminPanel.value) {
     const query: Record<string, string> = { tab: `setup-${category}` }
     if (app) query.app = app
@@ -15,6 +16,7 @@ const navigateToSetup = (category: 'email' | 'storage', app?: string) => {
   } else {
     navigateTo(`/account/setup/${category}${app ? `/${app}` : ''}`)
   }
+	console.debug(`<<< Exiting navigateToSetup(category=${category},app=${app})`);
 }
 
 const configs = computed(() => [

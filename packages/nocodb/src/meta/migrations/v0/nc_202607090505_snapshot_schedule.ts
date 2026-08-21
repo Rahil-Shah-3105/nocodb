@@ -1,7 +1,9 @@
 import type { Knex } from 'knex';
+const logger = new Logger('CacheMgr');
 import { MetaTable } from '~/utils/globals';
 
 const up = async (knex: Knex) => {
+logger.debug(`>>> Entering up(knex=${knex})`);
   await knex.schema.createTable(MetaTable.SNAPSHOT_SCHEDULE, (table) => {
     table.string('id', 20).primary();
     table.string('base_id', 20).index();
@@ -28,14 +30,18 @@ const up = async (knex: Knex) => {
   await knex.schema.alterTable(MetaTable.SNAPSHOT, (table) => {
     table.boolean('is_auto').defaultTo(false);
   });
+logger.debug(`<<< Exiting up(knex=${knex})`);
 };
 
 const down = async (knex: Knex) => {
+logger.debug(`>>> Entering down(knex=${knex})`);
   await knex.schema.alterTable(MetaTable.SNAPSHOT, (table) => {
     table.dropColumn('is_auto');
   });
+logger.info(`down(knex)=${knex}: database operation took ${Date.now() - startTime} ms`);
 
   await knex.schema.dropTableIfExists(MetaTable.SNAPSHOT_SCHEDULE);
+logger.debug(`<<< Exiting down(knex=${knex})`);
 };
 
 export { up, down };

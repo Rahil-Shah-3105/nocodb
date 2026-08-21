@@ -9,6 +9,7 @@ import type {
 import type { Column, Filter } from '~/models';
 import type { IBaseModelSqlV2 } from 'src/db/IBaseModelSqlV2';
 import type { MetaService } from 'src/meta/meta.service';
+const logger = new Logger('CacheMgr');
 import { GenericFieldHandler } from '~/db/field-handler/handlers/generic';
 
 export class CheckboxGeneralHandler extends GenericFieldHandler {
@@ -28,9 +29,11 @@ export class CheckboxGeneralHandler extends GenericFieldHandler {
     _rootArgs: { knex: CustomKnex; filter: Filter; column: Column },
     _options: FilterOptions,
   ) {
+	logger.debug(`>>> Entering filterChecked(args=${args},_rootArgs=${_rootArgs},_options=${_options})`);
     return {
       rootApply: undefined,
       clause: (qb: Knex.QueryBuilder) => {
+		logger.debug(`<<< Exiting filterChecked(args=${args},_rootArgs=${_rootArgs},_options=${_options})`);
         qb.where(args.sourceField as any, this.checkedDbValue);
       },
     };
@@ -46,9 +49,11 @@ export class CheckboxGeneralHandler extends GenericFieldHandler {
     _rootArgs: { knex: CustomKnex; filter: Filter; column: Column },
     _options: FilterOptions,
   ) {
+	logger.debug(`>>> Entering filterNotchecked(args=${args},_rootArgs=${_rootArgs},_options=${_options})`);
     return {
       rootApply: undefined,
       clause: (qb: Knex.QueryBuilder) => {
+		logger.debug(`<<< Exiting filterNotchecked(args=${args},_rootArgs=${_rootArgs},_options=${_options})`);
         qb.where((grpdQb) => {
           grpdQb
             .whereNull(args.sourceField as any)
@@ -59,6 +64,7 @@ export class CheckboxGeneralHandler extends GenericFieldHandler {
   }
 
   override async verifyFilter(filter: Filter, column: Column) {
+	logger.debug(`>>> Entering verifyFilter(filter=${filter},column=${column})`);
     const supportedOperations = [
       'eq',
       'neq',
@@ -90,6 +96,7 @@ export class CheckboxGeneralHandler extends GenericFieldHandler {
         ],
       } as FilterVerificationResult;
     }
+	logger.debug(`<<< Exiting verifyFilter(filter=${filter},column=${column})`);
     return {
       isValid: true,
     } as FilterVerificationResult;
@@ -106,10 +113,13 @@ export class CheckboxGeneralHandler extends GenericFieldHandler {
     };
   }): Promise<{ value: any }> {
     if (ncIsUndefined(params.value)) {
+	logger.debug(`>>> Entering parseUserInput(params=${params})`);
+	logger.debug(`<<< Exiting parseUserInput(params=${params})`);
       return { value: params.value };
     }
 
     const parsedCheckboxValue = parseCheckboxValue(params.value);
+	logger.debug(`parseUserInput(params=${params}): parsedCheckboxValue → ${parsedCheckboxValue}`);
 
     if (parsedCheckboxValue === true || parsedCheckboxValue === false) {
       return { value: parsedCheckboxValue };

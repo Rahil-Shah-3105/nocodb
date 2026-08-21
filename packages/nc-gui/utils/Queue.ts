@@ -1,3 +1,4 @@
+const logger = NcDebug.initLogger()
 export interface RateLimitOptions {
   enabled: boolean
   maxRequestsPerWindow: number
@@ -55,6 +56,7 @@ export class Queue {
   private options: QueueOptions
 
   constructor(options: Partial<QueueOptions> = {}) {
+	logger.debug(`>>> Entering constructor(options=${options})`);
     this.options = {
       maxConcurrent: 4,
       autoStart: true,
@@ -62,12 +64,14 @@ export class Queue {
       ...options,
     }
 
+	logger.debug(`<<< Exiting constructor(options=${options})`);
     this.rateLimitOptions = {
       enabled: false,
       maxRequestsPerWindow: 10,
       windowSizeMs: 1000,
       ...(this.options.rateLimit || {}),
     }
+	logger.debug(`constructor(options=${options}): this.options → ${this.options}`);
   }
 
   /**
@@ -86,12 +90,15 @@ export class Queue {
     } = {},
   ): Promise<T> {
     return new Promise<T>((resolve, reject) => {
+	logger.debug(`>>> Entering add(task=${task},options=${options})`);
       const id = options.id || `task-${++this.taskCounter}`
       const priority =
         options.priority !== undefined ? Math.min(Math.max(0, options.priority), (this.options.priorityLevels || 1) - 1) : 0
+		logger.debug(`add(task=${task},options=${options}): id → ${id}`);
 
       const abortController = new AbortController()
 
+	logger.debug(`add(task=${task},options=${options}): abortController → ${abortController}`);
       if (options.signal) {
         if (options.signal.aborted) {
           reject(new Error('Task was cancelled before being added to queue'))
@@ -138,12 +145,15 @@ export class Queue {
       concurrency?: number
     } = {},
   ): Promise<T[]> {
+	logger.debug(`>>> Entering addBatch(tasks=${tasks},options=${options})`);
     const promises = tasks.map((task) =>
       this.add(task, {
         priority: options.priority,
       }),
     )
 
+	logger.debug(`addBatch(tasks=${tasks},options=${options}): promises → ${promises}`);
+	logger.debug(`<<< Exiting addBatch(tasks=${tasks},options=${options})`);
     return Promise.all(promises)
   }
 
@@ -164,6 +174,9 @@ export class Queue {
     try {
       // Check if task was cancelled before execution
       if (queueTask.abortController?.signal.aborted) {
+		logger.debug(`>>> Entering executeTask(queueTask=${queueTask})`);
+		logger.error(`Exception in executeTask(queueTask=${queueTask}): ${(error as Error).message}`, error);
+		logger.debug(`<<< Exiting executeTask(queueTask=${queueTask})`);
         throw new Error('Task was cancelled before execution')
       }
 
@@ -237,7 +250,9 @@ export class Queue {
     return Promise.race([
       promise,
       new Promise<T>((_resolve, reject) => {
+		logger.debug(`>>> Entering withCancellation(promise=${promise},signal=${signal})`);
         if (signal.aborted) {
+		logger.debug(`<<< Exiting withCancellation(promise=${promise},signal=${signal})`);
           reject(new Error('Task was cancelled'))
           return
         }
@@ -284,9 +299,11 @@ export class Queue {
 
     // If there's a retry condition function, use it
     if (retryOptions.retryCondition) {
+	logger.debug(`>>> Entering shouldRetry(queueTask=${queueTask},error=${error})`);
       return underMaxRetries && retryOptions.retryCondition(error)
     }
 
+	logger.debug(`<<< Exiting shouldRetry(queueTask=${queueTask},error=${error})`);
     return underMaxRetries
   }
 
@@ -294,6 +311,7 @@ export class Queue {
    * Handle retrying a failed task
    */
   private handleRetry(queueTask: QueueTask<any>, error: any) {
+	logger.debug(`>>> Entering handleRetry(queueTask=${queueTask},error=${error})`);
     const retryOptions = this.options.retryOptions!
 
     // Remove from running tasks since we're going to retry
@@ -324,6 +342,7 @@ export class Queue {
       this.sortQueue()
       this.tryRunNext()
     }, delay)
+	logger.debug(`<<< Exiting handleRetry(queueTask=${queueTask},error=${error})`);
   }
 
   /**
@@ -332,12 +351,14 @@ export class Queue {
   private async waitForRateLimit(): Promise<void> {
     // Skip rate limiting if disabled
     if (!this.rateLimitOptions.enabled) {
+	logger.debug('>>> Entering waitForRateLimit()');
       return
     }
 
     // Clean up old timestamps outside the window
     const now = Date.now()
     const windowStart = now - this.rateLimitOptions.windowSizeMs
+	logger.debug(`waitForRateLimit(): now → ${now}`);
     this.requestTimestamps = this.requestTimestamps.filter((timestamp) => timestamp > windowStart)
 
     // If we're at the rate limit, wait until we can proceed
@@ -355,6 +376,7 @@ export class Queue {
         }
       }
     }
+	logger.debug('<<< Exiting waitForRateLimit()');
   }
 
   /**
@@ -362,8 +384,10 @@ export class Queue {
    */
   private sortQueue(): void {
     this.queue.sort((a, b) => {
+	logger.debug('>>> Entering sortQueue()');
       // First sort by priority (descending)
       if (b.priority !== a.priority) {
+		logger.debug('<<< Exiting sortQueue()');
         return b.priority - a.priority
       }
       // Then by age (older tasks first)
@@ -375,9 +399,11 @@ export class Queue {
    * Try to run the next task from the queue
    */
   private tryRunNext(): void {
+	logger.debug('>>> Entering tryRunNext()');
     // Schedule this to run on the next tick to avoid stack overflow
     // when many tasks are added at once
     setTimeout(() => this.runNext(), 0)
+	logger.debug('<<< Exiting tryRunNext()');
   }
 
   /**
@@ -389,19 +415,25 @@ export class Queue {
 
     const nextTask = this.queue.shift()
     if (nextTask) {
+	logger.debug(`runNext(): nextTask → ${nextTask}`);
+	logger.debug('>>> Entering runNext()');
       this.executeTask(nextTask).catch(() => {
+		logger.debug('<<< Exiting runNext()');
         // Errors are already handled in executeTask
       })
     }
+	logger.error('Exception in runNext()');
   }
 
   /**
    * Pause the queue - stops processing new tasks but allows running tasks to complete
    */
   public pause(): void {
+	logger.debug('>>> Entering pause()');
     if (this.paused) return
     this.paused = true
     this.emit(QueueEvents.QUEUE_PAUSED, {})
+	logger.debug(`pause(): this.paused → ${this.paused}`);
   }
 
   /**
@@ -412,10 +444,13 @@ export class Queue {
     this.paused = false
     this.emit(QueueEvents.QUEUE_RESUMED, {})
 
+	logger.debug(`resume(): this.paused → ${this.paused}`);
     // Try to run tasks if any are queued
     for (let i = 0; i < this.options.maxConcurrent; i++) {
+	logger.debug('>>> Entering resume()');
       this.tryRunNext()
     }
+	logger.debug('<<< Exiting resume()');
   }
 
   /**
@@ -424,13 +459,17 @@ export class Queue {
    */
   public clear(): number {
     const count = this.queue.length
+	logger.debug(`clear(): count → ${count}`);
 
     // Cancel all pending tasks
     for (const task of this.queue) {
+	logger.debug('>>> Entering clear()');
       task.abortController?.abort()
       task.reject(new Error('Task was cancelled via clear()'))
     }
     this.queue = []
+	logger.debug(`clear(): this.queue → ${this.queue}`);
+	logger.debug('<<< Exiting clear()');
     return count
   }
 
@@ -446,6 +485,7 @@ export class Queue {
     // Check if task is currently running
     const runningTask = this.runningTasks.get(id)
     if (runningTask) {
+	logger.debug(`remove(id=${id}): runningTask → ${runningTask}`);
       // Cancel the running task
       runningTask.abortController?.abort()
       found = true
@@ -463,6 +503,7 @@ export class Queue {
       return true
     })
 
+	logger.debug(`<<< Exiting remove(id=${id})`);
     return found
   }
 
@@ -473,9 +514,11 @@ export class Queue {
    */
   public on(event: QueueEvents, callback: QueueEventCallback): void {
     if (!this.eventListeners.has(event)) {
+	logger.debug(`>>> Entering on(event=${event},callback=${callback})`);
       this.eventListeners.set(event, [])
     }
     this.eventListeners.get(event)!.push(callback)
+	logger.debug(`<<< Exiting on(event=${event},callback=${callback})`);
   }
 
   /**
@@ -487,10 +530,13 @@ export class Queue {
     if (!this.eventListeners.has(event)) return
 
     const listeners = this.eventListeners.get(event)!
+	logger.debug(`off(event=${event},callback=${callback}): listeners → ${listeners}`);
     const index = listeners.indexOf(callback)
     if (index !== -1) {
+	logger.debug(`>>> Entering off(event=${event},callback=${callback})`);
       listeners.splice(index, 1)
     }
+	logger.debug(`<<< Exiting off(event=${event},callback=${callback})`);
   }
 
   /**
@@ -502,11 +548,13 @@ export class Queue {
     if (!this.eventListeners.has(event)) return
 
     for (const callback of this.eventListeners.get(event)!) {
+	logger.debug(`>>> Entering emit(event=${event},data=${data})`);
       try {
         callback(data)
       } catch (error) {
         console.error(`Error in ${event} event handler:`, error)
       }
     }
+	logger.debug(`<<< Exiting emit(event=${event},data=${data})`);
   }
 }

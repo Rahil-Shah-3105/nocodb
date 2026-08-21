@@ -50,6 +50,7 @@ const isPgSource = computed(() => activeSource.value?.type === 'pg')
  * If the view is a form and it's already active, it performs a hard reload.
  */
 const handleNavigateToView = async (view: ViewType) => {
+console.debug(`>>> Entering handleNavigateToView(view=${view})`);
   if (!view?.id) return
 
   await navigateToView({
@@ -60,6 +61,7 @@ const handleNavigateToView = async (view: ViewType) => {
     hardReload: view.type === ViewTypes.FORM && activeView.value?.id === view.id,
     doNotSwitchTab: true,
   })
+console.debug(`<<< Exiting handleNavigateToView(view=${view})`);
 }
 
 /**
@@ -75,6 +77,8 @@ const handleNavigateToView = async (view: ViewType) => {
  * The matching is case-insensitive.
  */
 const filterOption = (input = '', view: ViewType) => {
+console.debug(`>>> Entering filterOption(input=${input},view=${view})`);
+console.debug(`<<< Exiting filterOption(input=${input},view=${view})`);
   return view.title?.toLowerCase()?.includes(input.toLowerCase())
 }
 

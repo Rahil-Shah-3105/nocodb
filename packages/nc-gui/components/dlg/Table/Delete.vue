@@ -43,10 +43,12 @@ watch(
 )
 
 const onDelete = async () => {
+console.debug('>>> Entering onDelete()');
   if (!table.value) return
 
   const toBeDeletedTable = JSON.parse(JSON.stringify(table.value))
   // As when table is deleted, activeTable is set to null
+console.debug(`onDelete(): toBeDeletedTable → ${toBeDeletedTable}`);
   // But in post process logic we need to know the old active table id
   const oldActiveTableId = activeTable.value?.id
 
@@ -55,6 +57,8 @@ const onDelete = async () => {
     const meta = (await getMeta(toBeDeletedTable.base_id as string, toBeDeletedTable.id as string, true)) as TableType
     const relationColumns = meta?.columns?.filter((c) => c.uidt === UITypes.LinkToAnotherRecord && !isSystemColumn(c))
 
+	console.debug(`onDelete(): meta → ${meta}`);
+	console.debug(`onDelete(): relationColumns → ${relationColumns}`);
     if (relationColumns?.length && !isXcdbBase(toBeDeletedTable.source_id)) {
       const refColMsgs = await Promise.all(
         relationColumns.map(async (c, i) => {
@@ -77,6 +81,7 @@ const onDelete = async () => {
     // placeholder wouldn't appear on next navigation.
     const relatedTableIds = new Set<string>()
     for (const c of relationColumns ?? []) {
+	console.debug(`onDelete(): relatedTableIds → ${relatedTableIds}`);
       const opt = c.colOptions as LinkToAnotherRecordType
       const relModelId = opt?.fk_related_model_id
       if (relModelId && relModelId !== toBeDeletedTable.id) {
@@ -110,6 +115,7 @@ const onDelete = async () => {
     if (oldActiveTableId === toBeDeletedTable.id) {
       const sourceTables = tables.value.filter((t) => t.source_id === toBeDeletedTable.source_id)
       // Navigate to base if no tables left or open first table
+	console.debug(`onDelete(): sourceTables → ${sourceTables}`);
       if (sourceTables.length === 0) {
         await navigateTo(
           baseUrl({
@@ -124,6 +130,7 @@ const onDelete = async () => {
       // get cached meta for active table
       const activeTableMeta = await getMeta(activeTable.value?.base_id as string, activeTable.value?.id as string)
       // if active table has any link to another record column, then force refetch the meta
+	console.debug(`onDelete(): activeTableMeta → ${activeTableMeta}`);
       if (activeTableMeta && activeTableMeta.columns?.find((c) => isLinksOrLTAR(c))) {
         await getMeta(activeTable.value?.base_id as string, activeTable.value?.id as string, true)
       }
@@ -131,15 +138,18 @@ const onDelete = async () => {
 
     const tableIndex = tables.value.findIndex((t) => t.id === toBeDeletedTable.id)
     if (tableIndex > -1) {
+	console.debug(`onDelete(): tableIndex → ${tableIndex}`);
       tables.value.splice(tableIndex, 1)
     }
 
     visible.value = false
   } catch (e: any) {
+	console.error('Exception in onDelete():', (e as Error).message, e);
     message.error(await extractSdkResponseErrorMsg(e))
   } finally {
     isLoading.value = false
   }
+console.debug('<<< Exiting onDelete()');
 }
 </script>
 

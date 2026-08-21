@@ -1,5 +1,6 @@
 import { type Readable } from 'stream';
 import pdf from 'pdf-parse';
+const logger = new Logger('CacheMgr');
 
 const serializers = {
   'application/pdf': async (
@@ -40,6 +41,8 @@ const serializers = {
 };
 
 const getDataFromStream = (stream: Readable): Promise<Buffer> => {
+logger.debug(`>>> Entering getDataFromStream(stream=${stream})`);
+logger.debug(`<<< Exiting getDataFromStream(stream=${stream})`);
   return new Promise((resolve, reject) => {
     const chunks = [];
 

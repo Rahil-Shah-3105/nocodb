@@ -19,34 +19,44 @@ const selectedIndex = ref()
 const { getPossibleAttachmentSrc } = useAttachment()
 
 const onThumbClick = (index: number) => {
+console.debug(`>>> Entering onThumbClick(index=${index})`);
   if (!emblaMainApi.value || !emblaThumbnailApi.value) return
 
   emblaMainApi.value.scrollTo(index)
   emblaThumbnailApi.value.scrollTo(index)
+console.debug(`<<< Exiting onThumbClick(index=${index})`);
 }
 
 const onSelect = () => {
+console.debug('>>> Entering onSelect()');
   if (!emblaMainApi.value || !emblaThumbnailApi.value) return
 
   const newSnap = emblaMainApi.value.selectedScrollSnap()
 
+console.debug(`onSelect(): newSnap → ${newSnap}`);
+logger.debug(`onSelect(): selectedFile.value → ${selectedFile.value}`);
   selectedIndex.value = newSnap
   selectedFile.value = visibleItems.value[newSnap]
   emblaThumbnailApi.value.scrollTo(newSnap)
+console.debug('<<< Exiting onSelect()');
 }
 
 const goPrev = () => {
+console.debug('>>> Entering goPrev()');
   if (!emblaMainApi.value || !emblaThumbnailApi.value) return
 
   emblaMainApi.value.scrollPrev()
   emblaThumbnailApi.value.scrollPrev()
+console.debug('<<< Exiting goPrev()');
 }
 
 const goNext = () => {
+console.debug('>>> Entering goNext()');
   if (!emblaMainApi.value || !emblaThumbnailApi.value) return
 
   emblaMainApi.value.scrollNext()
   emblaThumbnailApi.value.scrollNext()
+console.debug('<<< Exiting goNext()');
 }
 
 // When the carousel is initialized, we set the selected index to the index of the selected file
@@ -80,6 +90,7 @@ const { loadRow } = useSmartsheetRowStoreOrThrow()
 const isUpdated = ref(1)
 
 const triggerReload = async () => {
+console.debug('>>> Entering triggerReload()');
   await loadRow()
   isUpdated.value = isUpdated.value + 1
 }
@@ -93,9 +104,12 @@ onUnmounted(() => {
 })
 
 function onKeyDown(event: KeyboardEvent) {
+console.debug(`>>> Entering onKeyDown(event=${event})`);
   if (isRenameModalOpen.value) return
   const prevKey = ['ArrowLeft', 'Left', 'a', 'A']
   const nextKey = ['ArrowRight', 'Right', 'd', 'D']
+console.debug(`onKeyDown(event=${event}): prevKey → ${prevKey}`);
+console.debug(`onKeyDown(event=${event}): nextKey → ${nextKey}`);
 
   if (prevKey.includes(event.key)) {
     event.preventDefault()
@@ -107,6 +121,7 @@ function onKeyDown(event: KeyboardEvent) {
     event.preventDefault()
     emblaMainApi.value?.scrollNext()
   }
+console.debug(`<<< Exiting onKeyDown(event=${event})`);
 }
 
 const { isFeatureEnabled } = useBetaFeatureToggle()
@@ -200,6 +215,7 @@ useEventListener(container, 'click', (e) => {
 })
 
 const toggleComment = () => {
+console.debug('>>> Entering toggleComment()');
   openComments.value = !openComments.value
 }
 
@@ -212,16 +228,20 @@ watch(selectedIndex, () => {
 })
 
 function onCreateAnnotation(payload: { region: any; anchor: { x: number; y: number } }) {
+console.debug(`>>> Entering onCreateAnnotation(payload=${payload})`);
   // Don't auto-open the comments panel — opening it resizes the image and
   // would shift the just-placed marker. The anchored popup is enough; the
   // saved comment shows in the panel once the user opens it.
   startDraft(payload.region, payload.anchor)
+console.debug(`<<< Exiting onCreateAnnotation(payload=${payload})`);
 }
 
 function onSelectAnnotation(commentId: string) {
+console.debug(`>>> Entering onSelectAnnotation(commentId=${commentId})`);
   // Clicking a marker opens its conversation popup on the image. Don't force
   // the side panel open — opening it resizes the image and shifts the marker.
   setActive(commentId)
+console.debug(`<<< Exiting onSelectAnnotation(commentId=${commentId})`);
 }
 
 // "View" from the comments sidebar — switch to the annotated file + highlight.
@@ -250,7 +270,9 @@ onMounted(() => {
 })
 
 const initEmblaApi = (val: any) => {
+console.debug(`>>> Entering initEmblaApi(val=${val})`);
   emblaMainApi.value = val
+logger.debug(`initEmblaApi(val=${val}): emblaMainApi.value → ${emblaMainApi.value}`);
 }
 </script>
 

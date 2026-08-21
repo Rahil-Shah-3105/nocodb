@@ -1,6 +1,7 @@
 import colors from 'windicss/colors'
 import { enumColors as enumColor } from 'nocodb-sdk'
 import tinycolor from 'tinycolor2'
+const logger = NcDebug.initLogger()
 export { enumColors as enumColor } from 'nocodb-sdk'
 
 export const theme = {
@@ -200,12 +201,15 @@ type Shade = keyof (typeof themeV3Colors)[ThemeV3ColorKeys]
  * @returns The color
  */
 export function getThemeV3RandomColor(randomNumber = 1, shade: Shade = 600): string {
+logger.debug(`>>> Entering getThemeV3RandomColor(randomNumber=${randomNumber},shade=${shade})`);
   const colorGroups = Object.keys(themeV3Colors).filter((key) => key !== 'base') as ThemeV3ColorKeys[]
+logger.debug(`getThemeV3RandomColor(randomNumber=${randomNumber},shade=${shade}): colorGroups → ${colorGroups}`);
 
   const groupIndex = Math.floor(Math.random() * 1000 * randomNumber) % colorGroups.length
   const colorGroup = colorGroups[groupIndex]!
 
   const selectedGroup = themeV3Colors[colorGroup]
+logger.debug(`<<< Exiting getThemeV3RandomColor(randomNumber=${randomNumber},shade=${shade})`);
   return selectedGroup[shade]
 }
 
@@ -216,16 +220,21 @@ const getChunksFromString = (st: string, chunkSize: number) => st.match(new RegE
 const convertHexUnitTo256 = (hexStr: string) => parseInt(hexStr.repeat(2 / hexStr.length), 16)
 
 export const hexToRGB = (hex: string) => {
+logger.debug(`>>> Entering hexToRGB(hex=${hex})`);
   if (!isValidHex(hex)) {
     throw new Error('Invalid HEX')
   }
 
   const chunkSize = Math.floor((hex.length - 1) / 3)
 
+logger.debug(`hexToRGB(hex=${hex}): chunkSize → ${chunkSize}`);
   const hexArr = getChunksFromString(hex.slice(1), chunkSize)!
+logger.debug(`hexToRGB(hex=${hex}): hexArr → ${hexArr}`);
 
   const [r, g, b] = hexArr.map(convertHexUnitTo256)
 
+logger.debug(`>>> Entering hexToRgb(hex=${hex})`);
+logger.debug(`<<< Exiting hexToRGB(hex=${hex})`);
   return `${r}, ${g}, ${b}`
 }
 
@@ -343,6 +352,7 @@ const designSystem = {
 
 // convert string into a unique color
 export const stringToColor = (input: string, colorArray = designSystem.light) => {
+logger.debug(`>>> Entering stringToColor(input=${input},colorArray=${colorArray})`);
   // Calculate a numeric hash value from the input string
   let hash = 0
   for (let i = 0; i < input.length; i++) {
@@ -353,11 +363,13 @@ export const stringToColor = (input: string, colorArray = designSystem.light) =>
   const index = Math.abs(hash) % colorArray.length
 
   // Return the selected color
+logger.debug(`<<< Exiting stringToColor(input=${input},colorArray=${colorArray})`);
   return colorArray[index]
 }
 
 // Function to convert hex color to RGB
 function hexToRGBObject(hexColor: string) {
+logger.debug(`>>> Entering hexToRGBObject(hexColor=${hexColor})`);
   // Remove '#' if present in the hexColor
   hexColor = hexColor.replace(/^#/, '')
 
@@ -366,6 +378,10 @@ function hexToRGBObject(hexColor: string) {
   const g = parseInt(hexColor.substring(2, 4), 16)
   const b = parseInt(hexColor.substring(4, 6), 16)
 
+logger.debug(`hexToRGBObject(hexColor=${hexColor}): r → ${r}`);
+logger.debug(`hexToRGBObject(hexColor=${hexColor}): g → ${g}`);
+logger.debug(`hexToRGBObject(hexColor=${hexColor}): b → ${b}`);
+logger.debug(`<<< Exiting hexToRGBObject(hexColor=${hexColor})`);
   return { r, g, b }
 }
 
@@ -373,10 +389,14 @@ export function isColorDark(hexColor: string, threshold = 128) {
   const rgbColor = hexToRGBObject(hexColor)
 
   const luminance = 0.299 * rgbColor.r + 0.587 * rgbColor.g + 0.114 * rgbColor.b
+logger.debug(`isColorDark(hexColor=${hexColor},threshold=${threshold}): rgbColor → ${rgbColor}`);
+logger.debug(`<<< Exiting isColorDark(hexColor=${hexColor},threshold=${threshold})`);
   return luminance < threshold
 }
 
 export function getEnumColorByIndex(i: number, mode: 'light' | 'dark' = 'light') {
+logger.debug(`>>> Entering getEnumColorByIndex(i=${i},mode=${mode})`);
+logger.debug(`<<< Exiting getEnumColorByIndex(i=${i},mode=${mode})`);
   return enumColor[mode][i % enumColor[mode].length]
 }
 
@@ -384,8 +404,12 @@ export function hexToRgb(hex: string) {
   const cleaned = hex.replace('#', '')
   const bigint = parseInt(cleaned, 16)
   const r = (bigint >> 16) & 255
+logger.debug(`hexToRgb(hex=${hex}): cleaned → ${cleaned}`);
+logger.debug(`hexToRgb(hex=${hex}): bigint → ${bigint}`);
+logger.debug(`hexToRgb(hex=${hex}): r → ${r}`);
   const g = (bigint >> 8) & 255
   const b = bigint & 255
+logger.debug(`hexToRgb(hex=${hex}): g → ${g}`);
   return `${r}, ${g}, ${b}`
 }
 
@@ -393,12 +417,15 @@ export function flattenColors(colors: Record<string, any>, prefix = ''): Record<
   const result: Record<string, string> = {}
 
   Object.entries(colors).forEach(([key, value]) => {
+	logger.debug(`>>> Entering flattenColors(colors=${colors},prefix=${prefix})`);
     const newKey = prefix ? (key === 'DEFAULT' ? prefix : `${prefix}-${key}`) : key
 
+	logger.debug(`flattenColors(colors=${colors},prefix=${prefix}): newKey → ${newKey}`);
     if (typeof value === 'string') {
       result[newKey] = value
     } else {
       Object.assign(result, flattenColors(value, newKey))
+	logger.debug(`<<< Exiting flattenColors(colors=${colors},prefix=${prefix})`);
     }
   })
 
@@ -408,14 +435,19 @@ export function flattenColors(colors: Record<string, any>, prefix = ''): Record<
 export function ncBuildColorsWithOpacity(colors: Record<string, any>, prefix: string = ''): Record<string, any> {
   const flat = flattenColors(colors, prefix)
 
+logger.debug(`ncBuildColorsWithOpacity(colors=${colors},prefix=${prefix}): flat → ${flat}`);
   const result: Record<string, any> = {}
 
   Object.entries(flat).forEach(([key, value]) => {
+	logger.debug(`>>> Entering ncBuildColorsWithOpacity(colors=${colors},prefix=${prefix})`);
     const rgb = value.startsWith('#') ? hexToRgb(value) : `var(${value})`
 
+	logger.debug(`ncBuildColorsWithOpacity(colors=${colors},prefix=${prefix}): rgb → ${rgb}`);
     result[key] = ({ opacityVariable, opacityValue }: { opacityVariable?: string; opacityValue?: number } = {}) => {
       if (opacityValue !== undefined) return `rgba(${rgb}, ${opacityValue})`
       if (opacityVariable !== undefined) return `rgba(${rgb}, var(${opacityVariable}, 1))`
+	logger.debug(`<<< Exiting hexToRGB(hex=${hex})`);
+	logger.debug(`<<< Exiting ncBuildColorsWithOpacity(colors=${colors},prefix=${prefix})`);
       return `rgb(${rgb})`
     }
   })
@@ -874,7 +906,9 @@ export interface IconTileTint {
 export function getIconTileTint(color: string, isDark = false): IconTileTint {
   const hsl = tinycolor(color).toHsl()
 
+logger.debug(`getIconTileTint(color=${color},isDark=${isDark}): hsl → ${hsl}`);
   if (isDark) {
+	logger.debug(`>>> Entering getIconTileTint(color=${color},isDark=${isDark})`);
     return {
       bg: tinycolor({ h: hsl.h, s: hsl.s * 0.45, l: 0.16 }).toHexString(),
       border: tinycolor({ h: hsl.h, s: hsl.s * 0.45, l: 0.24 }).toHexString(),
@@ -906,6 +940,8 @@ export const getAdaptiveTint = (
   const base = tinycolor(color)
   const hsv = base.toHsv()
 
+logger.debug(`getAdaptiveTint(color=${color},opts=${opts}): base → ${base}`);
+logger.debug(`getAdaptiveTint(color=${color},opts=${opts}): hsv → ${hsv}`);
   const isGray = hsv.s < 0.01
   let s = hsv.s
   let v = hsv.v
@@ -918,6 +954,8 @@ export const getAdaptiveTint = (
     const safeS = isGray ? 0 : Math.min(100, 5 + saturationMod)
     const safeV = Math.min(100, (isGray ? 97 : 100) + brightnessMod)
     s = safeS
+	logger.debug(`getAdaptiveTint(color=${color},opts=${opts}): safeS → ${safeS}`);
+	logger.debug(`getAdaptiveTint(color=${color},opts=${opts}): safeV → ${safeV}`);
     v = safeV
   } else {
     //
@@ -946,8 +984,11 @@ export const getOppositeColorOfBackground = (
   preferredText?: string,
   fallbackColors: string[] = ['#1f293a', '#101015', '#ffffff'],
 ) => {
+logger.debug(`>>> Entering getOppositeColorOfBackground(background=${background},preferredText=${preferredText},fallbackColors=${fallbackColors})`);
   const bg = background || '#cccccc'
   const txt = preferredText || '#ffffff'
+logger.debug(`getOppositeColorOfBackground(background=${background},preferredText=${preferredText},fallbackColors=${fallbackColors}): bg → ${bg}`);
+logger.debug(`getOppositeColorOfBackground(background=${background},preferredText=${preferredText},fallbackColors=${fallbackColors}): txt → ${txt}`);
 
   // If preferred text color is readable on this background
   if (tinycolor.isReadable(bg, txt, { level: 'AA', size: 'large' })) {
@@ -957,5 +998,7 @@ export const getOppositeColorOfBackground = (
   // Else choose best fallback between white & black
   const fallback = tinycolor.mostReadable(bg, fallbackColors)
 
+logger.debug(`getOppositeColorOfBackground(background=${background},preferredText=${preferredText},fallbackColors=${fallbackColors}): fallback → ${fallback}`);
+logger.debug(`<<< Exiting getOppositeColorOfBackground(background=${background},preferredText=${preferredText},fallbackColors=${fallbackColors})`);
   return fallback.toHex8String()
 }

@@ -138,21 +138,27 @@ const kanbanStackOption = computed(() => {
 })
 
 const getNextColor = () => {
+console.debug('>>> Entering getNextColor()');
   let tempColor = colors.value[0]
   if (options.value.length && options.value[options.value.length - 1].color) {
     const lastColor = colors.value.indexOf(options.value[options.value.length - 1].color)
     tempColor = colors.value[(lastColor + 1) % colors.value.length]
+	console.debug(`getNextColor(): lastColor → ${lastColor}`);
   }
+console.debug('<<< Exiting getNextColor()');
   return tempColor
 }
 
 const updateOptionsWrapperScrollHeight = (increment = 0) => {
+console.debug(`>>> Entering updateOptionsWrapperScrollHeight(increment=${increment})`);
   if (!optionsWrapperDomRef.value) return
 
   optionsWrapperDomRef.value.scrollTop = optionsWrapperDomRef.value.scrollHeight + increment
+console.debug(`<<< Exiting updateOptionsWrapperScrollHeight(increment=${increment})`);
 }
 
 const addNewOption = () => {
+console.debug('>>> Entering addNewOption()');
   isAddingOption.value = true
 
   const tempOption = {
@@ -187,9 +193,11 @@ const addNewOption = () => {
 
     isAddingOption.value = false
   })
+console.debug('<<< Exiting addNewOption()');
 }
 
 const syncOptions = (saveChanges = false, submit = false, payload?: Option) => {
+console.debug(`>>> Entering syncOptions(saveChanges=${saveChanges},submit=${submit},payload=${payload})`);
   // set initial colOptions if not set
   vModel.value.colOptions = vModel.value.colOptions || {}
   vModel.value.colOptions.options = options.value
@@ -214,9 +222,11 @@ const syncOptions = (saveChanges = false, submit = false, payload?: Option) => {
   if (saveChanges) {
     emit('saveChanges', submit, true, payload)
   }
+	console.debug(`<<< Exiting syncOptions(saveChanges=${saveChanges},submit=${submit},payload=${payload})`);
 }
 
 const removeRenderedOption = (index: number) => {
+console.debug(`>>> Entering removeRenderedOption(index=${index})`);
   const renderedOption = renderedOptions.value[index]
 
   if (renderedOption.index === undefined || isNaN(renderedOption.index)) return
@@ -224,7 +234,9 @@ const removeRenderedOption = (index: number) => {
   const option = options.value[renderedOption.index]
 
   renderedOption.status = 'remove'
+logger.debug(`removeRenderedOption(index=${index}): renderedOption.status → ${renderedOption.status}`);
   option.status = 'remove'
+logger.debug(`removeRenderedOption(index=${index}): option.status → ${option.status}`);
 
   syncOptions()
 
@@ -232,6 +244,7 @@ const removeRenderedOption = (index: number) => {
 
   const removedDefaultOption = defaultOption.value.find((o) => o.id === optionId)
 
+console.debug(`removeRenderedOption(index=${index}): removedDefaultOption → ${removedDefaultOption}`);
   if (removedDefaultOption) {
     if (vModel.value.uidt === UITypes.SingleSelect) {
       savedDefaultOption.value = [removedDefaultOption]
@@ -243,10 +256,12 @@ const removeRenderedOption = (index: number) => {
       vModel.value.cdf = defaultOption.value.map((o) => o.title).join(',')
     }
   }
+console.debug(`<<< Exiting removeRenderedOption(index=${index})`);
 }
 
 /** Enter saves the stack, Escape cancels the edit - single handler so a-input's onKeydown prop stays a function. */
 function onKanbanStackInputKeydown(e: KeyboardEvent) {
+console.debug(`>>> Entering onKanbanStackInputKeydown(e=${e})`);
   if (e.key !== 'Enter' && e.key !== 'Escape') return
 
   e.preventDefault()
@@ -257,9 +272,11 @@ function onKanbanStackInputKeydown(e: KeyboardEvent) {
   } else {
     emit('saveChanges', true, false)
   }
+console.debug(`<<< Exiting onKanbanStackInputKeydown(e=${e})`);
 }
 
 const optionChanged = (changedElement: Option, saveChanges = false) => {
+console.debug(`>>> Entering optionChanged(changedElement=${changedElement},saveChanges=${saveChanges})`);
   const changedDefaultOptionIndex = defaultOption.value.findIndex((o) => {
     if (o.id !== undefined && changedElement.id !== undefined) {
       return o.id === changedElement.id
@@ -268,6 +285,7 @@ const optionChanged = (changedElement: Option, saveChanges = false) => {
     }
   })
 
+console.debug(`optionChanged(changedElement=${changedElement},saveChanges=${saveChanges}): changedDefaultOptionIndex → ${changedDefaultOptionIndex}`);
   if (changedDefaultOptionIndex !== -1) {
     if (vModel.value.uidt === UITypes.SingleSelect) {
       defaultOption.value[changedDefaultOptionIndex].title = changedElement.title
@@ -278,9 +296,11 @@ const optionChanged = (changedElement: Option, saveChanges = false) => {
     }
   }
   syncOptions(saveChanges)
+console.debug(`<<< Exiting optionChanged(changedElement=${changedElement},saveChanges=${saveChanges})`);
 }
 
 const undoRemoveRenderedOption = (index: number) => {
+console.debug(`>>> Entering undoRemoveRenderedOption(index=${index})`);
   const renderedOption = renderedOptions.value[index]
 
   if (renderedOption.index === undefined || isNaN(renderedOption.index)) return
@@ -288,7 +308,9 @@ const undoRemoveRenderedOption = (index: number) => {
   const option = options.value[renderedOption.index]
 
   renderedOption.status = undefined
+logger.debug(`undoRemoveRenderedOption(index=${index}): renderedOption.status → ${renderedOption.status}`);
   option.status = undefined
+logger.debug(`undoRemoveRenderedOption(index=${index}): option.status → ${option.status}`);
 
   syncOptions()
 
@@ -296,6 +318,7 @@ const undoRemoveRenderedOption = (index: number) => {
 
   const addedDefaultOption = savedDefaultOption.value.find((o) => o.id === optionId)
 
+console.debug(`undoRemoveRenderedOption(index=${index}): addedDefaultOption → ${addedDefaultOption}`);
   if (addedDefaultOption) {
     if (vModel.value.uidt === UITypes.SingleSelect) {
       defaultOption.value = [addedDefaultOption]
@@ -307,38 +330,48 @@ const undoRemoveRenderedOption = (index: number) => {
       savedDefaultOption.value = savedDefaultOption.value.filter((o) => o.id !== optionId)
     }
   }
+console.debug(`<<< Exiting undoRemoveRenderedOption(index=${index})`);
 }
 
 const refreshRenderedOptions = () => {
+console.debug('>>> Entering refreshRenderedOptions()');
   if (isKanbanStack.value) {
     renderedOptions.value = options.value
   } else {
     renderedOptions.value = options.value.slice(0, loadedCount.value)
   }
+console.debug('<<< Exiting refreshRenderedOptions()');
 }
 
 const loadMoreOptions = () => {
+console.debug('>>> Entering loadMoreOptions()');
   if (isAddingOption.value || loadedCount.value >= options.value.length) return
 
   loadedCount.value = Math.min(loadedCount.value + OPTIONS_PAGE_SIZE, options.value.length)
   refreshRenderedOptions()
+console.debug('<<< Exiting loadMoreOptions()');
 }
 
 useInfiniteScroll(optionsWrapperDomRef, loadMoreOptions, { distance: 50, interval: 300 })
 
 const onDragReorder = () => {
+console.debug('>>> Entering onDragReorder()');
   if (loadedCount.value >= options.value.length) {
     options.value = [...renderedOptions.value]
   } else {
     const renderedSet = new Set(renderedOptions.value)
     const unrendered = options.value.filter((opt) => !renderedSet.has(opt))
     options.value = [...renderedOptions.value, ...unrendered]
+	console.debug(`onDragReorder(): renderedSet → ${renderedSet}`);
+	console.debug(`onDragReorder(): unrendered → ${unrendered}`);
   }
 
   options.value.forEach((opt, i) => {
     opt.index = i
+	logger.debug(`onDragReorder(): opt.index → ${opt.index}`);
   })
   syncOptions()
+console.debug('<<< Exiting onDragReorder()');
 }
 
 // Removes the Select Option from cdf if the option is removed
@@ -366,6 +399,7 @@ watch(vModel, (next) => {
 })
 
 const predictOptions = async () => {
+console.debug('>>> Entering predictOptions()');
   if (!vModel.value?.title || !meta.value?.id) return
 
   $e('a:column:ai:select:predict-options')
@@ -374,8 +408,10 @@ const predictOptions = async () => {
 
   const history = options.value.map((o) => o.title).filter((o) => !!o.trim())
 
+console.debug(`predictOptions(): history → ${history}`);
   const predictedOptions = await predictSelectOptions(vModel.value?.title, meta.value?.id, history, meta.value?.base_id)
 
+console.debug(`predictOptions(): predictedOptions → ${predictedOptions}`);
   isLoadingPredictOptions.value = false
 
   if (predictedOptions) {
@@ -386,7 +422,9 @@ const predictOptions = async () => {
       if (isKanbanStack.value) {
         const oldOption = options.value.find((el) => el.status === 'new')
         if (oldOption) {
+		console.debug(`predictOptions(): oldOption → ${oldOption}`);
           oldOption.title = option
+		logger.debug(`predictOptions(): oldOption.title → ${oldOption.title}`);
         } else {
           options.value.push({
             title: option,
@@ -416,11 +454,14 @@ const predictOptions = async () => {
 
     updateOptionsWrapperScrollHeight()
   }
+console.debug('<<< Exiting predictOptions()');
 }
 
 const sortOptionsInPlace = () => {
+console.debug('>>> Entering sortOptionsInPlace()');
   const activeOptions = options.value.filter((op) => op.status !== 'remove')
 
+console.debug(`sortOptionsInPlace(): activeOptions → ${activeOptions}`);
   const alreadySorted = activeOptions.every(
     (op, i, arr) => i === 0 || (arr[i - 1].title ?? '').localeCompare(op.title ?? '') <= 0,
   )
@@ -429,12 +470,15 @@ const sortOptionsInPlace = () => {
   const removed = options.value.filter((op) => op.status === 'remove')
   const sorted = [...activeOptions].sort((a, b) => (a.title ?? '').localeCompare(b.title ?? ''))
 
+console.debug(`sortOptionsInPlace(): removed → ${removed}`);
+console.debug(`sortOptionsInPlace(): sorted → ${sorted}`);
   let idx = 0
   sorted.forEach((op) => {
     op.index = idx++
   })
   removed.forEach((op) => {
     op.index = idx++
+logger.debug(`sortOptionsInPlace(): op.index → ${op.index}`);
   })
 
   options.value = [...sorted, ...removed]
@@ -442,6 +486,7 @@ const sortOptionsInPlace = () => {
   refreshRenderedOptions()
 
   syncOptions()
+console.debug('<<< Exiting sortOptionsInPlace()');
 }
 
 // Seed the local `options` list from the bound model. Runs on mount and again whenever
@@ -449,6 +494,7 @@ const sortOptionsInPlace = () => {
 // switch, where `colOptions` is swapped under us). Without re-seeding, the previously
 // selected field's options would stay on screen even though every other prop updated.
 function seedOptionsFromModel() {
+console.debug('>>> Entering seedOptionsFromModel()');
   if (!vModel.value.colOptions?.options) {
     vModel.value.colOptions = {
       options: [],
@@ -460,6 +506,7 @@ function seedOptionsFromModel() {
   let indexCounter = 0
   options.value = options.value.map((el) => {
     el.index = indexCounter++
+	logger.debug(`seedOptionsFromModel(): el.index → ${el.index}`);
     return { ...el }
   })
 
@@ -478,6 +525,7 @@ function seedOptionsFromModel() {
   if (vModel.value.cdf && typeof vModel.value.cdf === 'string') {
     const fndDefaultOption = options.value.filter((el) => el.title === vModel.value.cdf)
     if (!fndDefaultOption.length) {
+	console.debug(`seedOptionsFromModel(): fndDefaultOption → ${fndDefaultOption}`);
       vModel.value.cdf = vModel.value.cdf.replace(/^'/, '').replace(/'$/, '')
     }
   }

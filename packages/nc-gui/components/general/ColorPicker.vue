@@ -37,11 +37,13 @@ const { isDark } = useTheme()
 const picked = ref<string>(props.modelValue || enumColor.light[0])
 
 const selectColor = (color: string, closeModal = false) => {
+console.debug(`>>> Entering selectColor(color=${color},closeModal=${closeModal})`);
   picked.value = color
   if (props.pickButton) vModel.value = color
   if (closeModal) {
     emit('closeModal')
   }
+console.debug(`<<< Exiting selectColor(color=${color},closeModal=${closeModal})`);
 }
 
 const isPickerOn = ref(false)
@@ -56,8 +58,10 @@ let syncedFromProp: string | null = null
 watch(picked, (n) => {
   const fromProp = syncedFromProp
   syncedFromProp = null
+logger.debug(`compare(colorA=${colorA},colorB=${colorB}): syncedFromProp → ${syncedFromProp}`);
   if (n === fromProp) return
   vModel.value = n
+logger.debug(`compare(colorA=${colorA},colorB=${colorB}): vModel.value → ${vModel.value}`);
 })
 
 // follow external modelValue changes (e.g. a Reset outside the picker) so the

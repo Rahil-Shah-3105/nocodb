@@ -2,6 +2,7 @@ import type { AIRecordType } from 'nocodb-sdk';
 import type { BaseModelSqlv2 } from '~/db/BaseModelSqlv2';
 import type KnexClient from '~/db/sql-client/lib/KnexClient';
 import type { Column, Model, Source, User } from '~/models';
+const logger = new Logger('CacheMgr');
 
 export const convertAIRecordTypeToValue = async (args: {
   source: Source;
@@ -10,6 +11,7 @@ export const convertAIRecordTypeToValue = async (args: {
   baseModel: BaseModelSqlv2;
   sqlClient: KnexClient;
 }) => {
+logger.debug(`>>> Entering convertAIRecordTypeToValue(args=${args})`);
   const { source, table, column, baseModel, sqlClient } = args;
 
   if (source.type === 'pg') {
@@ -53,6 +55,7 @@ export const convertAIRecordTypeToValue = async (args: {
         column.column_name,
       ],
     );
+	logger.debug(`<<< Exiting convertAIRecordTypeToValue(args=${args})`);
   }
 };
 
@@ -64,6 +67,7 @@ export const convertValueToAIRecordType = async (args: {
   sqlClient: KnexClient;
   user: User;
 }) => {
+logger.debug(`>>> Entering convertValueToAIRecordType(args=${args})`);
   const { source, table, column, baseModel, sqlClient, user } = args;
 
   const commonRecord: Omit<AIRecordType, 'value'> = {
@@ -145,5 +149,6 @@ export const convertValueToAIRecordType = async (args: {
         column.column_name,
       ],
     );
+	logger.debug(`<<< Exiting convertValueToAIRecordType(args=${args})`);
   }
 };

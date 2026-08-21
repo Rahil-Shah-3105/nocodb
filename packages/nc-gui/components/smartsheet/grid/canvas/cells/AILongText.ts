@@ -1,3 +1,4 @@
+const logger = NcDebug.initLogger()
 import {
   defaultOffscreen2DContext,
   isBoxHovered,
@@ -18,6 +19,7 @@ const getButtonDimensions = ({
   label?: string
   hasIcon?: boolean
 }) => {
+logger.debug(`>>> Entering getButtonDimensions(ctx=${ctx},width=${width},label=${label},hasIcon=${hasIcon})`);
   if (!ctx) {
     ctx = defaultOffscreen2DContext
   }
@@ -32,9 +34,12 @@ const getButtonDimensions = ({
   let contentWidth = 0
 
   ctx.font = '500 13px Inter'
+logger.debug(`getButtonDimensions(ctx=${ctx},width=${width},label=${label},hasIcon=${hasIcon}): ctx.font → ${ctx.font}`);
   const maxTextWidth = maxButtonWidth - horizontalPadding * 2 - (hasIcon ? iconSize + iconSpacing : 0)
   const truncatedInfo = truncateText(ctx, label, maxTextWidth, true)
   const truncatedLabel = truncatedInfo.text
+logger.debug(`getButtonDimensions(ctx=${ctx},width=${width},label=${label},hasIcon=${hasIcon}): maxTextWidth → ${maxTextWidth}`);
+logger.debug(`getButtonDimensions(ctx=${ctx},width=${width},label=${label},hasIcon=${hasIcon}): truncatedInfo → ${truncatedInfo}`);
   const labelWidth = truncatedInfo.width
   contentWidth += labelWidth
 
@@ -54,6 +59,7 @@ const getButtonDimensions = ({
     iconSpacing,
     horizontalPadding,
   }
+logger.debug(`<<< Exiting getButtonDimensions(ctx=${ctx},width=${width},label=${label},hasIcon=${hasIcon})`);
 }
 
 const renderAIButton = (
@@ -89,6 +95,7 @@ const renderAIButton = (
     label: isLoading ? 'Generating...' : 'Generate',
   })
   const startX = x + (width - dims.buttonWidth) / 2
+logger.debug(`renderAIButton(): startX → ${startX}`);
   const startY = y + 4
 
   disabled = disabled || isLoading
@@ -111,13 +118,16 @@ const renderAIButton = (
 
   const colors = getButtonColors('light', 'purple', !!isHovered, !!disabled, getColor)
 
+logger.debug(`renderAIButton(): colors → ${colors}`);
   ctx.beginPath()
   ctx.roundRect(startX, startY, dims.buttonWidth, dims.buttonHeight, 6)
   ctx.fillStyle = colors.background
   ctx.fill()
 
   let contentX = startX + (dims.buttonWidth - dims.contentWidth) / 2
+logger.debug(`renderAIButton(): contentX → ${contentX}`);
   const contentY = startY + (dims.buttonHeight - dims.iconSize) / 2
+logger.debug(`renderAIButton(): contentY → ${contentY}`);
 
   if (isLoading && loadingStartTime) {
     renderSpinner(ctx, contentX, contentY, dims.iconSize, colors.loader, loadingStartTime, 1.5)
@@ -271,6 +281,7 @@ export const AILongTextCellRenderer: CellRenderer = {
     }
   },
   async handleClick({ mousePosition, column, row, value, pk, actionManager, getCellPosition, makeCellEditable, path, selected }) {
+	logger.debug(`>>> Entering handleClick(mousePosition=${mousePosition},column=${column},row=${row},value=${value},pk=${pk},actionManager=${actionManager},getCellPosition=${getCellPosition},makeCellEditable=${makeCellEditable},path=${path},selected=${selected})`);
     if (!row || !column?.id || !mousePosition) return false
 
     const { x, y, width } = getCellPosition(column, row.rowMeta.rowIndex!) || column?.isInvalidColumn?.isInvalid
@@ -280,6 +291,7 @@ export const AILongTextCellRenderer: CellRenderer = {
 
     const isReadOnlyCol = !!(column.readonly || column.columnObj?.readonly)
 
+	logger.debug(`handleClick(mousePosition=${mousePosition},column=${column},row=${row},value=${value},pk=${pk},actionManager=${actionManager},getCellPosition=${getCellPosition},makeCellEditable=${makeCellEditable},path=${path},selected=${selected}): isReadOnlyCol → ${isReadOnlyCol}`);
     if (!value) {
       if (isReadOnlyCol) {
         return true
@@ -329,9 +341,11 @@ export const AILongTextCellRenderer: CellRenderer = {
       return true
     }
 
+	logger.debug(`<<< Exiting handleClick(mousePosition=${mousePosition},column=${column},row=${row},value=${value},pk=${pk},actionManager=${actionManager},getCellPosition=${getCellPosition},makeCellEditable=${makeCellEditable},path=${path},selected=${selected})`);
     return false
   },
   async handleHover({ row, column, mousePosition, getCellPosition, t, value, selected }) {
+	logger.debug(`>>> Entering handleHover(row=${row},column=${column},mousePosition=${mousePosition},getCellPosition=${getCellPosition},t=${t},value=${value},selected=${selected})`);
     const { tryShowTooltip, hideTooltip } = useTooltipStore()
     hideTooltip()
     if (
@@ -367,6 +381,7 @@ export const AILongTextCellRenderer: CellRenderer = {
         mousePosition,
       })
     }
+	logger.debug(`<<< Exiting handleHover(row=${row},column=${column},mousePosition=${mousePosition},getCellPosition=${getCellPosition},t=${t},value=${value},selected=${selected})`);
   },
   async handleKeyDown(ctx) {
     const { e, row, column, makeCellEditable, value, pk, actionManager, path } = ctx

@@ -66,6 +66,7 @@ const memoizedGetColumnPropsFromUIDT = async (
     );
   }
 
+logger.debug(`<<< Exiting memoizedGetColumnPropsFromUIDT(source=${source},uidt=${uidt},column_name=${column_name})`);
   return propsByClientType[cacheKey];
 };
 
@@ -83,6 +84,7 @@ export class SoftDeleteColumnMigration {
   private cache = new SimpleLRUCache(1000);
 
   async job() {
+	logger.debug('>>> Entering job()');
     if (!(await Noco.ncMeta.knexConnection.schema.hasTable(TEMP_TABLE))) {
       await Noco.ncMeta.knexConnection.schema.createTable(
         TEMP_TABLE,
@@ -105,11 +107,14 @@ export class SoftDeleteColumnMigration {
     // Reset processed models count
     this.processingModels = [{ fk_model_id: '__sentinel__', processing: true }];
     this.processedModelsCount = 0;
+	logger.debug(`job(): this.processingModels → ${this.processingModels}`);
 
     // Clear cache
     this.cache.clear();
+	logger.debug(`job(): this.processedModelsCount → ${this.processedModelsCount}`);
 
     const ncMeta = new Upgrader();
+	logger.debug(`job(): ncMeta → ${ncMeta}`);
 
     try {
       ncMeta.enableUpgraderMode();
@@ -128,6 +133,7 @@ export class SoftDeleteColumnMigration {
           .where(`${MetaTable.MODELS}.mm`, false)
           .where((builder) => {
             builder.where(`${MetaTable.SOURCES}.is_meta`, true);
+			logger.debug(`job(): totalHrTime → ${totalHrTime}`);
             builder.orWhere({ is_local: true });
           })
           .whereNotExists((qb) =>
@@ -159,6 +165,7 @@ export class SoftDeleteColumnMigration {
         fk_workspace_id?: string;
         base_id: string;
       }) => {
+		logger.debug(`>>> Entering wrapper(model=${model})`);
         try {
           await this.processModel(model, ncMeta);
         } catch (e) {
@@ -174,8 +181,10 @@ export class SoftDeleteColumnMigration {
 
           if (item) {
             item.processing = false;
+			logger.debug(`job(): item.processing → ${item.processing}`);
           }
 
+		logger.debug(`<<< Exiting wrapper(model=${model})`);
           this.processedModelsCount++;
           this.log(
             `Processed ${this.processedModelsCount} of ${numberOfModelsToBeProcessed} models`,
@@ -184,6 +193,7 @@ export class SoftDeleteColumnMigration {
       };
 
       const queue = new PQueue({ concurrency });
+	logger.debug(`job(): queue → ${queue}`);
 
       // eslint-disable-next-line no-constant-condition
       while (true) {
@@ -199,10 +209,12 @@ export class SoftDeleteColumnMigration {
         );
 
         const models = await this.getModelsQuery(ncMeta, concurrency);
+		logger.debug(`job(): models → ${models}`);
 
         if (!models?.length) break;
 
         const processModels = models.splice(0);
+		logger.debug(`job(): processModels → ${processModels}`);
 
         for (const model of processModels) {
           this.processingModels.push({
@@ -232,6 +244,7 @@ export class SoftDeleteColumnMigration {
     } catch (error) {
       this.logger.error(`Migration failed: ${error.message}`, error.stack);
       await ncMeta.disableUpgraderMode();
+	logger.debug('<<< Exiting job()');
       return false;
     }
   }
@@ -245,6 +258,7 @@ export class SoftDeleteColumnMigration {
     },
     ncMeta: Upgrader,
   ) {
+	logger.debug(`>>> Entering processModel(modelData=${modelData},ncMeta=${ncMeta})`);
     const { id: modelId, source_id, base_id } = modelData;
     const context = { workspace_id: modelData?.fk_workspace_id, base_id };
 
@@ -252,6 +266,7 @@ export class SoftDeleteColumnMigration {
       Source.get(context, source_id),
     );
 
+	logger.debug(`processModel(modelData=${modelData},ncMeta=${ncMeta}): originalSource → ${originalSource}`);
     if (!originalSource || !originalSource.isMeta()) {
       await this.updateModelStatus(Noco.ncMeta, modelId, true);
       return;
@@ -263,9 +278,13 @@ export class SoftDeleteColumnMigration {
       upgraderQueries: [],
     });
 
+	logger.debug(`processModel(modelData=${modelData},ncMeta=${ncMeta}): source → ${source}`);
     source.upgraderMode = true;
+	logger.debug(`processModel(modelData=${modelData},ncMeta=${ncMeta}): source.upgraderMode → ${source.upgraderMode}`);
 
     const dbDriver: CustomKnex = await NcConnectionMgrv2.get(source);
+	const _startApi_processModel = Date.now();
+	logger.info(`processModel(modelData=${modelData}, ncMeta=${ncMeta}): API call took ${Date.now() - _startApi_processModel} ms`);
 
     // Skip Model.get — getModelsQuery already pre-fetched id, source_id,
     // base_id, fk_workspace_id, and table_name.
@@ -297,6 +316,7 @@ export class SoftDeleteColumnMigration {
         try {
           c.meta = JSON.parse(c.meta);
         } catch {
+		logger.error(`Exception in processModel(modelData=${modelData},ncMeta=${ncMeta}): (no error binding)`);
           /* leave as-is */
         }
       }
@@ -311,11 +331,13 @@ export class SoftDeleteColumnMigration {
       ncMeta,
     );
 
+	logger.debug(`processModel(modelData=${modelData},ncMeta=${ncMeta}): tnPath → ${tnPath}`);
     const v1OoFkColIds = new Set<string>();
     const ltarCandidates = model.columns.filter(
       (c) => c.uidt === UITypes.LinkToAnotherRecord && c.meta?.bt,
     );
     if (ltarCandidates.length > 0) {
+	logger.debug(`processModel(modelData=${modelData},ncMeta=${ncMeta}): v1OoFkColIds → ${v1OoFkColIds}`);
       const fkCols = await ncMeta
         .knexConnection(`${MetaTable.COL_RELATIONS} as rel`)
         .join(`${MetaTable.COLUMNS} as col`, 'col.id', 'rel.fk_child_column_id')
@@ -339,6 +361,7 @@ export class SoftDeleteColumnMigration {
     }
 
     const needsDeletedCol = !model.columns.find((c) => isDeletedCol(c));
+	logger.debug(`processModel(modelData=${modelData},ncMeta=${ncMeta}): needsDeletedCol → ${needsDeletedCol}`);
     const needsMetaCol =
       isEE &&
       source.type === 'pg' &&
@@ -395,6 +418,7 @@ export class SoftDeleteColumnMigration {
         : {}),
     }));
 
+	logger.debug(`processModel(modelData=${modelData},ncMeta=${ncMeta}): existingColumns → ${existingColumns}`);
     // PgClient.tableUpdate emits SQL in column order, and partial unique
     // indexes on existing columns reference __nc_deleted in their WHERE
     // predicate — so NEW_COLUMN additions must come before UPDATE_COLUMN edits.
@@ -497,7 +521,9 @@ export class SoftDeleteColumnMigration {
       listViewLevels.map((l: any) => [l.fk_view_id, l.id]),
     );
 
+	logger.debug(`processModel(modelData=${modelData},ncMeta=${ncMeta}): listLevelByViewId → ${listLevelByViewId}`);
     let columnOrderBase = (model.columns?.length ?? 0) + 1;
+	logger.debug(`processModel(modelData=${modelData},ncMeta=${ncMeta}): columnOrderBase → ${columnOrderBase}`);
 
     // Queue both inserts: nc_columns_v2 row + one view-column row per view.
     // System columns default to show=false (hidden in UI regardless), order
@@ -544,6 +570,7 @@ export class SoftDeleteColumnMigration {
     ] as const;
 
     const queueSystemColumn = (newCol: any, order: number) => {
+	logger.debug(`>>> Entering queueSystemColumn(newCol=${newCol},order=${order})`);
       // nc_columns_v2 row. metaInsert2 generates the id via genNanoid and
       // returns it; the view-column rows chain off that id.
       const metaVal =
@@ -601,8 +628,10 @@ export class SoftDeleteColumnMigration {
               };
               if (view.type === ViewTypes.GRID) {
                 rowObj.width = VIEW_GRID_DEFAULT_WIDTH + 'px';
+				logger.debug(`processModel(modelData=${modelData},ncMeta=${ncMeta}): rowObj.width → ${rowObj.width}`);
               }
               if (view.type === ViewTypes.LIST) {
+				logger.debug(`queueSystemColumn(newCol=${newCol},order=${order}): rowObj.width → ${rowObj.width}`);
                 const levelId = listLevelByViewId.get(view.id);
                 if (levelId) rowObj.fk_level_id = levelId;
               }
@@ -614,6 +643,7 @@ export class SoftDeleteColumnMigration {
               if (!rows.length) continue;
               const sql = ncMeta.knexConnection(table).insert(rows).toQuery();
               ncMeta.pushUpgraderQuery(sql);
+			logger.debug(`<<< Exiting queueSystemColumn(newCol=${newCol},order=${order})`);
             }
           }),
       );
@@ -635,9 +665,12 @@ export class SoftDeleteColumnMigration {
     await ncMeta.runUpgraderQueries();
 
     await this.updateModelStatus(Noco.ncMeta, modelId, true);
+	logger.debug(`<<< Exiting processModel(modelData=${modelData},ncMeta=${ncMeta})`);
   }
 
   private getModelsQuery(ncMeta: MetaService, concurrency: number) {
+	logger.debug(`>>> Entering getModelsQuery(ncMeta=${ncMeta},concurrency=${concurrency})`);
+	logger.debug(`<<< Exiting getModelsQuery(ncMeta=${ncMeta},concurrency=${concurrency})`);
     return (
       ncMeta
         .knexConnection(MetaTable.MODELS)
@@ -682,6 +715,7 @@ export class SoftDeleteColumnMigration {
     status: boolean,
     error?: string,
   ) {
+	logger.debug(`>>> Entering updateModelStatus(ncMeta=${ncMeta},modelId=${modelId},status=${status},error=${error})`);
     await ncMeta
       .knexConnection(TEMP_TABLE)
       .insert({ fk_model_id: modelId, completed: status, error });

@@ -1,5 +1,6 @@
 import { UITypes, validateDateWithUnknownFormat } from 'nocodb-sdk';
 import isURL from 'validator/lib/isURL';
+const logger = new Logger('CacheMgr');
 
 // Boolean option pairs for checkbox detection
 const booleanOptions = [
@@ -32,7 +33,9 @@ const validateEmail = (v: string) =>
 export function isCheckboxType(values: any[], col?: number): boolean {
   let options = booleanOptions;
   let hasNonEmpty = false;
+logger.debug(`isCheckboxType(values=${values},col=${col}): hasNonEmpty → ${hasNonEmpty}`);
   for (let i = 0; i < values.length; i++) {
+	logger.debug(`>>> Entering isCheckboxType(values=${values},col=${col})`);
     const val = col !== undefined ? values[i]?.[col] : values[i];
     if (val === null || val === undefined || val.toString().trim() === '') {
       continue;
@@ -47,12 +50,16 @@ export function isCheckboxType(values: any[], col?: number): boolean {
 }
 
 export function getCheckboxValue(value: any): boolean {
+logger.debug(`>>> Entering getCheckboxValue(value=${value})`);
+logger.debug(`<<< Exiting getCheckboxValue(value=${value})`);
   return value && aggBooleanOptions[value];
 }
 
 export function isMultiLineTextType(values: any[], col?: number): boolean {
   return values.some((r) => {
+logger.debug(`>>> Entering isMultiLineTextType(values=${values},col=${col})`);
     const v = col !== undefined ? r?.[col] : r;
+	logger.debug(`<<< Exiting isMultiLineTextType(values=${values},col=${col})`);
     return (
       (v || '').toString().match(/[\r\n]/) || (v || '').toString().length > 255
     );
@@ -61,19 +68,25 @@ export function isMultiLineTextType(values: any[], col?: number): boolean {
 
 export function isEmailType(values: any[], col?: number): boolean {
   return values.some((r) => {
+logger.debug(`>>> Entering isEmailType(values=${values},col=${col})`);
     const v = col !== undefined ? r?.[col] : r;
+	logger.debug(`<<< Exiting isEmailType(values=${values},col=${col})`);
     return v && validateEmail(v);
   });
 }
 
 export function isUrlType(values: any[], col?: number): boolean {
   return values.some((r) => {
+logger.debug(`>>> Entering isUrlType(values=${values},col=${col})`);
     const v = col !== undefined ? r?.[col] : r;
+	logger.debug(`<<< Exiting isUrlType(values=${values},col=${col})`);
     return v && isURL(v.toString());
   });
 }
 
 export function isDecimalType(colData: any[]): boolean {
+logger.debug(`>>> Entering isDecimalType(colData=${colData})`);
+logger.debug(`<<< Exiting isDecimalType(colData=${colData})`);
   return colData.some((v) => v && parseInt(v) !== +v);
 }
 
@@ -142,9 +155,11 @@ export function extractMultiOrSingleSelectProps(
 
 // Detects initial UIDT for a single value
 function _detectInitialUidt(v: string): string {
+logger.debug(`>>> Entering _detectInitialUidt(v=${v})`);
   if (!isNaN(Number(v)) && !isNaN(parseFloat(v))) return UITypes.Number;
   if (validateDateWithUnknownFormat(v)) return UITypes.DateTime;
   if (isCheckboxType([v])) return UITypes.Checkbox;
+logger.debug(`<<< Exiting _detectInitialUidt(v=${v})`);
   return UITypes.SingleLineText;
 }
 
@@ -160,6 +175,7 @@ export interface DetectedColumn {
 
 // Sanitizes a column name for use as a DB column name
 function sanitizeColumnName(name: string, fallback: string): string {
+logger.debug(`>>> Entering sanitizeColumnName(name=${name},fallback=${fallback})`);
   return (name?.toString().trim() || fallback)
     .replace(/[` ~!@#$%^&*()_|+\-=?;:'",.<>{}[\]\\/]/g, '_')
     .trim();

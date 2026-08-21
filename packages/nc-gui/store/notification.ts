@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import type { NotificationType } from 'nocodb-sdk'
 import axios, { type CancelTokenSource } from 'axios'
+const logger = NcDebug.initLogger()
 
 const CancelToken = axios.CancelToken
 
@@ -26,9 +27,11 @@ export const useNotification = defineStore('notificationStore', () => {
   let cancelTokenSource: CancelTokenSource | null
 
   const pollNotificationsApiCall = async () => {
+	logger.debug('>>> Entering pollNotificationsApiCall()');
     // set up cancel token for polling to cancel when token changes/token is removed
     cancelTokenSource = CancelToken.source()
 
+	logger.debug('<<< Exiting pollNotificationsApiCall()');
     return await api.notification.poll({
       cancelToken: cancelTokenSource.token,
     })
@@ -39,11 +42,13 @@ export const useNotification = defineStore('notificationStore', () => {
   })
 
   const pollNotifications = async () => {
+	logger.debug('>>> Entering pollNotifications()');
     try {
       if (!token.value) return
 
       const res = await sharedExecutionPollNotificationsApiCall()
 
+	logger.debug(`pollNotifications(): res → ${res}`);
       if (res.status === 'success') {
         if (notificationTab.value === 'unread') {
           unreadNotifications.value = [JSON.parse(res.data), ...unreadNotifications.value]
@@ -54,14 +59,17 @@ export const useNotification = defineStore('notificationStore', () => {
 
       timeOutId = setTimeout(pollNotifications, 0)
     } catch (e) {
+	logger.error('Exception in pollNotifications():', (e as Error).message, e);
       // If request is cancelled, do nothing
       if (axios.isCancel(e)) return
       // If network error, retry after 2 seconds
       timeOutId = setTimeout(pollNotifications, 2000)
     }
+	logger.debug('<<< Exiting pollNotifications()');
   }
 
   const loadReadNotifications = async (loadMore?: boolean) => {
+	logger.debug(`>>> Entering loadReadNotifications(loadMore=${loadMore})`);
     try {
       const response = await api.notification.list({
         is_read: true,
@@ -69,6 +77,7 @@ export const useNotification = defineStore('notificationStore', () => {
         offset: loadMore ? readNotifications.value.length : 0,
       })
 
+	logger.debug(`loadReadNotifications(loadMore=${loadMore}): response → ${response}`);
       if (loadMore) {
         readNotifications.value = [...readNotifications.value, ...response.list]
       } else {
@@ -81,9 +90,11 @@ export const useNotification = defineStore('notificationStore', () => {
     } catch (e) {
       console.log(e)
     }
+	logger.debug(`<<< Exiting loadReadNotifications(loadMore=${loadMore})`);
   }
 
   const loadUnReadNotifications = async (loadMore?: boolean) => {
+	logger.debug(`>>> Entering loadUnReadNotifications(loadMore=${loadMore})`);
     try {
       const response = await api.notification.list({
         is_read: false,
@@ -91,6 +102,7 @@ export const useNotification = defineStore('notificationStore', () => {
         offset: loadMore ? unreadNotifications.value.length : 0,
       })
 
+	logger.debug(`loadUnReadNotifications(loadMore=${loadMore}): response → ${response}`);
       if (loadMore) {
         unreadNotifications.value = [...unreadNotifications.value, ...response.list]
       } else {
@@ -103,9 +115,11 @@ export const useNotification = defineStore('notificationStore', () => {
     } catch (e) {
       console.log(e)
     }
+	logger.debug(`<<< Exiting loadUnReadNotifications(loadMore=${loadMore})`);
   }
 
   const insertAndSort = (notification: NotificationType, oldState?: boolean) => {
+	logger.debug(`>>> Entering insertAndSort(notification=${notification},oldState=${oldState})`);
     if (oldState) {
       readNotifications.value = readNotifications.value.filter((n) => n.id !== notification.id)
 
@@ -122,10 +136,12 @@ export const useNotification = defineStore('notificationStore', () => {
       unreadNotifications.value = unreadNotifications.value.filter((n) => n.id !== notification.id)
 
       unreadCount.value = unreadCount.value - 1
+	logger.debug(`<<< Exiting insertAndSort(notification=${notification},oldState=${oldState})`);
     }
   }
 
   const toggleRead = async (notification: NotificationType, ignoreTrigger?: boolean) => {
+	logger.debug(`>>> Entering toggleRead(notification=${notification},ignoreTrigger=${ignoreTrigger})`);
     if (ignoreTrigger) return
 
     const currState = notification.is_read
@@ -135,9 +151,11 @@ export const useNotification = defineStore('notificationStore', () => {
         is_read: !currState,
       })
       notification.is_read = !currState
+	logger.debug(`toggleRead(notification=${notification},ignoreTrigger=${ignoreTrigger}): notification.is_read → ${notification.is_read}`);
 
       insertAndSort(notification, currState)
     } catch (e) {
+	logger.debug(`<<< Exiting toggleRead(notification=${notification},ignoreTrigger=${ignoreTrigger})`);
       message.error(
         `Failed to update Notification: ${await extractSdkResponseErrorMsgv2(e as Error & { response: { data: string } })}`,
       )
@@ -145,19 +163,23 @@ export const useNotification = defineStore('notificationStore', () => {
   }
 
   const markAllAsRead = async (notification: NotificationType) => {
+	logger.debug(`>>> Entering markAllAsRead(notification=${notification})`);
     if (notification.is_read) return
 
     await api.notification.markAllAsRead()
 
     await Promise.allSettled([loadReadNotifications(), loadUnReadNotifications()])
+	logger.debug(`<<< Exiting markAllAsRead(notification=${notification})`);
   }
 
   const deleteNotification = async (notification: NotificationType) => {
+	logger.debug(`>>> Entering deleteNotification(notification=${notification})`);
     try {
       readNotifications.value = readNotifications.value.filter((n) => n.id !== notification.id)
 
       await api.notification.delete(notification.id!)
     } catch (e) {
+	logger.debug(`<<< Exiting deleteNotification(notification=${notification})`);
       readNotifications.value = [notification, ...readNotifications.value]
 
       message.error(
@@ -170,6 +192,7 @@ export const useNotification = defineStore('notificationStore', () => {
         )}`,
       )
     }
+	logger.error(`Exception in deleteNotification(notification=${notification}): ${(e as Error).message}`, e);
   }
 
   watch(notificationTab, async (tab) => {
@@ -182,6 +205,7 @@ export const useNotification = defineStore('notificationStore', () => {
 
   // function to clear polling and cancel any pending requests
   const clearPolling = async () => {
+	logger.debug('>>> Entering clearPolling()');
     if (timeOutId) {
       clearTimeout(timeOutId)
       timeOutId = null
@@ -193,9 +217,11 @@ export const useNotification = defineStore('notificationStore', () => {
     // wait if refresh token generation is in progress and cancel the polling after that
     // set a timeout of 10 seconds to avoid hanging
     source?.cancel()
+	logger.debug('<<< Exiting clearPolling()');
   }
 
   const init = async () => {
+	logger.debug('>>> Entering init()');
     await Promise.allSettled([loadReadNotifications(), loadUnReadNotifications()])
     // For playwright, polling will cause the test to hang indefinitely
     // as we wait for the networkidle event. So, we disable polling for playwright
@@ -203,6 +229,7 @@ export const useNotification = defineStore('notificationStore', () => {
       clearPolling().catch((e) => console.log(e))
       pollNotifications().catch((e) => console.log(e))
     }
+	logger.debug('<<< Exiting init()');
   }
 
   // watch for token changes and re-init notifications if token changes

@@ -1,3 +1,4 @@
+const logger = new Logger('CacheMgr');
 var Vue = (function (exports) {
   'use strict';
 
@@ -9,11 +10,13 @@ var Vue = (function (exports) {
    * So that rollup can tree-shake them if necessary.
    */
   function makeMap(str, expectsLowerCase) {
+	logger.debug(`>>> Entering makeMap(str=${str},expectsLowerCase=${expectsLowerCase})`);
       const map = Object.create(null);
       const list = str.split(',');
       for (let i = 0; i < list.length; i++) {
           map[list[i]] = true;
       }
+	logger.debug(`<<< Exiting makeMap(str=${str},expectsLowerCase=${expectsLowerCase})`);
       return expectsLowerCase ? val => !!map[val.toLowerCase()] : val => !!map[val];
   }
 
@@ -53,6 +56,7 @@ var Vue = (function (exports) {
 
   const range = 2;
   function generateCodeFrame(source, start = 0, end = source.length) {
+	logger.debug(`>>> Entering generateCodeFrame(source=${source},start=${start},end=${end})`);
       // Split the content into individual lines but capture the newline sequence
       // that separated each line. This is important because the actual sequence is
       // needed to properly take into account the full line length for offset
@@ -92,10 +96,12 @@ var Vue = (function (exports) {
               break;
           }
       }
+	logger.debug(`<<< Exiting generateCodeFrame(source=${source},start=${start},end=${end})`);
       return res.join('\n');
   }
 
   function normalizeStyle(value) {
+	logger.debug(`>>> Entering normalizeStyle(value=${value})`);
       if (isArray(value)) {
           const res = {};
           for (let i = 0; i < value.length; i++) {
@@ -107,6 +113,8 @@ var Vue = (function (exports) {
                   for (const key in normalized) {
                       res[key] = normalized[key];
                   }
+				logger.debug(`>>> Entering parseStringStyle(cssText=${cssText})`);
+				logger.debug(`<<< Exiting parseStringStyle(cssText=${cssText})`);
               }
           }
           return res;
@@ -115,6 +123,7 @@ var Vue = (function (exports) {
           return value;
       }
       else if (isObject(value)) {
+		logger.debug(`<<< Exiting normalizeStyle(value=${value})`);
           return value;
       }
   }
@@ -122,6 +131,7 @@ var Vue = (function (exports) {
   const propertyDelimiterRE = /:([^]+)/;
   const styleCommentRE = /\/\*.*?\*\//gs;
   function parseStringStyle(cssText) {
+	logger.debug(`>>> Entering parseStringStyle(cssText=${cssText})`);
       const ret = {};
       cssText
           .replace(styleCommentRE, '')
@@ -132,9 +142,12 @@ var Vue = (function (exports) {
               tmp.length > 1 && (ret[tmp[0].trim()] = tmp[1].trim());
           }
       });
+	logger.debug(`>>> Entering forEach(callback=${callback},thisArg=${thisArg})`);
+	logger.debug(`<<< Exiting forEach(callback=${callback},thisArg=${thisArg})`);
       return ret;
   }
   function normalizeClass(value) {
+	logger.debug(`>>> Entering normalizeClass(value=${value})`);
       let res = '';
       if (isString(value)) {
           res = value;
@@ -154,9 +167,11 @@ var Vue = (function (exports) {
               }
           }
       }
+	logger.debug(`<<< Exiting normalizeClass(value=${value})`);
       return res.trim();
   }
   function normalizeProps(props) {
+	logger.debug(`>>> Entering normalizeProps(props=${props})`);
       if (!props)
           return null;
       let { class: klass, style } = props;
@@ -166,6 +181,7 @@ var Vue = (function (exports) {
       if (style) {
           props.style = normalizeStyle(style);
       }
+	logger.debug(`<<< Exiting normalizeProps(props=${props})`);
       return props;
   }
 
@@ -226,19 +242,24 @@ var Vue = (function (exports) {
    * e.g. `<select multiple>` compiles to `{ multiple: '' }`
    */
   function includeBooleanAttr(value) {
+	logger.debug(`>>> Entering includeBooleanAttr(value=${value})`);
+	logger.debug(`<<< Exiting includeBooleanAttr(value=${value})`);
       return !!value || value === '';
   }
 
   function looseCompareArrays(a, b) {
+	logger.debug(`>>> Entering looseCompareArrays(a=${a},b=${b})`);
       if (a.length !== b.length)
           return false;
       let equal = true;
       for (let i = 0; equal && i < a.length; i++) {
           equal = looseEqual(a[i], b[i]);
       }
+	logger.debug(`<<< Exiting looseCompareArrays(a=${a},b=${b})`);
       return equal;
   }
   function looseEqual(a, b) {
+	logger.debug(`>>> Entering looseEqual(a=${a},b=${b})`);
       if (a === b)
           return true;
       let aValidType = isDate(a);
@@ -278,9 +299,12 @@ var Vue = (function (exports) {
               }
           }
       }
+	logger.debug(`<<< Exiting looseEqual(a=${a},b=${b})`);
       return String(a) === String(b);
   }
   function looseIndexOf(arr, val) {
+	logger.debug(`>>> Entering looseIndexOf(arr=${arr},val=${val})`);
+	logger.debug(`<<< Exiting looseIndexOf(arr=${arr},val=${val})`);
       return arr.findIndex(item => looseEqual(item, val));
   }
 
@@ -340,6 +364,7 @@ var Vue = (function (exports) {
       if (i > -1) {
           arr.splice(i, 1);
       }
+	logger.debug(`<<< Exiting remove(arr=${arr},el=${el})`);
   };
   const hasOwnProperty$1 = Object.prototype.hasOwnProperty;
   const hasOwn = (val, key) => hasOwnProperty$1.call(val, key);
@@ -353,12 +378,16 @@ var Vue = (function (exports) {
   const isSymbol = (val) => typeof val === 'symbol';
   const isObject = (val) => val !== null && typeof val === 'object';
   const isPromise = (val) => {
+	logger.debug(`>>> Entering isPromise(val=${val})`);
+	logger.debug(`<<< Exiting isPromise(val=${val})`);
       return isObject(val) && isFunction(val.then) && isFunction(val.catch);
   };
   const objectToString = Object.prototype.toString;
   const toTypeString = (value) => objectToString.call(value);
   const toRawType = (value) => {
+	logger.debug(`>>> Entering toRawType(value=${value})`);
       // extract "RawType" from strings like "[object RawType]"
+	logger.debug(`<<< Exiting toRawType(value=${value})`);
       return toTypeString(value).slice(8, -1);
   };
   const isPlainObject = (val) => toTypeString(val) === '[object Object]';
@@ -377,6 +406,7 @@ var Vue = (function (exports) {
       const cache = Object.create(null);
       return ((str) => {
           const hit = cache[str];
+	logger.debug(`<<< Exiting cacheStringFunction(fn=${fn})`);
           return hit || (cache[str] = fn(str));
       });
   };
@@ -406,6 +436,7 @@ var Vue = (function (exports) {
       for (let i = 0; i < fns.length; i++) {
           fns[i](arg);
       }
+	logger.debug(`<<< Exiting invokeArrayFns(fns=${fns},arg=${arg})`);
   };
   const def = (obj, key, value) => {
       Object.defineProperty(obj, key, {
@@ -413,13 +444,16 @@ var Vue = (function (exports) {
           enumerable: false,
           value
       });
+	logger.debug(`<<< Exiting def(obj=${obj},key=${key},value=${value})`);
   };
   /**
    * "123-foo" will be parsed to 123
    * This is used for the .number modifier in v-model
    */
   const looseToNumber = (val) => {
+	logger.debug(`>>> Entering looseToNumber(val=${val})`);
       const n = parseFloat(val);
+	logger.debug(`<<< Exiting looseToNumber(val=${val})`);
       return isNaN(n) ? val : n;
   };
   /**
@@ -427,11 +461,15 @@ var Vue = (function (exports) {
    * "123-foo" will be returned as-is
    */
   const toNumber = (val) => {
+	logger.debug(`>>> Entering toNumber(val=${val})`);
       const n = isString(val) ? Number(val) : NaN;
+	logger.debug(`<<< Exiting toNumber(val=${val})`);
       return isNaN(n) ? val : n;
   };
   let _globalThis;
   const getGlobalThis = () => {
+	logger.debug('>>> Entering getGlobalThis()');
+	logger.debug('<<< Exiting getGlobalThis()');
       return (_globalThis ||
           (_globalThis =
               typeof globalThis !== 'undefined'
@@ -452,6 +490,7 @@ var Vue = (function (exports) {
   let activeEffectScope;
   class EffectScope {
       constructor(detached = false) {
+		logger.debug(`>>> Entering constructor(detached=${detached})`);
           this.detached = detached;
           /**
            * @internal
@@ -469,12 +508,16 @@ var Vue = (function (exports) {
           if (!detached && activeEffectScope) {
               this.index =
                   (activeEffectScope.scopes || (activeEffectScope.scopes = [])).push(this) - 1;
+				logger.debug(`<<< Exiting constructor(detached=${detached})`);
           }
       }
       get active() {
+		logger.debug('>>> Entering active()');
+		logger.debug('<<< Exiting active()');
           return this._active;
       }
       run(fn) {
+		logger.debug(`>>> Entering run(fn=${fn})`);
           if (this._active) {
               const currentEffectScope = activeEffectScope;
               try {
@@ -488,22 +531,29 @@ var Vue = (function (exports) {
           else {
               warn$1(`cannot run an inactive effect scope.`);
           }
+		logger.debug('>>> Entering run()');
+		logger.debug(`<<< Exiting run(fn=${fn})`);
       }
       /**
        * This should only be called on non-detached scopes
        * @internal
        */
       on() {
+		logger.debug('>>> Entering on()');
           activeEffectScope = this;
+		logger.debug('<<< Exiting on()');
       }
       /**
        * This should only be called on non-detached scopes
        * @internal
        */
       off() {
+		logger.debug('>>> Entering off()');
           activeEffectScope = this.parent;
+		logger.debug('<<< Exiting off()');
       }
       stop(fromParent) {
+		logger.debug(`>>> Entering stop(fromParent=${fromParent})`);
           if (this._active) {
               let i, l;
               for (i = 0, l = this.effects.length; i < l; i++) {
@@ -528,42 +578,55 @@ var Vue = (function (exports) {
               }
               this.parent = undefined;
               this._active = false;
+			logger.debug(`<<< Exiting stop(fromParent=${fromParent})`);
           }
       }
   }
   function effectScope(detached) {
+	logger.debug(`>>> Entering effectScope(detached=${detached})`);
+	logger.debug(`<<< Exiting effectScope(detached=${detached})`);
       return new EffectScope(detached);
   }
   function recordEffectScope(effect, scope = activeEffectScope) {
+	logger.debug(`>>> Entering recordEffectScope(effect=${effect},scope=${scope})`);
       if (scope && scope.active) {
           scope.effects.push(effect);
+		logger.debug(`<<< Exiting recordEffectScope(effect=${effect},scope=${scope})`);
       }
   }
   function getCurrentScope() {
+	logger.debug('>>> Entering getCurrentScope()');
+	logger.debug('<<< Exiting getCurrentScope()');
       return activeEffectScope;
   }
   function onScopeDispose(fn) {
+	logger.debug(`>>> Entering onScopeDispose(fn=${fn})`);
       if (activeEffectScope) {
           activeEffectScope.cleanups.push(fn);
       }
       else {
           warn$1(`onScopeDispose() is called when there is no active effect scope` +
               ` to be associated with.`);
+			logger.debug(`<<< Exiting onScopeDispose(fn=${fn})`);
       }
   }
 
   const createDep = (effects) => {
+	logger.debug(`>>> Entering createDep(effects=${effects})`);
       const dep = new Set(effects);
       dep.w = 0;
       dep.n = 0;
+	logger.debug(`<<< Exiting createDep(effects=${effects})`);
       return dep;
   };
   const wasTracked = (dep) => (dep.w & trackOpBit) > 0;
   const newTracked = (dep) => (dep.n & trackOpBit) > 0;
   const initDepMarkers = ({ deps }) => {
+	logger.debug('>>> Entering initDepMarkers()');
       if (deps.length) {
           for (let i = 0; i < deps.length; i++) {
               deps[i].w |= trackOpBit; // set was tracked
+			logger.debug('<<< Exiting initDepMarkers()');
           }
       }
   };
@@ -585,6 +648,7 @@ var Vue = (function (exports) {
           }
           deps.length = ptr;
       }
+	logger.debug(`<<< Exiting finalizeDepMarkers(effect=${effect})`);
   };
 
   const targetMap = new WeakMap();
@@ -602,12 +666,14 @@ var Vue = (function (exports) {
   const MAP_KEY_ITERATE_KEY = Symbol('Map key iterate' );
   class ReactiveEffect {
       constructor(fn, scheduler = null, scope) {
+		logger.debug(`>>> Entering constructor(fn=${fn},scheduler=${scheduler},scope=${scope})`);
           this.fn = fn;
           this.scheduler = scheduler;
           this.active = true;
           this.deps = [];
           this.parent = undefined;
           recordEffectScope(this, scope);
+		logger.debug(`<<< Exiting constructor(fn=${fn},scheduler=${scheduler},scope=${scope})`);
       }
       run() {
           if (!this.active) {
@@ -662,15 +728,18 @@ var Vue = (function (exports) {
       }
   }
   function cleanupEffect(effect) {
+	logger.debug(`>>> Entering cleanupEffect(effect=${effect})`);
       const { deps } = effect;
       if (deps.length) {
           for (let i = 0; i < deps.length; i++) {
               deps[i].delete(effect);
           }
           deps.length = 0;
+		logger.debug(`<<< Exiting cleanupEffect(effect=${effect})`);
       }
   }
   function effect(fn, options) {
+	logger.debug(`>>> Entering effect(fn=${fn},options=${options})`);
       if (fn.effect) {
           fn = fn.effect.fn;
       }
@@ -685,6 +754,7 @@ var Vue = (function (exports) {
       }
       const runner = _effect.run.bind(_effect);
       runner.effect = _effect;
+	logger.debug(`<<< Exiting effect(fn=${fn},options=${options})`);
       return runner;
   }
   function stop(runner) {
@@ -693,14 +763,19 @@ var Vue = (function (exports) {
   let shouldTrack = true;
   const trackStack = [];
   function pauseTracking() {
+	logger.debug('>>> Entering pauseTracking()');
       trackStack.push(shouldTrack);
       shouldTrack = false;
+	logger.debug('<<< Exiting pauseTracking()');
   }
   function resetTracking() {
+	logger.debug('>>> Entering resetTracking()');
       const last = trackStack.pop();
       shouldTrack = last === undefined ? true : last;
+	logger.debug('<<< Exiting resetTracking()');
   }
   function track(target, type, key) {
+	logger.debug(`>>> Entering track(target=${target},type=${type},key=${key})`);
       if (shouldTrack && activeEffect) {
           let depsMap = targetMap.get(target);
           if (!depsMap) {
@@ -713,9 +788,11 @@ var Vue = (function (exports) {
           const eventInfo = { effect: activeEffect, target, type, key }
               ;
           trackEffects(dep, eventInfo);
+		logger.debug(`<<< Exiting track(target=${target},type=${type},key=${key})`);
       }
   }
   function trackEffects(dep, debuggerEventExtraInfo) {
+	logger.debug(`>>> Entering trackEffects(dep=${dep},debuggerEventExtraInfo=${debuggerEventExtraInfo})`);
       let shouldTrack = false;
       if (effectTrackDepth <= maxMarkerBits) {
           if (!newTracked(dep)) {
@@ -732,10 +809,12 @@ var Vue = (function (exports) {
           activeEffect.deps.push(dep);
           if (activeEffect.onTrack) {
               activeEffect.onTrack(Object.assign({ effect: activeEffect }, debuggerEventExtraInfo));
+			logger.debug(`<<< Exiting trackEffects(dep=${dep},debuggerEventExtraInfo=${debuggerEventExtraInfo})`);
           }
       }
   }
   function trigger(target, type, key, newValue, oldValue, oldTarget) {
+	logger.debug(`>>> Entering trigger(target=${target},type=${type},key=${key},newValue=${newValue},oldValue=${oldValue},oldTarget=${oldTarget})`);
       const depsMap = targetMap.get(target);
       if (!depsMap) {
           // never been tracked
@@ -809,8 +888,10 @@ var Vue = (function (exports) {
               triggerEffects(createDep(effects), eventInfo);
           }
       }
+	logger.debug(`<<< Exiting trigger(target=${target},type=${type},key=${key},newValue=${newValue},oldValue=${oldValue},oldTarget=${oldTarget})`);
   }
   function triggerEffects(dep, debuggerEventExtraInfo) {
+	logger.debug(`>>> Entering triggerEffects(dep=${dep},debuggerEventExtraInfo=${debuggerEventExtraInfo})`);
       // spread into array for stabilization
       const effects = isArray(dep) ? dep : [...dep];
       for (const effect of effects) {
@@ -821,10 +902,12 @@ var Vue = (function (exports) {
       for (const effect of effects) {
           if (!effect.computed) {
               triggerEffect(effect, debuggerEventExtraInfo);
+			logger.debug(`<<< Exiting triggerEffects(dep=${dep},debuggerEventExtraInfo=${debuggerEventExtraInfo})`);
           }
       }
   }
   function triggerEffect(effect, debuggerEventExtraInfo) {
+	logger.debug(`>>> Entering triggerEffect(effect=${effect},debuggerEventExtraInfo=${debuggerEventExtraInfo})`);
       if (effect !== activeEffect || effect.allowRecurse) {
           if (effect.onTrigger) {
               effect.onTrigger(extend({ effect }, debuggerEventExtraInfo));
@@ -834,11 +917,14 @@ var Vue = (function (exports) {
           }
           else {
               effect.run();
+			logger.debug(`<<< Exiting triggerEffect(effect=${effect},debuggerEventExtraInfo=${debuggerEventExtraInfo})`);
           }
       }
   }
   function getDepFromReactive(object, key) {
+	logger.debug(`>>> Entering getDepFromReactive(object=${object},key=${key})`);
       var _a;
+	logger.debug(`<<< Exiting getDepFromReactive(object=${object},key=${key})`);
       return (_a = targetMap.get(object)) === null || _a === void 0 ? void 0 : _a.get(key);
   }
 
@@ -858,9 +944,11 @@ var Vue = (function (exports) {
   const shallowReadonlyGet = /*#__PURE__*/ createGetter(true, true);
   const arrayInstrumentations = /*#__PURE__*/ createArrayInstrumentations();
   function createArrayInstrumentations() {
+	logger.debug('>>> Entering createArrayInstrumentations()');
       const instrumentations = {};
       ['includes', 'indexOf', 'lastIndexOf'].forEach(key => {
           instrumentations[key] = function (...args) {
+			logger.debug('>>> Entering function()');
               const arr = toRaw(this);
               for (let i = 0, l = this.length; i < l; i++) {
                   track(arr, "get" /* TrackOpTypes.GET */, i + '');
@@ -872,6 +960,7 @@ var Vue = (function (exports) {
                   return arr[key](...args.map(toRaw));
               }
               else {
+				logger.debug('<<< Exiting function()');
                   return res;
               }
           };
@@ -884,16 +973,22 @@ var Vue = (function (exports) {
               return res;
           };
       });
+	logger.debug('<<< Exiting createArrayInstrumentations()');
       return instrumentations;
   }
   function hasOwnProperty(key) {
+	logger.debug(`>>> Entering hasOwnProperty(key=${key})`);
       const obj = toRaw(this);
       track(obj, "has" /* TrackOpTypes.HAS */, key);
+	logger.debug(`<<< Exiting hasOwnProperty(key=${key})`);
       return obj.hasOwnProperty(key);
   }
   function createGetter(isReadonly = false, shallow = false) {
+	logger.debug(`>>> Entering createGetter(isReadonly=${isReadonly},shallow=${shallow})`);
       return function get(target, key, receiver) {
+	logger.debug(`>>> Entering get(target=${target},key=${key},receiver=${receiver})`);
           if (key === "__v_isReactive" /* ReactiveFlags.IS_REACTIVE */) {
+			logger.debug(`<<< Exiting createGetter(isReadonly=${isReadonly},shallow=${shallow})`);
               return !isReadonly;
           }
           else if (key === "__v_isReadonly" /* ReactiveFlags.IS_READONLY */) {
@@ -942,15 +1037,21 @@ var Vue = (function (exports) {
               // and reactive here to avoid circular dependency.
               return isReadonly ? readonly(res) : reactive(res);
           }
+		logger.debug(`>>> Entering isReadonly(value=${value})`);
+		logger.debug(`<<< Exiting isReadonly(value=${value})`);
           return res;
       };
   }
   const set$1 = /*#__PURE__*/ createSetter();
   const shallowSet = /*#__PURE__*/ createSetter(true);
   function createSetter(shallow = false) {
+	logger.debug(`>>> Entering createSetter(shallow=${shallow})`);
       return function set(target, key, value, receiver) {
+	logger.debug(`>>> Entering set(target=${target},key=${key},value=${value},receiver=${receiver})`);
           let oldValue = target[key];
           if (isReadonly(oldValue) && isRef(oldValue) && !isRef(value)) {
+			logger.debug(`<<< Exiting createSetter(shallow=${shallow})`);
+			logger.debug(`<<< Exiting isRef(r=${r})`);
               return false;
           }
           if (!shallow) {
@@ -960,6 +1061,8 @@ var Vue = (function (exports) {
               }
               if (!isArray(target) && isRef(oldValue) && !isRef(value)) {
                   oldValue.value = value;
+				logger.debug(`>>> Entering isRef(r=${r})`);
+				logger.debug(`<<< Exiting isRef(r=${r})`);
                   return true;
               }
           }
@@ -976,16 +1079,23 @@ var Vue = (function (exports) {
                   trigger(target, "set" /* TriggerOpTypes.SET */, key, value, oldValue);
               }
           }
+		logger.debug(`<<< Exiting set(target=${target},key=${key},value=${value},receiver=${receiver})`);
+		logger.debug(`<<< Exiting set(target=${target},key=${key})`);
+		logger.debug(`<<< Exiting set(key=${key},value=${value})`);
           return result;
       };
+	logger.debug(`>>> Entering readonly(target=${target})`);
+	logger.debug(`<<< Exiting readonly(target=${target})`);
   }
   function deleteProperty(target, key) {
+	logger.debug(`>>> Entering deleteProperty(target=${target},key=${key})`);
       const hadKey = hasOwn(target, key);
       const oldValue = target[key];
       const result = Reflect.deleteProperty(target, key);
       if (result && hadKey) {
           trigger(target, "delete" /* TriggerOpTypes.DELETE */, key, undefined, oldValue);
       }
+	logger.debug(`<<< Exiting deleteProperty(target=${target},key=${key})`);
       return result;
   }
   function has$1(target, key) {
@@ -996,7 +1106,9 @@ var Vue = (function (exports) {
       return result;
   }
   function ownKeys(target) {
+	logger.debug(`>>> Entering ownKeys(target=${target})`);
       track(target, "iterate" /* TrackOpTypes.ITERATE */, isArray(target) ? 'length' : ITERATE_KEY);
+	logger.debug(`<<< Exiting ownKeys(target=${target})`);
       return Reflect.ownKeys(target);
   }
   const mutableHandlers = {
@@ -1035,6 +1147,7 @@ var Vue = (function (exports) {
   const toShallow = (value) => value;
   const getProto = (v) => Reflect.getPrototypeOf(v);
   function get(target, key, isReadonly = false, isShallow = false) {
+	logger.debug(`>>> Entering get(target=${target},key=${key},isReadonly=${isReadonly},isShallow=${isShallow})`);
       // #1772: readonly(reactive(Map)) should return readonly + reactive version
       // of the value
       target = target["__v_raw" /* ReactiveFlags.RAW */];
@@ -1059,8 +1172,10 @@ var Vue = (function (exports) {
           // ensure that the nested reactive `Map` can do tracking for itself
           target.get(key);
       }
+	logger.debug(`>>> Entering get(key=${key})`);
   }
   function has(key, isReadonly = false) {
+	logger.debug(`>>> Entering has(key=${key},isReadonly=${isReadonly})`);
       const target = this["__v_raw" /* ReactiveFlags.RAW */];
       const rawTarget = toRaw(target);
       const rawKey = toRaw(key);
@@ -1070,16 +1185,20 @@ var Vue = (function (exports) {
           }
           track(rawTarget, "has" /* TrackOpTypes.HAS */, rawKey);
       }
+	logger.debug(`<<< Exiting has(key=${key})`);
       return key === rawKey
           ? target.has(key)
           : target.has(key) || target.has(rawKey);
   }
   function size(target, isReadonly = false) {
+	logger.debug(`>>> Entering size(target=${target},isReadonly=${isReadonly})`);
       target = target["__v_raw" /* ReactiveFlags.RAW */];
       !isReadonly && track(toRaw(target), "iterate" /* TrackOpTypes.ITERATE */, ITERATE_KEY);
+	logger.debug('<<< Exiting size()');
       return Reflect.get(target, 'size', target);
   }
   function add(value) {
+	logger.debug(`>>> Entering add(value=${value})`);
       value = toRaw(value);
       const target = toRaw(this);
       const proto = getProto(target);
@@ -1088,6 +1207,7 @@ var Vue = (function (exports) {
           target.add(value);
           trigger(target, "add" /* TriggerOpTypes.ADD */, value, value);
       }
+	logger.debug(`<<< Exiting add(value=${value})`);
       return this;
   }
   function set(key, value) {
@@ -1113,6 +1233,7 @@ var Vue = (function (exports) {
       return this;
   }
   function deleteEntry(key) {
+	logger.debug(`>>> Entering deleteEntry(key=${key})`);
       const target = toRaw(this);
       const { has, get } = getProto(target);
       let hadKey = has.call(target, key);
@@ -1129,9 +1250,11 @@ var Vue = (function (exports) {
       if (hadKey) {
           trigger(target, "delete" /* TriggerOpTypes.DELETE */, key, undefined, oldValue);
       }
+	logger.debug(`<<< Exiting deleteEntry(key=${key})`);
       return result;
   }
   function clear() {
+	logger.debug('>>> Entering clear()');
       const target = toRaw(this);
       const hadItems = target.size !== 0;
       const oldTarget = isMap(target)
@@ -1143,9 +1266,11 @@ var Vue = (function (exports) {
       if (hadItems) {
           trigger(target, "clear" /* TriggerOpTypes.CLEAR */, undefined, undefined, oldTarget);
       }
+	logger.debug('<<< Exiting clear()');
       return result;
   }
   function createForEach(isReadonly, isShallow) {
+	logger.debug(`>>> Entering createForEach(isReadonly=${isReadonly},isShallow=${isShallow})`);
       return function forEach(callback, thisArg) {
           const observed = this;
           const target = observed["__v_raw" /* ReactiveFlags.RAW */];
@@ -1156,11 +1281,13 @@ var Vue = (function (exports) {
               // important: make sure the callback is
               // 1. invoked with the reactive map as `this` and 3rd arg
               // 2. the value received should be a corresponding reactive/readonly.
+	logger.debug(`<<< Exiting createForEach(isReadonly=${isReadonly},isShallow=${isShallow})`);
               return callback.call(thisArg, wrap(value), wrap(key), observed);
           });
       };
   }
   function createIterableMethod(method, isReadonly, isShallow) {
+	logger.debug(`>>> Entering createIterableMethod(method=${method},isReadonly=${isReadonly},isShallow=${isShallow})`);
       return function (...args) {
           const target = this["__v_raw" /* ReactiveFlags.RAW */];
           const rawTarget = toRaw(target);
@@ -1176,7 +1303,9 @@ var Vue = (function (exports) {
           return {
               // iterator protocol
               next() {
+				logger.debug('>>> Entering next()');
                   const { value, done } = innerIterator.next();
+				logger.debug('<<< Exiting next()');
                   return done
                       ? { value, done }
                       : {
@@ -1192,17 +1321,21 @@ var Vue = (function (exports) {
       };
   }
   function createReadonlyMethod(type) {
+	logger.debug(`>>> Entering createReadonlyMethod(type=${type})`);
       return function (...args) {
           {
               const key = args[0] ? `on key "${args[0]}" ` : ``;
               console.warn(`${capitalize(type)} operation ${key}failed: target is readonly.`, toRaw(this));
           }
+		logger.debug(`<<< Exiting createReadonlyMethod(type=${type})`);
           return type === "delete" /* TriggerOpTypes.DELETE */ ? false : this;
       };
   }
   function createInstrumentations() {
+	logger.debug('>>> Entering createInstrumentations()');
       const mutableInstrumentations = {
           get(key) {
+			logger.debug(`>>> Entering get(key=${key})`);
               return get(this, key);
           },
           get size() {
@@ -1277,6 +1410,7 @@ var Vue = (function (exports) {
   }
   const [mutableInstrumentations, readonlyInstrumentations, shallowInstrumentations, shallowReadonlyInstrumentations] = /* #__PURE__*/ createInstrumentations();
   function createInstrumentationGetter(isReadonly, shallow) {
+	logger.debug(`>>> Entering createInstrumentationGetter(isReadonly=${isReadonly},shallow=${shallow})`);
       const instrumentations = shallow
           ? isReadonly
               ? shallowReadonlyInstrumentations
@@ -1284,6 +1418,7 @@ var Vue = (function (exports) {
           : isReadonly
               ? readonlyInstrumentations
               : mutableInstrumentations;
+	logger.debug(`<<< Exiting createInstrumentationGetter(isReadonly=${isReadonly},shallow=${shallow})`);
       return (target, key, receiver) => {
           if (key === "__v_isReactive" /* ReactiveFlags.IS_REACTIVE */) {
               return !isReadonly;
@@ -1312,6 +1447,7 @@ var Vue = (function (exports) {
       get: /*#__PURE__*/ createInstrumentationGetter(true, true)
   };
   function checkIdentityKeys(target, has, key) {
+	logger.debug(`>>> Entering checkIdentityKeys(target=${target},has=${has},key=${key})`);
       const rawKey = toRaw(key);
       if (rawKey !== key && has.call(target, rawKey)) {
           const type = toRawType(target);
@@ -1320,6 +1456,7 @@ var Vue = (function (exports) {
               `which can lead to inconsistencies. ` +
               `Avoid differentiating between the raw and reactive versions ` +
               `of an object and only use the reactive version if possible.`);
+			logger.debug(`<<< Exiting checkIdentityKeys(target=${target},has=${has},key=${key})`);
       }
   }
 
@@ -1328,6 +1465,7 @@ var Vue = (function (exports) {
   const readonlyMap = new WeakMap();
   const shallowReadonlyMap = new WeakMap();
   function targetTypeMap(rawType) {
+	logger.debug(`>>> Entering targetTypeMap(rawType=${rawType})`);
       switch (rawType) {
           case 'Object':
           case 'Array':
@@ -1338,17 +1476,22 @@ var Vue = (function (exports) {
           case 'WeakSet':
               return 2 /* TargetType.COLLECTION */;
           default:
+			logger.debug(`<<< Exiting targetTypeMap(rawType=${rawType})`);
               return 0 /* TargetType.INVALID */;
       }
   }
   function getTargetType(value) {
+	logger.debug(`>>> Entering getTargetType(value=${value})`);
+	logger.debug(`<<< Exiting getTargetType(value=${value})`);
       return value["__v_skip" /* ReactiveFlags.SKIP */] || !Object.isExtensible(value)
           ? 0 /* TargetType.INVALID */
           : targetTypeMap(toRawType(value));
   }
   function reactive(target) {
+	logger.debug(`>>> Entering reactive(target=${target})`);
       // if trying to observe a readonly proxy, return the readonly version.
       if (isReadonly(target)) {
+	logger.debug(`<<< Exiting reactive(target=${target})`);
           return target;
       }
       return createReactiveObject(target, false, mutableHandlers, mutableCollectionHandlers, reactiveMap);
@@ -1359,6 +1502,8 @@ var Vue = (function (exports) {
    * root level).
    */
   function shallowReactive(target) {
+	logger.debug(`>>> Entering shallowReactive(target=${target})`);
+	logger.debug(`<<< Exiting shallowReactive(target=${target})`);
       return createReactiveObject(target, false, shallowReactiveHandlers, shallowCollectionHandlers, shallowReactiveMap);
   }
   /**
@@ -1375,9 +1520,12 @@ var Vue = (function (exports) {
    * This is used for creating the props proxy object for stateful components.
    */
   function shallowReadonly(target) {
+	logger.debug(`>>> Entering shallowReadonly(target=${target})`);
+	logger.debug(`<<< Exiting shallowReadonly(target=${target})`);
       return createReactiveObject(target, true, shallowReadonlyHandlers, shallowReadonlyCollectionHandlers, shallowReadonlyMap);
   }
   function createReactiveObject(target, isReadonly, baseHandlers, collectionHandlers, proxyMap) {
+	logger.debug(`>>> Entering createReactiveObject(target=${target},isReadonly=${isReadonly},baseHandlers=${baseHandlers},collectionHandlers=${collectionHandlers},proxyMap=${proxyMap})`);
       if (!isObject(target)) {
           {
               console.warn(`value cannot be made reactive: ${String(target)}`);
@@ -1402,10 +1550,13 @@ var Vue = (function (exports) {
       }
       const proxy = new Proxy(target, targetType === 2 /* TargetType.COLLECTION */ ? collectionHandlers : baseHandlers);
       proxyMap.set(target, proxy);
+	logger.debug(`<<< Exiting createReactiveObject(target=${target},isReadonly=${isReadonly},baseHandlers=${baseHandlers},collectionHandlers=${collectionHandlers},proxyMap=${proxyMap})`);
       return proxy;
   }
   function isReactive(value) {
+	logger.debug(`>>> Entering isReactive(value=${value})`);
       if (isReadonly(value)) {
+	logger.debug(`<<< Exiting isReactive(value=${value})`);
           return isReactive(value["__v_raw" /* ReactiveFlags.RAW */]);
       }
       return !!(value && value["__v_isReactive" /* ReactiveFlags.IS_REACTIVE */]);
@@ -1414,16 +1565,22 @@ var Vue = (function (exports) {
       return !!(value && value["__v_isReadonly" /* ReactiveFlags.IS_READONLY */]);
   }
   function isShallow(value) {
+	logger.debug(`>>> Entering isShallow(value=${value})`);
+	logger.debug(`<<< Exiting isShallow(value=${value})`);
       return !!(value && value["__v_isShallow" /* ReactiveFlags.IS_SHALLOW */]);
   }
   function isProxy(value) {
+	logger.debug(`>>> Entering isProxy(value=${value})`);
+	logger.debug(`<<< Exiting isProxy(value=${value})`);
       return isReactive(value) || isReadonly(value);
   }
   function toRaw(observed) {
+	logger.debug(`>>> Entering toRaw(observed=${observed})`);
       const raw = observed && observed["__v_raw" /* ReactiveFlags.RAW */];
       return raw ? toRaw(raw) : observed;
   }
   function markRaw(value) {
+	logger.debug(`>>> Entering markRaw(value=${value})`);
       def(value, "__v_skip" /* ReactiveFlags.SKIP */, true);
       return value;
   }
@@ -1431,9 +1588,11 @@ var Vue = (function (exports) {
   const toReadonly = (value) => isObject(value) ? readonly(value) : value;
 
   function trackRefValue(ref) {
+	logger.debug(`>>> Entering trackRefValue(ref=${ref})`);
       if (shouldTrack && activeEffect) {
           ref = toRaw(ref);
           {
+			logger.debug(`<<< Exiting trackRefValue(ref=${ref})`);
               trackEffects(ref.dep || (ref.dep = createDep()), {
                   target: ref,
                   type: "get" /* TrackOpTypes.GET */,
@@ -1443,6 +1602,7 @@ var Vue = (function (exports) {
       }
   }
   function triggerRefValue(ref, newVal) {
+	logger.debug(`>>> Entering triggerRefValue(ref=${ref},newVal=${newVal})`);
       ref = toRaw(ref);
       const dep = ref.dep;
       if (dep) {
@@ -1454,33 +1614,49 @@ var Vue = (function (exports) {
                   newValue: newVal
               });
           }
+		logger.debug(`<<< Exiting triggerRefValue(ref=${ref},newVal=${newVal})`);
+		logger.debug('>>> Entering dep()');
+		logger.debug('<<< Exiting dep()');
       }
   }
   function isRef(r) {
+	logger.debug(`>>> Entering isRef(r=${r})`);
+	logger.debug(`<<< Exiting isRef(r=${r})`);
       return !!(r && r.__v_isRef === true);
   }
   function ref(value) {
+	logger.debug(`>>> Entering ref(value=${value})`);
+	logger.debug(`<<< Exiting ref(value=${value})`);
       return createRef(value, false);
   }
   function shallowRef(value) {
+	logger.debug(`>>> Entering shallowRef(value=${value})`);
+	logger.debug(`<<< Exiting shallowRef(value=${value})`);
       return createRef(value, true);
   }
   function createRef(rawValue, shallow) {
+	logger.debug(`>>> Entering createRef(rawValue=${rawValue},shallow=${shallow})`);
       if (isRef(rawValue)) {
+	logger.debug(`<<< Exiting createRef(rawValue=${rawValue},shallow=${shallow})`);
           return rawValue;
       }
       return new RefImpl(rawValue, shallow);
   }
   class RefImpl {
       constructor(value, __v_isShallow) {
+		logger.debug(`>>> Entering constructor(value=${value},__v_isShallow=${__v_isShallow})`);
           this.__v_isShallow = __v_isShallow;
           this.dep = undefined;
           this.__v_isRef = true;
           this._rawValue = __v_isShallow ? value : toRaw(value);
           this._value = __v_isShallow ? value : toReactive(value);
+		logger.debug(`<<< Exiting constructor(value=${value},__v_isShallow=${__v_isShallow})`);
       }
       get value() {
+		logger.debug('>>> Entering value()');
           trackRefValue(this);
+		logger.debug(`>>> Entering value(newVal=${newVal})`);
+		logger.debug('<<< Exiting value()');
           return this._value;
       }
       set value(newVal) {
@@ -1494,9 +1670,13 @@ var Vue = (function (exports) {
       }
   }
   function triggerRef(ref) {
+	logger.debug(`>>> Entering triggerRef(ref=${ref})`);
       triggerRefValue(ref, ref.value );
+	logger.debug(`<<< Exiting triggerRef(ref=${ref})`);
   }
   function unref(ref) {
+	logger.debug(`>>> Entering unref(ref=${ref})`);
+	logger.debug(`<<< Exiting unref(ref=${ref})`);
       return isRef(ref) ? ref.value : ref;
   }
   const shallowUnwrapHandlers = {
@@ -1513,17 +1693,20 @@ var Vue = (function (exports) {
       }
   };
   function proxyRefs(objectWithRefs) {
+	logger.debug(`>>> Entering proxyRefs(objectWithRefs=${objectWithRefs})`);
       return isReactive(objectWithRefs)
           ? objectWithRefs
           : new Proxy(objectWithRefs, shallowUnwrapHandlers);
   }
   class CustomRefImpl {
       constructor(factory) {
+		logger.debug(`>>> Entering constructor(factory=${factory})`);
           this.dep = undefined;
           this.__v_isRef = true;
           const { get, set } = factory(() => trackRefValue(this), () => triggerRefValue(this));
           this._get = get;
           this._set = set;
+		logger.debug(`<<< Exiting constructor(factory=${factory})`);
       }
       get value() {
           return this._get();
@@ -1533,9 +1716,12 @@ var Vue = (function (exports) {
       }
   }
   function customRef(factory) {
+	logger.debug(`>>> Entering customRef(factory=${factory})`);
+	logger.debug(`<<< Exiting customRef(factory=${factory})`);
       return new CustomRefImpl(factory);
   }
   function toRefs(object) {
+	logger.debug(`>>> Entering toRefs(object=${object})`);
       if (!isProxy(object)) {
           console.warn(`toRefs() expects a reactive object but received a plain one.`);
       }
@@ -1543,14 +1729,17 @@ var Vue = (function (exports) {
       for (const key in object) {
           ret[key] = toRef(object, key);
       }
+	logger.debug(`<<< Exiting toRefs(object=${object})`);
       return ret;
   }
   class ObjectRefImpl {
       constructor(_object, _key, _defaultValue) {
+		logger.debug(`>>> Entering constructor(_object=${_object},_key=${_key},_defaultValue=${_defaultValue})`);
           this._object = _object;
           this._key = _key;
           this._defaultValue = _defaultValue;
           this.__v_isRef = true;
+		logger.debug(`<<< Exiting constructor(_object=${_object},_key=${_key},_defaultValue=${_defaultValue})`);
       }
       get value() {
           const val = this._object[this._key];
@@ -1564,7 +1753,9 @@ var Vue = (function (exports) {
       }
   }
   function toRef(object, key, defaultValue) {
+	logger.debug(`>>> Entering toRef(object=${object},key=${key},defaultValue=${defaultValue})`);
       const val = object[key];
+	logger.debug(`<<< Exiting toRef(object=${object},key=${key},defaultValue=${defaultValue})`);
       return isRef(val)
           ? val
           : new ObjectRefImpl(object, key, defaultValue);
@@ -1573,6 +1764,7 @@ var Vue = (function (exports) {
   var _a;
   class ComputedRefImpl {
       constructor(getter, _setter, isReadonly, isSSR) {
+		logger.debug(`>>> Entering constructor(getter=${getter},_setter=${_setter},isReadonly=${isReadonly},isSSR=${isSSR})`);
           this._setter = _setter;
           this.dep = undefined;
           this.__v_isRef = true;
@@ -1587,6 +1779,7 @@ var Vue = (function (exports) {
           this.effect.computed = this;
           this.effect.active = this._cacheable = !isSSR;
           this["__v_isReadonly" /* ReactiveFlags.IS_READONLY */] = isReadonly;
+		logger.debug(`<<< Exiting constructor(getter=${getter},_setter=${_setter},isReadonly=${isReadonly},isSSR=${isSSR})`);
       }
       get value() {
           // the computed ref may get wrapped by other proxies e.g. readonly() #3376
@@ -1628,12 +1821,17 @@ var Vue = (function (exports) {
 
   const stack = [];
   function pushWarningContext(vnode) {
+	logger.debug(`>>> Entering pushWarningContext(vnode=${vnode})`);
       stack.push(vnode);
+	logger.debug(`<<< Exiting pushWarningContext(vnode=${vnode})`);
   }
   function popWarningContext() {
+	logger.debug('>>> Entering popWarningContext()');
       stack.pop();
+	logger.debug('<<< Exiting popWarningContext()');
   }
   function warn(msg, ...args) {
+	logger.debug(`>>> Entering warn(msg=${msg})`);
       // avoid props formatting or warn handler tracking deps that might be mutated
       // during patch, leading to infinite recursion.
       pauseTracking();
@@ -1661,8 +1859,10 @@ var Vue = (function (exports) {
           console.warn(...warnArgs);
       }
       resetTracking();
+	logger.debug(`<<< Exiting warn(msg=${msg})`);
   }
   function getComponentTrace() {
+	logger.debug('>>> Entering getComponentTrace()');
       let currentVNode = stack[stack.length - 1];
       if (!currentVNode) {
           return [];
@@ -1685,27 +1885,33 @@ var Vue = (function (exports) {
           const parentInstance = currentVNode.component && currentVNode.component.parent;
           currentVNode = parentInstance && parentInstance.vnode;
       }
+	logger.debug('<<< Exiting getComponentTrace()');
       return normalizedStack;
   }
   /* istanbul ignore next */
   function formatTrace(trace) {
+	logger.debug(`>>> Entering formatTrace(trace=${trace})`);
       const logs = [];
       trace.forEach((entry, i) => {
           logs.push(...(i === 0 ? [] : [`\n`]), ...formatTraceEntry(entry));
       });
+	logger.debug(`<<< Exiting formatTrace(trace=${trace})`);
       return logs;
   }
   function formatTraceEntry({ vnode, recurseCount }) {
+	logger.debug('>>> Entering formatTraceEntry()');
       const postfix = recurseCount > 0 ? `... (${recurseCount} recursive calls)` : ``;
       const isRoot = vnode.component ? vnode.component.parent == null : false;
       const open = ` at <${formatComponentName(vnode.component, vnode.type, isRoot)}`;
       const close = `>` + postfix;
+	logger.debug('<<< Exiting formatTraceEntry()');
       return vnode.props
           ? [open, ...formatProps(vnode.props), close]
           : [open + close];
   }
   /* istanbul ignore next */
   function formatProps(props) {
+	logger.debug(`>>> Entering formatProps(props=${props})`);
       const res = [];
       const keys = Object.keys(props);
       keys.slice(0, 3).forEach(key => {
@@ -1714,10 +1920,12 @@ var Vue = (function (exports) {
       if (keys.length > 3) {
           res.push(` ...`);
       }
+	logger.debug(`<<< Exiting formatProps(props=${props})`);
       return res;
   }
   /* istanbul ignore next */
   function formatProp(key, value, raw) {
+	logger.debug(`>>> Entering formatProp(key=${key},value=${value},raw=${raw})`);
       if (isString(value)) {
           value = JSON.stringify(value);
           return raw ? value : [`${key}=${value}`];
@@ -1736,6 +1944,7 @@ var Vue = (function (exports) {
       }
       else {
           value = toRaw(value);
+		logger.debug(`<<< Exiting formatProp(key=${key},value=${value},raw=${raw})`);
           return raw ? value : [`${key}=`, value];
       }
   }
@@ -1743,6 +1952,7 @@ var Vue = (function (exports) {
    * @internal
    */
   function assertNumber(val, type) {
+	logger.debug(`>>> Entering assertNumber(val=${val},type=${type})`);
       if (val === undefined) {
           return;
       }
@@ -1752,6 +1962,7 @@ var Vue = (function (exports) {
       else if (isNaN(val)) {
           warn(`${type} is NaN - ` + 'the duration expression might be incorrect.');
       }
+	logger.debug(`<<< Exiting assertNumber(val=${val},type=${type})`);
   }
 
   const ErrorTypeStrings = {
@@ -1787,6 +1998,7 @@ var Vue = (function (exports) {
           'Please open an issue at https://new-issue.vuejs.org/?repo=vuejs/core'
   };
   function callWithErrorHandling(fn, instance, type, args) {
+	logger.debug(`>>> Entering callWithErrorHandling(fn=${fn},instance=${instance},type=${type},args=${args})`);
       let res;
       try {
           res = args ? fn(...args) : fn();
@@ -1794,9 +2006,11 @@ var Vue = (function (exports) {
       catch (err) {
           handleError(err, instance, type);
       }
+	logger.debug(`<<< Exiting callWithErrorHandling(fn=${fn},instance=${instance},type=${type},args=${args})`);
       return res;
   }
   function callWithAsyncErrorHandling(fn, instance, type, args) {
+	logger.debug(`>>> Entering callWithAsyncErrorHandling(fn=${fn},instance=${instance},type=${type},args=${args})`);
       if (isFunction(fn)) {
           const res = callWithErrorHandling(fn, instance, type, args);
           if (res && isPromise(res)) {
@@ -1810,9 +2024,11 @@ var Vue = (function (exports) {
       for (let i = 0; i < fn.length; i++) {
           values.push(callWithAsyncErrorHandling(fn[i], instance, type, args));
       }
+	logger.debug(`<<< Exiting callWithAsyncErrorHandling(fn=${fn},instance=${instance},type=${type},args=${args})`);
       return values;
   }
   function handleError(err, instance, type, throwInDev = true) {
+	logger.debug(`>>> Entering handleError(err=${err},instance=${instance},type=${type},throwInDev=${throwInDev})`);
       const contextVNode = instance ? instance.vnode : null;
       if (instance) {
           let cur = instance.parent;
@@ -1839,8 +2055,10 @@ var Vue = (function (exports) {
           }
       }
       logError(err, type, contextVNode, throwInDev);
+	logger.debug(`<<< Exiting handleError(err=${err},instance=${instance},type=${type},throwInDev=${throwInDev})`);
   }
   function logError(err, type, contextVNode, throwInDev = true) {
+	logger.debug(`>>> Entering logError(err=${err},type=${type},contextVNode=${contextVNode},throwInDev=${throwInDev})`);
       {
           const info = ErrorTypeStrings[type];
           if (contextVNode) {
@@ -1856,6 +2074,7 @@ var Vue = (function (exports) {
           }
           else {
               console.error(err);
+			logger.debug(`<<< Exiting logError(err=${err},type=${type},contextVNode=${contextVNode},throwInDev=${throwInDev})`);
           }
       }
   }
@@ -1871,7 +2090,9 @@ var Vue = (function (exports) {
   let currentFlushPromise = null;
   const RECURSION_LIMIT = 100;
   function nextTick(fn) {
+	logger.debug(`>>> Entering nextTick(fn=${fn})`);
       const p = currentFlushPromise || resolvedPromise;
+	logger.debug(`<<< Exiting nextTick(fn=${fn})`);
       return fn ? p.then(this ? fn.bind(this) : fn) : p;
   }
   // #2768
@@ -1879,6 +2100,7 @@ var Vue = (function (exports) {
   // so that the queue maintains the increasing order of job's id,
   // which can prevent the job from being skipped and also can avoid repeated patching.
   function findInsertionIndex(id) {
+	logger.debug(`>>> Entering findInsertionIndex(id=${id})`);
       // the start index should be `flushIndex + 1`
       let start = flushIndex + 1;
       let end = queue.length;
@@ -1887,9 +2109,11 @@ var Vue = (function (exports) {
           const middleJobId = getId(queue[middle]);
           middleJobId < id ? (start = middle + 1) : (end = middle);
       }
+	logger.debug(`<<< Exiting findInsertionIndex(id=${id})`);
       return start;
   }
   function queueJob(job) {
+	logger.debug(`>>> Entering queueJob(job=${job})`);
       // the dedupe search uses the startIndex argument of Array.includes()
       // by default the search index includes the current job that is being run
       // so it cannot recursively trigger itself again.
@@ -1905,21 +2129,27 @@ var Vue = (function (exports) {
               queue.splice(findInsertionIndex(job.id), 0, job);
           }
           queueFlush();
+		logger.debug(`<<< Exiting queueJob(job=${job})`);
       }
   }
   function queueFlush() {
+	logger.debug('>>> Entering queueFlush()');
       if (!isFlushing && !isFlushPending) {
           isFlushPending = true;
           currentFlushPromise = resolvedPromise.then(flushJobs);
+		logger.debug('<<< Exiting queueFlush()');
       }
   }
   function invalidateJob(job) {
+	logger.debug(`>>> Entering invalidateJob(job=${job})`);
       const i = queue.indexOf(job);
       if (i > flushIndex) {
           queue.splice(i, 1);
+		logger.debug(`<<< Exiting invalidateJob(job=${job})`);
       }
   }
   function queuePostFlushCb(cb) {
+	logger.debug(`>>> Entering queuePostFlushCb(cb=${cb})`);
       if (!isArray(cb)) {
           if (!activePostFlushCbs ||
               !activePostFlushCbs.includes(cb, cb.allowRecurse ? postFlushIndex + 1 : postFlushIndex)) {
@@ -1933,6 +2163,7 @@ var Vue = (function (exports) {
           pendingPostFlushCbs.push(...cb);
       }
       queueFlush();
+	logger.debug(`<<< Exiting queuePostFlushCb(cb=${cb})`);
   }
   function flushPreFlushCbs(seen, 
   // if currently flushing, skip the current job itself
@@ -1953,6 +2184,7 @@ var Vue = (function (exports) {
       }
   }
   function flushPostFlushCbs(seen) {
+	logger.debug(`>>> Entering flushPostFlushCbs(seen=${seen})`);
       if (pendingPostFlushCbs.length) {
           const deduped = [...new Set(pendingPostFlushCbs)];
           pendingPostFlushCbs.length = 0;
@@ -1975,9 +2207,11 @@ var Vue = (function (exports) {
           activePostFlushCbs = null;
           postFlushIndex = 0;
       }
+	logger.debug(`<<< Exiting flushPostFlushCbs(seen=${seen})`);
   }
   const getId = (job) => job.id == null ? Infinity : job.id;
   const comparator = (a, b) => {
+	logger.debug(`>>> Entering comparator(a=${a},b=${b})`);
       const diff = getId(a) - getId(b);
       if (diff === 0) {
           if (a.pre && !b.pre)
@@ -1988,6 +2222,7 @@ var Vue = (function (exports) {
       return diff;
   };
   function flushJobs(seen) {
+	logger.debug(`>>> Entering flushJobs(seen=${seen})`);
       isFlushPending = false;
       isFlushing = true;
       {
@@ -2019,6 +2254,8 @@ var Vue = (function (exports) {
                   callWithErrorHandling(job, null, 14 /* ErrorCodes.SCHEDULER */);
               }
           }
+		logger.debug(`>>> Entering checkRecursiveUpdates(seen=${seen},fn=${fn})`);
+		logger.debug(`<<< Exiting checkRecursiveUpdates(seen=${seen},fn=${fn})`);
       }
       finally {
           flushIndex = 0;
@@ -2030,10 +2267,12 @@ var Vue = (function (exports) {
           // keep flushing until it drains.
           if (queue.length || pendingPostFlushCbs.length) {
               flushJobs(seen);
+			logger.debug(`<<< Exiting flushJobs(seen=${seen})`);
           }
       }
   }
   function checkRecursiveUpdates(seen, fn) {
+	logger.debug(`>>> Entering checkRecursiveUpdates(seen=${seen},fn=${fn})`);
       if (!seen.has(fn)) {
           seen.set(fn, 1);
       }
@@ -2047,6 +2286,7 @@ var Vue = (function (exports) {
                   `dependencies and thus recursively triggering itself. Possible sources ` +
                   `include component template, render function, updated hook or ` +
                   `watcher source function.`);
+			logger.debug(`<<< Exiting checkRecursiveUpdates(seen=${seen},fn=${fn})`);
               return true;
           }
           else {
@@ -2072,6 +2312,7 @@ var Vue = (function (exports) {
   }
   const map = new Map();
   function registerHMR(instance) {
+	logger.debug(`>>> Entering registerHMR(instance=${instance})`);
       const id = instance.type.__hmrId;
       let record = map.get(id);
       if (!record) {
@@ -2079,11 +2320,15 @@ var Vue = (function (exports) {
           record = map.get(id);
       }
       record.instances.add(instance);
+	logger.debug(`<<< Exiting registerHMR(instance=${instance})`);
   }
   function unregisterHMR(instance) {
+	logger.debug(`>>> Entering unregisterHMR(instance=${instance})`);
       map.get(instance.type.__hmrId).instances.delete(instance);
+	logger.debug(`<<< Exiting unregisterHMR(instance=${instance})`);
   }
   function createRecord(id, initialDef) {
+	logger.debug(`>>> Entering createRecord(id=${id},initialDef=${initialDef})`);
       if (map.has(id)) {
           return false;
       }
@@ -2091,12 +2336,16 @@ var Vue = (function (exports) {
           initialDef: normalizeClassComponent(initialDef),
           instances: new Set()
       });
+	logger.debug(`<<< Exiting createRecord(id=${id},initialDef=${initialDef})`);
       return true;
   }
   function normalizeClassComponent(component) {
+	logger.debug(`>>> Entering normalizeClassComponent(component=${component})`);
+	logger.debug(`<<< Exiting normalizeClassComponent(component=${component})`);
       return isClassComponent(component) ? component.__vccOpts : component;
   }
   function rerender(id, newRender) {
+	logger.debug(`>>> Entering rerender(id=${id},newRender=${newRender})`);
       const record = map.get(id);
       if (!record) {
           return;
@@ -2114,8 +2363,10 @@ var Vue = (function (exports) {
           instance.update();
           isHmrUpdating = false;
       });
+	logger.debug(`<<< Exiting rerender(id=${id},newRender=${newRender})`);
   }
   function reload(id, newComp) {
+	logger.debug(`>>> Entering reload(id=${id},newComp=${newComp})`);
       const record = map.get(id);
       if (!record)
           return;
@@ -2168,16 +2419,21 @@ var Vue = (function (exports) {
               hmrDirtyComponents.delete(normalizeClassComponent(instance.type));
           }
       });
+	logger.debug(`<<< Exiting reload(id=${id},newComp=${newComp})`);
   }
   function updateComponentDef(oldComp, newComp) {
+	logger.debug(`>>> Entering updateComponentDef(oldComp=${oldComp},newComp=${newComp})`);
       extend(oldComp, newComp);
       for (const key in oldComp) {
           if (key !== '__file' && !(key in newComp)) {
               delete oldComp[key];
+			logger.debug(`<<< Exiting updateComponentDef(oldComp=${oldComp},newComp=${newComp})`);
           }
       }
   }
   function tryWrap(fn) {
+	logger.debug(`>>> Entering tryWrap(fn=${fn})`);
+	logger.debug(`<<< Exiting tryWrap(fn=${fn})`);
       return (id, arg) => {
           try {
               return fn(id, arg);
@@ -2202,6 +2458,7 @@ var Vue = (function (exports) {
       }
   }
   function setDevtoolsHook(hook, target) {
+	logger.debug(`>>> Entering setDevtoolsHook(hook=${hook},target=${target})`);
       var _a, _b;
       exports.devtools = hook;
       if (exports.devtools) {
@@ -2237,18 +2494,23 @@ var Vue = (function (exports) {
           // non-browser env, assume not installed
           devtoolsNotInstalled = true;
           buffer = [];
+		logger.debug(`<<< Exiting setDevtoolsHook(hook=${hook},target=${target})`);
       }
   }
   function devtoolsInitApp(app, version) {
+	logger.debug(`>>> Entering devtoolsInitApp(app=${app},version=${version})`);
       emit$1("app:init" /* DevtoolsHooks.APP_INIT */, app, version, {
           Fragment,
           Text,
           Comment,
           Static
       });
+	logger.debug(`<<< Exiting devtoolsInitApp(app=${app},version=${version})`);
   }
   function devtoolsUnmountApp(app) {
+	logger.debug(`>>> Entering devtoolsUnmountApp(app=${app})`);
       emit$1("app:unmount" /* DevtoolsHooks.APP_UNMOUNT */, app);
+	logger.debug(`<<< Exiting devtoolsUnmountApp(app=${app})`);
   }
   const devtoolsComponentAdded = /*#__PURE__*/ createDevtoolsComponentHook("component:added" /* DevtoolsHooks.COMPONENT_ADDED */);
   const devtoolsComponentUpdated = 
@@ -2261,8 +2523,11 @@ var Vue = (function (exports) {
           !exports.devtools.cleanupBuffer(component)) {
           _devtoolsComponentRemoved(component);
       }
+	logger.debug(`<<< Exiting devtoolsComponentRemoved(component=${component})`);
   };
   function createDevtoolsComponentHook(hook) {
+	logger.debug(`>>> Entering createDevtoolsComponentHook(hook=${hook})`);
+	logger.debug(`<<< Exiting createDevtoolsComponentHook(hook=${hook})`);
       return (component) => {
           emit$1(hook, component.appContext.app, component.uid, component.parent ? component.parent.uid : undefined, component);
       };
@@ -2270,15 +2535,20 @@ var Vue = (function (exports) {
   const devtoolsPerfStart = /*#__PURE__*/ createDevtoolsPerformanceHook("perf:start" /* DevtoolsHooks.PERFORMANCE_START */);
   const devtoolsPerfEnd = /*#__PURE__*/ createDevtoolsPerformanceHook("perf:end" /* DevtoolsHooks.PERFORMANCE_END */);
   function createDevtoolsPerformanceHook(hook) {
+	logger.debug(`>>> Entering createDevtoolsPerformanceHook(hook=${hook})`);
+	logger.debug(`<<< Exiting createDevtoolsPerformanceHook(hook=${hook})`);
       return (component, type, time) => {
           emit$1(hook, component.appContext.app, component.uid, component, type, time);
       };
   }
   function devtoolsComponentEmit(component, event, params) {
+	logger.debug(`>>> Entering devtoolsComponentEmit(component=${component},event=${event},params=${params})`);
       emit$1("component:emit" /* DevtoolsHooks.COMPONENT_EMIT */, component.appContext.app, component, event, params);
+	logger.debug(`<<< Exiting devtoolsComponentEmit(component=${component},event=${event},params=${params})`);
   }
 
   function emit(instance, event, ...rawArgs) {
+	logger.debug(`>>> Entering emit(instance=${instance},event=${event})`);
       if (instance.isUnmounted)
           return;
       const props = instance.vnode.props || EMPTY_OBJ;
@@ -2353,8 +2623,10 @@ var Vue = (function (exports) {
           instance.emitted[handlerName] = true;
           callWithAsyncErrorHandling(onceHandler, instance, 6 /* ErrorCodes.COMPONENT_EVENT_HANDLER */, args);
       }
+	logger.debug(`<<< Exiting emit(instance=${instance},event=${event})`);
   }
   function normalizeEmitsOptions(comp, appContext, asMixin = false) {
+	logger.debug(`>>> Entering normalizeEmitsOptions(comp=${comp},appContext=${appContext},asMixin=${asMixin})`);
       const cache = appContext.emitsCache;
       const cached = cache.get(comp);
       if (cached !== undefined) {
@@ -2366,10 +2638,12 @@ var Vue = (function (exports) {
       let hasExtends = false;
       if (!isFunction(comp)) {
           const extendEmits = (raw) => {
+			logger.debug(`>>> Entering extendEmits(raw=${raw})`);
               const normalizedFromExtend = normalizeEmitsOptions(raw, appContext, true);
               if (normalizedFromExtend) {
                   hasExtends = true;
                   extend(normalized, normalizedFromExtend);
+				logger.debug(`<<< Exiting extendEmits(raw=${raw})`);
               }
           };
           if (!asMixin && appContext.mixins.length) {
@@ -2397,16 +2671,19 @@ var Vue = (function (exports) {
       if (isObject(comp)) {
           cache.set(comp, normalized);
       }
+	logger.debug(`<<< Exiting normalizeEmitsOptions(comp=${comp},appContext=${appContext},asMixin=${asMixin})`);
       return normalized;
   }
   // Check if an incoming prop key is a declared emit event listener.
   // e.g. With `emits: { click: null }`, props named `onClick` and `onclick` are
   // both considered matched listeners.
   function isEmitListener(options, key) {
+	logger.debug(`>>> Entering isEmitListener(options=${options},key=${key})`);
       if (!options || !isOn(key)) {
           return false;
       }
       key = key.slice(2).replace(/Once$/, '');
+	logger.debug(`<<< Exiting isEmitListener(options=${options},key=${key})`);
       return (hasOwn(options, key[0].toLowerCase() + key.slice(1)) ||
           hasOwn(options, hyphenate(key)) ||
           hasOwn(options, key));
@@ -2429,9 +2706,11 @@ var Vue = (function (exports) {
    * ```
    */
   function setCurrentRenderingInstance(instance) {
+	logger.debug(`>>> Entering setCurrentRenderingInstance(instance=${instance})`);
       const prev = currentRenderingInstance;
       currentRenderingInstance = instance;
       currentScopeId = (instance && instance.type.__scopeId) || null;
+	logger.debug(`<<< Exiting setCurrentRenderingInstance(instance=${instance})`);
       return prev;
   }
   /**
@@ -2439,7 +2718,9 @@ var Vue = (function (exports) {
    * @private compiler helper
    */
   function pushScopeId(id) {
+	logger.debug(`>>> Entering pushScopeId(id=${id})`);
       currentScopeId = id;
+	logger.debug(`<<< Exiting pushScopeId(id=${id})`);
   }
   /**
    * Technically we no longer need this after 3.0.8 but we need to keep the same
@@ -2447,7 +2728,9 @@ var Vue = (function (exports) {
    * @private
    */
   function popScopeId() {
+	logger.debug('>>> Entering popScopeId()');
       currentScopeId = null;
+	logger.debug('<<< Exiting popScopeId()');
   }
   /**
    * Only for backwards compat
@@ -2467,6 +2750,7 @@ var Vue = (function (exports) {
           return fn;
       }
       const renderFnWithContext = (...args) => {
+		logger.debug('>>> Entering renderFnWithContext()');
           // If a user calls a compiled slot inside a template expression (#1745), it
           // can mess up block tracking, so by default we disable block tracking and
           // force bail out when invoking a compiled slot (indicated by the ._d flag).
@@ -2489,6 +2773,7 @@ var Vue = (function (exports) {
           {
               devtoolsComponentUpdated(ctx);
           }
+		logger.debug('<<< Exiting renderFnWithContext()');
           return res;
       };
       // mark normalized to avoid duplicated wrapping
@@ -2509,9 +2794,12 @@ var Vue = (function (exports) {
    */
   let accessedAttrs = false;
   function markAttrsAccessed() {
+	logger.debug('>>> Entering markAttrsAccessed()');
       accessedAttrs = true;
+	logger.debug('<<< Exiting markAttrsAccessed()');
   }
   function renderComponentRoot(instance) {
+	logger.debug(`>>> Entering renderComponentRoot(instance=${instance})`);
       const { type: Component, vnode, proxy, withProxy, props, propsOptions: [propsOptions], slots, attrs, emit, render, renderCache, data, setupState, ctx, inheritAttrs } = instance;
       let result;
       let fallthroughAttrs;
@@ -2538,7 +2826,9 @@ var Vue = (function (exports) {
                   ? render(props, true
                       ? {
                           get attrs() {
+							logger.debug('>>> Entering attrs()');
                               markAttrsAccessed();
+							logger.debug('<<< Exiting attrs()');
                               return attrs;
                           },
                           slots,
@@ -2564,6 +2854,8 @@ var Vue = (function (exports) {
       if (result.patchFlag > 0 &&
           result.patchFlag & 2048 /* PatchFlags.DEV_ROOT_FRAGMENT */) {
           [root, setRoot] = getChildRoot(result);
+		logger.debug(`>>> Entering setRoot(updatedRoot=${updatedRoot})`);
+		logger.debug(`<<< Exiting setRoot(updatedRoot=${updatedRoot})`);
       }
       if (fallthroughAttrs && inheritAttrs !== false) {
           const keys = Object.keys(fallthroughAttrs);
@@ -2639,6 +2931,7 @@ var Vue = (function (exports) {
           result = root;
       }
       setCurrentRenderingInstance(prev);
+	logger.debug(`<<< Exiting renderComponentRoot(instance=${instance})`);
       return result;
   }
   /**
@@ -2670,6 +2963,7 @@ var Vue = (function (exports) {
       return [normalizeVNode(childRoot), setRoot];
   };
   function filterSingleRoot(children) {
+	logger.debug(`>>> Entering filterSingleRoot(children=${children})`);
       let singleRoot;
       for (let i = 0; i < children.length; i++) {
           const child = children[i];
@@ -2689,15 +2983,18 @@ var Vue = (function (exports) {
               return;
           }
       }
+	logger.debug(`<<< Exiting filterSingleRoot(children=${children})`);
       return singleRoot;
   }
   const getFunctionalFallthrough = (attrs) => {
+	logger.debug(`>>> Entering getFunctionalFallthrough(attrs=${attrs})`);
       let res;
       for (const key in attrs) {
           if (key === 'class' || key === 'style' || isOn(key)) {
               (res || (res = {}))[key] = attrs[key];
           }
       }
+	logger.debug(`<<< Exiting getFunctionalFallthrough(attrs=${attrs})`);
       return res;
   };
   const filterModelListeners = (attrs, props) => {
@@ -2715,6 +3012,7 @@ var Vue = (function (exports) {
       );
   };
   function shouldUpdateComponent(prevVNode, nextVNode, optimized) {
+	logger.debug(`>>> Entering shouldUpdateComponent(prevVNode=${prevVNode},nextVNode=${nextVNode},optimized=${optimized})`);
       const { props: prevProps, children: prevChildren, component } = prevVNode;
       const { props: nextProps, children: nextChildren, patchFlag } = nextVNode;
       const emits = component.emitsOptions;
@@ -2769,11 +3067,13 @@ var Vue = (function (exports) {
           if (!nextProps) {
               return true;
           }
+	logger.debug(`<<< Exiting shouldUpdateComponent(prevVNode=${prevVNode},nextVNode=${nextVNode},optimized=${optimized})`);
           return hasPropsChanged(prevProps, nextProps, emits);
       }
       return false;
   }
   function hasPropsChanged(prevProps, nextProps, emitsOptions) {
+	logger.debug(`>>> Entering hasPropsChanged(prevProps=${prevProps},nextProps=${nextProps},emitsOptions=${emitsOptions})`);
       const nextKeys = Object.keys(nextProps);
       if (nextKeys.length !== Object.keys(prevProps).length) {
           return true;
@@ -2785,6 +3085,7 @@ var Vue = (function (exports) {
               return true;
           }
       }
+	logger.debug(`<<< Exiting hasPropsChanged(prevProps=${prevProps},nextProps=${nextProps},emitsOptions=${emitsOptions})`);
       return false;
   }
   function updateHOCHostEl({ vnode, parent }, el // HostNode
@@ -2824,12 +3125,15 @@ var Vue = (function (exports) {
   const Suspense = (SuspenseImpl
       );
   function triggerEvent(vnode, name) {
+	logger.debug(`>>> Entering triggerEvent(vnode=${vnode},name=${name})`);
       const eventListener = vnode.props && vnode.props[name];
       if (isFunction(eventListener)) {
           eventListener();
+		logger.debug(`<<< Exiting triggerEvent(vnode=${vnode},name=${name})`);
       }
   }
   function mountSuspense(vnode, container, anchor, parentComponent, parentSuspense, isSVG, slotScopeIds, optimized, rendererInternals) {
+	logger.debug(`>>> Entering mountSuspense(vnode=${vnode},container=${container},anchor=${anchor},parentComponent=${parentComponent},parentSuspense=${parentSuspense},isSVG=${isSVG},slotScopeIds=${slotScopeIds},optimized=${optimized},rendererInternals=${rendererInternals})`);
       const { p: patch, o: { createElement } } = rendererInternals;
       const hiddenContainer = createElement('div');
       const suspense = (vnode.suspense = createSuspenseBoundary(vnode, parentSuspense, parentComponent, container, hiddenContainer, anchor, isSVG, slotScopeIds, optimized, rendererInternals));
@@ -2849,9 +3153,11 @@ var Vue = (function (exports) {
       else {
           // Suspense has no async deps. Just resolve.
           suspense.resolve();
+		logger.debug(`<<< Exiting mountSuspense(vnode=${vnode},container=${container},anchor=${anchor},parentComponent=${parentComponent},parentSuspense=${parentSuspense},isSVG=${isSVG},slotScopeIds=${slotScopeIds},optimized=${optimized},rendererInternals=${rendererInternals})`);
       }
   }
   function patchSuspense(n1, n2, container, anchor, parentComponent, isSVG, slotScopeIds, optimized, { p: patch, um: unmount, o: { createElement } }) {
+	logger.debug(`>>> Entering patchSuspense(n1=${n1},n2=${n2},container=${container},anchor=${anchor},parentComponent=${parentComponent},isSVG=${isSVG},slotScopeIds=${slotScopeIds},optimized=${optimized},p=${p})`);
       const suspense = (n2.suspense = n1.suspense);
       suspense.vnode = n2;
       n2.el = n1.el;
@@ -2865,6 +3171,7 @@ var Vue = (function (exports) {
               patch(pendingBranch, newBranch, suspense.hiddenContainer, null, parentComponent, suspense, isSVG, slotScopeIds, optimized);
               if (suspense.deps <= 0) {
                   suspense.resolve();
+				logger.debug(`<<< Exiting patchSuspense(n1=${n1},n2=${n2},container=${container},anchor=${anchor},parentComponent=${parentComponent},isSVG=${isSVG},slotScopeIds=${slotScopeIds},optimized=${optimized},p=${p})`);
               }
               else if (isInFallback) {
                   patch(activeBranch, newFallback, container, anchor, parentComponent, null, // fallback tree will not have suspense context
@@ -2955,6 +3262,7 @@ var Vue = (function (exports) {
   }
   let hasWarned = false;
   function createSuspenseBoundary(vnode, parent, parentComponent, container, hiddenContainer, anchor, isSVG, slotScopeIds, optimized, rendererInternals, isHydrating = false) {
+	logger.debug(`>>> Entering createSuspenseBoundary(vnode=${vnode},parent=${parent},parentComponent=${parentComponent},container=${container},hiddenContainer=${hiddenContainer},anchor=${anchor},isSVG=${isSVG},slotScopeIds=${slotScopeIds},optimized=${optimized},rendererInternals=${rendererInternals},isHydrating=${isHydrating})`);
       /* istanbul ignore if */
       if (!hasWarned) {
           hasWarned = true;
@@ -2984,6 +3292,7 @@ var Vue = (function (exports) {
           isUnmounted: false,
           effects: [],
           resolve(resume = false) {
+			logger.debug(`>>> Entering resolve(resume=${resume})`);
               {
                   if (!resume && !suspense.pendingBranch) {
                       throw new Error(`suspense.resolve() is called without a pending branch.`);
@@ -2995,6 +3304,7 @@ var Vue = (function (exports) {
               const { vnode, activeBranch, pendingBranch, pendingId, effects, parentComponent, container } = suspense;
               if (suspense.isHydrating) {
                   suspense.isHydrating = false;
+				logger.debug(`<<< Exiting resolve(resume=${resume})`);
               }
               else if (!resume) {
                   const delayEnter = activeBranch &&
@@ -3047,6 +3357,7 @@ var Vue = (function (exports) {
               triggerEvent(vnode, 'onResolve');
           },
           fallback(fallbackVNode) {
+			logger.debug(`>>> Entering fallback(fallbackVNode=${fallbackVNode})`);
               if (!suspense.pendingBranch) {
                   return;
               }
@@ -3055,6 +3366,7 @@ var Vue = (function (exports) {
               triggerEvent(vnode, 'onFallback');
               const anchor = next(activeBranch);
               const mountFallback = () => {
+				logger.debug('>>> Entering mountFallback()');
                   if (!suspense.isInFallback) {
                       return;
                   }
@@ -3062,6 +3374,7 @@ var Vue = (function (exports) {
                   patch(null, fallbackVNode, container, anchor, parentComponent, null, // fallback tree will not have suspense context
                   isSVG, slotScopeIds, optimized);
                   setActiveBranch(suspense, fallbackVNode);
+				logger.debug('<<< Exiting mountFallback()');
               };
               const delayEnter = fallbackVNode.transition && fallbackVNode.transition.mode === 'out-in';
               if (delayEnter) {
@@ -3074,17 +3387,21 @@ var Vue = (function (exports) {
               );
               if (!delayEnter) {
                   mountFallback();
+			logger.debug(`<<< Exiting fallback(fallbackVNode=${fallbackVNode})`);
               }
           },
           move(container, anchor, type) {
+			logger.debug(`>>> Entering move(container=${container},anchor=${anchor},type=${type})`);
               suspense.activeBranch &&
                   move(suspense.activeBranch, container, anchor, type);
               suspense.container = container;
+			logger.debug(`<<< Exiting move(container=${container},anchor=${anchor},type=${type})`);
           },
           next() {
               return suspense.activeBranch && next(suspense.activeBranch);
           },
           registerDep(instance, setupRenderEffect) {
+			logger.debug(`>>> Entering registerDep(instance=${instance},setupRenderEffect=${setupRenderEffect})`);
               const isInPendingSuspense = !!suspense.pendingBranch;
               if (isInPendingSuspense) {
                   suspense.deps++;
@@ -3133,22 +3450,27 @@ var Vue = (function (exports) {
                   // only decrease deps count if suspense is not already resolved
                   if (isInPendingSuspense && --suspense.deps === 0) {
                       suspense.resolve();
+					logger.debug(`<<< Exiting registerDep(instance=${instance},setupRenderEffect=${setupRenderEffect})`);
                   }
               });
           },
           unmount(parentSuspense, doRemove) {
+			logger.debug(`>>> Entering unmount(parentSuspense=${parentSuspense},doRemove=${doRemove})`);
               suspense.isUnmounted = true;
               if (suspense.activeBranch) {
                   unmount(suspense.activeBranch, parentComponent, parentSuspense, doRemove);
               }
               if (suspense.pendingBranch) {
                   unmount(suspense.pendingBranch, parentComponent, parentSuspense, doRemove);
+				logger.debug(`<<< Exiting unmount(parentSuspense=${parentSuspense},doRemove=${doRemove})`);
               }
           }
       };
+	logger.debug(`<<< Exiting createSuspenseBoundary(vnode=${vnode},parent=${parent},parentComponent=${parentComponent},container=${container},hiddenContainer=${hiddenContainer},anchor=${anchor},isSVG=${isSVG},slotScopeIds=${slotScopeIds},optimized=${optimized},rendererInternals=${rendererInternals},isHydrating=${isHydrating})`);
       return suspense;
   }
   function hydrateSuspense(node, vnode, parentComponent, parentSuspense, isSVG, slotScopeIds, optimized, rendererInternals, hydrateNode) {
+	logger.debug(`>>> Entering hydrateSuspense(node=${node},vnode=${vnode},parentComponent=${parentComponent},parentSuspense=${parentSuspense},isSVG=${isSVG},slotScopeIds=${slotScopeIds},optimized=${optimized},rendererInternals=${rendererInternals},hydrateNode=${hydrateNode})`);
       /* eslint-disable no-restricted-globals */
       const suspense = (vnode.suspense = createSuspenseBoundary(vnode, parentSuspense, parentComponent, node.parentNode, document.createElement('div'), null, isSVG, slotScopeIds, optimized, rendererInternals, true /* hydrating */));
       // there are two possible scenarios for server-rendered suspense:
@@ -3161,18 +3483,22 @@ var Vue = (function (exports) {
       if (suspense.deps === 0) {
           suspense.resolve();
       }
+	logger.debug(`<<< Exiting hydrateSuspense(node=${node},vnode=${vnode},parentComponent=${parentComponent},parentSuspense=${parentSuspense},isSVG=${isSVG},slotScopeIds=${slotScopeIds},optimized=${optimized},rendererInternals=${rendererInternals},hydrateNode=${hydrateNode})`);
       return result;
       /* eslint-enable no-restricted-globals */
   }
   function normalizeSuspenseChildren(vnode) {
+	logger.debug(`>>> Entering normalizeSuspenseChildren(vnode=${vnode})`);
       const { shapeFlag, children } = vnode;
       const isSlotChildren = shapeFlag & 32 /* ShapeFlags.SLOTS_CHILDREN */;
       vnode.ssContent = normalizeSuspenseSlot(isSlotChildren ? children.default : children);
+	logger.debug(`<<< Exiting normalizeSuspenseChildren(vnode=${vnode})`);
       vnode.ssFallback = isSlotChildren
           ? normalizeSuspenseSlot(children.fallback)
           : createVNode(Comment);
   }
   function normalizeSuspenseSlot(s) {
+	logger.debug(`>>> Entering normalizeSuspenseSlot(s=${s})`);
       let block;
       if (isFunction(s)) {
           const trackBlock = isBlockTreeEnabled && s._c;
@@ -3201,9 +3527,11 @@ var Vue = (function (exports) {
       if (block && !s.dynamicChildren) {
           s.dynamicChildren = block.filter(c => c !== s);
       }
+	logger.debug(`<<< Exiting normalizeSuspenseSlot(s=${s})`);
       return s;
   }
   function queueEffectWithSuspense(fn, suspense) {
+	logger.debug(`>>> Entering queueEffectWithSuspense(fn=${fn},suspense=${suspense})`);
       if (suspense && suspense.pendingBranch) {
           if (isArray(fn)) {
               suspense.effects.push(...fn);
@@ -3214,9 +3542,11 @@ var Vue = (function (exports) {
       }
       else {
           queuePostFlushCb(fn);
+		logger.debug(`<<< Exiting queueEffectWithSuspense(fn=${fn},suspense=${suspense})`);
       }
   }
   function setActiveBranch(suspense, branch) {
+	logger.debug(`>>> Entering setActiveBranch(suspense=${suspense},branch=${branch})`);
       suspense.activeBranch = branch;
       const { vnode, parentComponent } = suspense;
       const el = (vnode.el = branch.el);
@@ -3225,10 +3555,12 @@ var Vue = (function (exports) {
       if (parentComponent && parentComponent.subTree === vnode) {
           parentComponent.vnode.el = el;
           updateHOCHostEl(parentComponent, el);
+		logger.debug(`<<< Exiting setActiveBranch(suspense=${suspense},branch=${branch})`);
       }
   }
 
   function provide(key, value) {
+	logger.debug(`>>> Entering provide(key=${key},value=${value})`);
       if (!currentInstance) {
           {
               warn(`provide() can only be used inside setup().`);
@@ -3247,9 +3579,11 @@ var Vue = (function (exports) {
           }
           // TS doesn't allow symbol as index type
           provides[key] = value;
+		logger.debug(`<<< Exiting provide(key=${key},value=${value})`);
       }
   }
   function inject(key, defaultValue, treatDefaultAsFactory = false) {
+	logger.debug(`>>> Entering inject(key=${key},defaultValue=${defaultValue},treatDefaultAsFactory=${treatDefaultAsFactory})`);
       // fallback to `currentRenderingInstance` so that this can be called in
       // a functional component
       const instance = currentInstance || currentRenderingInstance;
@@ -3276,22 +3610,30 @@ var Vue = (function (exports) {
       else {
           warn(`inject() can only be used inside setup() or functional components.`);
       }
+	logger.debug(`<<< Exiting inject(key=${key},defaultValue=${defaultValue},treatDefaultAsFactory=${treatDefaultAsFactory})`);
   }
 
   // Simple effect.
   function watchEffect(effect, options) {
+	logger.debug(`>>> Entering watchEffect(effect=${effect},options=${options})`);
+	logger.debug(`<<< Exiting watchEffect(effect=${effect},options=${options})`);
       return doWatch(effect, null, options);
   }
   function watchPostEffect(effect, options) {
+	logger.debug(`>>> Entering watchPostEffect(effect=${effect},options=${options})`);
+	logger.debug(`<<< Exiting watchPostEffect(effect=${effect},options=${options})`);
       return doWatch(effect, null, Object.assign(Object.assign({}, options), { flush: 'post' }) );
   }
   function watchSyncEffect(effect, options) {
+	logger.debug(`>>> Entering watchSyncEffect(effect=${effect},options=${options})`);
+	logger.debug(`<<< Exiting watchSyncEffect(effect=${effect},options=${options})`);
       return doWatch(effect, null, Object.assign(Object.assign({}, options), { flush: 'sync' }) );
   }
   // initial value for watchers to trigger on undefined initial values
   const INITIAL_WATCHER_VALUE = {};
   // implementation
   function watch(source, cb, options) {
+	logger.debug(`>>> Entering watch(source=${source},cb=${cb},options=${options})`);
       if (!isFunction(cb)) {
           warn(`\`watch(fn, options?)\` signature has been moved to a separate API. ` +
               `Use \`watchEffect(fn, options?)\` instead. \`watch\` now only ` +

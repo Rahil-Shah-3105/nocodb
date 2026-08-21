@@ -1,4 +1,6 @@
+const logger = new Logger('CacheMgr');
 export function handleUncaughtErrors(process: NodeJS.Process) {
+logger.debug(`>>> Entering handleUncaughtErrors(process=${process})`);
   process.on('uncaughtException', (err) => {
     let handled = false;
     if ((err as any).code) {
@@ -11,6 +13,7 @@ export function handleUncaughtErrors(process: NodeJS.Process) {
       }
     }
     if (!handled) {
+	logger.debug(`<<< Exiting handleUncaughtErrors(process=${process})`);
       process.exit(1);
     }
   });

@@ -12,10 +12,12 @@ const props = withDefaults(defineProps<Props>(), {
 })
 
 function onIconInteract(e: Event) {
+console.debug(`>>> Entering onIconInteract(e=${e})`);
   // In the expanded record form the header row itself is clickable (it opens the field-edit
   // dropdown). Stop the icon's click/dblclick so reading the description never triggers it.
   // Other variants live inside headers without that behaviour.
   if (props.variant === 'expanded') e.stopPropagation()
+console.debug(`<<< Exiting onIconInteract(e=${e})`);
 }
 </script>
 

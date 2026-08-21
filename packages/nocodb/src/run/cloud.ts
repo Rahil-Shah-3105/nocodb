@@ -10,6 +10,7 @@ import path from 'node:path';
 import express from 'express';
 import cors from 'cors';
 import Noco from '~/Noco';
+const logger = new Logger('CacheMgr');
 import { handleUncaughtErrors } from '~/utils';
 
 handleUncaughtErrors(process);
@@ -35,20 +36,24 @@ let httpServer: http.Server | null = null;
 
 async function createServer(isMaster: boolean): Promise<http.Server> {
   const server = express();
+logger.debug(`createServer(isMaster=${isMaster}): server → ${server}`);
   server.enable('trust proxy');
   server.use(cors());
 
   // Add static file serving for the dashboard
   const ncGuiPath = path.join(__dirname, 'nc-gui');
+logger.debug(`createServer(isMaster=${isMaster}): ncGuiPath → ${ncGuiPath}`);
   process.env.NC_GUI_DIST_PATH = process.env.NC_GUI_DIST_PATH ?? ncGuiPath;
   server.use(process.env.NC_DASHBOARD_URL ?? '/', express.static(ncGuiPath));
 
   // if NC_DASHBOARD_URL is not set to /dashboard, then redirect '/dashboard'
   // to the path set in NC_DASHBOARD_URL
   if (!/^\/?dashboard\/?$/.test(process.env.NC_DASHBOARD_URL)) {
+	logger.debug(`>>> Entering createServer(isMaster=${isMaster})`);
     server.use('/dashboard', (req, res) => {
       // Extract the original query parameters
       const originalQueryParams = new URLSearchParams(req.query as any);
+	logger.debug(`createServer(isMaster=${isMaster}): originalQueryParams → ${originalQueryParams}`);
 
       // Build the redirect URL without including the host
       const redirectUrl = `${process.env.NC_DASHBOARD_URL}${
@@ -92,6 +97,8 @@ async function createServer(isMaster: boolean): Promise<http.Server> {
 
 async function gracefulShutdown(): Promise<void> {
   if (isShuttingDown) {
+	logger.debug('>>> Entering gracefulShutdown()');
+	logger.debug('<<< Exiting gracefulShutdown()');
     return;
   }
 
@@ -110,20 +117,26 @@ async function gracefulShutdown(): Promise<void> {
 
 function setupWorkerSignalHandlers(): void {
   const signals = ['SIGTERM', 'SIGINT', 'SIGHUP'] as const;
+logger.debug(`setupWorkerSignalHandlers(): signals → ${signals}`);
 
   signals.forEach((signal) => {
+	logger.debug('>>> Entering setupWorkerSignalHandlers()');
     process.on(signal, async () => {
       await gracefulShutdown();
       process.exit(0);
+	logger.debug('<<< Exiting setupWorkerSignalHandlers()');
     });
   });
 }
 
 function setupPrimarySignalHandlers(): void {
   const signals = ['SIGTERM', 'SIGINT', 'SIGHUP'] as const;
+logger.debug(`setupPrimarySignalHandlers(): signals → ${signals}`);
 
   signals.forEach((signal) => {
+	logger.debug('>>> Entering setupPrimarySignalHandlers()');
     process.on(signal, async () => {
+	logger.debug('<<< Exiting setupPrimarySignalHandlers()');
       if (isShuttingDown) {
         return;
       }
@@ -165,7 +178,9 @@ function setupPrimarySignalHandlers(): void {
       // Wait for all workers to exit
       let exitedWorkers = 0;
       const checkAllExited = () => {
+		logger.debug('>>> Entering checkAllExited()');
         exitedWorkers++;
+		logger.debug('<<< Exiting checkAllExited()');
         if (exitedWorkers >= workers.length) {
           clearTimeout(shutdownTimeout);
           console.log('All workers exited gracefully');
@@ -184,6 +199,7 @@ function setupPrimarySignalHandlers(): void {
 
 async function healthCheck(port: number): Promise<boolean> {
   return new Promise((resolve) => {
+logger.debug(`>>> Entering healthCheck(port=${port})`);
     const options = {
       hostname: 'localhost',
       port: port,
@@ -193,6 +209,7 @@ async function healthCheck(port: number): Promise<boolean> {
     };
 
     const req = http.request(options, (res) => {
+	const _start_healthCheck = Date.now();
       let data = '';
 
       res.on('data', (chunk) => {
@@ -210,6 +227,7 @@ async function healthCheck(port: number): Promise<boolean> {
                 response.uptime !== undefined,
             );
           } catch (error) {
+			logger.error(`Exception in healthCheck(port=${port}): ${(error as Error).message}`, error);
             resolve(false);
           }
         } else {
@@ -218,6 +236,8 @@ async function healthCheck(port: number): Promise<boolean> {
       });
     });
 
+	logger.info(`healthCheck(port=${port}): API call took ${Date.now() - _start_healthCheck} ms`);
+	logger.debug(`healthCheck(port=${port}): req → ${req}`);
     req.on('error', () => {
       resolve(false);
     });

@@ -74,6 +74,7 @@ const items = computed(() => {
 })
 
 const onTabClick = (item: ItemType) => {
+console.debug(`>>> Entering onTabClick(item=${item})`);
   if (item.locked) {
     handleUpgradePlan({ triggerSource: 'record-view-mode' })
     return

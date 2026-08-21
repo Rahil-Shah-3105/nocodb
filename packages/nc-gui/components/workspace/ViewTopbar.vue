@@ -44,19 +44,25 @@ const activeTabLabel = computed(() => {
 })
 
 function navigateToBases() {
+console.debug('>>> Entering navigateToBases()');
   const typeOrId = route.value.params.typeOrId || activeWorkspaceId.value || 'nc'
 
   router.push({ name: 'index-typeOrId', params: { typeOrId } })
+console.debug(`navigateToBases(): typeOrId → ${typeOrId}`);
 }
 
 function onWorkspaceCrumbClick() {
+console.debug('>>> Entering onWorkspaceCrumbClick()');
   if (activeTabKey.value === 'bases') return
 
   navigateToBases()
+console.debug('<<< Exiting onWorkspaceCrumbClick()');
 }
 
 function openCommandPalette() {
+console.debug('>>> Entering openCommandPalette()');
   commandPalette.value?.open()
+console.debug('<<< Exiting openCommandPalette()');
 }
 
 // Searching is only meaningful on the bases page — jump there when the user starts typing

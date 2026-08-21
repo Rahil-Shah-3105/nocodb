@@ -24,6 +24,7 @@ import type { InterfacePageDataApi } from '../lib/interfaceData'
 import { isInterfaceSyntheticViewId } from '../lib/interfaceData'
 import { dataEventSubscriptionKey } from '~/utils/realtimeUtils'
 import type { Row } from '#imports'
+const logger = NcDebug.initLogger()
 import { validateRowFilters } from '~/utils/dataUtils'
 import { NavigateDir } from '~/lib/enums'
 import { isUniqueConstraintViolationError } from '~/utils/errorUtils'
@@ -34,15 +35,18 @@ import { isUniqueConstraintViolationError } from '~/utils/errorUtils'
 // (~0.5s blank flicker) on every single-cell edit. Coerce to string for primitives
 // to match how group membership is decided elsewhere (`${payload[title]} === ${key}`).
 const isGroupByValueEqual = (a: unknown, b: unknown): boolean => {
+logger.debug(`>>> Entering isGroupByValueEqual(a=${a},b=${b})`);
   if (a === b) return true
   if (a == null || b == null) return a == null && b == null
   if (typeof a === 'object' || typeof b === 'object') {
     try {
       return JSON.stringify(a) === JSON.stringify(b)
     } catch {
+	logger.error(`Exception in isGroupByValueEqual(a=${a},b=${b}): (no error binding)`);
       return false
     }
   }
+logger.debug(`<<< Exiting isGroupByValueEqual(a=${a},b=${b})`);
   return String(a) === String(b)
 }
 
@@ -201,6 +205,7 @@ export function useInfiniteData(args: {
   })
 
   const evaluateButtonVisibility = (row: Record<string, any>): Record<string, boolean> | undefined => {
+	logger.debug(`>>> Entering evaluateButtonVisibility(row=${row})`);
     if (!buttonFilterColumns.value.length) return undefined
 
     const columns = meta.value?.columns as ColumnType[]
@@ -208,9 +213,11 @@ export function useInfiniteData(args: {
 
     const client = getBaseType(meta.value?.source_id)
     const result: Record<string, boolean> = {}
+	logger.debug(`evaluateButtonVisibility(row=${row}): client → ${client}`);
 
     for (const col of buttonFilterColumns.value) {
       const filters = (col.colOptions as any)?.filters as FilterType[]
+	logger.debug(`evaluateButtonVisibility(row=${row}): filters → ${filters}`);
       if (!filters?.length) continue
 
       const isValid = validateRowFilters(filters, row, columns, client, metas.value, meta.value?.base_id, {
@@ -222,6 +229,7 @@ export function useInfiniteData(args: {
       }
     }
 
+	logger.debug(`<<< Exiting evaluateButtonVisibility(row=${row})`);
     return Object.keys(result).length ? result : undefined
   }
 
@@ -331,6 +339,7 @@ export function useInfiniteData(args: {
   })
 
   const getDataCache = (path: Array<number> = []) => {
+	logger.debug(`>>> Entering getDataCache(path=${path})`);
     if (path.length === 0) {
       return {
         cachedRows,
@@ -345,12 +354,15 @@ export function useInfiniteData(args: {
     const key = path.join('-')
     const cachedData = groupDataCache.value.get(key)
 
+	logger.warn(`getDataCache(path=${path}): key → ${key}`);
+	logger.debug(`getDataCache(path=${path}): cachedData → ${cachedData}`);
     if (cachedData) {
       return cachedData
     }
 
     const currCount = callbacks?.getCount?.(path)
 
+	logger.debug(`getDataCache(path=${path}): currCount → ${currCount}`);
     const newCache = {
       cachedRows: ref<Map<number, Row>>(new Map<number, Row>()),
       chunkStates: ref<Array<'loading' | 'loaded' | undefined>>([]),
@@ -366,6 +378,7 @@ export function useInfiniteData(args: {
           const group = callbacks?.findGroupByPath?.(path)
           if (group) {
             group.count = value
+			logger.debug(`getDataCache(path=${path}): group.count → ${group.count}`);
           }
         },
       }),
@@ -380,6 +393,7 @@ export function useInfiniteData(args: {
       syncCount(path)
     }
     groupDataCache.value.set(key, newCache)
+	logger.debug(`<<< Exiting getDataCache(path=${path})`);
     return newCache
   }
 
@@ -410,6 +424,7 @@ export function useInfiniteData(args: {
       console.error('Error fetching chunk:', error)
       dataCache.chunkStates.value[chunkId] = undefined
     }
+	logger.debug(`<<< Exiting _fetchChunk(chunkId=${chunkId},path=${path},forceFetch=${forceFetch})`);
   }
 
   let pendingChunkRequests: Array<{
@@ -424,6 +439,7 @@ export function useInfiniteData(args: {
   const BATCH_TIMEOUT = 200
 
   async function loadBulkAggCommentsCount(allFormattedRows: Array<{ rows: Array<Row>; path: Array<number> }>) {
+	logger.debug(`>>> Entering loadBulkAggCommentsCount(allFormattedRows=${allFormattedRows})`);
     // Interface surfaces route through the adapter's interface-scoped op —
     // base commentCount 403s for interface-only collaborators, and the badge
     // must follow the page semantics (bound detail layout + Comments toggle).
@@ -434,10 +450,12 @@ export function useInfiniteData(args: {
     const allIds: string[] = []
     const rowIdToRowMap = new Map<string, Row>()
 
+	logger.debug(`loadBulkAggCommentsCount(allFormattedRows=${allFormattedRows}): rowIdToRowMap → ${rowIdToRowMap}`);
     for (const { rows } of allFormattedRows) {
       for (const row of rows) {
         const id = extractPkFromRow(row.row, meta?.value?.columns as ColumnType[])
         if (id) {
+		logger.debug(`loadBulkAggCommentsCount(allFormattedRows=${allFormattedRows}): id → ${id}`);
           allIds.push(id)
           rowIdToRowMap.set(id, row)
         }
@@ -466,16 +484,20 @@ export function useInfiniteData(args: {
     } catch (e) {
       console.error('Failed to load bulk aggregate comment count:', e)
     }
+	logger.debug(`<<< Exiting loadBulkAggCommentsCount(allFormattedRows=${allFormattedRows})`);
   }
 
   async function fetchChunkIndividually(chunkId: number, path: Array<number>) {
+	logger.debug(`>>> Entering fetchChunkIndividually(chunkId=${chunkId},path=${path})`);
     const dataCache = getDataCache(path)
     dataCache.chunkStates.value[chunkId] = 'loading'
+	logger.debug(`fetchChunkIndividually(chunkId=${chunkId},path=${path}): dataCache → ${dataCache}`);
     const offset = chunkId * CHUNK_SIZE
 
     try {
       const newItems = await loadData({ offset, limit: CHUNK_SIZE }, false, path)
       if (!newItems) {
+	logger.debug(`fetchChunkIndividually(chunkId=${chunkId},path=${path}): newItems → ${newItems}`);
         dataCache.chunkStates.value[chunkId] = undefined
         return
       }
@@ -487,6 +509,7 @@ export function useInfiniteData(args: {
     } catch (error) {
       console.error('Error fetching chunk:', error)
       dataCache.chunkStates.value[chunkId] = undefined
+	logger.debug(`<<< Exiting fetchChunkIndividually(chunkId=${chunkId},path=${path})`);
       throw error
     }
   }
@@ -524,6 +547,7 @@ export function useInfiniteData(args: {
   }
 
   async function processBatch() {
+	logger.debug('>>> Entering processBatch()');
     if (pendingChunkRequests.length === 0) return
 
     if (batchTimer) {
@@ -544,6 +568,7 @@ export function useInfiniteData(args: {
         const req = batch[i]
         const where = await callbacks?.getWhereFilter?.(req.path)
         const filterArrJson = (await callbacks?.getWhereFilterArr?.(req.path)) ?? []
+		logger.debug(`processBatch(): where → ${where}`);
         bulkRequests.push({
           where,
           offset: req.chunkId * CHUNK_SIZE,
@@ -581,6 +606,7 @@ export function useInfiniteData(args: {
       for (const request of batch) {
         try {
           const alias = `chunk_${request.chunkId}_${request.path.join('_')}`
+		logger.debug(`processBatch(): alias → ${alias}`);
           const chunkData = bulkResponse[alias]
           const dataCache = getDataCache(request.path)
 
@@ -654,13 +680,18 @@ export function useInfiniteData(args: {
           .catch((err) => request.reject(err))
       })
 
+	logger.error('Exception in processBatch():', (error as Error).message, error);
+	logger.debug(`processBatch(): promises → ${promises}`);
       await Promise.allSettled(promises)
     }
+	logger.debug('<<< Exiting processBatch()');
   }
 
   const fetchChunk = async (chunkId: number, path: Array<number> = [], forceFetch = false) => {
+	logger.debug(`>>> Entering fetchChunk(chunkId=${chunkId},path=${path},forceFetch=${forceFetch})`);
     const dataCache = getDataCache(path)
 
+	logger.debug(`fetchChunk(chunkId=${chunkId},path=${path},forceFetch=${forceFetch}): dataCache → ${dataCache}`);
     if (dataCache.chunkStates.value[chunkId] && !forceFetch) return
 
     // Skip chunks past the loaded row count — a viewport taller than the data
@@ -675,6 +706,7 @@ export function useInfiniteData(args: {
 
     const existingRequest = pendingChunkRequests.find((req) => req.chunkId === chunkId && req.path.join(',') === path.join(','))
 
+	logger.debug(`fetchChunk(chunkId=${chunkId},path=${path},forceFetch=${forceFetch}): existingRequest → ${existingRequest}`);
     if (existingRequest && !forceFetch) {
       return new Promise<void>((resolve, reject) => {
         const originalResolve = existingRequest.resolve
@@ -758,9 +790,11 @@ export function useInfiniteData(args: {
     dataCache.chunkStates.value = dataCache.chunkStates.value.map((state, chunkIndex) =>
       (chunkIndex >= safeStartChunk && chunkIndex <= safeEndChunk) || importantChunks.has(chunkIndex) ? state : undefined,
     )
+	logger.debug(`<<< Exiting clearCache(visibleStartIndex=${visibleStartIndex},visibleEndIndex=${visibleEndIndex},path=${path})`);
   }
 
   async function loadAggCommentsCount(formattedData: Array<Row>, path: Array<number> = []) {
+	logger.debug(`>>> Entering loadAggCommentsCount(formattedData=${formattedData},path=${path})`);
     // Same routing as loadBulkAggCommentsCount — interface surfaces use the
     // adapter's interface-scoped op.
     if (isPublic?.value) return
@@ -775,6 +809,7 @@ export function useInfiniteData(args: {
 
     const dataCache = getDataCache(path)
 
+	logger.debug(`loadAggCommentsCount(formattedData=${formattedData},path=${path}): dataCache → ${dataCache}`);
     try {
       const aggCommentCount = interfaceDataApi
         ? await interfaceDataApi.commentCounts?.(ids as string[])
@@ -800,6 +835,7 @@ export function useInfiniteData(args: {
     } catch (e) {
       console.error('Failed to load aggregate comment count:', e)
     }
+	logger.debug(`<<< Exiting loadAggCommentsCount(formattedData=${formattedData},path=${path})`);
   }
 
   let upgradeModalTimer: any
@@ -946,6 +982,7 @@ export function useInfiniteData(args: {
       for (let i = draggedIndex + 1; i <= finalTargetIndex; i++) {
         const row = newCachedRows.get(i)
         if (row) {
+		logger.debug(`updateRecordOrder(draggedIndex=${draggedIndex},targetIndex=${targetIndex},isFailed=${isFailed},path=${path}): row → ${row}`);
           const newIndex = i - 1
           row.rowMeta.rowIndex = newIndex
           newCachedRows.set(newIndex, row)
@@ -957,6 +994,7 @@ export function useInfiniteData(args: {
 
     const indices = new Set<number>()
 
+	logger.debug(`updateRecordOrder(draggedIndex=${draggedIndex},targetIndex=${targetIndex},isFailed=${isFailed},path=${path}): indices → ${indices}`);
     for (const [_, row] of newCachedRows) {
       if (indices.has(row.rowMeta.rowIndex)) {
         console.error('Duplicate index detected:', _, row.rowMeta.rowIndex)
@@ -986,25 +1024,33 @@ export function useInfiniteData(args: {
           message.error(`Failed to update record order: ${e}`)
         })
     }
+		logger.error(`Exception in updateRecordOrder(draggedIndex=${draggedIndex},targetIndex=${targetIndex},isFailed=${isFailed},path=${path}): (no error binding)`);
 
     dataCache.cachedRows.value = newCachedRows
+	logger.debug(`<<< Exiting updateRecordOrder(draggedIndex=${draggedIndex},targetIndex=${targetIndex},isFailed=${isFailed},path=${path})`);
   }
 
   const navigateToSiblingRow = async (dir: NavigateDir) => {
+	logger.debug(`>>> Entering navigateToSiblingRow(dir=${dir})`);
     const path = routeQuery.value?.path?.length === 0 ? [] : (routeQuery.value?.path?.split('-') ?? []).map((c) => +c)
     const expandedRowIndex = await getExpandedRowIndexWithWait(path)
     if (expandedRowIndex === -1) return
+	logger.debug(`navigateToSiblingRow(dir=${dir}): path → ${path}`);
+	logger.debug(`navigateToSiblingRow(dir=${dir}): expandedRowIndex → ${expandedRowIndex}`);
 
     const dataCache = getDataCache(path)
 
+	logger.debug(`navigateToSiblingRow(dir=${dir}): dataCache → ${dataCache}`);
     const siblingIndex = expandedRowIndex + (dir === NavigateDir.NEXT ? 1 : -1)
 
+	logger.debug(`navigateToSiblingRow(dir=${dir}): siblingIndex → ${siblingIndex}`);
     if (siblingIndex < 0 || siblingIndex >= dataCache.totalRows.value) {
       return message.info(t('msg.info.noMoreRecords'))
     }
 
     let row = dataCache.cachedRows.value.get(siblingIndex)
 
+	logger.debug(`navigateToSiblingRow(dir=${dir}): row → ${row}`);
     if (!row) {
       await getRows(siblingIndex, CHUNK_SIZE, path)
       row = dataCache.cachedRows.value.get(siblingIndex)
@@ -1014,13 +1060,17 @@ export function useInfiniteData(args: {
 
     const rowId = extractPkFromRow(row.row, meta.value?.columns as ColumnType[])
     if (rowId) {
+	logger.debug(`navigateToSiblingRow(dir=${dir}): rowId → ${rowId}`);
       await router.push({
         query: {
           ...routeQuery.value,
           rowId,
         },
       })
+	logger.debug(`>>> Entering getRows(startIndex=${startIndex},endIndex=${endIndex},path=${path})`);
+	logger.debug(`<<< Exiting getRows(startIndex=${startIndex},endIndex=${endIndex},path=${path})`);
     }
+	logger.debug(`<<< Exiting navigateToSiblingRow(dir=${dir})`);
   }
 
   // Remove invalid and moved(group change) rows from the cache
@@ -1180,12 +1230,15 @@ export function useInfiniteData(args: {
       if (isDifferent && shouldBeAfter) return true
     }
 
+	logger.debug(`<<< Exiting willSortOrderChange(row=${row},newData=${newData},path=${path})`);
     return false
   }
 
   const getContinuousRanges = (cachedRows: Map<number, Row>) => {
+	logger.debug(`>>> Entering getContinuousRanges(cachedRows=${cachedRows})`);
     const indexes = Array.from(cachedRows.keys()).sort((a, b) => a - b)
     const ranges: { start: number; end: number }[] = []
+	logger.debug(`getContinuousRanges(cachedRows=${cachedRows}): indexes → ${indexes}`);
 
     let rangeStart = indexes[0]
     let prev = indexes[0]
@@ -1199,6 +1252,7 @@ export function useInfiniteData(args: {
       prev = current
     }
 
+	logger.debug(`<<< Exiting getContinuousRanges(cachedRows=${cachedRows})`);
     return ranges
   }
 
@@ -1326,11 +1380,14 @@ export function useInfiniteData(args: {
 
     // Notifies UI to update based on sorted data.
     callbacks?.syncVisibleData?.()
+	logger.debug(`<<< Exiting applySorting(rows=${rows},path=${path})`);
   }
 
   function addEmptyRow(newRowIndex?: number, metaValue = meta.value, rowOverwrite = {}, path: Array<number> = []) {
+	logger.debug(`>>> Entering addEmptyRow(newRowIndex=${newRowIndex},metaValue=${metaValue},rowOverwrite=${rowOverwrite},path=${path})`);
     const dataCache = getDataCache(path)
 
+	logger.debug(`addEmptyRow(newRowIndex=${newRowIndex},metaValue=${metaValue},rowOverwrite=${rowOverwrite},path=${path}): dataCache → ${dataCache}`);
     if (ncIsUndefined(newRowIndex) || ncIsNull(newRowIndex)) {
       newRowIndex = dataCache.totalRows.value
     }
@@ -1340,6 +1397,7 @@ export function useInfiniteData(args: {
         .filter(([index]) => index >= newRowIndex)
         .sort((a, b) => b[0] - a[0])
 
+	logger.debug(`addEmptyRow(newRowIndex=${newRowIndex},metaValue=${metaValue},rowOverwrite=${rowOverwrite},path=${path}): entriesToShift → ${entriesToShift}`);
       for (const [index, rowData] of entriesToShift) {
         const shiftedRowData = {
           ...rowData,
@@ -1369,14 +1427,18 @@ export function useInfiniteData(args: {
     dataCache.totalRows.value++
     callbacks?.syncVisibleData?.()
 
+	logger.debug(`<<< Exiting addEmptyRow(newRowIndex=${newRowIndex},metaValue=${metaValue},rowOverwrite=${rowOverwrite},path=${path})`);
     return newRow
   }
 
   async function deleteRow(rowIndex: number, path: Array<number> = []) {
+	logger.debug(`>>> Entering deleteRow(rowIndex=${rowIndex},path=${path})`);
     const dataCache = getDataCache(path)
     try {
+	logger.debug(`deleteRow(rowIndex=${rowIndex},path=${path}): dataCache → ${dataCache}`);
       const row = dataCache.cachedRows.value.get(rowIndex)
       if (!row) return
+	logger.debug(`deleteRow(rowIndex=${rowIndex},path=${path}): row → ${row}`);
 
       if (!row.rowMeta.new) {
         const id = meta?.value?.columns
@@ -1384,6 +1446,7 @@ export function useInfiniteData(args: {
           .map((c) => row.row[c.title!])
           .join('___')
 
+		logger.debug(`deleteRow(rowIndex=${rowIndex},path=${path}): id → ${id}`);
         // Interface pages must not touch base-scoped data endpoints — an
         // interface-only collaborator has no base role and 403s on them.
         // Route the pre-delete snapshot read through the page-scoped adapter
@@ -1402,6 +1465,7 @@ export function useInfiniteData(args: {
 
         const deleted = await deleteRowById(id as string, undefined, path)
         if (!deleted) {
+		logger.debug(`deleteRow(rowIndex=${rowIndex},path=${path}): deleted → ${deleted}`);
           return
         }
 
@@ -1414,6 +1478,8 @@ export function useInfiniteData(args: {
       const rowsToShift = rows.filter(([index]) => index > rowIndex)
       rowsToShift.sort((a, b) => a[0] - b[0])
 
+	logger.debug(`deleteRow(rowIndex=${rowIndex},path=${path}): rows → ${rows}`);
+	logger.debug(`deleteRow(rowIndex=${rowIndex},path=${path}): rowsToShift → ${rowsToShift}`);
       for (const [index, row] of rowsToShift) {
         const newIndex = index - 1
         row.rowMeta.rowIndex = newIndex
@@ -1433,7 +1499,12 @@ export function useInfiniteData(args: {
       console.error(e)
 
       message.error(`${t('msg.error.deleteRowFailed')}: ${await extractSdkResponseErrorMsg(e)}`)
+	logger.debug(`>>> Entering syncCount(path=${path},throwError=${throwError},showToastMessage=${showToastMessage})`);
+	logger.debug(`syncCount(path=${path},throwError=${throwError},showToastMessage=${showToastMessage}): totalRowsWithoutSearchQuery.value → ${totalRowsWithoutSearchQuery.value}`);
+	logger.error(`Exception in syncCount(path=${path},throwError=${throwError},showToastMessage=${showToastMessage}): ${(error as Error).message}`, error);
+	logger.debug(`<<< Exiting syncCount(path=${path},throwError=${throwError},showToastMessage=${showToastMessage})`);
     }
+	logger.debug(`<<< Exiting deleteRow(rowIndex=${rowIndex},path=${path})`);
   }
 
   async function insertRow(
@@ -1702,6 +1773,7 @@ export function useInfiniteData(args: {
 
     await new Promise((resolve) => {
       const checkStatus = () => {
+		logger.debug('>>> Entering checkStatus()');
         cachedRow = dataCache.cachedRows.value.get(row.rowMeta.rowIndex!)
         // Wait until either the row is not saving OR the row is not new
         const isComplete = !cachedRow?.rowMeta?.saving || !cachedRow?.rowMeta?.new
@@ -1711,6 +1783,7 @@ export function useInfiniteData(args: {
         } else {
           setTimeout(checkStatus, 100)
         }
+		logger.debug('<<< Exiting checkStatus()');
       }
 
       // Start checking
@@ -1897,6 +1970,7 @@ export function useInfiniteData(args: {
       return true
     }
     callbacks?.syncVisibleData?.()
+	logger.debug(`<<< Exiting removeRowIfNew(row=${row},path=${path})`);
     return false
   }
 
@@ -1905,8 +1979,11 @@ export function useInfiniteData(args: {
 
     const dataCache = getDataCache(path)
 
+	logger.debug(`syncCount(path=${path},throwError=${throwError},showToastMessage=${showToastMessage}): dataCache → ${dataCache}`);
     const whereFilter = await callbacks?.getWhereFilter?.(path)
     const jsonWhereFilterArr = (await callbacks?.getWhereFilterArr?.(path)) ?? []
+	logger.debug(`syncCount(path=${path},throwError=${throwError},showToastMessage=${showToastMessage}): whereFilter → ${whereFilter}`);
+	logger.debug(`syncCount(path=${path},throwError=${throwError},showToastMessage=${showToastMessage}): jsonWhereFilterArr → ${jsonWhereFilterArr}`);
 
     try {
       const { count } = interfaceDataApi
@@ -1928,6 +2005,7 @@ export function useInfiniteData(args: {
           })
 
       if (fetchTotalRowsWithSearchQuery.value) {
+		logger.debug(`>>> Entering syncCount(path=${path},throwError=${throwError},showToastMessage=${showToastMessage})`);
         const { count: _count } = interfaceDataApi
           ? await interfaceDataApi.fetchCount({
               where: whereQueryFromUrl.value as string,
@@ -1977,6 +2055,7 @@ export function useInfiniteData(args: {
       }
 
       if (throwError) {
+		logger.debug(`<<< Exiting syncCount(path=${path},throwError=${throwError},showToastMessage=${showToastMessage})`);
         throw error
       }
     }
@@ -1987,16 +2066,20 @@ export function useInfiniteData(args: {
     if (!rowId) return -1
     const dataCache = getDataCache(path)
 
+	logger.debug(`getExpandedRowIndex(path=${path}): dataCache → ${dataCache}`);
     for (const [_index, row] of dataCache.cachedRows.value.entries()) {
+	logger.debug(`>>> Entering getExpandedRowIndex(path=${path})`);
       if (extractPkFromRow(row.row, meta.value?.columns as ColumnType[]) === rowId) {
         return row.rowMeta.rowIndex!
       }
     }
+	logger.debug(`<<< Exiting getExpandedRowIndex(path=${path})`);
     return -1
   }
 
   // function which waits for the data to be loaded and then returns the expanded row index
   async function getExpandedRowIndexWithWait(path: Array<number>): Promise<number> {
+	logger.debug(`>>> Entering getExpandedRowIndexWithWait(path=${path})`);
     const rowId = routeQuery.value.rowId
     if (!rowId) return -1
 
@@ -2006,6 +2089,8 @@ export function useInfiniteData(args: {
       timeout: 5000,
     })
 
+	logger.debug(`getExpandedRowIndexWithWait(path=${path}): dataCache → ${dataCache}`);
+	logger.debug(`<<< Exiting getExpandedRowIndexWithWait(path=${path})`);
     return getExpandedRowIndex(path)
   }
 
@@ -2031,8 +2116,11 @@ export function useInfiniteData(args: {
     const startChunkId = getChunkIndex(startIndex)
     const endChunkId = getChunkIndex(endIndex)
 
+	logger.debug(`getRows(startIndex=${startIndex},endIndex=${endIndex},path=${path}): startChunkId → ${startChunkId}`);
+	logger.debug(`getRows(startIndex=${startIndex},endIndex=${endIndex},path=${path}): endChunkId → ${endChunkId}`);
     const chunksToFetch = new Set<number>()
     for (let chunkId = startChunkId; chunkId <= endChunkId; chunkId++) {
+	logger.debug(`getRows(startIndex=${startIndex},endIndex=${endIndex},path=${path}): chunksToFetch → ${chunksToFetch}`);
       chunksToFetch.add(chunkId)
     }
 
@@ -2040,6 +2128,7 @@ export function useInfiniteData(args: {
 
     const dataCache = getDataCache(path)
 
+	logger.debug(`getRows(startIndex=${startIndex},endIndex=${endIndex},path=${path}): dataCache → ${dataCache}`);
     const rows = []
     for (let rowId = startIndex; rowId <= endIndex; rowId++) {
       if (dataCache.cachedRows.value.has(rowId)) {
@@ -2056,6 +2145,7 @@ export function useInfiniteData(args: {
    * This is used to update the rowMeta color info when the row colour info is updated
    */
   const smartsheetEventHandler = (event: SmartsheetStoreEvents) => {
+	logger.debug(`>>> Entering smartsheetEventHandler(event=${event})`);
     if (![SmartsheetStoreEvents.TRIGGER_RE_RENDER, SmartsheetStoreEvents.ON_ROW_COLOUR_INFO_UPDATE].includes(event)) {
       return
     }
@@ -2063,6 +2153,7 @@ export function useInfiniteData(args: {
     const updateRowColorInfo = (row: Row) => {
       Object.assign(row.rowMeta, getEvaluatedRowMetaRowColorInfo(row.row))
       row.rowMeta.buttonDisabled = evaluateButtonVisibility(row.row)
+	logger.debug(`<<< Exiting updateRowColorInfo(row=${row})`);
     }
 
     // If it is group by, we need to update the rowMeta color info for each row in the group
@@ -2075,6 +2166,7 @@ export function useInfiniteData(args: {
       const { cachedRows } = getDataCache()
       cachedRows.value.forEach(updateRowColorInfo)
     }
+	logger.debug(`<<< Exiting smartsheetEventHandler(event=${event})`);
   }
 
   eventBus.on(smartsheetEventHandler)
@@ -2090,6 +2182,7 @@ export function useInfiniteData(args: {
   // Find a row by primary key across one or more data caches.
   // Returns the containing cache along with the row index and cached row, or null.
   const findCachedRowByPk = (dataCaches: Array<ReturnType<typeof getDataCache>>, pkValue: string | number) => {
+	logger.debug(`>>> Entering findCachedRowByPk(dataCaches=${dataCaches},pkValue=${pkValue})`);
     for (const dataCache of dataCaches) {
       for (const [rowIndex, cachedRow] of dataCache.cachedRows.value.entries()) {
         const pk = extractPkFromRow(cachedRow.row, meta.value?.columns as ColumnType[])
@@ -2104,6 +2197,7 @@ export function useInfiniteData(args: {
   // Saved view filters → trust the server's matchedViewIds. Ad-hoc URL `where` + toolbar search
   // → server can't know them, so AND them in client-side via rowMatchesSearchAndUrl.
   const recordPassesViewFilter = (data: DataPayload) => {
+	logger.debug(`>>> Entering recordPassesViewFilter(data=${data})`);
     if (
       !isInterfaceSyntheticViewId(viewMeta.value?.id) &&
       Array.isArray(data.matchedViewIds) &&
@@ -2111,6 +2205,7 @@ export function useInfiniteData(args: {
     ) {
       return false
     }
+	logger.debug(`<<< Exiting recordPassesViewFilter(data=${data})`);
     return rowMatchesSearchAndUrl(data.payload)
   }
 
@@ -2520,6 +2615,7 @@ export function useInfiniteData(args: {
         console.error('Failed to reorder cached row on socket event', e)
       }
     }
+	logger.debug(`<<< Exiting handleDataEvent(data=${data})`);
   }
 
   watch(

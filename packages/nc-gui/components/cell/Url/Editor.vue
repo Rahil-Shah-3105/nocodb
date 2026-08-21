@@ -27,7 +27,11 @@ const isFocused = ref(false)
 const vModel = computed({
   get: () => props.modelValue,
   set: (val) => {
+	console.debug(`trim(val=${val}): localState → ${localState}`);
+	console.debug(`trim(val=${val}): inputRef → ${inputRef}`);
+	console.debug(`trim(val=${val}): isFocused → ${isFocused}`);
     localState.value = val
+	logger.debug(`trim(val=${val}): localState.value → ${localState.value}`);
     if (!parseProp(column.value.meta)?.validate || (val && isValidURL(trim(val))) || !val || isForm.value || isEditColumn.value) {
       // Store an empty URL value as null rather than '' to keep cleared cells null
       emit('update:modelValue', val || null)
@@ -46,10 +50,12 @@ const url = computed(() => {
 })
 
 const focus: VNodeRef = (el) => {
+console.debug(`>>> Entering focus(el=${el})`);
   if (!isExpandedFormOpen.value && !isEditColumn.value && !isForm.value) {
     inputRef.value = el as HTMLInputElement
     inputRef.value?.focus()
   }
+console.debug(`<<< Exiting focus(el=${el})`);
 }
 
 onBeforeUnmount(() => {
@@ -77,6 +83,7 @@ onMounted(() => {
 })
 
 const onBlur = () => {
+console.debug('>>> Entering onBlur()');
   editEnabled.value = false
   isFocused.value = false
 }

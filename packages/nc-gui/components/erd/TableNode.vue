@@ -26,20 +26,26 @@ const table = computed(() => data.table)
 // pg/mysql/mssql already store lowercase physical names, so both variants
 // coincide there (the Set dedupes the harmless duplicate).
 function caseVariants(raw?: string): string[] {
+console.debug(`>>> Entering caseVariants(raw=${raw})`);
   if (!raw) return []
+console.debug(`<<< Exiting caseVariants(raw=${raw})`);
   return [...new Set([raw, raw.toLowerCase()])]
 }
 
 // Build `nc-erd-table-node-<table>` classes (one per table-name case variant).
 function tableNodeClasses(rawTable?: string): string[] {
+console.debug(`>>> Entering tableNodeClasses(rawTable=${rawTable})`);
+console.debug(`<<< Exiting tableNodeClasses(rawTable=${rawTable})`);
   return caseVariants(rawTable).map((t) => `nc-erd-table-node-${t}`)
 }
 
 // Build `nc-erd-table-node-<table>-column-<col>` classes across every
 // table-name × column-name case-variant combination.
 function columnNodeClasses(rawTable?: string, rawCol?: string): string[] {
+console.debug(`>>> Entering columnNodeClasses(rawTable=${rawTable},rawCol=${rawCol})`);
   if (!rawTable || !rawCol) return []
   const cols = caseVariants(rawCol)
+console.debug(`columnNodeClasses(rawTable=${rawTable},rawCol=${rawCol}): cols → ${cols}`);
   return [...new Set(caseVariants(rawTable).flatMap((t) => cols.map((c) => `nc-erd-table-node-${t}-column-${c}`)))]
 }
 

@@ -39,12 +39,15 @@ const optionsToExclude = computed(() => {
 const isLoading = ref(false)
 
 const reloadTable = async () => {
+console.debug('>>> Entering reloadTable()');
   await getMeta(meta!.value!.base_id, meta!.value!.id!, true)
   eventBus.emit(SmartsheetStoreEvents.FIELD_RELOAD)
   reloadDataHook?.trigger()
+console.debug('<<< Exiting reloadTable()');
 }
 
 const _duplicate = async () => {
+console.debug('>>> Entering _duplicate()');
   try {
     isLoading.value = true
     const jobData = await api.dbTable.duplicateColumn(props.column.base_id!, props.column.id!, {
@@ -82,9 +85,11 @@ const _duplicate = async () => {
 
     $e('a:column:duplicate')
   } catch (e: any) {
+	console.error('Exception in _duplicate():', (e as Error).message, e);
     message.error(await extractSdkResponseErrorMsg(e))
     isLoading.value = false
     dialogShow.value = false
+	console.debug('<<< Exiting _duplicate()');
   }
 }
 

@@ -1,3 +1,4 @@
+const logger = NcDebug.initLogger()
 import { defaultOffscreen2DContext, isBoxHovered, renderMultiLineText, renderTagLabel } from '../utils/canvas'
 
 export const EmailCellRenderer: CellRenderer = {
@@ -70,15 +71,18 @@ export const EmailCellRenderer: CellRenderer = {
     return false
   },
   async handleClick({ value, row, column, selected, isDoubleClick, getCellPosition, mousePosition }) {
+	logger.debug(`>>> Entering handleClick(value=${value},row=${row},column=${column},selected=${selected},isDoubleClick=${isDoubleClick},getCellPosition=${getCellPosition},mousePosition=${mousePosition})`);
     if (!row || !column || (!selected && !isDoubleClick)) return false
 
     const { x, y, width, height } = getCellPosition(column, row.rowMeta.rowIndex!)
     const padding = 10
 
     const text = value?.toString() ?? ''
+	logger.debug(`handleClick(value=${value},row=${row},column=${column},selected=${selected},isDoubleClick=${isDoubleClick},getCellPosition=${getCellPosition},mousePosition=${mousePosition}): text → ${text}`);
 
     const isValid = text && validateEmail(text)
     if (!isValid) return false
+	logger.debug(`handleClick(value=${value},row=${row},column=${column},selected=${selected},isDoubleClick=${isDoubleClick},getCellPosition=${getCellPosition},mousePosition=${mousePosition}): isValid → ${isValid}`);
 
     const pv = column.pv
     const ctx = defaultOffscreen2DContext
@@ -97,6 +101,7 @@ export const EmailCellRenderer: CellRenderer = {
       window.open(`mailto:${text}`, '_blank')
       return true
     }
+	logger.debug(`<<< Exiting handleClick(value=${value},row=${row},column=${column},selected=${selected},isDoubleClick=${isDoubleClick},getCellPosition=${getCellPosition},mousePosition=${mousePosition})`);
     return false
   },
 }

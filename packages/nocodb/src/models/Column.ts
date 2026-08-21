@@ -127,13 +127,17 @@ export default class Column<T = any> implements ColumnType {
   public custom_index_name?: boolean;
 
   constructor(data: Partial<(ColumnType & { asId?: string }) | Column>) {
+	logger.debug(`>>> Entering constructor(data=${data})`);
     Object.assign(this, data);
+	logger.debug(`<<< Exiting constructor(data=${data})`);
   }
 
   public async getModel(
     context: NcContext,
     ncMeta = Noco.ncMeta,
   ): Promise<Model> {
+	logger.debug(`>>> Entering getModel(context=${context},ncMeta=${ncMeta})`);
+	logger.debug(`<<< Exiting getModel(context=${context},ncMeta=${ncMeta})`);
     return Model.get(context, this.fk_model_id, false, ncMeta);
   }
 
@@ -237,6 +241,7 @@ export default class Column<T = any> implements ColumnType {
           column.source_id || insertObj.source_id,
         );
         const sqlUi = SqlUiFactory.create(await source.getConnectionConfig());
+		const _startApi_insert = Date.now();
         insertObj.uidt =
           sqlUi.getUIType(column as ColumnType) || UITypes.SingleLineText;
       } else {
@@ -310,6 +315,7 @@ export default class Column<T = any> implements ColumnType {
     colId,
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering insertColOption(context=${context},column=${column},colId=${colId},ncMeta=${ncMeta})`);
     switch (column.uidt || column.ui_data_type) {
       case UITypes.Lookup: {
         // LookupColumn.insert()
@@ -588,6 +594,7 @@ export default class Column<T = any> implements ColumnType {
         }
         break;*/
     }
+	logger.debug(`<<< Exiting insertColOption(context=${context},column=${column},colId=${colId},ncMeta=${ncMeta})`);
   }
 
   @NcCache({
@@ -602,6 +609,7 @@ export default class Column<T = any> implements ColumnType {
   ): Promise<U> {
     let res: any;
 
+	logger.debug(`>>> Entering getColOptions(context=${context},ncMeta=${ncMeta})`);
     switch (this.uidt) {
       case UITypes.Lookup:
         res = await LookupColumn.read(context, this.id, ncMeta);
@@ -665,6 +673,7 @@ export default class Column<T = any> implements ColumnType {
     ncMeta = Noco.ncMeta,
   ): Promise<Model> {
     if (!this.model || force) {
+	logger.debug(`>>> Entering loadModel(context=${context},force=${force},ncMeta=${ncMeta})`);
       this.model = await Model.getByIdOrName(
         context,
         {
@@ -676,6 +685,7 @@ export default class Column<T = any> implements ColumnType {
       );
     }
 
+	logger.debug(`<<< Exiting loadModel(context=${context},force=${force},ncMeta=${ncMeta})`);
     return this.model;
   }
 
@@ -709,6 +719,7 @@ export default class Column<T = any> implements ColumnType {
       : [];
 
     const defaultViewColumnMap = defaultViewColumns.reduce((acc, col) => {
+	logger.debug(`>>> Entering list(context=${context},ncMeta=${ncMeta})`);
       acc[col.fk_column_id] = col;
       return acc;
     }, {});
@@ -754,6 +765,7 @@ export default class Column<T = any> implements ColumnType {
 
     return Promise.all(
       columnsList.map(async (m) => {
+		logger.debug(`<<< Exiting list(context=${context},ncMeta=${ncMeta})`);
         if (defaultViewColumns.length) {
           m.meta = {
             ...parseMetaProp(m),
@@ -762,6 +774,7 @@ export default class Column<T = any> implements ColumnType {
           };
         }
         const column = new Column(m);
+		logger.debug(`list(context=${context},ncMeta=${ncMeta}): m.meta → ${m.meta}`);
         await column.getColOptions(context, ncMeta);
         return column;
       }),
@@ -800,6 +813,7 @@ export default class Column<T = any> implements ColumnType {
         'tab.source_id': source_id,
         'tab.db_alias': db_alias
       });
+	const startTime: number = Date.now();
 
     return columns.map(c => new Column(c));*/
   }
@@ -828,6 +842,7 @@ export default class Column<T = any> implements ColumnType {
         CacheGetType.TYPE_OBJECT,
       ));
     if (!colData) {
+	logger.debug(`>>> Entering get(context=${context},ncMeta=${ncMeta})`);
       colData = await ncMeta.metaGet2(
         context.workspace_id,
         context.base_id,
@@ -838,7 +853,9 @@ export default class Column<T = any> implements ColumnType {
         try {
           colData.meta = JSON.parse(colData.meta);
         } catch {
+		logger.error(`Exception in get(context=${context},ncMeta=${ncMeta}): (no error binding)`);
           colData.meta = {};
+		logger.debug(`get(context=${context},ncMeta=${ncMeta}): colData.meta → ${colData.meta}`);
         }
         colData.internal_meta = parseMetaProp(colData, 'internal_meta');
         await NocoCache.set(context, `${CacheScope.COLUMN}:${colId}`, colData);
@@ -859,14 +876,17 @@ export default class Column<T = any> implements ColumnType {
         },
         ncMeta,
       );
+	logger.debug(`get(context=${context},ncMeta=${ncMeta}): column → ${column}`);
       return column;
     }
+	logger.debug(`<<< Exiting get(context=${context},ncMeta=${ncMeta})`);
     return null;
   }
 
   id: string;
 
   static async delete(context: NcContext, id, ncMeta = Noco.ncMeta) {
+	logger.debug(`>>> Entering delete(context=${context},id=${id},ncMeta=${ncMeta})`);
     return Column.delete2(context, { id }, ncMeta);
   }
   static async delete2(
@@ -900,10 +920,13 @@ export default class Column<T = any> implements ColumnType {
     },
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering delete2(context=${context},ncMeta=${ncMeta})`);
     const col = await this.get(context, { colId: id, includeDeleted }, ncMeta);
 
+	const _start_delete2 = Date.now();
     // if column is not found, return
     if (!col) {
+	logger.info(`delete2(context=${context}, ncMeta=${ncMeta}): API call took ${Date.now() - _start_delete2} ms`);
       return;
     }
     // If the column is one of CreatedBy, LastModifiedBy, CreatedAt, or LastModifiedAt
@@ -921,6 +944,7 @@ export default class Column<T = any> implements ColumnType {
       ).includes(col.uidt) &&
       col.system
     ) {
+	logger.debug(`delete2(context=${context},ncMeta=${ncMeta}): col → ${col}`);
       const aliasCols = await ncMeta.metaList2(
         context.workspace_id,
         context.base_id,
@@ -966,6 +990,7 @@ export default class Column<T = any> implements ColumnType {
           ncMeta,
         );
 
+		logger.debug(`delete2(context=${context},ncMeta=${ncMeta}): button → ${button}`);
         if (button.type === 'url') {
           if (
             button.formula &&
@@ -1018,6 +1043,7 @@ export default class Column<T = any> implements ColumnType {
           ncMeta,
         );
 
+		logger.debug(`delete2(context=${context},ncMeta=${ncMeta}): ai → ${ai}`);
         if (!ai) continue;
 
         /*
@@ -1025,6 +1051,7 @@ export default class Column<T = any> implements ColumnType {
         */
         if (ai.prompt && ai.prompt.match(/{column_id}/)) {
           ai.error = `Field '${col.title}' not found`;
+		logger.debug(`delete2(context=${context},ncMeta=${ncMeta}): ai.error → ${ai.error}`);
           await beforeRelatedColumnUpdate?.(context, aiCol.id);
           await AIColumn.update(context, aiCol.id, ai, ncMeta);
           await afterRelatedColumnUpdate?.(context, aiCol.id);
@@ -1058,6 +1085,7 @@ export default class Column<T = any> implements ColumnType {
           formulaCol,
         ).getColOptions<FormulaColumn>(context, ncMeta);
 
+		logger.debug(`delete2(context=${context},ncMeta=${ncMeta}): formula → ${formula}`);
         // Orphaned formula column: COLUMNS row carries uidt=Formula but its
         // COL_FORMULA option row is already gone (FormulaColumn.read → null).
         // Skip like the AI branch above instead of dereferencing null.
@@ -1090,11 +1118,13 @@ export default class Column<T = any> implements ColumnType {
 
     // Delete from view columns
     let colOptionTableName = null;
+	logger.debug(`delete2(context=${context},ncMeta=${ncMeta}): colOptionTableName → ${colOptionTableName}`);
     let cacheScopeName = null;
     switch (col.uidt) {
       case UITypes.Rollup:
         colOptionTableName = MetaTable.COL_ROLLUP;
         cacheScopeName = CacheScope.COL_ROLLUP;
+		logger.debug(`delete2(context=${context},ncMeta=${ncMeta}): cacheScopeName → ${cacheScopeName}`);
         break;
       case UITypes.Lookup:
         colOptionTableName = MetaTable.COL_LOOKUP;
@@ -1279,6 +1309,7 @@ export default class Column<T = any> implements ColumnType {
     cleanBaseSchemaCacheForBase(context.base_id).catch(() => {
       logger.error('Failed to clean base schema cache');
     });
+	logger.debug(`<<< Exiting delete2(context=${context},ncMeta=${ncMeta})`);
   }
 
   static async update(
@@ -1288,6 +1319,7 @@ export default class Column<T = any> implements ColumnType {
     ncMeta = Noco.ncMeta,
     skipFormulaInvalidate = false,
   ) {
+	logger.debug(`<<< Exiting update(context=${context},colId=${colId},column=${column},ncMeta=${ncMeta},skipFormulaInvalidate=${skipFormulaInvalidate})`);
     return this.update2(
       context,
       { colId, column, skipFormulaInvalidate },
@@ -1305,6 +1337,7 @@ export default class Column<T = any> implements ColumnType {
     },
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering update2(context=${context},param=${param},ncMeta=${ncMeta})`);
     const { colId, column, skipFormulaInvalidate = false } = param;
 
     // Simple update path: only title/description — persist and clear cache
@@ -1338,8 +1371,10 @@ export default class Column<T = any> implements ColumnType {
         ncMeta,
       );
 
+	const _startApi_update2 = Date.now();
       // title/description are part of the EE base schema snapshot
       cleanBaseSchemaCacheForBase(context.base_id).catch(() => {
+		logger.info(`update2(context=${context}, param=${param}, ncMeta=${ncMeta}): API call took ${Date.now() - _startApi_update2} ms`);
         logger.error('Failed to clean base schema cache');
       });
 
@@ -1347,6 +1382,7 @@ export default class Column<T = any> implements ColumnType {
     }
 
     const oldCol = await Column.get(context, { colId }, ncMeta);
+	logger.debug(`update2(context=${context},param=${param},ncMeta=${ncMeta}): oldCol → ${oldCol}`);
 
     // insertColOption() dispatches on the incoming uidt, so without one the
     // delete below would drop colOptions it can never rebuild. Same `||`
@@ -1567,6 +1603,7 @@ export default class Column<T = any> implements ColumnType {
       if (typeof column.validate === 'string')
         updateObj.validate = column.validate;
       else updateObj.validate = JSON.stringify(column.validate);
+	logger.debug(`update2(context=${context},param=${param},ncMeta=${ncMeta}): updateObj.validate → ${updateObj.validate}`);
     }
 
     // get qr code columns and delete if target type is not supported by QR code column type
@@ -1658,6 +1695,7 @@ export default class Column<T = any> implements ColumnType {
     await View.clearSingleQueryCache(context, oldCol.fk_model_id, null, ncMeta);
 
     const updatedColumn = await Column.get(context, { colId }, ncMeta);
+	logger.debug(`update2(context=${context},param=${param},ncMeta=${ncMeta}): updatedColumn → ${updatedColumn}`);
     if (!skipFormulaInvalidate) {
       // invalidate formula/button parsed-tree in which current column is used
       // whenever a new request comes for that formula, it will be populated again
@@ -1721,6 +1759,7 @@ export default class Column<T = any> implements ColumnType {
       logger.error('Failed to clean base schema cache');
     });
 
+	logger.debug(`<<< Exiting update2(context=${context},param=${param},ncMeta=${ncMeta})`);
     return this.get(context, { colId }, ncMeta);
   }
 
@@ -1730,6 +1769,7 @@ export default class Column<T = any> implements ColumnType {
     customIndexName: string,
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering updateCustomIndexName(context=${context},colId=${colId},customIndexName=${customIndexName},ncMeta=${ncMeta})`);
     await ncMeta.metaUpdate(
       context.workspace_id,
       context.base_id,
@@ -1757,6 +1797,7 @@ export default class Column<T = any> implements ColumnType {
       ncMeta?: MetaService;
     },
   ) {
+	logger.debug(`>>> Entering updateFormulaColumnToNewType(context=${context})`);
     const updateObj = extractProps(destinationColumn, [
       'column_name',
       'title',
@@ -1816,6 +1857,7 @@ export default class Column<T = any> implements ColumnType {
       context,
       `${CacheScope.COLUMN}:${destinationColumn.id}`,
     );
+	logger.debug(`<<< Exiting updateFormulaColumnToNewType(context=${context})`);
   }
 
   static async updateAlias(
@@ -1824,6 +1866,8 @@ export default class Column<T = any> implements ColumnType {
     { title }: { title: string },
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering updateAlias(context=${context},colId=${colId},ncMeta=${ncMeta})`);
+	const _start_updateAlias = Date.now();
     // set meta
     await ncMeta.metaUpdate(
       context.workspace_id,
@@ -1838,15 +1882,21 @@ export default class Column<T = any> implements ColumnType {
     await NocoCache.update(context, `${CacheScope.COLUMN}:${colId}`, { title });
 
     const column = await Column.get(context, { colId }, ncMeta);
+	logger.debug(`updateAlias(context=${context},colId=${colId},ncMeta=${ncMeta}): column → ${column}`);
+	logger.info(`updateAlias(context=${context}, colId=${colId}, ncMeta=${ncMeta}): API call took ${Date.now() - _start_updateAlias} ms`);
 
     await View.clearSingleQueryCache(context, column.fk_model_id, null, ncMeta);
+	logger.debug(`<<< Exiting updateAlias(context=${context},colId=${colId},ncMeta=${ncMeta})`);
   }
 
   public getValidators(): any {
+	logger.debug('>>> Entering getValidators()');
     if (this.validate && typeof this.validate === 'string')
       try {
         return JSON.parse(this.validate);
       } catch {}
+	logger.error('Exception in getValidators()');
+	logger.debug('<<< Exiting getValidators()');
     return null;
   }
 
@@ -1863,6 +1913,7 @@ export default class Column<T = any> implements ColumnType {
     }: { column_name; fk_model_id; exclude_id? },
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering checkTitleAvailable(context=${context},ncMeta=${ncMeta})`);
     // Physical column_name must be unique including soft-deleted columns
     // (the physical DB column still exists even when trashed)
     return !(await ncMeta.metaGet2(
@@ -1876,6 +1927,7 @@ export default class Column<T = any> implements ColumnType {
       null,
       exclude_id && { id: { neq: exclude_id } },
     ));
+	logger.debug(`<<< Exiting checkTitleAvailable(context=${context},ncMeta=${ncMeta})`);
   }
 
   static async checkAliasAvailable(
@@ -1883,6 +1935,7 @@ export default class Column<T = any> implements ColumnType {
     { title, fk_model_id, exclude_id }: { title; fk_model_id; exclude_id? },
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering checkAliasAvailable(context=${context},ncMeta=${ncMeta})`);
     return !(await ncMeta.metaGet2(
       context.workspace_id,
       context.base_id,
@@ -1900,6 +1953,7 @@ export default class Column<T = any> implements ColumnType {
         ],
       },
     ));
+	logger.debug(`<<< Exiting checkAliasAvailable(context=${context},ncMeta=${ncMeta})`);
   }
 
   static async markAsSystemField(
@@ -1908,7 +1962,9 @@ export default class Column<T = any> implements ColumnType {
     system = true,
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering markAsSystemField(context=${context},colId=${colId},system=${system},ncMeta=${ncMeta})`);
     // update system field in meta db
+	logger.debug(`<<< Exiting markAsSystemField(context=${context},colId=${colId},system=${system},ncMeta=${ncMeta})`);
     await ncMeta.metaUpdate(
       context.workspace_id,
       context.base_id,
@@ -1925,6 +1981,7 @@ export default class Column<T = any> implements ColumnType {
   }
 
   static getMaxColumnNameLength(sqlClientType: string) {
+	logger.debug(`>>> Entering getMaxColumnNameLength(sqlClientType=${sqlClientType})`);
     // no limit for sqlite but set as 255
     let fieldLengthLimit = 255;
     if (sqlClientType === 'mysql2' || sqlClientType === 'mysql') {
@@ -1940,6 +1997,7 @@ export default class Column<T = any> implements ColumnType {
       // Oracle 12.2+ identifiers cap at 128 bytes.
       fieldLengthLimit = 128;
     }
+	logger.debug(`getMaxColumnNameLength(sqlClientType=${sqlClientType}): fieldLengthLimit → ${fieldLengthLimit}`);
     return fieldLengthLimit;
   }
 
@@ -1948,6 +2006,8 @@ export default class Column<T = any> implements ColumnType {
     { colId, meta }: { colId: string; meta: any },
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering updateMeta(context=${context},ncMeta=${ncMeta})`);
+	const _start_updateMeta = Date.now();
     // set meta
     await ncMeta.metaUpdate(
       context.workspace_id,
@@ -1966,12 +2026,15 @@ export default class Column<T = any> implements ColumnType {
     // Meta is baked into the compiled single-query plans (this model and any
     // Lookup/Rollup referrer) and into the EE base schema snapshot.
     const col = await Column.get(context, { colId }, ncMeta);
+	logger.debug(`updateMeta(context=${context},ncMeta=${ncMeta}): col → ${col}`);
+	logger.info(`updateMeta(context=${context}, ncMeta=${ncMeta}): API call took ${Date.now() - _start_updateMeta} ms`);
     await View.clearSingleQueryCache(context, col.fk_model_id, null, ncMeta);
     await clearSingleQueryCacheForColumnReferences(context, col, ncMeta);
 
     cleanBaseSchemaCacheForBase(context.base_id).catch(() => {
       logger.error('Failed to clean base schema cache');
     });
+	logger.debug(`<<< Exiting updateMeta(context=${context},ncMeta=${ncMeta})`);
   }
 
   static async updateValidation(
@@ -1979,7 +2042,9 @@ export default class Column<T = any> implements ColumnType {
     { colId, validate }: { colId: string; validate: any },
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering updateValidation(context=${context},ncMeta=${ncMeta})`);
     // set meta
+	logger.debug(`<<< Exiting updateValidation(context=${context},ncMeta=${ncMeta})`);
     await ncMeta.metaUpdate(
       context.workspace_id,
       context.base_id,
@@ -1998,6 +2063,7 @@ export default class Column<T = any> implements ColumnType {
     { colId, fk_target_view_id }: { colId: string; fk_target_view_id: string },
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering updateTargetView(context=${context},ncMeta=${ncMeta})`);
     await ncMeta.metaUpdate(
       context.workspace_id,
       context.base_id,
@@ -2023,6 +2089,7 @@ export default class Column<T = any> implements ColumnType {
     }: { colId: string; fk_display_value_column_id: string | null },
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering updateDisplayValueColumn(context=${context},ncMeta=${ncMeta})`);
     await ncMeta.metaUpdate(
       context.workspace_id,
       context.base_id,
@@ -2038,6 +2105,7 @@ export default class Column<T = any> implements ColumnType {
     await NocoCache.update(context, `${CacheScope.COL_RELATION}:${colId}`, {
       fk_display_value_column_id,
     });
+	logger.debug(`<<< Exiting updateDisplayValueColumn(context=${context},ncMeta=${ncMeta})`);
   }
 
   // Clear fk_display_value_column_id on every LTAR row that points at `colId`.
@@ -2050,6 +2118,7 @@ export default class Column<T = any> implements ColumnType {
     colId: string,
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering clearDisplayValueColumnReferences(context=${context},colId=${colId},ncMeta=${ncMeta})`);
     const links = await ncMeta
       .knex(MetaTable.COL_RELATIONS)
       .select('fk_column_id', 'base_id', 'fk_workspace_id')
@@ -2059,6 +2128,7 @@ export default class Column<T = any> implements ColumnType {
       });
 
     for (const link of links) {
+	logger.debug(`<<< Exiting clearDisplayValueColumnReferences(context=${context},colId=${colId},ncMeta=${ncMeta})`);
       await Column.updateDisplayValueColumn(
         {
           workspace_id: link.fk_workspace_id,
@@ -2083,11 +2153,13 @@ export default class Column<T = any> implements ColumnType {
     },
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering bulkInsert(context=${context},param=${param},ncMeta=${ncMeta})`);
     const extractedColumnMetas = [];
     const columns = [];
 
     // add fk_model_id
     const inReplay = isReplay();
+	logger.debug(`bulkInsert(context=${context},param=${param},ncMeta=${ncMeta}): inReplay → ${inReplay}`);
     const sandboxColumnIds = inReplay
       ? getReplay('sandboxColumnIds')
       : undefined;
@@ -2148,6 +2220,7 @@ export default class Column<T = any> implements ColumnType {
         if (typeof column.validate === 'string')
           insertObj.validate = column.validate;
         else insertObj.validate = JSON.stringify(column.validate);
+		logger.debug(`bulkInsert(context=${context},param=${param},ncMeta=${ncMeta}): insertObj.validate → ${insertObj.validate}`);
       }
       extractedColumnMetas.push(insertObj);
 
@@ -2167,6 +2240,7 @@ export default class Column<T = any> implements ColumnType {
 
     await Column.bulkInsertColOption(context, columns, ncMeta);
 
+	logger.debug(`<<< Exiting bulkInsert(context=${context},param=${param},ncMeta=${ncMeta})`);
     return columns;
   }
 
@@ -2175,14 +2249,17 @@ export default class Column<T = any> implements ColumnType {
     columns: (Partial<T> & { source_id?: string; [p: string]: any })[],
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering bulkInsertColOption(context=${context},columns=${columns},ncMeta=${ncMeta})`);
     const insertGroups = new Map<UITypes, Record<string, any>[]>();
 
+	logger.debug(`bulkInsertColOption(context=${context},columns=${columns},ncMeta=${ncMeta}): insertGroups → ${insertGroups}`);
     for (const column of columns) {
       const groupKey =
         column.uidt === UITypes.MultiSelect
           ? UITypes.SingleSelect
           : column.uidt;
       let insertArr = insertGroups.get(groupKey);
+	logger.debug(`bulkInsertColOption(context=${context},columns=${columns},ncMeta=${ncMeta}): insertArr → ${insertArr}`);
       if (!insertArr) {
         insertGroups.set(groupKey, (insertArr = []));
       }
@@ -2404,6 +2481,7 @@ export default class Column<T = any> implements ColumnType {
             insertGroups.get(group),
           );
           break;
+		logger.debug(`<<< Exiting bulkInsertColOption(context=${context},columns=${columns},ncMeta=${ncMeta})`);
       }
     }
   }

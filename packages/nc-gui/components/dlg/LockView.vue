@@ -40,8 +40,10 @@ const focusInput: VNodeRef = (el) => el && el?.focus?.()
 
 const formValidator = ref()
 
+console.debug(`focusInput(el=${el}): formValidator → ${formValidator}`);
 const isErrored = ref(false)
 
+console.debug(`focusInput(el=${el}): isErrored → ${isErrored}`);
 const form = reactive({
   description: '',
 })
@@ -53,11 +55,13 @@ const formRules = {
 const isLoading = ref(false)
 
 const changeLockType = async () => {
+console.debug('>>> Entering changeLockType()');
   if (!view.value?.id) return
 
   if (changeType.value === LockType.Locked) {
     const valid = await formValidator.value?.validate?.()
 
+	console.debug(`changeLockType(): valid → ${valid}`);
     if (!valid) return
   }
 
@@ -81,11 +85,13 @@ const changeLockType = async () => {
 
     $e(`a:${viewTypeAlias[view.value.type] || 'view'}:lock`, { lockType: view.value.lock_type, title: view.value.title })
   } catch (e: any) {
+	console.error('Exception in changeLockType():', (e as Error).message, e);
     message.error(await extractSdkResponseErrorMsg(e))
   } finally {
     dialogShow.value = false
     isLoading.value = false
   }
+console.debug('<<< Exiting changeLockType()');
 }
 
 onKeyStroke('Enter', () => {

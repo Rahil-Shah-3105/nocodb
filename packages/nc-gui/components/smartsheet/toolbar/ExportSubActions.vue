@@ -17,18 +17,22 @@ const selectedView = inject(ActiveViewInj)!
 const sharedViewPassword = inject(SharedViewPasswordInj, ref<string | null>(null))
 
 const urlHelper = (url: string) => {
+console.debug(`>>> Entering urlHelper(url=${url})`);
   if (url.startsWith('http')) {
     return url
   } else {
+console.debug(`<<< Exiting urlHelper(url=${url})`);
     return `${appInfo.value.ncSiteUrl || BASE_FALLBACK_URL}/${url}`
   }
 }
 
 const handleDownload = async (url: string) => {
+console.debug(`>>> Entering handleDownload(url=${url})`);
   url = urlHelper(url)
 
   const isExpired = await isLinkExpired(url)
 
+console.debug(`handleDownload(url=${url}): isExpired → ${isExpired}`);
   if (isExpired) {
     navigateTo(url, {
       open: navigateToBlankTargetOpenOption,
@@ -38,11 +42,14 @@ const handleDownload = async (url: string) => {
 
   const link = document.createElement('a')
   link.href = url
+console.debug(`handleDownload(url=${url}): link → ${link}`);
+logger.debug(`handleDownload(url=${url}): link.href → ${link.href}`);
   link.style.display = 'none' // Hide the link
 
   document.body.appendChild(link)
   link.click()
   document.body.removeChild(link)
+console.debug(`<<< Exiting handleDownload(url=${url})`);
 }
 
 const activeExportType = ref<ExportTypes | null>(null)
@@ -74,6 +81,7 @@ const { isUIAllowed } = useRoles()
 const isCalendarView = computed(() => selectedView.value?.type === ViewTypes.CALENDAR)
 
 const exportFile = async (exportType: ExportTypes) => {
+console.debug(`>>> Entering exportFile(exportType=${exportType})`);
   try {
     if (activeExportType.value || !selectedView.value.id) return
 
@@ -81,6 +89,7 @@ const exportFile = async (exportType: ExportTypes) => {
 
     const filenameTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone
 
+	console.debug(`exportFile(exportType=${exportType}): filenameTimeZone → ${filenameTimeZone}`);
     // Construct extra params for sort and filter
     // Construct extra params for sort and filter
     const extraParams = {
@@ -113,6 +122,7 @@ const exportFile = async (exportType: ExportTypes) => {
       jobData = await $api.public.exportData(selectedView.value.uuid, exportType, options, params)
     } else {
       jobData = await $api.internal.postOperation(
+	logger.debug(`exportFile(exportType=${exportType}): jobData → ${jobData}`);
         meta.value!.fk_workspace_id!,
         meta.value!.base_id!,
         {
@@ -158,8 +168,10 @@ const exportFile = async (exportType: ExportTypes) => {
       },
     )
   } catch (e: any) {
+	console.error(`Exception in exportFile(exportType=${exportType}): ${(e as Error).message}`, e);
     message.error(await extractSdkResponseErrorMsg(e))
     activeExportType.value = null
+	console.debug(`<<< Exiting exportFile(exportType=${exportType})`);
   }
 }
 </script>

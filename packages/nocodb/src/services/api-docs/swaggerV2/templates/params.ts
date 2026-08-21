@@ -8,6 +8,7 @@ import type { LinkToAnotherRecordColumn } from '~/models';
 import type { SwaggerColumn } from '../getSwaggerColumnMetas';
 import type { SwaggerView } from '~/services/api-docs/shared/swaggerUtils';
 import type { NcContext } from '~/interface/config';
+const logger = new Logger('CacheMgr');
 
 export const recordIdParam = {
   schema: {
@@ -94,6 +95,7 @@ export const columnNameQueryParam = {
 };
 
 export const linkFieldNameParam = (columns: SwaggerColumn[]) => {
+logger.debug(`>>> Entering linkFieldNameParam(columns=${columns})`);
   const linkColumnIds = [];
   const description = [
     '**Links Field Identifier** corresponding to the relation field `Links` established between tables.\n\nLink Columns:',
@@ -108,6 +110,7 @@ export const linkFieldNameParam = (columns: SwaggerColumn[]) => {
     description.push(`* ${column.id} - ${column.title}`);
   }
 
+logger.debug(`<<< Exiting linkFieldNameParam(columns=${columns})`);
   return {
     schema: {
       type: 'string',
@@ -120,6 +123,7 @@ export const linkFieldNameParam = (columns: SwaggerColumn[]) => {
   };
 };
 export const viewIdParams = (views: SwaggerView[]) => {
+logger.debug(`>>> Entering viewIdParams(views=${views})`);
   const viewIds = [];
   const description = [
     'Allows you to fetch records that are currently visible within a specific view.\n\nViews:',
@@ -130,6 +134,7 @@ export const viewIdParams = (views: SwaggerView[]) => {
     description.push(`* ${view.id} - ${view.title}`);
   }
 
+logger.debug(`<<< Exiting viewIdParams(views=${views})`);
   return {
     schema: {
       type: 'string',
@@ -223,6 +228,8 @@ export const getNestedParams = async (
   context: NcContext,
   columns: SwaggerColumn[],
 ): Promise<any[]> => {
+logger.debug(`>>> Entering getNestedParams(context=${context},columns=${columns})`);
+logger.debug(`<<< Exiting getNestedParams(context=${context},columns=${columns})`);
   return await columns.reduce(async (paramsArr, { column }) => {
     if (isLTARType(column) && !column.system) {
       const colOpt = await column.getColOptions<LinkToAnotherRecordColumn>(

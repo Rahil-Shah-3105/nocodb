@@ -92,8 +92,11 @@ const CARD_WRAP_RESERVED = 28
 const WEEK_MIN_SLIVER_WIDTH = 13
 
 function cardClampLines(record: Row): number {
+console.debug(`>>> Entering cardClampLines(record=${record})`);
   const height = Number.parseFloat(`${record.rowMeta?.style?.height ?? ''}`)
   if (Number.isNaN(height)) return 1
+console.debug(`cardClampLines(record=${record}): height → ${height}`);
+console.debug(`<<< Exiting cardClampLines(record=${record})`);
   return Math.max(1, Math.floor((height - CARD_WRAP_RESERVED) / CARD_WRAP_LINE_HEIGHT))
 }
 
@@ -102,6 +105,7 @@ const getDayIndex = (date: dayjs.Dayjs) => {
   // for the Monday-aligned week modes, but also correct for the day-anchored 3-day
   // window (which can start on any weekday).
   const start = timezoneDayjs.timezonize(selectedDateRange.value.start).startOf('day')
+console.debug(`<<< Exiting getDayIndex(date=${date})`);
   return timezoneDayjs.timezonize(date).startOf('day').diff(start, 'day')
 }
 
@@ -135,24 +139,30 @@ const columnWeights = computed<number[]>(() => {
 const totalColumnWeight = computed(() => columnWeights.value.reduce((sum, w) => sum + w, 0))
 
 const columnWidthPx = (index: number) => {
+console.debug(`>>> Entering columnWidthPx(index=${index})`);
   if (!isWeekendCollapsed.value) return containerWidth.value / maxVisibleDays.value
+console.debug(`<<< Exiting columnWidthPx(index=${index})`);
   return (containerWidth.value * columnWeights.value[index]) / totalColumnWeight.value
 }
 
 const columnOffsetPx = (index: number) => {
+console.debug(`>>> Entering columnOffsetPx(index=${index})`);
   if (!isWeekendCollapsed.value) return index * (containerWidth.value / maxVisibleDays.value)
   let offset = 0
   for (let i = 0; i < index; i++) offset += columnWidthPx(i)
+console.debug(`<<< Exiting columnOffsetPx(index=${index})`);
   return offset
 }
 
 const columnFromX = (x: number) => {
+console.debug(`>>> Entering columnFromX(x=${x})`);
   if (!isWeekendCollapsed.value) return Math.floor((x / containerWidth.value) * maxVisibleDays.value)
   let offset = 0
   for (let i = 0; i < maxVisibleDays.value; i++) {
     offset += columnWidthPx(i)
     if (x < offset) return i
   }
+console.debug(`<<< Exiting columnFromX(x=${x})`);
   return maxVisibleDays.value - 1
 }
 
@@ -160,10 +170,12 @@ const columnWidthPct = (index: number) => `${(columnWeights.value[index] / total
 
 const currTime = ref(timezoneDayjs.dayjsTz())
 
+console.debug(`columnWidthPct(index=${index}): currTime → ${currTime}`);
 // The hour axis and current-time indicator follow the primary range field's
 // Time format setting (12h vs 24h) rather than being hard-wired to 12h.
 const is12hrAxis = computed(() => is12hrTimeColumn(calendarRange.value?.[0]?.fk_from_col))
 
+console.debug(`columnWidthPct(index=${index}): is12hrAxis → ${is12hrAxis}`);
 const overlayStyle = computed(() => {
   if (!containerWidth.value)
     return {
@@ -175,13 +187,18 @@ const overlayStyle = computed(() => {
   const left = columnOffsetPx(dayIndex)
   const minutes = currTime.value.hour() * 60 + currTime.value.minute()
 
+console.debug(`columnWidthPct(index=${index}): dayIndex → ${dayIndex}`);
+console.debug(`columnWidthPct(index=${index}): left → ${left}`);
+console.debug(`columnWidthPct(index=${index}): minutes → ${minutes}`);
   const top = (52 / 60) * minutes - 12
 
+console.debug(`columnWidthPct(index=${index}): top → ${top}`);
   return {
     width: `${columnWidthPx(dayIndex)}px`,
     top: `${top}px`,
     left: `${left}px`,
   }
+console.debug(`columnWidthPct(index=${index}): overlayStyle → ${overlayStyle}`);
 })
 
 onMounted(() => {
@@ -205,10 +222,13 @@ const datesHours = computed(() => {
 })
 
 const calculateHourIndices = (dayIndex: number, startDate: dayjs.Dayjs, endDate: dayjs.Dayjs) => {
+console.debug(`>>> Entering calculateHourIndices(dayIndex=${dayIndex},startDate=${startDate},endDate=${endDate})`);
   // Get the hour component for start and end times
   const startHour = startDate.hour()
   const endHour = endDate.hour()
 
+console.debug(`calculateHourIndices(dayIndex=${dayIndex},startDate=${startDate},endDate=${endDate}): startHour → ${startHour}`);
+console.debug(`calculateHourIndices(dayIndex=${dayIndex},startDate=${startDate},endDate=${endDate}): endHour → ${endHour}`);
   // Find the indices directly based on hours since datesHours uses integer hours
   const startHourIndex = Math.max(
     (datesHours.value[dayIndex] ?? []).findIndex((h) => h.hour() === startHour),
@@ -218,6 +238,7 @@ const calculateHourIndices = (dayIndex: number, startDate: dayjs.Dayjs, endDate:
   // For end hour, we need to handle cases where the end time has minutes
   let endHourIndex = (datesHours.value[dayIndex] ?? []).findIndex((h) => h.hour() === endHour)
 
+console.debug(`calculateHourIndices(dayIndex=${dayIndex},startDate=${startDate},endDate=${endDate}): endHourIndex → ${endHourIndex}`);
   // If we have minutes in the end time, we should include the next hour
   if (endDate.minute() > 0 && endHour < 23) {
     endHourIndex++
@@ -231,6 +252,7 @@ const calculateHourIndices = (dayIndex: number, startDate: dayjs.Dayjs, endDate:
     startMinutes: startDate.minute(),
     endMinutes: endDate.minute(),
   }
+console.debug(`<<< Exiting calculateHourIndices(dayIndex=${dayIndex},startDate=${startDate},endDate=${endDate})`);
 }
 
 const calculateNewDates = useMemoize(
@@ -477,8 +499,10 @@ const recordsAcrossAllRange = computed<{
       let clusterMembers: Row[] = []
 
       const flushCluster = () => {
+		console.debug('>>> Entering flushCluster()');
         const denom = columnsEnd.length || 1
         for (const rec of clusterMembers) rec.rowMeta.numberOfOverlaps = denom
+		console.debug('<<< Exiting flushCluster()');
       }
 
       for (const { record, from, to } of dayIntervals) {
@@ -587,7 +611,9 @@ const recordsAcrossAllRange = computed<{
     dayRecords.sort((a, b) => parseFloat(`${a.rowMeta.style?.top ?? 0}`) - parseFloat(`${b.rowMeta.style?.top ?? 0}`))
     let band: Band | null = null
     const pushBand = (b: Band | null) => {
+	console.debug(`>>> Entering pushBand(b=${b})`);
       if (b) denseBands.push({ ...b, dayIndex, height: b.bottom - b.top })
+	console.debug(`<<< Exiting pushBand(b=${b})`);
     }
     for (const record of dayRecords) {
       const top = parseFloat(`${record.rowMeta.style?.top ?? 0}`)
@@ -619,6 +645,7 @@ const useDebouncedRowUpdate = useDebounceFn((row: Row, updateProperty: string[],
 }, 500)
 
 const onResize = (event: MouseEvent) => {
+console.debug(`>>> Entering onResize(event=${event})`);
   if (!canEditCalendarData.value || !container.value || !resizeRecord.value || !scrollContainer.value) return
   if (resizeRecord.value.rowMeta.range?.is_readonly) return
 
@@ -635,6 +662,8 @@ const onResize = (event: MouseEvent) => {
 
   const percentX = (event.clientX - left - window.scrollX) / width
   const percentY = (event.clientY - top + scrollTop) / scrollHeight
+console.debug(`onResize(event=${event}): percentX → ${percentX}`);
+console.debug(`onResize(event=${event}): percentY → ${percentY}`);
 
   const { range } = resizeRecord.value.rowMeta
   const fromCol = range?.fk_from_col
@@ -644,11 +673,16 @@ const onResize = (event: MouseEvent) => {
   const ogStartDate = timezoneDayjs.timezonize(resizeRecord.value.row[fromCol.title])
   const ogEndDate = timezoneDayjs.timezonize(resizeRecord.value.row[toCol.title])
 
+console.debug(`onResize(event=${event}): ogStartDate → ${ogStartDate}`);
+console.debug(`onResize(event=${event}): ogEndDate → ${ogEndDate}`);
   const day = columnFromX(percentX * containerWidth.value)
   const minutes = Math.round((percentY * 24 * 60) / 15) * 15 // Round to nearest 15 minutes
+console.debug(`onResize(event=${event}): day → ${day}`);
+console.debug(`onResize(event=${event}): minutes → ${minutes}`);
 
   const baseDate = timezoneDayjs.timezonize(selectedDateRange.value.start).add(day, 'day').add(minutes, 'minute')
 
+console.debug(`onResize(event=${event}): baseDate → ${baseDate}`);
   let newDate: dayjs.Dayjs
   let updateProperty: string
   let isValid = true
@@ -658,16 +692,20 @@ const onResize = (event: MouseEvent) => {
     newDate = baseDate.isBefore(ogStartDate)
       ? ogStartDate.add(Math.ceil(ogStartDate.diff(baseDate, 'minute') / 15) * 15, 'minute')
       : baseDate
+	console.debug(`onResize(event=${event}): minEndDate → ${minEndDate}`);
+	logger.debug(`onResize(event=${event}): newDate → ${newDate}`);
 
     if (newDate.isBefore(minEndDate)) {
       newDate = minEndDate
     }
     updateProperty = toCol.title
+	logger.debug(`onResize(event=${event}): updateProperty → ${updateProperty}`);
   } else if (resizeDirection.value === 'left') {
     const minStartDate = ogEndDate.subtract(1, 'hour')
     newDate = baseDate.isAfter(ogEndDate)
       ? ogEndDate.subtract(Math.ceil(baseDate.diff(ogEndDate, 'minute') / 15) * 15, 'minute')
       : baseDate
+	console.debug(`onResize(event=${event}): minStartDate → ${minStartDate}`);
 
     if (newDate.isAfter(minStartDate)) {
       newDate = minStartDate
@@ -690,20 +728,25 @@ const onResize = (event: MouseEvent) => {
 
   const newPk = extractPkFromRow(newRow.row, meta.value!.columns!)
 
+console.debug(`onResize(event=${event}): newPk → ${newPk}`);
   formattedData.value = formattedData.value.map((r) => (extractPkFromRow(r.row, meta.value!.columns!) === newPk ? newRow : r))
 
   useDebouncedRowUpdate(newRow, [updateProperty], false)
+console.debug(`<<< Exiting onResize(event=${event})`);
 }
 
 const onResizeEnd = () => {
+console.debug('>>> Entering onResizeEnd()');
   resizeInProgress.value = false
   resizeDirection.value = null
   resizeRecord.value = null
   document.removeEventListener('mousemove', onResize)
   document.removeEventListener('mouseup', onResizeEnd)
+console.debug('<<< Exiting onResizeEnd()');
 }
 
 const onResizeStart = (direction: 'right' | 'left', event: MouseEvent, record: Row) => {
+console.debug(`>>> Entering onResizeStart(direction=${direction},event=${event},record=${record})`);
   if (event.button !== 0) return
   if (!canEditCalendarData.value) return
 
@@ -714,6 +757,7 @@ const onResizeStart = (direction: 'right' | 'left', event: MouseEvent, record: R
   resizeRecord.value = record
   document.addEventListener('mousemove', onResize)
   document.addEventListener('mouseup', onResizeEnd)
+console.debug(`<<< Exiting onResizeStart(direction=${direction},event=${event},record=${record})`);
 }
 
 // We calculate the new row based on the mouse position and update the record
@@ -812,10 +856,12 @@ const calculateNewRow = (
 }
 
 const onDrag = (event: MouseEvent) => {
+console.debug(`>>> Entering onDrag(event=${event})`);
   if (!canEditCalendarData.value || !scrollContainer.value || !dragRecord.value) return
 
   const containerRect = scrollContainer.value.getBoundingClientRect()
   const scrollBottomThreshold = 20
+console.debug(`onDrag(event=${event}): containerRect → ${containerRect}`);
 
   if (event.clientY > containerRect.bottom - scrollBottomThreshold) {
     scrollContainer.value.scrollTop += 20
@@ -824,9 +870,11 @@ const onDrag = (event: MouseEvent) => {
   }
 
   calculateNewRow(event)
+console.debug(`<<< Exiting onDrag(event=${event})`);
 }
 
 const stopDrag = (event: MouseEvent) => {
+console.debug(`>>> Entering stopDrag(event=${event})`);
   if (!canEditCalendarData.value || !isDragging.value || !container.value || !dragRecord.value) return
 
   event.preventDefault()
@@ -844,9 +892,11 @@ const stopDrag = (event: MouseEvent) => {
 
   document.removeEventListener('mousemove', onDrag)
   document.removeEventListener('mouseup', stopDrag)
+console.debug(`<<< Exiting stopDrag(event=${event})`);
 }
 
 const dragStart = (event: MouseEvent, record: Row) => {
+console.debug(`>>> Entering dragStart(event=${event},record=${record})`);
   // Right/middle-click never drags — it opens the record context menu (or the browser's).
   if (event.button !== 0) return
   if (resizeInProgress.value) return
@@ -872,24 +922,29 @@ const dragStart = (event: MouseEvent, record: Row) => {
       document.addEventListener('mouseup', stopDrag)
     }, 200)
   }
+	console.debug(`<<< Exiting dragStart(event=${event},record=${record})`);
 
   const onMouseUp = () => {
+	console.debug('>>> Entering onMouseUp()');
     clearTimeout(dragTimeout.value!)
     document.removeEventListener('mouseup', onMouseUp)
     if (!isDragging.value) {
       emits('expandRecord', record)
     }
+	console.debug('<<< Exiting onMouseUp()');
   }
 
   document.addEventListener('mouseup', onMouseUp)
 }
 
 const dropEvent = (event: DragEvent) => {
+console.debug(`>>> Entering dropEvent(event=${event})`);
   if (!canEditCalendarData.value || !container.value) return
   event.preventDefault()
 
   const data = event.dataTransfer?.getData('text/plain')
   if (data) {
+	console.debug(`dropEvent(event=${event}): data → ${data}`);
     const {
       record,
     }: {
@@ -910,6 +965,7 @@ const dropEvent = (event: DragEvent) => {
       $e('c:calendar:day:drag-record')
     }
   }
+console.debug(`<<< Exiting dropEvent(event=${event})`);
 }
 
 // A cluster ("band") gets the Airtable-style "view all in day view" overlay (over just that
@@ -919,10 +975,13 @@ const dropEvent = (event: DragEvent) => {
 const WEEK_READABLE_CARD_WIDTH = 36
 const WEEK_READABLE_CARD_HEIGHT = 36
 const isDenseBand = (band: { dayIndex: number; maxOverlaps: number; maxHeight: number }) => {
+console.debug(`>>> Entering isDenseBand(band=${band})`);
   const tooThin = band.maxOverlaps >= 2 && (columnWidthPx(band.dayIndex) - 3) / band.maxOverlaps < WEEK_READABLE_CARD_WIDTH
   // A lone card (maxOverlaps < 2) is never "dense" — only flag too-short when records actually
+console.debug(`isDenseBand(band=${band}): tooThin → ${tooThin}`);
   // overlap, so a single short event stays readable/interactive instead of being covered by the overlay.
   const tooShort = band.maxOverlaps >= 2 && band.maxHeight > 0 && band.maxHeight < WEEK_READABLE_CARD_HEIGHT
+console.debug(`<<< Exiting isDenseBand(band=${band})`);
   return tooThin || tooShort
 }
 
@@ -931,33 +990,44 @@ const isDenseBand = (band: { dayIndex: number; maxOverlaps: number; maxHeight: n
 // entirely — these cards sit under the dense-cluster overlay, which reveals
 // "view all events in day view" on hover.
 const isCardTooThinToRender = (record: Row) => {
+console.debug(`>>> Entering isCardTooThinToRender(record=${record})`);
   const width = Number.parseFloat(`${record.rowMeta?.style?.width ?? ''}`)
+console.debug(`isCardTooThinToRender(record=${record}): width → ${width}`);
   return !Number.isNaN(width) && width < WEEK_READABLE_CARD_WIDTH
 }
 
 // Clicking a dense-cluster overlay opens that day in the (readable) day view.
 const openDayView = (date: dayjs.Dayjs) => {
+console.debug(`>>> Entering openDayView(date=${date})`);
   selectedDate.value = date
   activeCalendarView.value = 'day'
+logger.debug(`openDayView(date=${date}): selectedDate.value → ${selectedDate.value}`);
+logger.debug(`openDayView(date=${date}): activeCalendarView.value → ${activeCalendarView.value}`);
   $e('c:calendar:week:open-day-view')
 }
 
 const openDayViewForColumn = (dayIndex: number) => {
+console.debug(`>>> Entering openDayViewForColumn(dayIndex=${dayIndex})`);
   const date = datesHours.value[dayIndex]?.[0]
   if (date) openDayView(date)
+console.debug(`<<< Exiting openDayViewForColumn(dayIndex=${dayIndex})`);
 }
 
 // Single-click an hour cell — selects the hour, or (interface editor) selects the
 // calendar element.
 const selectHour = (hour: dayjs.Dayjs) => {
+console.debug(`>>> Entering selectHour(hour=${hour})`);
   if (interfaceEditSelect.value) return interfaceEditSelect.value()
   selectedDate.value = hour
   selectedTime.value = hour
+logger.debug(`selectHour(hour=${hour}): selectedDate.value → ${selectedDate.value}`);
+logger.debug(`selectHour(hour=${hour}): selectedTime.value → ${selectedTime.value}`);
   dragRecord.value = null
 }
 
 // TODO: Add Support for multiple ranges when multiple ranges are supported
 const addRecord = (date: dayjs.Dayjs) => {
+console.debug(`>>> Entering addRecord(date=${date})`);
   if (interfaceEditSelect.value) return interfaceEditSelect.value()
   if (!isUIAllowed('dataEdit') || !isAddDeleteInlineEnabled.value || !calendarRange.value || isSyncedTable.value) return
   const fromCol = calendarRange.value[0]?.fk_from_col
@@ -968,6 +1038,7 @@ const addRecord = (date: dayjs.Dayjs) => {
     },
   }
   emits('newRecord', newRecord)
+console.debug(`<<< Exiting addRecord(date=${date})`);
 }
 
 watch(
@@ -982,11 +1053,15 @@ watch(
 )
 
 const expandRecord = (record: Row) => {
+console.debug(`>>> Entering expandRecord(record=${record})`);
   emits('expandRecord', record)
+console.debug(`<<< Exiting expandRecord(record=${record})`);
 }
 
 function onRecordContextMenu(event: MouseEvent, record: Row) {
+console.debug(`>>> Entering onRecordContextMenu(event=${event},record=${record})`);
   emits('recordContextMenu', event, record)
+console.debug(`<<< Exiting onRecordContextMenu(event=${event},record=${record})`);
 }
 
 const spanningRecordsContainer = ref<HTMLElement | null>(null)

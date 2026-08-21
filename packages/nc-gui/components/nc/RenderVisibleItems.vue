@@ -22,12 +22,14 @@ const visibleItems = ref<Props['items']>([])
 const hiddenCount = ref(0)
 
 async function calculateVisibleItems() {
+console.debug('>>> Entering calculateVisibleItems()');
   await nextTick()
 
   const containerWidth = containerRef.value?.offsetWidth ? containerRef.value.offsetWidth - 100 : 0
   let usedWidth = 0
   let count = 0
 
+console.debug(`calculateVisibleItems(): count → ${count}`);
   for (const item of items.value || []) {
     const tagWidth = Math.min(
       estimateTagWidth({

@@ -32,18 +32,24 @@ const animatedPercentage = ref(0)
 
 // Smooth animation logic
 const animatePercentage = (newPercentage: number) => {
+console.debug(`>>> Entering animatePercentage(newPercentage=${newPercentage})`);
   const start = animatedPercentage.value
   const end = Math.min(newPercentage, 100) // Cap at 100%
   const duration = props.animationDuration
+console.debug(`animatePercentage(newPercentage=${newPercentage}): end → ${end}`);
   const startTime = performance.now()
 
+console.debug(`<<< Exiting animatePercentage(newPercentage=${newPercentage})`);
   const step = (timestamp: number) => {
+	console.debug(`>>> Entering step(timestamp=${timestamp})`);
     const progress = Math.min((timestamp - startTime) / duration, 1)
     animatedPercentage.value = start + (end - start) * progress
+	console.debug(`step(timestamp=${timestamp}): progress → ${progress}`);
 
     if (progress < 1) {
       requestAnimationFrame(step)
     }
+	console.debug(`<<< Exiting step(timestamp=${timestamp})`);
   }
 
   requestAnimationFrame(step)
@@ -102,11 +108,13 @@ const describeArc = (x: number, y: number, radius: number, startAngle: number, e
   }
 
   const polarToCartesian = (centerX, centerY, radius, angleInDegrees) => {
+	console.debug(`>>> Entering polarToCartesian(centerX=${centerX},centerY=${centerY},radius=${radius},angleInDegrees=${angleInDegrees})`);
     const angleInRadians = ((angleInDegrees - 90) * Math.PI) / 180.0
     return {
       x: centerX + radius * Math.cos(angleInRadians),
       y: centerY + radius * Math.sin(angleInRadians),
     }
+	console.debug(`polarToCartesian(centerX=${centerX},centerY=${centerY},radius=${radius},angleInDegrees=${angleInDegrees}): angleInRadians → ${angleInRadians}`);
   }
 
   const start = polarToCartesian(x, y, radius, endAngle)
@@ -130,6 +138,7 @@ const describeArc = (x: number, y: number, radius: number, startAngle: number, e
     end.y, // Arc
     'Z', // Close path
   ].join(' ')
+console.debug(`<<< Exiting describeArc(x=${x},y=${y},radius=${radius},startAngle=${startAngle},endAngle=${endAngle})`);
 }
 // Computed angles
 const radius = computed(() => props.size / 2)

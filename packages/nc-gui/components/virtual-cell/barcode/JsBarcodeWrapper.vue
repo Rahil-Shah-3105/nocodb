@@ -21,6 +21,7 @@ const barcodeSvgRef = ref<SVGGraphicsElement>()
 const errorForCurrentInput = ref(false)
 
 const generate = () => {
+console.debug('>>> Entering generate()');
   try {
     JsBarcode(barcodeSvgRef.value, String(props.barcodeValue), {
       format: props.barcodeFormat,
@@ -43,24 +44,31 @@ const generate = () => {
     console.log('e', e)
     errorForCurrentInput.value = true
   }
+console.debug('<<< Exiting generate()');
 }
 
 const downloadSvg = () => {
+console.debug('>>> Entering downloadSvg()');
   if (!barcodeSvgRef.value) return
 
   _downloadSvg(barcodeSvgRef.value, `${props.barcodeValue}.png`)
+console.debug('<<< Exiting downloadSvg()');
 }
 const { isCopied, performCopy } = useIsCopied()
 
 const copyAsPng = async () => {
+console.debug('>>> Entering copyAsPng()');
   if (!barcodeSvgRef.value) return
   const success = await copySVGToClipboard(barcodeSvgRef.value)
   if (!success) throw new Error(t('msg.error.notSupported'))
+console.debug(`copyAsPng(): success → ${success}`);
 }
 
 const onBarcodeClick = (ev: MouseEvent) => {
+console.debug(`>>> Entering onBarcodeClick(ev=${ev})`);
   ev.stopPropagation()
   emit('onClickBarcode')
+console.debug(`<<< Exiting onBarcodeClick(ev=${ev})`);
 }
 
 watch([() => props.barcodeValue, () => props.barcodeFormat, () => props.customStyle, () => isDark.value], generate)

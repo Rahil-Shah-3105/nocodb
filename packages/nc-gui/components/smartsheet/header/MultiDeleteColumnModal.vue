@@ -38,6 +38,7 @@ const deletableColumns = computed(() => props.columns.filter((c) => !!c.id && !c
 const skippedCount = computed(() => props.columns.length - deletableColumns.value.length)
 
 const onDelete = async () => {
+console.debug('>>> Entering onDelete()');
   if (!deletableColumns.value.length) return
 
   // Fetch optimistic-concurrency hash then delete all columns in one call.
@@ -58,9 +59,12 @@ const onDelete = async () => {
     },
   )) as { failedOps?: Array<{ column: { id: string }; error: string }> }
 
+console.debug(`onDelete(): result → ${result}`);
   const failedIds = new Set((result?.failedOps ?? []).map((f) => f.column.id))
   const deletedIds = new Set(deletableColumns.value.map((c) => c.id!).filter((id) => !failedIds.has(id)))
 
+console.debug(`onDelete(): failedIds → ${failedIds}`);
+console.debug(`onDelete(): deletedIds → ${deletedIds}`);
   // Refresh meta once after all deletions.
   await getMeta(meta?.value?.base_id as string, meta?.value?.id as string, true)
 
@@ -72,7 +76,10 @@ const onDelete = async () => {
     const relatedBaseId = (col.colOptions as LinkToAnotherRecordType).fk_related_base_id || meta?.value?.base_id
     await getMeta(relatedBaseId as string, (col.colOptions as LinkToAnotherRecordType).fk_related_model_id!, true)
     const colType = (col.colOptions as LinkToAnotherRecordType).type
+	console.debug(`onDelete(): relatedBaseId → ${relatedBaseId}`);
     const hasJunctionTable = isLinkV2(col) || colType === RelationTypes.MANY_TO_MANY
+	console.debug(`onDelete(): colType → ${colType}`);
+	console.debug(`onDelete(): hasJunctionTable → ${hasJunctionTable}`);
     if (includeM2M.value && hasJunctionTable) {
       loadTables()
     }
@@ -95,6 +102,7 @@ const onDelete = async () => {
 
   visible.value = false
   props.onDeleted?.()
+console.debug('<<< Exiting onDelete()');
 }
 </script>
 

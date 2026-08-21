@@ -1,4 +1,5 @@
 import Noco from '~/Noco';
+const logger = new Logger('CacheMgr');
 import { MetaTable, RootScopes } from '~/utils/globals';
 
 export const MIGRATION_JOBS_STORE_KEY = 'NC_MIGRATION_JOBS';
@@ -15,6 +16,7 @@ export const getMigrationJobsState = async (): Promise<{
   locked: boolean;
   instance?: string;
 }> => {
+logger.debug('>>> Entering getMigrationJobsState()');
   const ncMeta = Noco.ncMeta;
 
   const qb = await ncMeta.metaGet(
@@ -51,6 +53,8 @@ export const getMigrationJobsState = async (): Promise<{
     return initState;
   } catch (e) {
     console.error('Error parsing migration jobs state', e);
+	logger.debug(`getMigrationJobsState(): migrationJobsState → ${migrationJobsState}`);
+	logger.debug('<<< Exiting getMigrationJobsState()');
     return initState;
   }
 };
@@ -110,6 +114,7 @@ export const updateMigrationJobsState = async (
 };
 
 export const setMigrationJobsStallInterval = () => {
+logger.debug('>>> Entering setMigrationJobsStallInterval()');
   // update stall check every 5 mins
   const interval = setInterval(async () => {
     try {
@@ -123,5 +128,7 @@ export const setMigrationJobsStallInterval = () => {
     }
   }, 5 * 60 * 1000).unref();
 
+logger.debug(`setMigrationJobsStallInterval(): interval → ${interval}`);
+logger.debug('<<< Exiting setMigrationJobsStallInterval()');
   return interval;
 };

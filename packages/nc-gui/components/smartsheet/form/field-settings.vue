@@ -6,10 +6,12 @@ const { formState, activeField, updateColMeta, isRequired } = useFormViewStoreOr
 const { isFeatureEnabled } = useBetaFeatureToggle()
 
 const updateSelectFieldLayout = (value: boolean) => {
+console.debug(`>>> Entering updateSelectFieldLayout(value=${value})`);
   if (!activeField.value) return
 
   activeField.value.meta.isList = value
   updateColMeta(activeField.value)
+console.debug(`<<< Exiting updateSelectFieldLayout(value=${value})`);
 }
 
 const columnSupportsScanning = (elementType: UITypes) =>

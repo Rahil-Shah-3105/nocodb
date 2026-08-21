@@ -1,3 +1,4 @@
+const logger = NcDebug.initLogger()
 import { type RouteLocationNormalizedLoadedGeneric } from 'vue-router'
 
 /**
@@ -6,8 +7,10 @@ import { type RouteLocationNormalizedLoadedGeneric } from 'vue-router'
  * @returns true if the route is a shared view route, false otherwise
  */
 export const isSharedViewRoute = (route: RouteLocationNormalizedLoadedGeneric) => {
+logger.debug(`>>> Entering isSharedViewRoute(route=${route})`);
   if (!route) return false
 
+logger.debug(`<<< Exiting isSharedViewRoute(route=${route})`);
   return route.meta.pageType === 'shared-view'
 }
 
@@ -17,11 +20,14 @@ export const isSharedViewRoute = (route: RouteLocationNormalizedLoadedGeneric) =
  * @returns true if the route is a shared form view route, false otherwise
  */
 export const isSharedFormViewRoute = (route: RouteLocationNormalizedLoadedGeneric) => {
+logger.debug(`>>> Entering isSharedFormViewRoute(route=${route})`);
   if (!route) return false
 
   const routeName = (route.name as string) || ''
+logger.debug(`isSharedFormViewRoute(route=${route}): routeName → ${routeName}`);
 
   // check route is shared form view route
+logger.debug(`<<< Exiting isSharedFormViewRoute(route=${route})`);
   return routeName.startsWith('index-typeOrId-form-viewId')
 }
 
@@ -31,14 +37,18 @@ export const isSharedFormViewRoute = (route: RouteLocationNormalizedLoadedGeneri
  * @returns true if the route is a public route, false otherwise
  */
 export const isPublicRoute = (route: RouteLocationNormalizedLoadedGeneric) => {
+logger.debug(`>>> Entering isPublicRoute(route=${route})`);
   if (!route) return false
 
+logger.debug(`<<< Exiting isPublicRoute(route=${route})`);
   return route.meta?.public
 }
 
 export const isSharedBaseOrErdOrViewRoute = (route: RouteLocationNormalizedLoadedGeneric) => {
+logger.debug(`>>> Entering isSharedBaseOrErdOrViewRoute(route=${route})`);
   if (!route) return false
 
+logger.debug(`<<< Exiting isSharedBaseOrErdOrViewRoute(route=${route})`);
   return (
     isSharedViewRoute(route) ||
     isSharedFormViewRoute(route) ||
@@ -63,8 +73,10 @@ export const wsHomeRouteNames = new Set([
 ])
 
 export const isWsHomeRoute = (route: RouteLocationNormalizedLoadedGeneric) => {
+logger.debug(`>>> Entering isWsHomeRoute(route=${route})`);
   if (!route) return false
 
+logger.debug(`<<< Exiting isWsHomeRoute(route=${route})`);
   return wsHomeRouteNames.has(route.name as string)
 }
 
@@ -109,8 +121,10 @@ export const wsAdminRouteNames = new Set([
 ])
 
 export const isWsAdminRoute = (route: RouteLocationNormalizedLoadedGeneric) => {
+logger.debug(`>>> Entering isWsAdminRoute(route=${route})`);
   if (!route) return false
 
+logger.debug(`<<< Exiting isWsAdminRoute(route=${route})`);
   return wsAdminRouteNames.has(route.name as string)
 }
 

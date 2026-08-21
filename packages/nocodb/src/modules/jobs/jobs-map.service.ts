@@ -1,3 +1,4 @@
+const logger = new Logger('CacheMgr');
 import { Injectable } from '@nestjs/common';
 import { DuplicateProcessor } from '~/modules/jobs/jobs/export-import/duplicate.processor';
 import { AtImportProcessor } from '~/modules/jobs/jobs/at-import/at-import.processor';
@@ -95,6 +96,8 @@ export class JobsMap {
   }
 
   public get jobs() {
+	logger.debug('>>> Entering jobs()');
+	logger.debug('<<< Exiting jobs()');
     return this._jobMap;
   }
 }

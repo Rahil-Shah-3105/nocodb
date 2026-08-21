@@ -22,19 +22,23 @@ const vModel = useVModel(props, 'modelValue', emits)
 const authStore = useOAuthAuthorizations()
 
 async function onRevoke() {
+console.debug('>>> Entering onRevoke()');
   if (!authorization.id) return
 
   try {
     const success = await authStore.revokeAuthorization(authorization.id)
 
+	console.debug(`onRevoke(): success → ${success}`);
     if (success) {
       message.success('Access revoked successfully')
       vModel.value = false
       emits('revoked')
     }
   } catch (e: any) {
+	console.error('Exception in onRevoke():', (e as Error).message, e);
     message.error(await extractSdkResponseErrorMsg(e))
   }
+console.debug('<<< Exiting onRevoke()');
 }
 </script>
 

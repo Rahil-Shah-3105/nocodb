@@ -6,6 +6,7 @@ import Model from '~/models/Model';
 import Column from '~/models/Column';
 import Noco from '~/Noco';
 import NocoCache from '~/cache/NocoCache';
+const logger = new Logger('CacheMgr');
 import { extractProps } from '~/helpers/extractProps';
 import { CacheGetType, CacheScope, MetaTable } from '~/utils/globals';
 import { View } from '~/models/index';
@@ -70,20 +71,28 @@ export default class LinkToAnotherRecordColumn {
   version?: number;
 
   constructor(data: Partial<LinkToAnotherRecordColumn>) {
+	logger.debug(`>>> Entering constructor(data=${data})`);
     Object.assign(this, {
       virtual: false,
       ...data,
     });
+	logger.debug(`<<< Exiting constructor(data=${data})`);
   }
 
   public async getChildColumn(
     context: NcContext,
     ncMeta = Noco.ncMeta,
   ): Promise<Column> {
+	logger.debug(`>>> Entering getChildColumn(context=${context},ncMeta=${ncMeta})`);
     const { childContext } = await this.getParentChildContext({
       ...context,
       base_id: this.base_id,
     });
+	const _start_getChildColumn = Date.now();
+	logger.debug(`>>> Entering getParentChildContext(context=${context},column=${column},ncMeta=${ncMeta})`);
+	const _start_getParentChildContext = Date.now();
+	logger.info(`getParentChildContext(context=${context}, column=${column}, ncMeta=${ncMeta}): API call took ${Date.now() - _start_getParentChildContext} ms`);
+	logger.debug(`<<< Exiting getParentChildContext(context=${context},column=${column},ncMeta=${ncMeta})`);
     return (this.childColumn = await Column.get(
       childContext,
       {
@@ -91,17 +100,22 @@ export default class LinkToAnotherRecordColumn {
       },
       ncMeta,
     ));
+	logger.debug(`<<< Exiting getChildColumn(context=${context},ncMeta=${ncMeta})`);
   }
 
   public async getMMChildColumn(
     context: NcContext,
     ncMeta = Noco.ncMeta,
   ): Promise<Column> {
+	logger.debug(`>>> Entering getMMChildColumn(context=${context},ncMeta=${ncMeta})`);
     const { mmContext } = this.getRelContext({
       ...context,
       base_id: this.base_id,
     });
 
+	const _start_getMMChildColumn = Date.now();
+	logger.debug(`>>> Entering getRelContext(context=${context})`);
+	logger.debug(`<<< Exiting getRelContext(context=${context})`);
     return (this.mmChildColumn = await Column.get(
       mmContext,
       {
@@ -109,6 +123,7 @@ export default class LinkToAnotherRecordColumn {
       },
       ncMeta,
     ));
+	logger.info(`getMMChildColumn(context=${context}, ncMeta=${ncMeta}): API call took ${Date.now() - _start_getMMChildColumn} ms`);
   }
 
   // The junction Order column grouped by the child FK (orders parents per child).
@@ -116,11 +131,13 @@ export default class LinkToAnotherRecordColumn {
     context: NcContext,
     ncMeta = Noco.ncMeta,
   ): Promise<Column | null> {
+	logger.debug(`>>> Entering getMMChildOrderColumn(context=${context},ncMeta=${ncMeta})`);
     if (!this.fk_mm_child_order_column_id) return null;
     const { mmContext } = this.getRelContext({
       ...context,
       base_id: this.base_id,
     });
+	logger.debug(`<<< Exiting getMMChildOrderColumn(context=${context},ncMeta=${ncMeta})`);
     return Column.get(
       mmContext,
       { colId: this.fk_mm_child_order_column_id },
@@ -133,11 +150,13 @@ export default class LinkToAnotherRecordColumn {
     context: NcContext,
     ncMeta = Noco.ncMeta,
   ): Promise<Column | null> {
+	logger.debug(`>>> Entering getMMParentOrderColumn(context=${context},ncMeta=${ncMeta})`);
     if (!this.fk_mm_parent_order_column_id) return null;
     const { mmContext } = this.getRelContext({
       ...context,
       base_id: this.base_id,
     });
+	logger.debug(`<<< Exiting getMMParentOrderColumn(context=${context},ncMeta=${ncMeta})`);
     return Column.get(
       mmContext,
       { colId: this.fk_mm_parent_order_column_id },
@@ -149,11 +168,14 @@ export default class LinkToAnotherRecordColumn {
     context: NcContext,
     ncMeta = Noco.ncMeta,
   ): Promise<Column> {
+	logger.debug(`>>> Entering getParentColumn(context=${context},ncMeta=${ncMeta})`);
     const { parentContext } = await this.getParentChildContext({
       ...context,
       base_id: this.base_id,
     });
+	const _start_getParentColumn = Date.now();
 
+	logger.info(`getParentColumn(context=${context}, ncMeta=${ncMeta}): API call took ${Date.now() - _start_getParentColumn} ms`);
     return (this.parentColumn = await Column.get(
       parentContext,
       {
@@ -161,16 +183,19 @@ export default class LinkToAnotherRecordColumn {
       },
       ncMeta,
     ));
+	logger.debug(`<<< Exiting getParentColumn(context=${context},ncMeta=${ncMeta})`);
   }
 
   public async getMMParentColumn(
     context: NcContext,
     ncMeta = Noco.ncMeta,
   ): Promise<Column> {
+	logger.debug(`>>> Entering getMMParentColumn(context=${context},ncMeta=${ncMeta})`);
     const { mmContext } = this.getRelContext({
       ...context,
       base_id: this.base_id,
     });
+	const _start_getMMParentColumn = Date.now();
     return (this.mmParentColumn = await Column.get(
       mmContext,
       {
@@ -178,12 +203,14 @@ export default class LinkToAnotherRecordColumn {
       },
       ncMeta,
     ));
+	logger.debug(`<<< Exiting getMMParentColumn(context=${context},ncMeta=${ncMeta})`);
   }
 
   public async getMMModel(
     context: NcContext,
     ncMeta = Noco.ncMeta,
   ): Promise<Model> {
+	logger.debug(`>>> Entering getMMModel(context=${context},ncMeta=${ncMeta})`);
     // Resolve mmContext relative to THIS link's own base (like getRelatedTable /
     // getMMChildColumn), not the caller's context. Otherwise a caller passing a
     // different base (e.g. a cross-base lookup chain) plus a same-base junction
@@ -200,12 +227,14 @@ export default class LinkToAnotherRecordColumn {
       },
       ncMeta,
     ));
+	logger.debug(`<<< Exiting getMMModel(context=${context},ncMeta=${ncMeta})`);
   }
 
   public async getRelatedTable(
     context: NcContext,
     ncMeta = Noco.ncMeta,
   ): Promise<Model> {
+	logger.debug(`>>> Entering getRelatedTable(context=${context},ncMeta=${ncMeta})`);
     const { refContext } = this.getRelContext({
       ...context,
       base_id: this.base_id,
@@ -217,6 +246,7 @@ export default class LinkToAnotherRecordColumn {
       },
       ncMeta,
     ));
+	logger.debug(`<<< Exiting getRelatedTable(context=${context},ncMeta=${ncMeta})`);
   }
 
   public static async insert(
@@ -224,6 +254,7 @@ export default class LinkToAnotherRecordColumn {
     data: Partial<LinkToAnotherRecordColumn>,
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering insert(context=${context},data=${data},ncMeta=${ncMeta})`);
     const insertObj = extractProps(data, [
       'fk_column_id',
       'type',
@@ -254,6 +285,7 @@ export default class LinkToAnotherRecordColumn {
       MetaTable.COL_RELATIONS,
       insertObj,
     );
+	logger.debug(`<<< Exiting insert(context=${context},data=${data},ncMeta=${ncMeta})`);
     return this.read(context, data.fk_column_id, ncMeta);
   }
 
@@ -262,6 +294,7 @@ export default class LinkToAnotherRecordColumn {
     table: Model = undefined,
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering getChildView(context=${context},table=${table},ncMeta=${ncMeta})`);
     if (this.fk_target_view_id) {
       return View.get(context, this.fk_target_view_id, false, ncMeta);
     }
@@ -269,6 +302,7 @@ export default class LinkToAnotherRecordColumn {
     // Fall back to the table's default view — the first collaborative GRID
     // view (cached) — not the raw index-0 view, which is unordered and can be
     // another user's personal view.
+	logger.debug(`<<< Exiting getChildView(context=${context},table=${table},ncMeta=${ncMeta})`);
     return View.getFirstCollaborativeView(context, table.id, ncMeta);
   }
 
@@ -277,6 +311,7 @@ export default class LinkToAnotherRecordColumn {
     columnId: string,
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering read(context=${context},columnId=${columnId},ncMeta=${ncMeta})`);
     let colData =
       columnId &&
       (await NocoCache.get(
@@ -297,6 +332,7 @@ export default class LinkToAnotherRecordColumn {
         colData,
       );
     }
+	logger.debug(`<<< Exiting read(context=${context},columnId=${columnId},ncMeta=${ncMeta})`);
     return colData ? new LinkToAnotherRecordColumn(colData) : null;
   }
 
@@ -308,7 +344,9 @@ export default class LinkToAnotherRecordColumn {
       fk_display_value_column_id?: string | null;
     },
   ) {
+	logger.debug(`>>> Entering update(_context=${_context},_fk_column_id=${_fk_column_id},_param=${_param})`);
     // placeholder method
+	logger.debug(`<<< Exiting update(_context=${_context},_fk_column_id=${_fk_column_id},_param=${_param})`);
   }
 
   getRelContext(context: NcContext) {
@@ -417,6 +455,8 @@ export default class LinkToAnotherRecordColumn {
   }
 
   isCrossBaseLink() {
+	logger.debug('>>> Entering isCrossBaseLink()');
+	logger.debug('<<< Exiting isCrossBaseLink()');
     return !!(
       (this.fk_related_base_id && this.fk_related_base_id !== this.base_id) ||
       (this.fk_mm_base_id && this.fk_mm_base_id !== this.base_id)

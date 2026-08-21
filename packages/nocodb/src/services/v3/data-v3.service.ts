@@ -90,11 +90,13 @@ export class DataV3Service {
     modelId: string,
     user?: any,
   ): Promise<ModelInfo> {
+	logger.debug(`>>> Entering getModelInfo(context=${context},modelId=${modelId},user=${user})`);
     const { model } = await this.dataTableService.getModelAndView(context, {
       modelId,
       user,
     });
     const columns = await model.getColumns(context);
+	logger.debug(`getModelInfo(context=${context},modelId=${modelId},user=${user}): columns → ${columns}`);
     const primaryKey = model.primaryKey;
     const primaryKeys = model.primaryKeys;
 
@@ -104,6 +106,7 @@ export class DataV3Service {
       primaryKeys,
       columns,
     };
+	logger.debug(`<<< Exiting getModelInfo(context=${context},modelId=${modelId},user=${user})`);
   }
 
   /**
@@ -119,8 +122,10 @@ export class DataV3Service {
     // getRelatedTable internally calls getRelContext({...context, base_id: this.base_id})
     // which correctly resolves the related base for cross-base links
     const relatedModel = await colOptions.getRelatedTable(context);
+	logger.debug(`getRelatedModelInfo(_context=${_context},column=${column}): relatedModel → ${relatedModel}`);
 
     if (!relatedModel) {
+	logger.debug(`>>> Entering getRelatedModelInfo(_context=${_context},column=${column})`);
       this.logger.warn(
         `Related model not found for column ${column.id} (fk_related_model_id: ${colOptions.fk_related_model_id})`,
       );
@@ -135,6 +140,7 @@ export class DataV3Service {
     const relatedPrimaryKey = relatedModel.primaryKey;
     const primaryKeys = relatedModel.primaryKeys;
 
+	logger.debug(`<<< Exiting getRelatedModelInfo(_context=${_context},column=${column})`);
     return { model: relatedModel, primaryKey: relatedPrimaryKey, primaryKeys };
   }
 
@@ -146,10 +152,12 @@ export class DataV3Service {
     if (!fields) return undefined;
 
     if (Array.isArray(fields)) {
+	logger.debug(`>>> Entering getRequestedFields(query=${query})`);
       return fields;
     }
 
     if (typeof fields === 'string') {
+	logger.debug(`<<< Exiting getRequestedFields(query=${query})`);
       return fields.split(',').map((f) => f.trim());
     }
 
@@ -178,6 +186,7 @@ export class DataV3Service {
 
     // Pass 1: LTAR/Links columns — resolve related models
     for (const column of columns) {
+	logger.debug(`>>> Entering buildModelMaps(context=${context},columns=${columns},depth=${depth},reuse=${reuse},linksAsLtar=${linksAsLtar})`);
       if (
         column.uidt !== UITypes.LinkToAnotherRecord &&
         !(column.uidt === UITypes.Links && linksAsLtar)
@@ -239,6 +248,7 @@ export class DataV3Service {
       }
     }
 
+	logger.debug(`<<< Exiting buildModelMaps(context=${context},columns=${columns},depth=${depth},reuse=${reuse},linksAsLtar=${linksAsLtar})`);
     return { modelMap, columnModelMap };
   }
 
@@ -258,6 +268,7 @@ export class DataV3Service {
     depth?: number;
     linksAsLtar?: boolean;
   }): Promise<DataRecord> {
+	logger.debug(`>>> Entering transformRecordToV3Format(param=${param})`);
     const {
       columns,
       context,
@@ -272,6 +283,7 @@ export class DataV3Service {
 
     const pks = param.primaryKeys ?? [param.primaryKey];
 
+	logger.debug(`<<< Exiting transformRecordToV3Format(param=${param})`);
     return recordV2ToV3(param.record, {
       primaryKeys: pks,
       columns,
@@ -302,6 +314,7 @@ export class DataV3Service {
     depth?: number;
     linksAsLtar?: boolean;
   }): Promise<DataRecord[]> {
+	logger.debug(`>>> Entering transformRecordsToV3Format(param=${param})`);
     const {
       records,
       columns,
@@ -318,6 +331,7 @@ export class DataV3Service {
 
     const pks = param.primaryKeys ?? [param.primaryKey];
 
+	logger.debug(`<<< Exiting transformRecordsToV3Format(param=${param})`);
     return recordsV2ToV3(records, {
       primaryKeys: pks,
       columns,
@@ -336,6 +350,7 @@ export class DataV3Service {
     context: NcContext,
     param: DataListParams & { modelInfo: ModelInfo },
   ) {
+	logger.debug(`>>> Entering validateDataListQueryParams(context=${context},param=${param})`);
     const columns = param.modelInfo.columns;
     if (param.query.sort) {
       let fieldsArr: string[] = [];
@@ -345,6 +360,7 @@ export class DataV3Service {
         try {
           parsedSortJSON = JSON.parse(param.query.sort);
         } catch {
+		logger.error(`Exception in validateDataListQueryParams(context=${context},param=${param}): (no error binding)`);
           NcError.get(context).invalidRequestBody(
             `Query parameter 'sort' needs to a JSON string in format of [{"field": "fieldId", "direction": "asc"}]`,
           );
@@ -352,6 +368,7 @@ export class DataV3Service {
       } else if (typeof param.query.sort === 'object') {
         parsedSortJSON = param.query.sort;
       } else {
+		logger.debug(`validateDataListQueryParams(context=${context},param=${param}): parsedSortJSON → ${parsedSortJSON}`);
         NcError.get(context).invalidRequestBody(
           `Query parameter 'sort' needs to be a single string`,
         );
@@ -411,12 +428,15 @@ export class DataV3Service {
       }
       const idList = columns.map((col) => col.id);
       const titleList = columns.map((col) => col.title);
+	logger.debug(`validateDataListQueryParams(context=${context},param=${param}): idList → ${idList}`);
+	logger.debug(`validateDataListQueryParams(context=${context},param=${param}): titleList → ${titleList}`);
       const columnNameList = columns.map((col) => col.column_name);
       const hayStack = [...idList, ...titleList, ...columnNameList];
       const notFoundField = fieldsArr.find(
         (field) => !hayStack.includes(field),
       );
       if (notFoundField) {
+		logger.debug(`<<< Exiting validateDataListQueryParams(context=${context},param=${param})`);
         NcError.get(context).fieldNotFound({
           field: notFoundField,
           onSection: `'fields' query parameter`,
@@ -431,6 +451,7 @@ export class DataV3Service {
     pagination: T = true as T,
   ): Promise<T extends true ? DataListResponse : DataRecord[]> {
     const modelInfo = await this.getModelInfo(context, param.modelId);
+	logger.debug(`dataList(context=${context},param=${param},pagination=${pagination}): modelInfo → ${modelInfo}`);
     const { primaryKey, primaryKeys, columns } = modelInfo;
     await this.validateDataListQueryParams(context, { ...param, modelInfo });
 
@@ -443,13 +464,16 @@ export class DataV3Service {
       apiVersion: NcApiVersion.V3,
     });
 
+	logger.debug(`dataList(context=${context},param=${param},pagination=${pagination}): pagedData → ${pagedData}`);
     // Extract requested fields from query parameters
     const requestedFields = this.getRequestedFields(param.query);
+	logger.debug(`dataList(context=${context},param=${param},pagination=${pagination}): requestedFields → ${requestedFields}`);
 
     // Extract nested page limit
     const nestedLimit =
       +param.query?.nestedLimit || BaseModelSqlv2.config.ltarV3Limit;
     const nestedPage = Math.max(+param.query?.nestedPage || 1, 1);
+	logger.debug(`dataList(context=${context},param=${param},pagination=${pagination}): nestedPage → ${nestedPage}`);
 
     const nestedPrevPageAvail = nestedPage > 1;
 
@@ -462,7 +486,9 @@ export class DataV3Service {
       queryParams: param.query,
     });
 
+	logger.debug(`dataList(context=${context},param=${param},pagination=${pagination}): pagedResponse → ${pagedResponse}`);
     const linksAsLtar = param.query[QUERY_STRING_LINKS_AS_LTAR] === 'true';
+	logger.debug(`dataList(context=${context},param=${param},pagination=${pagination}): linksAsLtar → ${linksAsLtar}`);
 
     // Transform records with LTAR handling
     const transformedRecords = await this.transformRecordsToV3Format({
@@ -481,6 +507,7 @@ export class DataV3Service {
     });
 
     if (!pagination) {
+	logger.debug(`>>> Entering dataList(context=${context},param=${param},pagination=${pagination})`);
       return transformedRecords as T extends true
         ? DataListResponse
         : DataRecord[];
@@ -493,6 +520,7 @@ export class DataV3Service {
       ),
     );
 
+	logger.debug(`dataList(context=${context},param=${param},pagination=${pagination}): hasNextPage → ${hasNextPage}`);
     return {
       records: transformedRecords,
       next: pagedResponse.pageInfo.next,
@@ -552,15 +580,18 @@ export class DataV3Service {
       typeof entry === 'string' || typeof entry === 'number';
 
     for (const column of ltarColumns) {
+	logger.debug(`>>> Entering resolveLinkDisplayValues(context=${context},records=${records},ltarColumns=${ltarColumns})`);
       // Collect every display value for this column across the whole request,
       // so each link column costs one resolution query rather than one per row.
       const pending: { fields: Record<string, any>; key: string }[] = [];
       const uniqueValues = new Set<string>();
+	logger.debug(`isDisplayValue(entry=${entry}): uniqueValues → ${uniqueValues}`);
 
       for (const record of records) {
         if (!record?.fields) continue;
 
         const key = dataWrapper(record.fields).getColumnKeyName(column);
+		logger.warn(`isDisplayValue(entry=${entry}): key → ${key}`);
         const value = record.fields[key];
         if (value === null || value === undefined) continue;
 
@@ -582,7 +613,9 @@ export class DataV3Service {
         { caseInsensitiveFallback: false },
       );
 
+	logger.debug(`isDisplayValue(entry=${entry}): groupCtx → ${groupCtx}`);
       const unmatched = [...uniqueValues].filter((v) => !valueToPk.has(v));
+	logger.debug(`isDisplayValue(entry=${entry}): unmatched → ${unmatched}`);
       if (unmatched.length) {
         NcError.get(context).invalidRequestBody(
           `Link field '${column.title}': no record in '${
@@ -614,6 +647,7 @@ export class DataV3Service {
     },
   ): Promise<any> {
     if (!fields || typeof fields !== 'object' || Array.isArray(fields)) {
+	logger.debug(`>>> Entering transformLTARFieldsToInternal(context=${context},fields=${fields},ltarColumns=${ltarColumns},option=${option})`);
       return fields ?? {};
     }
     const transformedFields = { ...fields };
@@ -625,6 +659,7 @@ export class DataV3Service {
       const key = dataWrapper(fields).getColumnKeyName(column);
       if (fields[key]) {
         const info = await this.getRelatedModelInfo(context, column);
+		logger.debug(`transformLTARFieldsToInternal(context=${context},fields=${fields},ltarColumns=${ltarColumns},option=${option}): info → ${info}`);
 
         if (!info) continue;
 
@@ -666,6 +701,7 @@ export class DataV3Service {
       }
     }
 
+	logger.debug(`<<< Exiting transformLTARFieldsToInternal(context=${context},fields=${fields},ltarColumns=${ltarColumns},option=${option})`);
     return transformedFields;
   }
 
@@ -728,12 +764,14 @@ export class DataV3Service {
         [getPrimaryKey(relatedPrimaryKey)]: pkValue,
       };
     }
+	logger.debug(`<<< Exiting convertRecordIdToInternal(context=${context},nestedRecord=${nestedRecord},relatedPrimaryKey=${relatedPrimaryKey},relatedPrimaryKeys=${relatedPrimaryKeys},getPrimaryKey=${getPrimaryKey})`);
   }
 
   async dataInsert(
     context: NcContext,
     param: DataInsertParams,
   ): Promise<{ records: DataRecord[] }> {
+	const _start_dataInsert = Date.now();
     // validate insert
     this.validateRequestFormat(context, {
       body: param.body,
@@ -746,6 +784,7 @@ export class DataV3Service {
     );
 
     const ltarColumns = columns.filter((col) => isLinksOrLTAR(col));
+	logger.debug(`dataInsert(context=${context},param=${param}): ltarColumns → ${ltarColumns}`);
 
     // Transform the request body to match internal format
     const transformedBody = Array.isArray(param.body)
@@ -766,9 +805,11 @@ export class DataV3Service {
           ),
         ];
 
+	logger.debug(`dataInsert(context=${context},param=${param}): transformedBody → ${transformedBody}`);
     const insertPayloadLimit =
       param.maxPayloadOverride ?? V3_DATA_PAYLOAD_LIMIT;
     if (transformedBody.length > insertPayloadLimit) {
+	logger.debug(`>>> Entering dataInsert(context=${context},param=${param})`);
       NcError.get(context).maxPayloadLimitExceeded(insertPayloadLimit);
     }
 
@@ -778,6 +819,7 @@ export class DataV3Service {
       apiVersion: NcApiVersion.V3,
     });
 
+	logger.debug(`dataInsert(context=${context},param=${param}): result → ${result}`);
     // Transform the response to match the new format
     if (!result || typeof result !== 'object') {
       return { records: [] };
@@ -791,6 +833,7 @@ export class DataV3Service {
       source,
     });
 
+	logger.debug(`dataInsert(context=${context},param=${param}): source → ${source}`);
     // extractPksValues reads baseModel.model.primaryKeys, which is null until
     // columns are loaded. The fresh model from getBaseModelSQL isn't hydrated in
     // CE, so load columns before the first extractPksValues call below (the
@@ -805,6 +848,7 @@ export class DataV3Service {
       .map((record) => baseModel.extractPksValues(record, true))
       .filter((pk) => pk != null && pk !== 'N/A');
 
+	logger.debug(`dataInsert(context=${context},param=${param}): insertedPks → ${insertedPks}`);
     if (insertedPks.length === 0) {
       return { records: [] };
     }
@@ -831,8 +875,10 @@ export class DataV3Service {
 
     // Create a map for quick lookup by PK
     const recordMap = new Map();
+	logger.debug(`dataInsert(context=${context},param=${param}): recordMap → ${recordMap}`);
     for (const record of fullRecords) {
       const recordId = baseModel.extractPksValues(record, true);
+	logger.debug(`dataInsert(context=${context},param=${param}): recordId → ${recordId}`);
       recordMap.set(String(recordId), record);
     }
 
@@ -840,12 +886,15 @@ export class DataV3Service {
     const orderedRecords = [];
     for (const pk of insertedPks) {
       const record = recordMap.get(String(pk));
+	logger.debug(`dataInsert(context=${context},param=${param}): record → ${record}`);
       if (record) {
         orderedRecords.push(record);
       }
     }
 
     // Transform and return full records in V3 format
+	logger.debug(`>>> Entering validateRequestFormat(context=${context},param=${param})`);
+	logger.debug(`<<< Exiting validateRequestFormat(context=${context},param=${param})`);
     return {
       records: await this.transformRecordsToV3Format({
         context: context,
@@ -862,6 +911,7 @@ export class DataV3Service {
         linksAsLtar,
       }),
     };
+	logger.debug(`<<< Exiting dataInsert(context=${context},param=${param})`);
   }
 
   async dataUpsert(
@@ -1075,6 +1125,7 @@ export class DataV3Service {
         : []),
     ];
 
+	logger.debug(`dataDelete(context=${context},param=${param}): param.body → ${param.body}`);
     const { primaryKey } = await this.getModelInfo(context, param.modelId);
 
     // Transform the request body to match internal format
@@ -1082,7 +1133,9 @@ export class DataV3Service {
       [primaryKey.title]: record.id,
     }));
 
+	logger.debug(`dataDelete(context=${context},param=${param}): recordIds → ${recordIds}`);
     if (recordIds.length > V3_DATA_PAYLOAD_LIMIT) {
+	logger.debug(`>>> Entering dataDelete(context=${context},param=${param})`);
       NcError.get(context).maxPayloadLimitExceeded(V3_DATA_PAYLOAD_LIMIT);
     }
     await this.dataTableService.dataDelete(context, {
@@ -1091,6 +1144,7 @@ export class DataV3Service {
     });
 
     // Transform the response to match the new format
+	logger.debug(`<<< Exiting dataDelete(context=${context},param=${param})`);
     return {
       records: param.body.map((record) => ({
         id: record.id,
@@ -1103,6 +1157,7 @@ export class DataV3Service {
     context: NcContext,
     param: DataUpdateParams,
   ): Promise<{ records: DataRecord[] }> {
+	const _start_dataUpdate = Date.now();
     // validate update
     this.validateRequestFormat(context, {
       body: param.body,
@@ -1116,7 +1171,9 @@ export class DataV3Service {
       param.modelId,
     );
     profiler.log(`getModelInfo done`);
+	logger.debug(`dataUpdate(context=${context},param=${param}): profiler → ${profiler}`);
     const ltarColumns = columns.filter((col) => isLinksOrLTAR(col));
+	logger.debug(`dataUpdate(context=${context},param=${param}): ltarColumns → ${ltarColumns}`);
 
     // Transform the request body to match internal format
     const transformedBody = Array.isArray(param.body)
@@ -1141,10 +1198,12 @@ export class DataV3Service {
           },
         ];
     profiler.log(`transformLTARFieldsToInternal done`);
+	logger.debug(`dataUpdate(context=${context},param=${param}): transformedBody → ${transformedBody}`);
 
     const updatePayloadLimit =
       param.maxPayloadOverride ?? V3_DATA_PAYLOAD_LIMIT;
     if (transformedBody.length > updatePayloadLimit) {
+	logger.debug(`>>> Entering dataUpdate(context=${context},param=${param})`);
       NcError.get(context).maxPayloadLimitExceeded(updatePayloadLimit);
     }
 
@@ -1160,6 +1219,7 @@ export class DataV3Service {
       ? param.body.map((record) => record.id)
       : [param.body.id];
 
+	logger.debug(`dataUpdate(context=${context},param=${param}): updatedIds → ${updatedIds}`);
     if (updatedIds.length === 0) {
       profiler.end();
       return { records: [] };
@@ -1173,8 +1233,10 @@ export class DataV3Service {
       source,
     });
 
+	logger.debug(`dataUpdate(context=${context},param=${param}): source → ${source}`);
     // Convert IDs to strings for chunkList
     const idsAsStrings = updatedIds.map((id) => String(id));
+	logger.debug(`dataUpdate(context=${context},param=${param}): idsAsStrings → ${idsAsStrings}`);
 
     const linksAsLtar =
       param.cookie.query?.[QUERY_STRING_LINKS_AS_LTAR] === 'true';
@@ -1197,8 +1259,10 @@ export class DataV3Service {
 
     // Create a map for quick lookup by ID
     const recordMap = new Map();
+	logger.debug(`dataUpdate(context=${context},param=${param}): recordMap → ${recordMap}`);
     for (const record of fullRecords) {
       const recordId = baseModel.extractPksValues(record, true);
+	logger.debug(`dataUpdate(context=${context},param=${param}): recordId → ${recordId}`);
       recordMap.set(String(recordId), record);
     }
 
@@ -1206,6 +1270,7 @@ export class DataV3Service {
     const orderedRecords = [];
     for (const id of updatedIds) {
       const record = recordMap.get(String(id));
+	logger.debug(`dataUpdate(context=${context},param=${param}): record → ${record}`);
       if (record) {
         orderedRecords.push(record);
       }
@@ -1226,8 +1291,10 @@ export class DataV3Service {
       linksAsLtar,
     });
     profiler.end();
+	logger.debug(`dataUpdate(context=${context},param=${param}): resultRecords → ${resultRecords}`);
 
     // Transform and return full records in V3 format
+	logger.debug(`<<< Exiting dataUpdate(context=${context},param=${param})`);
     return {
       records: resultRecords,
     };
@@ -1307,6 +1374,7 @@ export class DataV3Service {
     context: NcContext,
     param: NestedDataListParams,
   ): Promise<DataListResponse> {
+	const _start_nestedDataList = Date.now();
     const response = await this.dataTableService.nestedDataList(context, {
       ...(param as Omit<NestedDataListParams, 'req'>),
       query: {
@@ -1316,10 +1384,14 @@ export class DataV3Service {
       apiVersion: NcApiVersion.V3,
     });
 
+	logger.debug(`nestedDataList(context=${context},param=${param}): response → ${response}`);
     const column = await Column.get(context, { colId: param.columnId });
+	logger.debug(`nestedDataList(context=${context},param=${param}): column → ${column}`);
     const relatedModelInfo = await this.getRelatedModelInfo(context, column);
+	logger.debug(`nestedDataList(context=${context},param=${param}): relatedModelInfo → ${relatedModelInfo}`);
 
     if (!relatedModelInfo) {
+	logger.debug(`>>> Entering nestedDataList(context=${context},param=${param})`);
       NcError.get(context).fieldNotFound(param.columnId);
     }
 
@@ -1412,12 +1484,16 @@ export class DataV3Service {
       },
     );
 
+	logger.debug(`nestedDataList(context=${context},param=${param}): pagedResponse → ${pagedResponse}`);
     // Extract requested fields from query parameters for nested data
     const requestedFields = this.getRequestedFields(param.query);
+	logger.debug(`nestedDataList(context=${context},param=${param}): requestedFields → ${requestedFields}`);
 
     // Get related model columns for LTAR transformation
     const relatedModel = await colOptions.getRelatedTable(context);
+	logger.debug(`nestedDataList(context=${context},param=${param}): relatedModel → ${relatedModel}`);
     const relatedColumns = await relatedModel.getColumns(context);
+	logger.debug(`nestedDataList(context=${context},param=${param}): relatedColumns → ${relatedColumns}`);
 
     // Extract nested page limit
     const nestedLimit =
@@ -1440,6 +1516,7 @@ export class DataV3Service {
       linksAsLtar,
     });
 
+	logger.debug(`nestedDataList(context=${context},param=${param}): linksAsLtar → ${linksAsLtar}`);
     // Check if any LTAR fields were truncated
     const hasNextPage = transformedRecords.some((record) =>
       Object.values(record.fields).some(
@@ -1447,6 +1524,7 @@ export class DataV3Service {
       ),
     );
 
+	logger.debug(`nestedDataList(context=${context},param=${param}): hasNextPage → ${hasNextPage}`);
     // For single relations, return the record directly, for others return as array
     if (isSingleRelation) {
       const singleResponse: DataListResponse = {
@@ -1457,6 +1535,7 @@ export class DataV3Service {
       };
       if (hasNextPage) {
         singleResponse.nestedNext = pagedResponse.pageInfo.nestedNext;
+		logger.debug(`nestedDataList(context=${context},param=${param}): singleResponse.nestedNext → ${singleResponse.nestedNext}`);
       }
       return singleResponse;
     }
@@ -1469,7 +1548,9 @@ export class DataV3Service {
     };
     if (hasNextPage) {
       listResponse.nestedNext = pagedResponse.pageInfo.nestedNext;
+	logger.debug(`nestedDataList(context=${context},param=${param}): listResponse.nestedNext → ${listResponse.nestedNext}`);
     }
+	logger.info(`nestedDataList(context=${context}, param=${param}): API call took ${Date.now() - _start_nestedDataList} ms`);
     return listResponse;
   }
 
@@ -1492,15 +1573,20 @@ export class DataV3Service {
 
     // Transform the response to match the new format
     if (!result || typeof result !== 'object') {
+	logger.debug(`>>> Entering dataRead(context=${context},param=${param})`);
       return { id: '', fields: {} };
     }
 
     const hasPrimaryKey = (obj: any): obj is Record<string, any> => {
+	logger.debug(`>>> Entering hasPrimaryKey(obj=${obj})`);
+	logger.debug(`<<< Exiting hasPrimaryKey(obj=${obj})`);
       return primaryKey.title in obj || primaryKey.id in obj;
     };
 
     const linksAsLtar = param.query[QUERY_STRING_LINKS_AS_LTAR] === 'true';
+	logger.debug(`dataRead(context=${context},param=${param}): linksAsLtar → ${linksAsLtar}`);
 
+	logger.debug(`<<< Exiting dataRead(context=${context},param=${param})`);
     return hasPrimaryKey(result)
       ? await this.transformRecordToV3Format({
           context: context,
@@ -1538,6 +1624,7 @@ export class DataV3Service {
       typeof refRowIds[0] === 'object' &&
       'id' in refRowIds[0]
     ) {
+	logger.debug(`>>> Entering normalizeRefRowIds(refRowIds=${refRowIds})`);
       return refRowIds.map((record) => String(record.id));
     }
 
@@ -1552,6 +1639,7 @@ export class DataV3Service {
       refRowIds !== null &&
       'id' in refRowIds
     ) {
+	logger.debug(`<<< Exiting normalizeRefRowIds(refRowIds=${refRowIds})`);
       return [String(refRowIds.id)];
     }
 
@@ -1577,6 +1665,7 @@ export class DataV3Service {
       viewId?: string;
     },
   ): Promise<{ success: boolean }> {
+	const _start_nestedLink = Date.now();
     // Normalize the input to the expected format
     const normalizedRefRowIds = this.normalizeRefRowIds(param.refRowIds);
 
@@ -1638,6 +1727,7 @@ export class DataV3Service {
     },
   ): Promise<{ success: boolean }> {
     // Normalize the input to the expected format
+	logger.debug(`>>> Entering nestedUnlink(context=${context},param=${param})`);
     const normalizedRefRowIds = this.normalizeRefRowIds(param.refRowIds);
 
     await this.dataTableService.nestedUnlink(context, {
@@ -1650,6 +1740,7 @@ export class DataV3Service {
       viewId: param.viewId,
     });
 
+	logger.debug(`<<< Exiting nestedUnlink(context=${context},param=${param})`);
     return { success: true };
   }
 }

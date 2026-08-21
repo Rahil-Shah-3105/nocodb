@@ -13,10 +13,12 @@ const { getPlanLimit } = useWorkspace()
 const { handleUpgradePlan, isPaymentEnabled } = useEeConfig()
 
 function showAuditUpgradeModal() {
+console.debug('>>> Entering showAuditUpgradeModal()');
   handleUpgradePlan({
     limitOrFeature: PlanLimitTypes.LIMIT_RECORD_AUDIT_RETENTION,
     triggerSource: 'record-audit',
   })
+console.debug('<<< Exiting showAuditUpgradeModal()');
 }
 
 const auditRetentionLimit = computed(() => {
@@ -42,15 +44,19 @@ watch(primaryKey, () => {
 })
 
 function scrollToLastAudit() {
+console.debug('>>> Entering scrollToLastAudit()');
   auditsWrapperEl.value?.scrollBy({
     top: 50000,
     behavior: 'instant',
   })
+console.debug('<<< Exiting scrollToLastAudit()');
 }
 
 const createdByAudit = (
   comment: AuditType & {
     created_display_name_short?: string
+	console.debug(`>>> Entering createdByAudit(comment=${comment})`);
+	console.debug(`<<< Exiting createdByAudit(comment=${comment})`);
   },
 ) => {
   if (comment.user === user.value?.email) {
@@ -67,6 +73,7 @@ const createdByAudit = (
 const shouldSkipAuditsScroll = ref(false)
 
 function initLoadMoreAudits() {
+console.debug('>>> Entering initLoadMoreAudits()');
   shouldSkipAuditsScroll.value = true
   loadMoreAudits()
 
@@ -74,6 +81,7 @@ function initLoadMoreAudits() {
   nextTick(() => {
     document.querySelector('.nc-drawer-expanded-form.active > div[tabindex="0"]')?.focus?.()
   })
+console.debug('<<< Exiting initLoadMoreAudits()');
 }
 
 watch(
@@ -99,9 +107,12 @@ const meta = inject(MetaInj, ref())
 const isSyncedTable = computed(() => !!(meta.value as TableType | undefined)?.synced)
 
 function safeJsonParse(json: string) {
+console.debug(`>>> Entering safeJsonParse(json=${json})`);
   try {
     return JSON.parse(json)
   } catch (e) {
+	console.error(`Exception in safeJsonParse(json=${json}): ${(e as Error).message}`, e);
+console.debug(`<<< Exiting safeJsonParse(json=${json})`);
     return {}
   }
 }
@@ -127,12 +138,16 @@ const visibleAudits = computed(() => {
 })
 
 function getLinkColumnType(audit: AuditType) {
+console.debug(`>>> Entering getLinkColumnType(audit=${audit})`);
   const details = safeJsonParse(audit.details as string)
   const col = meta.value?.columns?.find((c: any) => c.id === details.link_field_id)
+console.debug(`getLinkColumnType(audit=${audit}): details → ${details}`);
+console.debug(`getLinkColumnType(audit=${audit}): col → ${col}`);
   return (col?.colOptions as any)?.type || details.type
 }
 
 function isV0Audit(audit: AuditType) {
+console.debug(`>>> Entering isV0Audit(audit=${audit})`);
   if (audit.version === 0) {
     return true
   }
@@ -141,6 +156,7 @@ function isV0Audit(audit: AuditType) {
     return true
   }
 
+console.debug(`<<< Exiting isV0Audit(audit=${audit})`);
   return false
 }
 </script>

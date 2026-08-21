@@ -9,6 +9,7 @@ import type { NcContext } from '~/interface/config';
 import View from '~/models/View';
 import Noco from '~/Noco';
 import NocoCache from '~/cache/NocoCache';
+const logger = new Logger('CacheMgr');
 import { extractProps } from '~/helpers/extractProps';
 import { CacheGetType, CacheScope, MetaTable } from '~/utils/globals';
 import {
@@ -42,7 +43,9 @@ export default class GalleryView implements GalleryType {
   meta?: MetaType;
 
   constructor(data: GalleryView) {
+	logger.debug(`>>> Entering constructor(data=${data})`);
     Object.assign(this, data);
+	logger.debug(`<<< Exiting constructor(data=${data})`);
   }
 
   public static async get(
@@ -50,6 +53,7 @@ export default class GalleryView implements GalleryType {
     viewId: string,
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering get(context=${context},viewId=${viewId},ncMeta=${ncMeta})`);
     let view =
       viewId &&
       (await NocoCache.get(
@@ -73,6 +77,7 @@ export default class GalleryView implements GalleryType {
       );
     }
 
+	logger.debug(`<<< Exiting get(context=${context},viewId=${viewId},ncMeta=${ncMeta})`);
     return view && new GalleryView(view);
   }
 
@@ -85,6 +90,7 @@ export default class GalleryView implements GalleryType {
       .then((v) => v?.getModel(context, ncMeta))
       .then((m) => m.getColumns(context, ncMeta));
 
+	const _startApi_insert = Date.now();
     const insertObj = extractProps(view, [
       'base_id',
       'source_id',
@@ -139,8 +145,11 @@ export default class GalleryView implements GalleryType {
     body: Partial<GalleryView>,
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering update(context=${context},galleryId=${galleryId},body=${body},ncMeta=${ncMeta})`);
+	const _start_update = Date.now();
     const updateObj = extractProps(body, ['fk_cover_image_col_id', 'meta']);
 
+	logger.debug(`update(context=${context},galleryId=${galleryId},body=${body},ncMeta=${ncMeta}): updateObj → ${updateObj}`);
     // update meta
     const res = await ncMeta.metaUpdate(
       context.workspace_id,
@@ -159,6 +168,7 @@ export default class GalleryView implements GalleryType {
     );
 
     const view = await View.get(context, galleryId, false, ncMeta);
+	logger.debug(`update(context=${context},galleryId=${galleryId},body=${body},ncMeta=${ncMeta}): view → ${view}`);
 
     // on update, delete any optimised single query cache
     await View.clearSingleQueryCache(
@@ -168,6 +178,8 @@ export default class GalleryView implements GalleryType {
       ncMeta,
     );
 
+	logger.info(`update(context=${context}, galleryId=${galleryId}, body=${body}, ncMeta=${ncMeta}): API call took ${Date.now() - _start_update} ms`);
+	logger.debug(`<<< Exiting update(context=${context},galleryId=${galleryId},body=${body},ncMeta=${ncMeta})`);
     return res;
   }
 }

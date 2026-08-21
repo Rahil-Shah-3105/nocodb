@@ -78,11 +78,15 @@ const isLastGridViewInTable = computed(() => {
 })
 
 const onRenameMenuClick = () => {
+console.debug('>>> Entering onRenameMenuClick()');
   emits('rename')
+console.debug('<<< Exiting onRenameMenuClick()');
 }
 
 const onDescriptionUpdateClick = () => {
+console.debug('>>> Entering onDescriptionUpdateClick()');
   emits('descriptionUpdate')
+console.debug('<<< Exiting onDescriptionUpdateClick()');
 }
 
 const quickImportDialogTypes: ImportType[] = [ImportType.CSV, ImportType.EXCEL]
@@ -107,14 +111,17 @@ const quickImportDialogs: Record<(typeof quickImportDialogTypes)[number], Ref<bo
 ) as Record<ImportType, Ref<boolean>>
 
 const onImportClick = (dialog: any) => {
+console.debug(`>>> Entering onImportClick(dialog=${dialog})`);
   emits('closeModal')
 
   if (showRecordPlanLimitExceededModal()) return
 
   dialog.value = true
+logger.debug(`onImportClick(dialog=${dialog}): dialog.value → ${dialog.value}`);
 }
 
 const onLockTypeChange = (type: LockType) => {
+console.debug(`>>> Entering onLockTypeChange(type=${type})`);
   const { close } = useDialog(resolveComponent('DlgLockView'), {
     'modelValue': ref(true),
     'onUpdate:modelValue': () => {
@@ -125,6 +132,7 @@ const onLockTypeChange = (type: LockType) => {
   })
 
   emits('closeModal')
+console.debug(`<<< Exiting onLockTypeChange(type=${type})`);
 }
 
 const blockViewOperations = computed(() => {
@@ -138,6 +146,7 @@ const lockTypeSwitchedMessage: Record<LockType, string> = {
 }
 
 async function changeLockType(type: LockType) {
+console.debug(`>>> Entering changeLockType(type=${type})`);
   if (!view.value) return
 
   if (view.value?.lock_type === type) {
@@ -168,10 +177,12 @@ async function changeLockType(type: LockType) {
     })
     message.toast(t(lockTypeSwitchedMessage[type]))
   } catch (e: any) {
+	console.error(`Exception in changeLockType(type=${type}): ${(e as Error).message}`, e);
     message.toast(await extractSdkResponseErrorMsg(e))
   }
 
   emits('closeModal')
+console.debug(`<<< Exiting changeLockType(type=${type})`);
 }
 
 const isOnDuplicateLoading = ref<boolean>(false)
@@ -179,9 +190,11 @@ const isOnDuplicateLoading = ref<boolean>(false)
 /** Duplicate a view */
 // todo: This is not really a duplication, maybe we need to implement a true duplication?
 async function onDuplicate() {
+console.debug('>>> Entering onDuplicate()');
   isOnDuplicateLoading.value = true
   const duplicatedView = await duplicateView(view.value)
 
+console.debug(`onDuplicate(): duplicatedView → ${duplicatedView}`);
   refreshCommandPalette()
 
   if (duplicatedView) {
@@ -198,13 +211,17 @@ async function onDuplicate() {
 
   isOnDuplicateLoading.value = false
   emits('closeModal')
+console.debug('<<< Exiting onDuplicate()');
 }
 
 const onDelete = async () => {
+console.debug('>>> Entering onDelete()');
   emits('delete')
+console.debug('<<< Exiting onDelete()');
 }
 
 const openReAssignDlg = () => {
+console.debug('>>> Entering openReAssignDlg()');
   const { close } = useDialog(resolveComponent('DlgReAssign'), {
     'modelValue': ref(true),
     'onUpdate:modelValue': () => {
@@ -214,12 +231,15 @@ const openReAssignDlg = () => {
   })
 
   emits('closeModal')
+console.debug('<<< Exiting openReAssignDlg()');
 }
 
 const onClickCopyViewConfig = () => {
+console.debug('>>> Entering onClickCopyViewConfig()');
   emits('closeModal')
 
   onOpenCopyViewConfigFromAnotherViewModal({ destView: view.value })
+console.debug('<<< Exiting onClickCopyViewConfig()');
 }
 
 const isFieldHeaderVisibilityOptionVisible = computed(() => {
@@ -236,6 +256,7 @@ const isFieldHeaderVisible = computed(() => {
 })
 
 const onToggleFieldHeaderVisibility = async () => {
+console.debug('>>> Entering onToggleFieldHeaderVisibility()');
   if (!view.value) {
     emits('closeModal')
 
@@ -256,6 +277,7 @@ const onToggleFieldHeaderVisibility = async () => {
       meta: payload,
     })
   } catch (e: any) {
+	console.error('Exception in onToggleFieldHeaderVisibility():', (e as Error).message, e);
     // revert local changes on error
     view.value.meta = {
       ...payload,
@@ -267,6 +289,7 @@ const onToggleFieldHeaderVisibility = async () => {
       copyText: errorInfo.message,
     })
   }
+console.debug('<<< Exiting onToggleFieldHeaderVisibility()');
 }
 
 // View ownership, personal/locked state and derived permission checks all

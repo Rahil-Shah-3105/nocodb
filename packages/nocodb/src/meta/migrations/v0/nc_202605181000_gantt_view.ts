@@ -1,7 +1,9 @@
 import type { Knex } from 'knex';
+const logger = new Logger('CacheMgr');
 import { MetaTable } from '~/utils/globals';
 
 const up = async (knex: Knex) => {
+logger.debug(`>>> Entering up(knex=${knex})`);
   await knex.schema.createTable(MetaTable.GANTT_VIEW, (table) => {
     table.string('fk_view_id', 20).notNullable();
     table.string('base_id', 20);
@@ -68,19 +70,24 @@ const up = async (knex: Knex) => {
     );
     table.unique(['fk_gantt_view_id'], 'nc_date_dep_gantt_view_id_unique');
   });
+logger.debug(`<<< Exiting up(knex=${knex})`);
 };
 
 const down = async (knex: Knex) => {
+logger.debug(`>>> Entering down(knex=${knex})`);
   await knex.schema.alterTable(MetaTable.DATE_DEPENDENCY, (table) => {
     table.dropUnique(['fk_gantt_view_id'], 'nc_date_dep_gantt_view_id_unique');
     table.dropIndex(
       ['fk_model_id', 'fk_gantt_view_id'],
       'nc_date_dep_model_view_idx',
     );
+	const startTime: number = Date.now();
     table.dropColumn('fk_gantt_view_id');
   });
+logger.info(`down(knex)=${knex}: database operation took ${Date.now() - startTime} ms`);
   await knex.schema.dropTableIfExists(MetaTable.GANTT_VIEW_COLUMNS);
   await knex.schema.dropTableIfExists(MetaTable.GANTT_VIEW);
+logger.debug(`<<< Exiting down(knex=${knex})`);
 };
 
 export { up, down };

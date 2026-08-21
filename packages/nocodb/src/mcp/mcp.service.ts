@@ -19,6 +19,7 @@ import { DataV3Service } from '~/services/v3/data-v3.service';
 import { DataTableService } from '~/services/data-table.service';
 import { hasMinimumRole } from '~/utils/roleHelper';
 import NcPluginMgrv2 from '~/helpers/NcPluginMgrv2';
+const logger = new Logger('CacheMgr');
 import { serialize } from '~/helpers/serialize';
 import { AuditsService } from '~/services/audits.service';
 import { isEE } from '~/utils';
@@ -73,8 +74,10 @@ export class McpService {
     server: McpServer;
     req: NcRequest;
   }) {
+	logger.debug('>>> Entering registerTools()');
     const isEditorPlus = hasMinimumRole(user, ProjectRoles.EDITOR);
 
+	logger.debug(`registerTools(): isEditorPlus → ${isEditorPlus}`);
     // Base Details
     server.registerTool(
       'getBaseInfo',
@@ -98,6 +101,7 @@ export class McpService {
             ],
           };
         } catch (error) {
+		logger.error('Exception in registerTools():', (error as Error).message, error);
           return {
             content: [{ type: 'text', text: `Error: ${error.message}` }],
             isError: true,
@@ -166,6 +170,7 @@ export class McpService {
             },
           );
 
+		logger.debug(`registerTools(): table → ${table}`);
           if (!table) {
             return {
               content: [
@@ -223,6 +228,8 @@ export class McpService {
       },
       async ({ tableId, pageSize = 50, page = 1, where, sort, fields }) => {
         try {
+		const _startApi_registerTools = Date.now();
+		logger.info(`registerTools(): API call took ${Date.now() - _startApi_registerTools} ms`);
           pageSize = Math.max(1, Math.min(pageSize || 25, 200));
           // Prepare parameters
           const params: any = { pageSize, page };
@@ -405,12 +412,14 @@ export class McpService {
           const results = await Promise.all(
             files.map(async (file) => {
               try {
+				logger.debug(`registerTools(): storageAdapter → ${storageAdapter}`);
                 let relativePath;
 
                 // Determine the relative path from attachment
                 if (file.path || file.url) {
                   relativePath = resolveAttachmentFilePath(file);
                 } else {
+				logger.debug(`registerTools(): relativePath → ${relativePath}`);
                   return {
                     title: file.title || 'Unknown file',
                     error: 'No path or URL available for this attachment',
@@ -430,6 +439,7 @@ export class McpService {
                   .where({ base_id: context.base_id, deleted: false })
                   .whereIn('file_url', fileUrlCandidates)
                   .first();
+				const startTime: number = Date.now();
 
                 if (!fileRef) {
                   return {
@@ -478,12 +488,16 @@ export class McpService {
             }),
           );
 
+		logger.debug(`registerTools(): results → ${results}`);
           // Compile all content into one response
           const successfulResults = results.filter((r) => r.content);
+		logger.debug(`registerTools(): successfulResults → ${successfulResults}`);
           const failedResults = results.filter((r) => r.error);
+		logger.debug(`registerTools(): failedResults → ${failedResults}`);
 
           // Format content for the response
           let responseText = '';
+		logger.debug(`registerTools(): responseText → ${responseText}`);
 
           if (successfulResults.length > 0) {
             responseText += '## Successfully Processed Files\n\n';
@@ -636,6 +650,7 @@ export class McpService {
           },
         },
         async ({ tableId, records }) => {
+		const startTime: number = Date.now();
           try {
             const recordsArray = Array.isArray(records) ? records : [records];
 
@@ -659,6 +674,7 @@ export class McpService {
           }
         },
       );
+	logger.info(`registerTools()=: database operation took ${Date.now() - startTime} ms`);
 
       // Update Records tool
       server.registerTool(
@@ -708,6 +724,7 @@ export class McpService {
           }
         },
       );
+	logger.info(`registerTools()=: update operation took ${Date.now() - startTime} ms`);
 
       // Delete Records tool
       server.registerTool(
@@ -745,6 +762,7 @@ export class McpService {
               ],
             };
           } catch (error) {
+			logger.debug('<<< Exiting registerTools()');
             return {
               content: [{ type: 'text', text: `Error: ${error.message}` }],
               isError: true,
@@ -757,6 +775,7 @@ export class McpService {
 }
 
 function formatFileSize(bytes?: number | null): string {
+logger.debug(`>>> Entering formatFileSize(bytes=${bytes})`);
   if (bytes === undefined || bytes === null) return 'Unknown size';
 
   if (bytes < 1024) return `${bytes} bytes`;

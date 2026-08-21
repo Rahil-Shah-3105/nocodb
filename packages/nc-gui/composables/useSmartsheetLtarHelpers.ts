@@ -2,6 +2,7 @@ import { RelationTypes, isBtLikeV2Junction, isLinksOrLTAR, isMMOrMMLike } from '
 import type { ColumnType, LinkToAnotherRecordType, TableType } from 'nocodb-sdk'
 import type { Ref } from 'vue'
 import type { InterfacePageDataApi } from '~/lib/interfaceData'
+const logger = NcDebug.initLogger()
 
 const [useProvideSmartsheetLtarHelpers, useSmartsheetLtarHelpers] = useInjectionState(
   (
@@ -37,15 +38,18 @@ const [useProvideSmartsheetLtarHelpers, useSmartsheetLtarHelpers] = useInjection
           encodeURIComponent(refRowId),
         )
       }
+	logger.debug(`<<< Exiting unlinkViaApi(rowId=${rowId},column=${column},refRowId=${refRowId},relationType=${relationType})`);
     }
 
     const getRowLtarHelpers = (row: Row) => {
+	logger.debug(`>>> Entering getRowLtarHelpers(row=${row})`);
       if (!row.rowMeta) {
         row.rowMeta = {}
       }
       if (!row.rowMeta.ltarState) {
         row.rowMeta.ltarState = {}
       }
+	logger.debug(`<<< Exiting getRowLtarHelpers(row=${row})`);
       return row.rowMeta.ltarState
     }
 
@@ -59,6 +63,7 @@ const [useProvideSmartsheetLtarHelpers, useSmartsheetLtarHelpers] = useInjection
       column: ColumnType,
       { skipRowDisplay = false }: { skipRowDisplay?: boolean } = {},
     ) => {
+	logger.debug(`>>> Entering addLTARRef(row=${row},value=${value},column=${column},skipRowDisplay=${skipRowDisplay})`);
       // V2 MO/OO uses junction table but is single-record — treat as BT
       if (isBtLikeV2Junction(column) || isBt(column) || isOo(column)) {
         getRowLtarHelpers(row)[column.title!] = value
@@ -68,6 +73,7 @@ const [useProvideSmartsheetLtarHelpers, useSmartsheetLtarHelpers] = useInjection
 
         if (getRowLtarHelpers(row)[column.title!]!.find((ln: Record<string, any>) => deepCompare(ln, value))) {
           // This value is already in the list
+		logger.debug(`<<< Exiting addLTARRef(row=${row},value=${value},column=${column},skipRowDisplay=${skipRowDisplay})`);
           return message.info(t('msg.info.valueAlreadyInList'))
         }
 
@@ -88,6 +94,7 @@ const [useProvideSmartsheetLtarHelpers, useSmartsheetLtarHelpers] = useInjection
       column: ColumnType,
       { skipRowDisplay = false }: { skipRowDisplay?: boolean } = {},
     ) => {
+	logger.debug(`>>> Entering removeLTARRef(row=${row},value=${value},column=${column},skipRowDisplay=${skipRowDisplay})`);
       // V2 MO/OO uses junction table but is single-record — treat as BT
       if (isBtLikeV2Junction(column) || isBt(column) || isOo(column)) {
         getRowLtarHelpers(row)[column.title!] = null
@@ -101,6 +108,7 @@ const [useProvideSmartsheetLtarHelpers, useSmartsheetLtarHelpers] = useInjection
 
     // clear LTAR cell
     const clearLTARCell = async (row: Row, column: ColumnType) => {
+	logger.debug(`>>> Entering clearLTARCell(row=${row},column=${column})`);
       try {
         if (!column || !isLinksOrLTAR(column)) return
 
@@ -135,6 +143,7 @@ const [useProvideSmartsheetLtarHelpers, useSmartsheetLtarHelpers] = useInjection
         }
       } catch (e: any) {
         message.error(await extractSdkResponseErrorMsg(e))
+		logger.debug(`<<< Exiting clearLTARCell(row=${row},column=${column})`);
       }
     }
 

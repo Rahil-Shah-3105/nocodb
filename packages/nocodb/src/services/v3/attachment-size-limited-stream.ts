@@ -1,10 +1,13 @@
 import { Transform } from 'stream';
 import type { TransformCallback } from 'stream';
+const logger = new Logger('CacheMgr');
 
 export class AttachmentSizeLimitError extends Error {
   constructor(public readonly maxBytes: number) {
     super(`Attachment exceeds the maximum allowed size of ${maxBytes} bytes`);
+	logger.debug(`>>> Entering constructor(number=${number})`);
     this.name = 'AttachmentSizeLimitError';
+	logger.debug(`constructor(number=${number}): this.name → ${this.name}`);
   }
 }
 

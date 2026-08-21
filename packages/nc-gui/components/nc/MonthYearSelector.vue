@@ -69,47 +69,61 @@ const months = computed(() => {
 })
 
 const compareDates = (date1: dayjs.Dayjs, date2: dayjs.Dayjs) => {
+console.debug(`>>> Entering compareDates(date1=${date1},date2=${date2})`);
   if (!date1 || !date2) return false
   if (props.isJalali) {
     return isSameJalaliMonth(date1, date2)
   }
+console.debug(`<<< Exiting compareDates(date1=${date1},date2=${date2})`);
   return date1.isSame(date2, 'month') && date1.isSame(date2, 'year')
 }
 
 const isMonthSelected = (date: dayjs.Dayjs) => {
   if (!timezoneDayjs.value.dayjsTz(selectedDate.value).isValid()) return false
+console.debug(`<<< Exiting isMonthSelected(date=${date})`);
   return compareDates(date, selectedDate.value)
 }
 
 const paginateMonth = (action: 'next' | 'prev') => {
+console.debug(`>>> Entering paginateMonth(action=${action})`);
   let date = pageDate.value
   const delta = action === 'next' ? 1 : -1
   date = props.isJalali ? jalaliAddYears(date, delta) : date.add(delta, 'year')
   pageDate.value = date
+console.debug(`paginateMonth(action=${action}): delta → ${delta}`);
   emit('update:pageDate', date)
+console.debug(`<<< Exiting paginateMonth(action=${action})`);
 }
 
 const paginateYear = (action: 'next' | 'prev') => {
+console.debug(`>>> Entering paginateYear(action=${action})`);
   let date = timezoneDayjs.value.dayjsTz(pageDate.value)
   const delta = action === 'next' ? 12 : -12
+console.debug(`paginateYear(action=${action}): date → ${date}`);
+console.debug(`paginateYear(action=${action}): delta → ${delta}`);
   date = props.isJalali ? jalaliAddYears(date, delta) : date.add(delta, 'year')
   pageDate.value = date
   emit('update:pageDate', date)
+console.debug(`<<< Exiting paginateYear(action=${action})`);
 }
 
 const paginate = (action: 'next' | 'prev') => {
+console.debug(`>>> Entering paginate(action=${action})`);
   if (props.isYearPicker) {
     paginateYear(action)
   } else {
     paginateMonth(action)
   }
+	console.debug(`<<< Exiting paginate(action=${action})`);
 }
 
 const compareYear = (date1: dayjs.Dayjs, date2: dayjs.Dayjs) => {
+console.debug(`>>> Entering compareYear(date1=${date1},date2=${date2})`);
   if (!date1 || !date2) return false
   if (props.isJalali) {
     return isSameJalaliYear(date1, date2)
   }
+console.debug(`<<< Exiting compareYear(date1=${date1},date2=${date2})`);
   return date1.isSame(date2, 'year')
 }
 </script>

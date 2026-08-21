@@ -27,6 +27,7 @@ const formState = ref({ password: undefined })
 const passwordError = ref<string | null>(null)
 
 const onFinish = async () => {
+console.debug('>>> Entering onFinish()');
   try {
     await loadSharedView(route.params.viewId as string, formState.value.password)
     vModel.value = false
@@ -34,15 +35,19 @@ const onFinish = async () => {
     const error = await extractSdkResponseErrorMsgv2(e)
     console.error(error.message)
 
+	console.debug(`onFinish(): error → ${error}`);
     if (error.error === NcErrorType.ERR_INVALID_SHARED_VIEW_PASSWORD) {
       passwordError.value = error.message
     } else {
       message.error(error.message)
     }
   }
+console.debug('<<< Exiting onFinish()');
 }
 
 const focus: VNodeRef = (el: typeof InputPassword) => {
+console.debug(`>>> Entering focus(el=${el})`);
+console.debug(`<<< Exiting focus(el=${el})`);
   return el && el?.focus?.()
 }
 

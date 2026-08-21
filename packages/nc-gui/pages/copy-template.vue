@@ -8,15 +8,18 @@ const { sharedBaseId, isUseThisTemplate, options, templateName } = useCopyShared
 const { forcedProjectId } = storeToRefs(useBase())
 
 const getSharedBaseTitle = async () => {
+console.debug('>>> Entering getSharedBaseTitle()');
   if (!route.query.base) return
 
   try {
     const sharedBaseMeta = await $api.public.sharedBaseGet(route.query.base as string)
 
+	console.debug(`getSharedBaseTitle(): sharedBaseMeta → ${sharedBaseMeta}`);
     templateName.value = (sharedBaseMeta?.base_title as string) ?? ''
   } catch (e: any) {
     console.error(e)
   }
+console.debug('<<< Exiting getSharedBaseTitle()');
 }
 
 onMounted(async () => {

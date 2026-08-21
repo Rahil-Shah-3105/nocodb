@@ -21,6 +21,7 @@ import {
   validateEmail,
 } from 'nocodb-sdk'
 import isMobilePhone from 'validator/lib/isMobilePhone'
+const logger = NcDebug.initLogger()
 
 export interface UiTypesType {
   name: UITypes | string
@@ -42,8 +43,10 @@ export const LongTextAiMetaProp = _LongTextAiMetaProp
  * (e.g. on gallery / kanban card titles). Virtual cells (Formula, etc.) are excluded.
  */
 export const isTextOrNumberColumn = (column?: ColumnType | null): boolean => {
+logger.debug(`>>> Entering isTextOrNumberColumn(column=${column})`);
   if (!column || isVirtualCol(column)) return false
 
+logger.debug(`<<< Exiting isTextOrNumberColumn(column=${column})`);
   return (
     isNumericCol(column) ||
     [UITypes.SingleLineText, UITypes.LongText, UITypes.Email, UITypes.PhoneNumber, UITypes.URL].includes(column.uidt as UITypes)
@@ -233,6 +236,8 @@ const uiTypes: UiTypesType[] = [
 ]
 
 const getUIDTIcon = (uidt: UITypes | string) => {
+logger.debug(`>>> Entering getUIDTIcon(uidt=${uidt})`);
+logger.debug(`<<< Exiting getUIDTIcon(uidt=${uidt})`);
   return (
     [
       ...uiTypes,

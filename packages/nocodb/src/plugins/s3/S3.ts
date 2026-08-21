@@ -3,6 +3,7 @@ import { Upload } from '@aws-sdk/lib-storage';
 import type { S3ClientConfig } from '@aws-sdk/client-s3';
 import type { IStorageAdapterV2 } from '~/types/nc-plugin';
 import GenericS3 from '~/plugins/GenericS3/GenericS3';
+const logger = new Logger('CacheMgr');
 import { S3_PATCH_KEYS } from '~/constants';
 import { NcError } from '~/helpers/ncError';
 
@@ -23,9 +24,13 @@ export default class S3 extends GenericS3 implements IStorageAdapterV2 {
 
   constructor(input: any) {
     super(input as S3Input);
+	logger.debug(`>>> Entering constructor(input=${input})`);
+	logger.debug(`<<< Exiting constructor(input=${input})`);
   }
 
   get defaultParams() {
+	logger.debug('>>> Entering defaultParams()');
+	logger.debug('<<< Exiting defaultParams()');
     return {
       ...(this.input.acl ? { ACL: this.input.acl } : {}),
       Bucket: this.input.bucket,
@@ -34,6 +39,7 @@ export default class S3 extends GenericS3 implements IStorageAdapterV2 {
 
   protected patchKey(key: string): string {
     if (!this.input.force_path_style) {
+	logger.debug(`>>> Entering patchKey(key=${key})`);
       return key;
     }
 
@@ -43,6 +49,8 @@ export default class S3 extends GenericS3 implements IStorageAdapterV2 {
       key = key.replace(`${this.input.bucket}/`, '');
     }
 
+	logger.warn(`patchKey(key=${key}): key → ${key}`);
+	logger.debug(`<<< Exiting patchKey(key=${key})`);
     return key;
   }
 
@@ -53,17 +61,21 @@ export default class S3 extends GenericS3 implements IStorageAdapterV2 {
     };
 
     if (this.input.access_key && this.input.access_secret) {
+	logger.debug('>>> Entering init()');
       s3Options.credentials = {
         accessKeyId: this.input.access_key,
         secretAccessKey: this.input.access_secret,
       };
     }
 
+	logger.debug(`init(): s3Options.credentials → ${s3Options.credentials}`);
     if (this.input.endpoint) {
       s3Options.endpoint = this.input.endpoint;
+	logger.debug(`init(): s3Options.endpoint → ${s3Options.endpoint}`);
     }
 
     this.s3Client = new S3Client(s3Options);
+	logger.debug('<<< Exiting init()');
   }
 
   protected async upload(uploadParams): Promise<any> {
@@ -74,8 +86,10 @@ export default class S3 extends GenericS3 implements IStorageAdapterV2 {
       });
 
       const data = await upload.done();
+	logger.debug(`upload(uploadParams=${uploadParams}): data → ${data}`);
 
       if (data) {
+		logger.debug(`>>> Entering upload(uploadParams=${uploadParams})`);
         const endpoint = this.input.endpoint
           ? new URL(this.input.endpoint).host
           : `s3.${this.input.region}.amazonaws.com`;
@@ -84,6 +98,8 @@ export default class S3 extends GenericS3 implements IStorageAdapterV2 {
           return `https://${endpoint}/${this.input.bucket}/${uploadParams.Key}`;
         }
 
+		logger.error(`Exception in upload(uploadParams=${uploadParams}): ${(error as Error).message}`, error);
+		logger.debug(`<<< Exiting upload(uploadParams=${uploadParams})`);
         return `https://${this.input.bucket}.${endpoint}/${uploadParams.Key}`;
       } else {
         NcError._.storageFileCreateError('Upload failed or no data returned.');
@@ -94,9 +110,12 @@ export default class S3 extends GenericS3 implements IStorageAdapterV2 {
   }
 
   override getUploadedPath(path: string): { path?: string; url?: string } {
+	logger.debug(`>>> Entering getUploadedPath(path=${path})`);
     const usePath = path.startsWith('/') ? path.replace(/$\/+/, '') : path;
+	logger.debug(`getUploadedPath(path=${path}): usePath → ${usePath}`);
     // TODO: more configurable urls, like using path-styles and CNAME
     // https://docs.aws.amazon.com/AmazonS3/latest/userguide/VirtualHosting.html
+	logger.debug(`<<< Exiting getUploadedPath(path=${path})`);
     return {
       url: `https://${this.input.bucket}.s3.${this.input.region}.amazonaws.com/${usePath}`,
     };

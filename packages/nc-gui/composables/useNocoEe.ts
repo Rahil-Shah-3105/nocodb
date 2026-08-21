@@ -1,6 +1,9 @@
+const logger = NcDebug.initLogger()
 export const useNocoEe = () => {
+logger.debug('>>> Entering useNocoEe()');
   const loadMagic = ref(false)
 
+logger.debug(`useNocoEe(): loadMagic → ${loadMagic}`);
   const predictColumnType = async (..._args: any) => {}
 
   const optionsMagic = async (..._args: any) => {}
@@ -9,12 +12,16 @@ export const useNocoEe = () => {
 
   const predictingNextColumn = ref(false)
 
+logger.debug(`useNocoEe(): predictingNextColumn → ${predictingNextColumn}`);
   const predictedNextColumn = ref()
 
+logger.debug(`useNocoEe(): predictedNextColumn → ${predictedNextColumn}`);
   const predictingNextFormulas = ref(false)
 
+logger.debug(`useNocoEe(): predictingNextFormulas → ${predictingNextFormulas}`);
   const predictedNextFormulas = ref()
 
+logger.debug(`useNocoEe(): predictedNextFormulas → ${predictedNextFormulas}`);
   const predictNextColumn = async (..._args: any) => {}
 
   const predictNextFormulas = async (..._args: any) => {}
@@ -39,4 +46,5 @@ export const useNocoEe = () => {
     createTableMagic,
     createSchemaMagic,
   }
+logger.debug('<<< Exiting useNocoEe()');
 }

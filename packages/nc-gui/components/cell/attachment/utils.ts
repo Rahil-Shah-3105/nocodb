@@ -8,6 +8,7 @@ import MdiFileWordOutline from '~icons/nc-icons-v2/file-type-word'
 import MdiFilePowerpointBox from '~icons/nc-icons-v2/file-type-presentation'
 import MdiFileExcelOutline from '~icons/nc-icons-v2/file-type-csv'
 import IcOutlineInsertDriveFile from '~icons/nc-icons-v2/file-type-unknown'
+const logger = NcDebug.initLogger()
 
 export const [useProvideAttachmentCell, useAttachmentCell] = useInjectionState(
   (updateModelValue: (data: string | Record<string, any>[]) => void) => {
@@ -18,9 +19,11 @@ export const [useProvideAttachmentCell, useAttachmentCell] = useInjectionState(
     const { appInfo } = useGlobal()
 
     const joinAttachmentUrl = (path: string) => {
+	logger.debug(`>>> Entering joinAttachmentUrl(path=${path})`);
       // Resolve ncSiteUrl against the page origin first so a relative value
       // like '/' (production default) becomes an absolute base URL.
       const base = new URL(appInfo.value.ncSiteUrl || '/', window.location.origin)
+	logger.debug(`<<< Exiting joinAttachmentUrl(path=${path})`);
       return new URL(path, base).toString()
     }
 
@@ -104,15 +107,19 @@ export const [useProvideAttachmentCell, useAttachmentCell] = useInjectionState(
     }
 
     const startCamera = async () => {
+	logger.debug('>>> Entering startCamera()');
       if (!videoStream.value) {
         videoStream.value = await navigator.mediaDevices.getUserMedia({ video: true })
       }
       permissionGranted.value = true
+	logger.debug('<<< Exiting startCamera()');
     }
 
     const stopCamera = () => {
+	logger.debug('>>> Entering stopCamera()');
       videoStream.value?.getTracks().forEach((track) => track.stop())
       videoStream.value = null
+	logger.debug('<<< Exiting stopCamera()');
     }
 
     /** our currently visible items, either the locally stored or the ones from db, depending on isPublic & isForm status */
@@ -123,6 +130,7 @@ export const [useProvideAttachmentCell, useAttachmentCell] = useInjectionState(
 
     /** remove a file from our stored attachments (either locally stored or saved ones) */
     function removeFile(i: number) {
+	logger.debug(`>>> Entering removeFile(i=${i})`);
       if (isPublic.value) {
         storedFiles.value.splice(i, 1)
         attachments.value.splice(i, 1)
@@ -135,10 +143,12 @@ export const [useProvideAttachmentCell, useAttachmentCell] = useInjectionState(
 
         updateModelValue(attachments.value)
       }
+		logger.debug(`<<< Exiting removeFile(i=${i})`);
     }
 
     /** save a file on select / drop, either locally (in-memory) or in the db */
     async function onFileSelect(selectedFiles: FileList | File[], selectedFileUrls?: AttachmentReqType[]) {
+	logger.debug(`>>> Entering onFileSelect(selectedFiles=${selectedFiles},selectedFileUrls=${selectedFileUrls})`);
       if (!selectedFiles.length && !selectedFileUrls?.length) return
 
       if (showStoragePlanLimitExceededModal()) return
@@ -376,6 +386,8 @@ export const [useProvideAttachmentCell, useAttachmentCell] = useInjectionState(
           )
         } else {
           message.error(t('msg.error.fieldToParseImageData'))
+		const _start_getImageDataFromUrl = Date.now();
+		logger.info(`getImageDataFromUrl(imageUrl=${imageUrl}): API call took ${Date.now() - _start_getImageDataFromUrl} ms`);
         }
       }
     }
@@ -386,6 +398,7 @@ export const [useProvideAttachmentCell, useAttachmentCell] = useInjectionState(
         .map((v, i) => (v ? visibleItems.value[i] : undefined))
         .filter(Boolean)
 
+	const _start_bulkDownloadAttachments = Date.now();
       if (items.length === 0) return
       if (items.length === 1) {
         return downloadAttachment(items[0]!)
@@ -491,6 +504,7 @@ export const [useProvideAttachmentCell, useAttachmentCell] = useInjectionState(
           console.error('Error opening blob window', e)
           message.error('Failed to download file')
           return undefined
+		logger.info(`bulkDownloadAttachments(): API call took ${Date.now() - _start_bulkDownloadAttachments} ms`);
         } finally {
           setTimeout(() => URL.revokeObjectURL(zipURL), 1000)
         }
@@ -548,6 +562,7 @@ export const [useProvideAttachmentCell, useAttachmentCell] = useInjectionState(
               size: +(response.headers.get('content-length') || 0) || undefined,
             } as { mimetype?: string; size?: number }
           } else if (imageUrl.slice(imageUrl.lastIndexOf('.') + 1).toLowerCase().length) {
+			logger.info(`getImageDataFromUrl(imageUrl=${imageUrl}): API call took ${Date.now() - _start_getImageDataFromUrl} ms`);
             return {
               mimetype: `image/${imageUrl.slice(imageUrl.lastIndexOf('.') + 1).toLowerCase()}`,
               size: +(response.headers.get('content-length') || 0) || undefined,

@@ -1,5 +1,6 @@
 import { Transform } from 'stream';
 import iconv from 'iconv-lite';
+const logger = new Logger('CacheMgr');
 
 export const UTF8_BOM = Buffer.from('﻿', 'utf8');
 
@@ -46,7 +47,9 @@ export function createCharsetEncodeStream(
   // Reusing one encoder (as iconv's own encodeStream does) emits them once.
   let legacyEncoder: ReturnType<typeof iconv.getEncoder> | null = null;
   const getLegacyEncoder = () => {
+	logger.debug('>>> Entering getLegacyEncoder()');
     if (!legacyEncoder) legacyEncoder = iconv.getEncoder(charset);
+	logger.debug('<<< Exiting getLegacyEncoder()');
     return legacyEncoder;
   };
 
@@ -57,10 +60,12 @@ export function createCharsetEncodeStream(
 
   return new Transform({
     transform(chunk, _enc, cb) {
+	logger.debug(`>>> Entering transform(chunk=${chunk},_enc=${_enc},cb=${cb})`);
       const text = Buffer.isBuffer(chunk)
         ? chunk.toString('utf8')
         : String(chunk);
 
+	logger.debug(`transform(chunk=${chunk},_enc=${_enc},cb=${cb}): text → ${text}`);
       if (mode === 'utf8') return cb(null, Buffer.from(text, 'utf8'));
       if (mode === 'legacy') return cb(null, getLegacyEncoder().write(text));
 
@@ -71,6 +76,7 @@ export function createCharsetEncodeStream(
         onFallback?.();
         const pending = buffered.join('') + text;
         buffered.length = 0;
+	logger.debug(`transform(chunk=${chunk},_enc=${_enc},cb=${cb}): buffered.length → ${buffered.length}`);
         return cb(
           null,
           Buffer.concat([UTF8_BOM, Buffer.from(pending, 'utf8')]),
@@ -85,12 +91,15 @@ export function createCharsetEncodeStream(
         mode = 'legacy';
         const pending = buffered.join('');
         buffered.length = 0;
+		logger.debug(`transform(chunk=${chunk},_enc=${_enc},cb=${cb}): pending → ${pending}`);
+	logger.debug(`<<< Exiting transform(chunk=${chunk},_enc=${_enc},cb=${cb})`);
         return cb(null, getLegacyEncoder().write(pending));
       }
 
       return cb();
     },
     flush(cb) {
+	logger.debug(`>>> Entering flush(cb=${cb})`);
       if (mode === 'utf8') return cb();
 
       if (mode === 'legacy') {
@@ -100,8 +109,10 @@ export function createCharsetEncodeStream(
 
       // Still deciding: the whole file fit within the decision buffer.
       const pending = buffered.join('');
+	logger.debug(`flush(cb=${cb}): pending → ${pending}`);
       buffered.length = 0;
 
+	logger.debug(`flush(cb=${cb}): buffered.length → ${buffered.length}`);
       if (isLossy(pending)) {
         onFallback?.();
         return cb(
@@ -111,6 +122,8 @@ export function createCharsetEncodeStream(
       }
 
       const encoder = getLegacyEncoder();
+	logger.debug(`flush(cb=${cb}): encoder → ${encoder}`);
+	logger.debug(`<<< Exiting flush(cb=${cb})`);
       return cb(
         null,
         Buffer.concat([

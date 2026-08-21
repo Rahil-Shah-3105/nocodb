@@ -10,6 +10,7 @@ import {
 } from 'nocodb-sdk'
 import type { Ref } from 'vue'
 import type { RuleObject } from 'ant-design-vue/es/form'
+const logger = NcDebug.initLogger()
 import { generateUniqueColumnName } from '~/helpers/parsers/parserHelpers'
 
 const useForm = Form.useForm
@@ -88,14 +89,18 @@ const [useProvideColumnCreateStore, useColumnCreateStore] = createInjectionState
     const avoidShowingToastMsgForValidations = ref<{ [key: string]: boolean }>({})
 
     const setAdditionalValidations = (validations: ValidationsObj) => {
+	logger.debug(`>>> Entering setAdditionalValidations(validations=${validations})`);
       additionalValidations.value = { ...additionalValidations.value, ...validations }
     }
 
     const removeAdditionalValidation = (key: string) => {
+	logger.debug(`>>> Entering removeAdditionalValidation(key=${key})`);
       delete additionalValidations.value[key]
+	logger.debug(`<<< Exiting removeAdditionalValidation(key=${key})`);
     }
 
     const setAvoidShowingToastMsgForValidations = (validations: { [key: string]: boolean }) => {
+	logger.debug(`>>> Entering setAvoidShowingToastMsgForValidations(validations=${validations})`);
       avoidShowingToastMsgForValidations.value = { ...avoidShowingToastMsgForValidations.value, ...validations }
     }
     const defaultType = isMetaReadOnly.value ? UITypes.Formula : UITypes.SingleLineText
@@ -126,11 +131,14 @@ const [useProvideColumnCreateStore, useColumnCreateStore] = createInjectionState
     })
 
     const onUidtOrIdTypeChange = (preload?: Record<string, any>) => {
+	logger.debug(`>>> Entering onUidtOrIdTypeChange(preload=${preload})`);
       disableSubmitBtn.value = false
 
       const newTitle = updateFieldName(false, preload)
 
+	logger.debug(`onUidtOrIdTypeChange(preload=${preload}): newTitle → ${newTitle}`);
       const colProp = sqlUi.value?.getDataTypeForUiType(formState.value as { uidt: UITypes }, idType ?? undefined) ?? {}
+	logger.debug(`onUidtOrIdTypeChange(preload=${preload}): colProp → ${colProp}`);
 
       formState.value = {
         ...(fromTableExplorer?.value || formState.value?.is_ai_field || formState.value?.ai_temp_id
@@ -198,10 +206,12 @@ const [useProvideColumnCreateStore, useColumnCreateStore] = createInjectionState
       }
 
       formState.value.altered = formState.value.altered || 2
+	logger.debug(`<<< Exiting onUidtOrIdTypeChange(preload=${preload})`);
     }
 
     // actions
     const generateNewColumnMeta = (ignoreUidt = false) => {
+	logger.debug(`>>> Entering generateNewColumnMeta(ignoreUidt=${ignoreUidt})`);
       setAdditionalValidations({})
       setAvoidShowingToastMsgForValidations({})
       formState.value = {
@@ -217,6 +227,7 @@ const [useProvideColumnCreateStore, useColumnCreateStore] = createInjectionState
       }
       if (ignoreUidt && !fromTableExplorer?.value) {
         formState.value.uidt = null
+		logger.debug(`<<< Exiting generateNewColumnMeta(ignoreUidt=${ignoreUidt})`);
       }
     }
 
@@ -306,6 +317,7 @@ const [useProvideColumnCreateStore, useColumnCreateStore] = createInjectionState
     const { resetFields, validate, validateInfos } = useForm(formState, validators)
 
     const onDataTypeChange = () => {
+	logger.debug('>>> Entering onDataTypeChange()');
       formState.value.rqd = false
       if (formState.value.uidt !== UITypes.ID) {
         formState.value.primaryKey = false
@@ -339,25 +351,31 @@ const [useProvideColumnCreateStore, useColumnCreateStore] = createInjectionState
       // this.$set(formState.value, 'uidt', sqlUi.value.getUIType(formState.value));
 
       formState.value.altered = formState.value.altered || 2
+	logger.debug('<<< Exiting onDataTypeChange()');
     }
 
     // todo: type of onAlter is wrong, the first argument is `CheckboxChangeEvent` not a number.
     const onAlter = (val = 2, cdf = false) => {
+	logger.debug(`>>> Entering onAlter(val=${val},cdf=${cdf})`);
       formState.value.altered = formState.value.altered || val
       if (cdf) formState.value.cdf = formState.value.cdf || null
+	logger.debug(`<<< Exiting onAlter(val=${val},cdf=${cdf})`);
     }
 
     const addOrUpdate = async (
       onSuccess: (col?: ColumnType) => Promise<void>,
       columnPosition?: Pick<ColumnReqType, 'column_order'>,
     ) => {
+	logger.debug(`>>> Entering addOrUpdate(onSuccess=${onSuccess},columnPosition=${columnPosition})`);
       try {
         if (!(await validate())) return
       } catch (e: any) {
+		logger.error(`Exception in addOrUpdate(onSuccess=${onSuccess},columnPosition=${columnPosition}): ${(e as Error).message}`, e);
         let skipToast = false
         const errorMsgs = (e?.errorFields || [])
           .filter((f) => {
             if (avoidShowingToastMsgForValidations.value[f?.name ?? '']) {
+			logger.debug(`addOrUpdate(onSuccess=${onSuccess},columnPosition=${columnPosition}): errorMsgs → ${errorMsgs}`);
               skipToast = true
             }
 
@@ -527,6 +545,7 @@ const [useProvideColumnCreateStore, useColumnCreateStore] = createInjectionState
           /** if LTAR column then force reload related table meta */
           if (isLinksOrLTAR(formState.value) && meta.value?.id !== formState.value.childId) {
             const relatedBaseId = (savedColumn?.colOptions as any)?.fk_related_base_id || meta.value!.base_id
+			logger.debug(`addOrUpdate(onSuccess=${onSuccess},columnPosition=${columnPosition}): relatedBaseId → ${relatedBaseId}`);
             if (refModelId) {
               getMeta(relatedBaseId!, refModelId, true).then(() => {})
             } else {
@@ -539,6 +558,7 @@ const [useProvideColumnCreateStore, useColumnCreateStore] = createInjectionState
           $e('a:column:add', { datatype: formState.value.uidt })
         }
         await onSuccess?.(savedColumn)
+		logger.debug(`<<< Exiting addOrUpdate(onSuccess=${onSuccess},columnPosition=${columnPosition})`);
         return true
       } catch (e: any) {
         message.error(await extractSdkResponseErrorMsg(e))
@@ -548,6 +568,7 @@ const [useProvideColumnCreateStore, useColumnCreateStore] = createInjectionState
     }
 
     function updateFieldName(updateFormState = true, preload?: Record<string, any>, force = false) {
+	logger.debug(`>>> Entering updateFieldName(updateFormState=${updateFormState},preload=${preload},force=${force})`);
       if (
         formState.value?.is_ai_field ||
         isEdit.value ||
@@ -568,6 +589,7 @@ const [useProvideColumnCreateStore, useColumnCreateStore] = createInjectionState
         formState.value.title = defaultColumnName
         formState.value.column_name = defaultColumnName
       } else {
+	logger.debug(`<<< Exiting updateFieldName(updateFormState=${updateFormState},preload=${preload},force=${force})`);
         return defaultColumnName
       }
     }
@@ -619,8 +641,10 @@ const [useProvideColumnCreateStore, useColumnCreateStore] = createInjectionState
 export { useProvideColumnCreateStore }
 
 export function useColumnCreateStoreOrThrow() {
+logger.debug('>>> Entering useColumnCreateStoreOrThrow()');
   const columnCreateStore = useColumnCreateStore()
 
+logger.debug(`useColumnCreateStoreOrThrow(): columnCreateStore → ${columnCreateStore}`);
   if (columnCreateStore == null) throw new Error('Please call `useProvideColumnCreateStore` on the appropriate parent component')
 
   return columnCreateStore

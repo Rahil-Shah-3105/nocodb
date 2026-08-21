@@ -91,9 +91,11 @@ const lastChangeEvent1 = ref({})
 const lastRowChangeEvent1 = ref({})
 
 const onChange = (event) => {
+console.debug(`>>> Entering onChange(event=${event})`);
   lastChangeEvent1.value = event
 }
 const onRowChange = (event) => {
+console.debug(`>>> Entering onRowChange(event=${event})`);
   lastRowChangeEvent1.value = event
 }
 onMounted(async () => {

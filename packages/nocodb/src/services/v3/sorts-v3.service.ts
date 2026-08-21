@@ -16,6 +16,7 @@ import {
 import { NcError } from '~/helpers/catchError';
 import { validatePayload } from '~/helpers';
 import Noco from '~/Noco';
+const logger = new Logger('CacheMgr');
 
 @Injectable()
 export class SortsV3Service {
@@ -32,6 +33,8 @@ export class SortsV3Service {
   constructor(protected readonly sortsService: SortsService) {}
 
   async sortGet(context: NcContext, param: { sortId: string }) {
+	logger.debug(`>>> Entering sortGet(context=${context},param=${param})`);
+	logger.debug(`<<< Exiting sortGet(context=${context},param=${param})`);
     return sortBuilder().build(await this.sortsService.sortGet(context, param));
   }
 
@@ -45,9 +48,12 @@ export class SortsV3Service {
     },
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering sortDelete(context=${context},param=${param},ncMeta=${ncMeta})`);
+	const _start_sortDelete = Date.now();
     const sort = await Sort.get(context, param.sortId ?? '', ncMeta);
 
     if (!sort || sort.fk_view_id !== param.viewId) {
+	logger.debug(`sortDelete(context=${context},param=${param},ncMeta=${ncMeta}): sort → ${sort}`);
       NcError.notFound('Sort not found');
     }
 
@@ -64,6 +70,7 @@ export class SortsV3Service {
       },
       ncMeta,
     );
+	logger.info(`sortDelete(context=${context}, param=${param}, ncMeta=${ncMeta}): API call took ${Date.now() - _start_sortDelete} ms`);
     return {};
   }
 
@@ -78,6 +85,7 @@ export class SortsV3Service {
     },
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering sortUpdate(context=${context},param=${param},ncMeta=${ncMeta})`);
     validatePayload(
       'swagger-v3.json#/components/schemas/SortUpdate',
       param.sort,
@@ -88,8 +96,11 @@ export class SortsV3Service {
 
     if (param.sortId) {
       sort = await Sort.get(context, param.sortId, ncMeta);
+	const _startApi_sortUpdate = Date.now();
+	logger.info(`sortUpdate(context=${context}, param=${param}, ncMeta=${ncMeta}): API call took ${Date.now() - _startApi_sortUpdate} ms`);
     } else {
       const sorts = await Sort.list(context, { viewId: param.viewId }, ncMeta);
+	logger.debug(`sortUpdate(context=${context},param=${param},ncMeta=${ncMeta}): sorts → ${sorts}`);
       sort = sorts.find((s) => s.fk_column_id === param.sort.field_id);
     }
 
@@ -111,6 +122,7 @@ export class SortsV3Service {
     }
 
     const updateObj = this.revBuilder().build(param.sort);
+	logger.debug(`sortUpdate(context=${context},param=${param},ncMeta=${ncMeta}): updateObj → ${updateObj}`);
     // Build the v2 payload explicitly rather than spreading `...param`: `viewId`
     // (and any other V3-only key) isn't consumed by sortUpdate and isn't in the
     // strict sortUpdate command schema, so spreading it would pollute / silently
@@ -125,6 +137,7 @@ export class SortsV3Service {
       },
       ncMeta,
     );
+	logger.debug(`<<< Exiting sortUpdate(context=${context},param=${param},ncMeta=${ncMeta})`);
     return this.sortGet(context, param);
   }
 
@@ -139,6 +152,7 @@ export class SortsV3Service {
     },
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering sortCreate(context=${context},param=${param},ncMeta=${ncMeta})`);
     validatePayload(
       'swagger-v3.json#/components/schemas/SortCreate',
       param.sort,
@@ -156,6 +170,7 @@ export class SortsV3Service {
         (param.fkLevelId ? s.fk_level_id === param.fkLevelId : true),
     );
     if (existingSort) {
+	logger.debug(`sortCreate(context=${context},param=${param},ncMeta=${ncMeta}): sorts → ${sorts}`);
       NcError.get(context).invalidRequestBody(
         'Sort already exists for this field',
       );
@@ -168,6 +183,8 @@ export class SortsV3Service {
       ncMeta,
     );
 
+	const _startApi_sortCreate = Date.now();
+	logger.info(`sortCreate(context=${context}, param=${param}, ncMeta=${ncMeta}): API call took ${Date.now() - _startApi_sortCreate} ms`);
     if (!column) {
       NcError.get(context).notFound('Column not found');
     }
@@ -192,6 +209,7 @@ export class SortsV3Service {
       },
       ncMeta,
     );
+	logger.debug(`sortCreate(context=${context},param=${param},ncMeta=${ncMeta}): sort → ${sort}`);
     return sortBuilder().build(sort);
   }
 
@@ -200,6 +218,8 @@ export class SortsV3Service {
     param: { viewId: string },
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering sortList(context=${context},param=${param},ncMeta=${ncMeta})`);
+	logger.debug(`<<< Exiting sortList(context=${context},param=${param},ncMeta=${ncMeta})`);
     return sortBuilder().build(
       await Sort.list(context, { viewId: param.viewId }, ncMeta),
     ) as SortType[];
@@ -211,9 +231,11 @@ export class SortsV3Service {
     param: { viewId: string; levelId: string },
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering sortListByLevel(context=${context},param=${param},ncMeta=${ncMeta})`);
     const sorts = (
       await Sort.list(context, { viewId: param.viewId }, ncMeta)
     ).filter((s) => (s as any).fk_level_id === param.levelId);
+	logger.debug(`<<< Exiting sortListByLevel(context=${context},param=${param},ncMeta=${ncMeta})`);
     return sortBuilder().build(sorts) as SortType[];
   }
 }

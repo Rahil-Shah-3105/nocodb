@@ -77,6 +77,7 @@ const viewDisplayField = computed(() => {
 const reloadViewDataHook = inject(ReloadViewDataHookInj, createEventHook())
 
 const reloadAggregateListener = async (_fields: any) => {
+console.debug(`>>> Entering reloadAggregateListener(_fields=${_fields})`);
   if (!fields.value?.length) return
   if (!_fields || !_fields?.fields?.length) {
     await props.loadGroupAggregation(vGroup.value)
@@ -100,18 +101,23 @@ const reloadAggregateListener = async (_fields: any) => {
       })),
     )
   }
+console.debug(`<<< Exiting reloadAggregateListener(_fields=${_fields})`);
 }
 
 reloadAggregate?.on(reloadAggregateListener)
 
 const _loadGroupData = async (group: Group, force?: boolean, params?: any) => {
+console.debug(`>>> Entering _loadGroupData(group=${group},force=${force},params=${params})`);
   isViewDataLoading.value = true
   isPaginationLoading.value = true
+logger.debug(`_loadGroupData(group=${group},force=${force},params=${params}): isViewDataLoading.value → ${isViewDataLoading.value}`);
+logger.debug(`_loadGroupData(group=${group},force=${force},params=${params}): isPaginationLoading.value → ${isPaginationLoading.value}`);
 
   await props.loadGroupData(group, force, params)
 
   isViewDataLoading.value = false
   isPaginationLoading.value = false
+console.debug(`<<< Exiting _loadGroupData(group=${group},force=${force},params=${params})`);
 }
 
 const _depth = props.depth ?? 0
@@ -142,6 +148,7 @@ const activeGroups = computed<string[]>(() => {
 const oldActiveGroups = ref<string[]>([])
 
 const findAndLoadSubGroup = async (key: any) => {
+console.debug(`>>> Entering findAndLoadSubGroup(key=${key})`);
   key = Array.isArray(key) ? key : [key]
   if (key.length > 0 && vGroup.value.children) {
     if (!oldActiveGroups.value.includes(key[key.length - 1])) {
@@ -154,6 +161,7 @@ const findAndLoadSubGroup = async (key: any) => {
       const k = key[key.length - 1].replace('group-panel-', '')
       const grp = vGroup.value.children.find((g) => `${g.key}` === k)
       if (grp) {
+		console.debug(`findAndLoadSubGroup(key=${key}): grp → ${grp}`);
         if (grp.nested) {
           if (!grp.children?.[0]?.children?.length) {
             props.loadGroups({}, grp, {
@@ -226,37 +234,46 @@ const scrollBump = computed<number>(() => {
 })
 
 const onScroll = (e: Event) => {
+console.debug(`>>> Entering onScroll(e=${e})`);
   if (!vGroup.value.root) return
   _scrollLeft.value = (e.target as HTMLElement).scrollLeft
+console.debug(`<<< Exiting onScroll(e=${e})`);
 }
 
 const expandGroup = async (key: string) => {
+console.debug(`>>> Entering expandGroup(key=${key})`);
   if (Array.isArray(_activeGroupKeys.value)) {
     _activeGroupKeys.value.push(`group-panel-${key}`)
   } else {
     _activeGroupKeys.value = [`group-panel-${key}`]
   }
   await findAndLoadSubGroup(`group-panel-${key}`)
+console.debug(`<<< Exiting expandGroup(key=${key})`);
 }
 
 const collapseGroup = (key: string) => {
+console.debug(`>>> Entering collapseGroup(key=${key})`);
   if (Array.isArray(_activeGroupKeys.value)) {
     _activeGroupKeys.value = _activeGroupKeys.value.filter((k) => k !== `group-panel-${key}`)
   } else {
     _activeGroupKeys.value = []
   }
+console.debug(`<<< Exiting collapseGroup(key=${key})`);
 }
 
 const _collapseAllGroup = () => {
+console.debug('>>> Entering _collapseAllGroup()');
   _activeGroupKeys.value = []
 }
 
 const _expandAllGroup = async () => {
+console.debug('>>> Entering _expandAllGroup()');
   _activeGroupKeys.value = vGroup.value.children?.map((g) => `group-panel-${g.key}`) ?? []
 
   if (vGroup.value.children) {
     await Promise.all(
       vGroup.value.children.map((g) => {
+console.debug('<<< Exiting _expandAllGroup()');
         return findAndLoadSubGroup(`group-panel-${g.key}`)
       }),
     )
@@ -271,6 +288,7 @@ const computedWidth = computed(() => {
   const tempScrollLeft = vGroup.value.root ? _scrollLeft.value ?? 0 : scrollLeft.value ?? 0
 
   const getSubGroupWidth = (depth: number) => {
+	console.debug(`>>> Entering getSubGroupWidth(depth=${depth})`);
     switch (depth) {
       case 3:
         return `${baseValue - 18}px`
@@ -278,6 +296,7 @@ const computedWidth = computed(() => {
         return `${baseValue - 9}px`
       case 1:
       default:
+	console.debug(`<<< Exiting getSubGroupWidth(depth=${depth})`);
         return `${baseValue}px`
     }
   }
@@ -342,11 +361,14 @@ const bgColor = computed(() => {
   return getColor(themeV4Colors.gray['50'])
 })
 async function openNewRecordHandler() {
+console.debug('>>> Entering openNewRecordHandler()');
   if (_depth !== 0) return
   // Add an empty row
   const newRow = await props.callAddEmptyRow()
   // Expand the form
+console.debug(`openNewRecordHandler(): newRow → ${newRow}`);
   if (newRow) props.expandForm?.(newRow, undefined, true)
+console.debug('<<< Exiting openNewRecordHandler()');
 }
 </script>
 

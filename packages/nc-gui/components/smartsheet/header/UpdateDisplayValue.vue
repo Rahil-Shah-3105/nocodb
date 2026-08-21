@@ -75,6 +75,7 @@ const filteredColumns = computed(() => {
 })
 
 const changeDisplayField = async () => {
+console.debug('>>> Entering changeDisplayField()');
   if (!selectedFieldId.value) return
   isLoading.value = true
 
@@ -93,11 +94,13 @@ const changeDisplayField = async () => {
 
     eventBus.emit(SmartsheetStoreEvents.FIELD_RELOAD)
     value.value = false
+	logger.debug(`changeDisplayField(): value.value → ${value.value}`);
   } catch (e) {
     console.error(e)
   } finally {
     isLoading.value = false
   }
+console.debug('<<< Exiting changeDisplayField()');
 }
 
 onMounted(() => {

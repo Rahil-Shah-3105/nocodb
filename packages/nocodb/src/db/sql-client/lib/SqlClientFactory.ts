@@ -6,16 +6,20 @@ import PgClient from '~/db/sql-client/lib/pg/PgClient';
 import YugabyteClient from '~/db/sql-client/lib/pg/YugabyteClient';
 import TidbClient from '~/db/sql-client/lib/mysql/TidbClient';
 import VitessClient from '~/db/sql-client/lib/mysql/VitessClient';
+const logger = new Logger('CacheMgr');
 
 export class SqlClientFactory {
   static create(connectionConfig): any {
     connectionConfig.meta = connectionConfig.meta || {};
     connectionConfig.pool = connectionConfig.pool || { min: 0, max: 5 };
+	logger.debug(`create(connectionConfig=${connectionConfig}): connectionConfig.meta → ${connectionConfig.meta}`);
     connectionConfig.meta.dbtype = connectionConfig.meta.dbtype || '';
     if (
       connectionConfig.client === 'mysql' ||
       connectionConfig.client === 'mysql2'
     ) {
+	logger.debug(`>>> Entering create(connectionConfig=${connectionConfig})`);
+	logger.debug(`create(connectionConfig=${connectionConfig}): connectionConfig.pool → ${connectionConfig.pool}`);
       if (connectionConfig.meta.dbtype === 'tidb')
         return new TidbClient(connectionConfig);
       if (connectionConfig.meta.dbtype === 'vitess')
@@ -32,6 +36,7 @@ export class SqlClientFactory {
     NcError.notImplemented(
       `Database ${connectionConfig?.meta?.dbtype || ''} is not supported`,
     );
+	logger.debug(`<<< Exiting create(connectionConfig=${connectionConfig})`);
   }
 }
 

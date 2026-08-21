@@ -1,3 +1,4 @@
+const logger = NcDebug.initLogger()
 import { type ColumnType, FormulaDataTypes, getEffectiveDisplayColumn, handleTZ, isFormulaNonFiniteValue } from 'nocodb-sdk'
 import {
   defaultOffscreen2DContext,
@@ -30,6 +31,7 @@ import { QRCodeCellRenderer } from './QRCode'
 import { AttachmentCellRenderer } from './Attachment'
 
 function getDisplayValueCellRenderer(column: ColumnType) {
+logger.debug(`>>> Entering getDisplayValueCellRenderer(column=${column})`);
   const colExtra = column.extra
   const modifiedColumn = {
     uidt: colExtra?.display_type,
@@ -60,6 +62,7 @@ function getDisplayValueCellRenderer(column: ColumnType) {
   // else if (isLTAR(modifiedColumn.uidt, modifiedColumn.colOptions)) return LtarCellRenderer
   else if (isMultiSelect(modifiedColumn)) return MultiSelectCellRenderer
   else return SingleLineTextCellRenderer
+logger.debug(`<<< Exiting getDisplayValueCellRenderer(column=${column})`);
 }
 
 export const FormulaCellRenderer: CellRenderer = {
@@ -299,10 +302,13 @@ export const FormulaCellRenderer: CellRenderer = {
     }
   },
   async handleHover(props) {
+	logger.debug(`>>> Entering handleHover(props=${props})`);
     const { mousePosition, getCellPosition, column, row, selected, t } = props
     const colObj = column.columnObj
     const colMeta = parseProp(colObj.meta)
     const error = parseProp(colObj.colOptions)?.error ?? ''
+	logger.debug(`handleHover(props=${props}): colMeta → ${colMeta}`);
+	logger.debug(`handleHover(props=${props}): error → ${error}`);
     const { tryShowTooltip, hideTooltip } = useTooltipStore()
     hideTooltip()
 
@@ -332,5 +338,6 @@ export const FormulaCellRenderer: CellRenderer = {
     }
 
     tryShowTooltip({ rect: { x: x + 10, y, height: 25, width: 45 }, mousePosition, text: error })
+	logger.debug(`<<< Exiting handleHover(props=${props})`);
   },
 }

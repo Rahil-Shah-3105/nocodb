@@ -62,6 +62,8 @@ let isDismissing = false
 let gestureResolved = false
 
 function getContentWrapper(): HTMLElement | null {
+console.debug('>>> Entering getContentWrapper()');
+console.debug('<<< Exiting getContentWrapper()');
   return drawerContentRef.value?.closest('.ant-drawer-content-wrapper') as HTMLElement | null
 }
 
@@ -70,6 +72,7 @@ function getContentWrapper(): HTMLElement | null {
  * that is still inside the drawer content. Returns null if none found.
  */
 function findScrollableAncestor(el: HTMLElement | null): HTMLElement | null {
+console.debug(`>>> Entering findScrollableAncestor(el=${el})`);
   const boundary = drawerContentRef.value
   let current = el
 
@@ -78,6 +81,7 @@ function findScrollableAncestor(el: HTMLElement | null): HTMLElement | null {
     if (current.scrollHeight > current.clientHeight) {
       const style = window.getComputedStyle(current)
       const overflowY = style.overflowY
+	console.debug(`findScrollableAncestor(el=${el}): style → ${style}`);
 
       if (overflowY === 'auto' || overflowY === 'scroll') {
         return current
@@ -86,28 +90,36 @@ function findScrollableAncestor(el: HTMLElement | null): HTMLElement | null {
     current = current.parentElement
   }
 
+console.debug(`<<< Exiting findScrollableAncestor(el=${el})`);
   return null
 }
 
 function onContentTouchStart(e: TouchEvent) {
+console.debug(`>>> Entering onContentTouchStart(e=${e})`);
   if (!props.swipeToClose) return
 
   startY.value = e.touches[0].clientY
   currentTranslateY.value = 0
   isDragging.value = true
   isDismissing = false
+logger.debug(`onContentTouchStart(e=${e}): isDismissing → ${isDismissing}`);
   gestureResolved = false
+logger.debug(`onContentTouchStart(e=${e}): gestureResolved → ${gestureResolved}`);
 
   // Resolve the scrollable ancestor once per touch — avoids repeated DOM walks
   scrollTarget = findScrollableAncestor(e.target as HTMLElement)
 
+logger.debug(`onContentTouchStart(e=${e}): scrollTarget → ${scrollTarget}`);
   const wrapper = getContentWrapper()
   if (wrapper) {
+	console.debug(`onContentTouchStart(e=${e}): wrapper → ${wrapper}`);
     wrapper.style.transition = 'none'
   }
+console.debug(`<<< Exiting onContentTouchStart(e=${e})`);
 }
 
 function onContentTouchMove(e: TouchEvent) {
+console.debug(`>>> Entering onContentTouchMove(e=${e})`);
   if (!isDragging.value) return
 
   const currentY = e.touches[0].clientY
@@ -116,6 +128,7 @@ function onContentTouchMove(e: TouchEvent) {
   // First movement — decide if this is a dismiss gesture or a normal scroll
   if (!gestureResolved) {
     gestureResolved = true
+	logger.debug(`onContentTouchMove(e=${e}): gestureResolved → ${gestureResolved}`);
 
     // Swiping up → never a dismiss, let native scroll handle it
     if (delta < 0) {
@@ -133,6 +146,7 @@ function onContentTouchMove(e: TouchEvent) {
 
     // Lock into dismiss mode
     isDismissing = true
+	logger.debug(`onContentTouchMove(e=${e}): isDismissing → ${isDismissing}`);
   }
 
   if (!isDismissing) return
@@ -144,23 +158,30 @@ function onContentTouchMove(e: TouchEvent) {
 
   const wrapper = getContentWrapper()
   if (wrapper) {
+	console.debug(`onContentTouchMove(e=${e}): wrapper → ${wrapper}`);
     wrapper.style.transform = `translateY(${currentTranslateY.value}px)`
   }
+console.debug(`<<< Exiting onContentTouchMove(e=${e})`);
 }
 
 function onContentTouchEnd() {
+console.debug('>>> Entering onContentTouchEnd()');
   if (!isDragging.value && !isDismissing) return
 
   const wasDismissing = isDismissing
   isDragging.value = false
+logger.debug(`onContentTouchEnd(): scrollTarget → ${scrollTarget}`);
   isDismissing = false
+logger.debug(`onContentTouchEnd(): isDismissing → ${isDismissing}`);
   gestureResolved = false
+logger.debug(`onContentTouchEnd(): gestureResolved → ${gestureResolved}`);
   scrollTarget = null
 
   if (!wasDismissing) return
 
   const wrapper = getContentWrapper()
 
+console.debug(`onContentTouchEnd(): wrapper → ${wrapper}`);
   if (currentTranslateY.value > props.swipeThreshold) {
     // Swiped enough — animate off-screen, then close
     currentTranslateY.value = 0
@@ -190,6 +211,7 @@ function onContentTouchEnd() {
       }, 200)
     }
   }
+console.debug('<<< Exiting onContentTouchEnd()');
 }
 
 // ── Scroll-aware fade ────────────────────────────────────────────────
@@ -205,6 +227,7 @@ const scrollFadeClass = computed(() => {
 })
 
 function updateScrollFade() {
+console.debug('>>> Entering updateScrollFade()');
   const el = drawerBodyRef.value
   if (!el) return
 

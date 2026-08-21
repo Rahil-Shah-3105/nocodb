@@ -35,8 +35,10 @@ const modelValue = useVModel(props, 'value', emit)
 const isOpenAggregationSelectDropdown = ref(false)
 
 const handleValueUpdate = (value: any) => {
+console.debug(`>>> Entering handleValueUpdate(value=${value})`);
   const stringValue = String(value)
   modelValue.value = stringValue
+console.debug(`handleValueUpdate(value=${value}): stringValue → ${stringValue}`);
 }
 
 const column = ref<ColumnType | null>(null)
@@ -44,6 +46,7 @@ const isLoading = ref(false)
 const aggregationList = ref<Array<{ label: string; value: string; ncItemDisabled: boolean; ncItemTooltip: string }>>([])
 
 const loadAggregationList = async () => {
+console.debug('>>> Entering loadAggregationList()');
   if (!props.tableId || !props.columnId) {
     isLoading.value = false
     aggregationList.value = []
@@ -55,12 +58,14 @@ const loadAggregationList = async () => {
 
     const tableMeta = await getMeta(props.baseId, props.tableId, undefined, false, true)
     if (!tableMeta) {
+	console.debug(`loadAggregationList(): tableMeta → ${tableMeta}`);
       aggregationList.value = []
       return
     }
 
     const columnMeta = tableMeta.columns?.find((col) => col.id === props.columnId)
     if (!columnMeta) {
+	console.debug(`loadAggregationList(): columnMeta → ${columnMeta}`);
       aggregationList.value = []
       return
     }
@@ -72,6 +77,7 @@ const loadAggregationList = async () => {
       availableAggregations = getAvailableAggregations(columnMeta.uidt, (columnMeta.colOptions as any).parsed_tree)
     } else {
       availableAggregations = getAvailableAggregations(columnMeta.uidt!)
+	logger.debug(`loadAggregationList(): availableAggregations → ${availableAggregations}`);
     }
 
     // Filter out None aggregation
@@ -91,10 +97,12 @@ const loadAggregationList = async () => {
       }
     })
   } catch (error) {
+	console.error('Exception in loadAggregationList():', (error as Error).message, error);
     aggregationList.value = []
   } finally {
     isLoading.value = false
   }
+console.debug('<<< Exiting loadAggregationList()');
 }
 
 watch([() => props.tableId, () => props.columnId], () => {

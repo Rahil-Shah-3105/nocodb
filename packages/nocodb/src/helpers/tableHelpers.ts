@@ -12,6 +12,7 @@ import {
 } from 'nocodb-sdk';
 import type { UITypes, UserType } from 'nocodb-sdk';
 import type { User } from '~/models';
+const logger = new Logger('CacheMgr');
 import { Permission } from '~/models';
 import {
   deleteColumnSystemPropsFromRequest,
@@ -62,6 +63,7 @@ export const repopulateCreateTableSystemColumns = (
     ),
   ];
   for (let i = result.length - 1; i >= tableSystemColumns.length; i--) {
+	logger.debug(`repopulateCreateTableSystemColumns(_context=${_context},columns=${columns},clientType=${clientType},isMeta=${isMeta},operationSource=${operationSource}): result → ${result}`);
     const col = result[i];
     // check if title, column name or uidt is intersecting with system columns
     const intersectingSystemCols = tableSystemColumns.filter(
@@ -87,6 +89,7 @@ export const repopulateCreateTableSystemColumns = (
       if (col.column_name && col.column_name === sysCol.column_name) {
         col.column_name = getUniqueColumnName(result as any[], col.column_name);
         col.cn = col.column_name;
+		logger.debug(`repopulateCreateTableSystemColumns(_context=${_context},columns=${columns},clientType=${clientType},isMeta=${isMeta},operationSource=${operationSource}): col.cn → ${col.cn}`);
       }
     }
     deleteColumnSystemPropsFromRequest(col, { operationSource });

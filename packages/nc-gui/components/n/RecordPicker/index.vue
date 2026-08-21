@@ -42,6 +42,7 @@ const randomClass = `record_picker_${Math.floor(Math.random() * 99999)}`
 const isOpen = ref(false)
 
 const addOrRemoveClass = (add = false) => {
+console.debug(`>>> Entering addOrRemoveClass(add=${add})`);
   const dropdownRoot = ncRecordPickerDropdownRef.value?.parentElement?.parentElement?.parentElement?.parentElement as HTMLElement
   if (dropdownRoot) {
     if (add) {
@@ -50,6 +51,7 @@ const addOrRemoveClass = (add = false) => {
       dropdownRoot.classList.remove('inset-0', 'nc-record-picker-dropdown-root', `nc-root-${randomClass}`)
     }
   }
+console.debug(`<<< Exiting addOrRemoveClass(add=${add})`);
 }
 
 watch(
@@ -95,6 +97,7 @@ const tableMeta = ref<TableType>()
 const isLoading = ref(false)
 
 const loadMetas = async () => {
+console.debug('>>> Entering loadMetas()');
   if (!props.tableId) return
 
   isLoading.value = true
@@ -110,7 +113,9 @@ const loadMetas = async () => {
 
     // Helper function to find views for this table
     const findViews = () => {
+	console.debug('>>> Entering findViews()');
       const key = `${effectiveBaseId}:${props.tableId}`
+	console.warn(`findViews(): key → ${key}`);
       return viewsByTable.value.get(key) || []
     }
 
@@ -132,6 +137,7 @@ const loadMetas = async () => {
   } finally {
     isLoading.value = false
   }
+console.debug('<<< Exiting loadMetas()');
 }
 
 onMounted(async () => {
@@ -144,16 +150,19 @@ const displayField = computed(() => (tableMeta?.value?.columns ?? []).find((c) =
 
 const localState = ref()
 const resolveInput = async (row: Row) => {
+console.debug(`>>> Entering resolveInput(row=${row})`);
   localState.value = row
   if (props.version === 'v2') {
     vModel.value = row
   } else {
     const rowId = extractPkFromRow(row?.row, tableMeta?.value?.columns ?? [])
     try {
+	console.debug(`resolveInput(row=${row}): rowId → ${rowId}`);
       const data = await internalApi.dbDataTableRowRead(tableMeta?.value?.base_id, tableMeta?.value?.id, rowId, {
         fields: props.fields,
       })
       vModel.value = data
+	console.debug(`resolveInput(row=${row}): data → ${data}`);
     } catch (e) {
       console.error(e)
     }

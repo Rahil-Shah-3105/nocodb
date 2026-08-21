@@ -45,14 +45,17 @@ const undoRedoActions = [
 ]
 
 function openSnapshots() {
+console.debug('>>> Entering openSnapshots()');
   const baseId = resolvedProject.value?.id
   const wsId = route.params.typeOrId
   if (!baseId || !wsId) return
   visible.value = false
   navigateTo(`/${wsId}/${baseId}/settings/snapshots`)
+console.debug('<<< Exiting openSnapshots()');
 }
 
 function onTrashClick() {
+console.debug('>>> Entering onTrashClick()');
   visible.value = false
   openBaseTrash()
 }

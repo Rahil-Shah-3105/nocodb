@@ -16,11 +16,13 @@ const { width } = useWindowSize()
 const { $e } = useNuxtApp()
 
 const watchVideo = () => {
+console.debug('>>> Entering watchVideo()');
   $e('c:nocodb:feed:youtube:watch', {
     title: Title,
     description: Description,
     url: Url,
   })
+console.debug('<<< Exiting watchVideo()');
 }
 </script>
 

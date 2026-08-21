@@ -40,9 +40,12 @@ const triggerRef = ref<HTMLElement | null>(null)
 
 const vModelIsOpen = computed({
   get() {
+	console.debug('>>> Entering get()');
+	console.debug('<<< Exiting get()');
     return isControlled.value ? !!props.isOpen : innerIsOpen.value
   },
   set(value: boolean) {
+	console.debug(`>>> Entering set(value=${value})`);
     if (isControlled.value) {
       emits('update:isOpen', value)
     } else {
@@ -52,12 +55,15 @@ const vModelIsOpen = computed({
 })
 
 const onEsc = (_e: KeyboardEvent) => {
+console.debug(`>>> Entering onEsc(_e=${_e})`);
   nextTick(() => {
     triggerRef.value?.focus()
   })
+console.debug(`<<< Exiting onEsc(_e=${_e})`);
 }
 
 const onEnter = (e: KeyboardEvent) => {
+console.debug(`>>> Entering onEnter(e=${e})`);
   if (disabled.value || vModelIsOpen.value) return
 
   e.preventDefault()

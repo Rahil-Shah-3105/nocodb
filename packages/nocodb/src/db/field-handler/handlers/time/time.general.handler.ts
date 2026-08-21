@@ -10,12 +10,14 @@ import type {
   FilterVerificationResult,
 } from '~/db/field-handler/field-handler.interface';
 import type CustomKnex from '~/db/CustomKnex';
+const logger = new Logger('CacheMgr');
 import { GenericFieldHandler } from '~/db/field-handler/handlers/generic';
 
 dayjs.extend(utc);
 
 export class TimeGeneralHandler extends GenericFieldHandler {
   getTimeFormat() {
+	logger.debug('>>> Entering getTimeFormat()');
     // A `Time` column is time-of-day only. Emitting a full `YYYY-MM-DD HH:mm:ssZ`
     // value breaks comparison against a real `time` column on PG ("invalid input
     // syntax for type time") and date-mismatches on sqlite (a filter value like
@@ -23,6 +25,7 @@ export class TimeGeneralHandler extends GenericFieldHandler {
     // on the bare time portion — the same shape the MSSQL handler already uses.
     // `getTimeFormat()` drives both parseUserInput (write) and filter, so write
     // and filter stay consistent.
+	logger.debug('<<< Exiting getTimeFormat()');
     return 'HH:mm:ss';
   }
 
@@ -41,11 +44,13 @@ export class TimeGeneralHandler extends GenericFieldHandler {
       params.value === undefined ||
       params.value === ''
     ) {
+	logger.debug(`>>> Entering parseUserInput(params=${params})`);
       return { value: null };
     }
 
     let parsedTime: dayjs.Dayjs;
     const value = params.value?.toString().trim();
+	logger.debug(`parseUserInput(params=${params}): value → ${value}`);
 
     // Try parsing as full datetime first (e.g., "1999-01-01 01:00:00+05:30")
     parsedTime = dayjs(value);
@@ -69,10 +74,12 @@ export class TimeGeneralHandler extends GenericFieldHandler {
       });
     }
 
+	logger.debug(`<<< Exiting parseUserInput(params=${params})`);
     return { value: parsedTime.format(this.getTimeFormat()) };
   }
 
   override async verifyFilter(filter: Filter, column: Column) {
+	logger.debug(`>>> Entering verifyFilter(filter=${filter},column=${column})`);
     const supportedOperations = [
       'eq',
       'neq',
@@ -122,6 +129,7 @@ export class TimeGeneralHandler extends GenericFieldHandler {
     ) {
       // Try to parse the filter value as time
       let parsedTime = dayjs(filter.value);
+	logger.debug(`verifyFilter(filter=${filter},column=${column}): parsedTime → ${parsedTime}`);
       if (!parsedTime.isValid()) {
         parsedTime = dayjs(filter.value, 'HH:mm:ss');
       }
@@ -139,6 +147,7 @@ export class TimeGeneralHandler extends GenericFieldHandler {
       }
     }
 
+	logger.debug(`<<< Exiting verifyFilter(filter=${filter},column=${column})`);
     return {
       isValid: true,
     } as FilterVerificationResult;
@@ -150,6 +159,7 @@ export class TimeGeneralHandler extends GenericFieldHandler {
     column: Column,
     options: FilterOptions,
   ) {
+	logger.debug(`>>> Entering filter(knex=${knex},filter=${filter},column=${column},options=${options})`);
     const { alias } = options;
     const val = filter.value;
     const field =
@@ -158,8 +168,10 @@ export class TimeGeneralHandler extends GenericFieldHandler {
 
     // Parse the filter value to ensure it's in the correct format
     let parsedVal = val;
+	logger.debug(`filter(knex=${knex},filter=${filter},column=${column},options=${options}): parsedVal → ${parsedVal}`);
     if (val && typeof val === 'string') {
       let parsedTime = dayjs(val);
+	logger.debug(`filter(knex=${knex},filter=${filter},column=${column},options=${options}): parsedTime → ${parsedTime}`);
       if (!parsedTime.isValid()) {
         parsedTime = dayjs(val, 'HH:mm:ss');
       }
@@ -172,6 +184,7 @@ export class TimeGeneralHandler extends GenericFieldHandler {
       }
     }
 
+	logger.debug(`<<< Exiting filter(knex=${knex},filter=${filter},column=${column},options=${options})`);
     return await this.handleFilter(
       { val: parsedVal, sourceField: field },
       { knex, filter, column },

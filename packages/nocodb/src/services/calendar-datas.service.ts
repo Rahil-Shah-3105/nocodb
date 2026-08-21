@@ -26,6 +26,8 @@ export class CalendarDatasService {
       prev_date: string;
     },
   ) {
+	logger.debug(`>>> Entering getCalendarDataList(context=${context},param=${param})`);
+	const _start_getCalendarDataList = Date.now();
     const { viewId, query, from_date, to_date, next_date, prev_date } = param;
 
     if (!from_date || !to_date || !next_date || !prev_date)
@@ -36,6 +38,7 @@ export class CalendarDatasService {
     }
 
     const view = await View.get(context, viewId);
+	logger.debug(`getCalendarDataList(context=${context},param=${param}): view → ${view}`);
 
     if (!view) NcError.get(context).viewNotFound(viewId);
 
@@ -43,15 +46,18 @@ export class CalendarDatasService {
       NcError.get(context).badRequest('View is not a calendar view');
 
     const calendarRange = await CalendarRange.read(context, view.id);
+	logger.debug(`getCalendarDataList(context=${context},param=${param}): calendarRange → ${calendarRange}`);
 
     if (!calendarRange?.ranges?.length)
       NcError.get(context).badRequest('No ranges found');
 
     const colId = calendarRange.ranges[0].fk_from_column_id;
     let isDate = false;
+	logger.debug(`getCalendarDataList(context=${context},param=${param}): isDate → ${isDate}`);
 
     if (colId) {
       const column = await Column.get(context, { colId });
+	logger.debug(`getCalendarDataList(context=${context},param=${param}): column → ${column}`);
       if (!column)
         NcError.get(context).badRequest('Invalid column for calendar view');
       isDate = column.uidt === UITypes.Date;
@@ -75,6 +81,9 @@ export class CalendarDatasService {
       id: view.fk_model_id,
     });
 
+	logger.debug(`>>> Entering buildFilterArr(context=${context})`);
+	logger.debug(`<<< Exiting buildFilterArr(context=${context})`);
+	logger.debug(`<<< Exiting getCalendarDataList(context=${context},param=${param})`);
     return await this.datasService.dataList(context, {
       ...param,
       ...query,
@@ -97,10 +106,13 @@ export class CalendarDatasService {
       prev_date: string;
     },
   ) {
+	logger.debug(`>>> Entering getPublicCalendarRecordCount(context=${context},param=${param})`);
     const { sharedViewUuid, password } = param;
     // Strip response-shape keys before forwarding an anonymous caller's query.
     const query = sanitizePublicQuery(param.query ?? {});
+	logger.debug(`getPublicCalendarRecordCount(context=${context},param=${param}): query → ${query}`);
     const view = await View.getByUUID(context, sharedViewUuid);
+	logger.debug(`getPublicCalendarRecordCount(context=${context},param=${param}): view → ${view}`);
 
     if (!view) NcError.get(context).viewNotFound(sharedViewUuid);
     if (view.type !== ViewTypes.CALENDAR) {
@@ -116,6 +128,7 @@ export class CalendarDatasService {
     // from the server's.
     await restrictSharedViewQueryForView(context, { view, query });
 
+	logger.debug(`<<< Exiting getPublicCalendarRecordCount(context=${context},param=${param})`);
     return this.getCalendarRecordCount(context, {
       viewId: view.id,
       query,
@@ -138,10 +151,13 @@ export class CalendarDatasService {
       prev_date: string;
     },
   ) {
+	logger.debug(`>>> Entering getPublicCalendarDataList(context=${context},param=${param})`);
     const { sharedViewUuid, password } = param;
     // Strip response-shape keys before forwarding an anonymous caller's query.
     const query = sanitizePublicQuery(param.query ?? {});
+	logger.debug(`getPublicCalendarDataList(context=${context},param=${param}): query → ${query}`);
     const view = await View.getByUUID(context, sharedViewUuid);
+	logger.debug(`getPublicCalendarDataList(context=${context},param=${param}): view → ${view}`);
 
     if (!view) NcError.get(context).viewNotFound(sharedViewUuid);
     if (view.type !== ViewTypes.CALENDAR) {
@@ -156,6 +172,7 @@ export class CalendarDatasService {
     // after that the caller's entries are indistinguishable from the server's.
     await restrictSharedViewQueryForView(context, { view, query });
 
+	logger.debug(`<<< Exiting getPublicCalendarDataList(context=${context},param=${param})`);
     return this.getCalendarDataList(context, {
       viewId: view.id,
       query,
@@ -177,6 +194,7 @@ export class CalendarDatasService {
       prev_date: string;
     },
   ) {
+	logger.debug(`>>> Entering getCalendarRecordCount(context=${context},param=${param})`);
     const { viewId, query, from_date, to_date, next_date, prev_date } = param;
 
     if (!from_date || !to_date || !next_date || !prev_date)
@@ -187,6 +205,9 @@ export class CalendarDatasService {
     }
 
     const view = await View.get(context, viewId);
+	const _startApi_getCalendarRecordCount = Date.now();
+	logger.info(`getCalendarRecordCount(context=${context}, param=${param}): API call took ${Date.now() - _startApi_getCalendarRecordCount} ms`);
+	logger.debug(`getCalendarRecordCount(context=${context},param=${param}): view → ${view}`);
 
     if (!view) NcError.get(context).viewNotFound(viewId);
 
@@ -194,15 +215,18 @@ export class CalendarDatasService {
       NcError.get(context).badRequest('View is not a calendar view');
 
     const ranges = await CalendarRange.read(context, view.id);
+	logger.debug(`getCalendarRecordCount(context=${context},param=${param}): ranges → ${ranges}`);
 
     if (!ranges?.ranges.length)
       NcError.get(context).badRequest('No ranges found');
 
     const colId = ranges.ranges[0].fk_from_column_id;
     let isDate = false;
+	logger.debug(`getCalendarRecordCount(context=${context},param=${param}): isDate → ${isDate}`);
 
     if (colId) {
       const column = await Column.get(context, { colId });
+	logger.debug(`getCalendarRecordCount(context=${context},param=${param}): column → ${column}`);
       if (!column)
         NcError.get(context).badRequest('Invalid column for calendar view');
       isDate = column.uidt === UITypes.Date;
@@ -233,11 +257,13 @@ export class CalendarDatasService {
       ignorePagination: true,
     });
 
+	logger.debug(`getCalendarRecordCount(context=${context},param=${param}): data → ${data}`);
     if (!data) NcError.get(context).notFound('Data not found');
 
     const dates: Array<string> = [];
 
     const columns = await model.getColumns(context);
+	logger.debug(`getCalendarRecordCount(context=${context},param=${param}): columns → ${columns}`);
 
     ranges?.ranges?.forEach((range: CalendarRangeType) => {
       const fromCol = columns.find(
@@ -257,6 +283,7 @@ export class CalendarDatasService {
       count: dates.length,
       dates: Array.from(new Set(dates)),
     };
+	logger.debug(`<<< Exiting getCalendarRecordCount(context=${context},param=${param})`);
   }
 
   async buildFilterArr(

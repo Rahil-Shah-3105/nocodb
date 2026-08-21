@@ -1,4 +1,5 @@
 import inflection from 'inflection';
+const logger = new Logger('CacheMgr');
 
 /**
  * Domains where dots in the local part are ignored by the provider.
@@ -29,7 +30,9 @@ const INVISIBLE_CHARS = /[\p{Cf}\p{Default_Ignorable_Code_Point}]/gu;
  * otherwise alter the address.
  */
 export function sanitizeEmail(email: string): string {
+logger.debug(`>>> Entering sanitizeEmail(email=${email})`);
   if (!email) return email;
+logger.debug(`<<< Exiting sanitizeEmail(email=${email})`);
   return email.replace(INVISIBLE_CHARS, '').trim();
 }
 
@@ -45,15 +48,22 @@ export function sanitizeEmail(email: string): string {
 export function normalizeEmail(email: string): string {
   email = sanitizeEmail(email);
 
+logger.debug(`normalizeEmail(email=${email}): email → ${email}`);
   const atIndex = email.lastIndexOf('@');
+logger.debug(`normalizeEmail(email=${email}): atIndex → ${atIndex}`);
   if (atIndex === -1) return email.toLowerCase();
 
   let localPart = email.substring(0, atIndex).toLowerCase();
+logger.debug(`normalizeEmail(email=${email}): localPart → ${localPart}`);
   let domain = email.substring(atIndex + 1).toLowerCase();
+logger.debug(`normalizeEmail(email=${email}): domain → ${domain}`);
 
   // Strip plus addressing (user+tag → user)
   const plusIndex = localPart.indexOf('+');
+logger.debug(`normalizeEmail(email=${email}): plusIndex → ${plusIndex}`);
   if (plusIndex !== -1) {
+	logger.debug(`>>> Entering normalizeEmail(email=${email})`);
+	logger.debug(`<<< Exiting normalizeEmail(email=${email})`);
     localPart = localPart.substring(0, plusIndex);
   }
 
@@ -68,6 +78,8 @@ export function normalizeEmail(email: string): string {
 
 // html encode string
 const encode = (str: string) => {
+logger.debug(`>>> Entering encode(str=${str})`);
+logger.debug(`<<< Exiting encode(str=${str})`);
   return str
     ?.split('')
     .map((char) => `&#${char.charCodeAt(0)};`)
@@ -77,6 +89,7 @@ const encode = (str: string) => {
 // a method to sanitise content and avoid any link/url injection in email content and html encode special chars
 // for example: example.com to be converted as example<span>.<span>com
 export const sanitiseEmailContent = (content?: string) => {
+logger.debug(`>>> Entering sanitiseEmailContent(content=${content})`);
   return content
     ?.replace(/[<>&;?#,'"$]+/g, encode)
     ?.replace(/\.|\/\/:/g, '<span>$&</span>');
@@ -100,12 +113,16 @@ export const extractDisplayNameFromEmail = (
   email: string,
   display_name?: string,
 ): string => {
+logger.debug(`>>> Entering extractDisplayNameFromEmail(email=${email},display_name=${display_name})`);
   if (display_name) {
     return display_name;
   } else {
     const localPart = email.split('@')[0];
+	logger.debug(`extractDisplayNameFromEmail(email=${email},display_name=${display_name}): localPart → ${localPart}`);
     const parts = localPart.split('.').filter((part) => part.length > 0);
+	logger.debug(`extractDisplayNameFromEmail(email=${email},display_name=${display_name}): parts → ${parts}`);
     const capitalizedParts = parts.map(inflection.capitalize);
+	logger.debug(`extractDisplayNameFromEmail(email=${email},display_name=${display_name}): capitalizedParts → ${capitalizedParts}`);
     return capitalizedParts.join(' ');
   }
 };

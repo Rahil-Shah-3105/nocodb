@@ -1,6 +1,7 @@
 import type { SortableEvent } from 'sortablejs'
 import Sortable from 'sortablejs'
 import type { MaybeRef } from '@vueuse/core'
+const logger = NcDebug.initLogger()
 import { watchPostEffect } from '@vue/runtime-core'
 
 export function useSortable(
@@ -12,18 +13,21 @@ export function useSortable(
   const dragging = ref(false)
 
   function onSortStart(evt: SortableEvent) {
+	logger.debug(`>>> Entering onSortStart(evt=${evt})`);
     evt.stopImmediatePropagation()
     evt.preventDefault()
     dragging.value = true
   }
 
   async function onSortEnd(evt: SortableEvent) {
+	logger.debug(`>>> Entering onSortEnd(evt=${evt})`);
     evt.stopImmediatePropagation()
     evt.preventDefault()
     dragging.value = false
 
     const _items = unref(items)
 
+	logger.debug(`onSortEnd(evt=${evt}): _items → ${_items}`);
     if (_items.length < 2) return
 
     const { newIndex = 0, oldIndex = 0 } = evt
@@ -33,12 +37,14 @@ export function useSortable(
     _items.splice(newIndex, 0, ..._items.splice(oldIndex, 1))
 
     updateModelValue(_items)
+	logger.debug(`<<< Exiting onSortEnd(evt=${evt})`);
   }
 
   let sortable: Sortable
 
   // todo: replace with vuedraggable
   const initSortable = (el: HTMLElement) => {
+	logger.debug(`>>> Entering initSortable(el=${el})`);
     sortable = new Sortable(el, {
       handle: '.nc-attachment',
       ghostClass: 'ghost',
@@ -48,6 +54,7 @@ export function useSortable(
       revertOnSpill: true,
       ...getDraggableAutoScrollOptions({ scrollSensitivity: 100 }),
     })
+	logger.debug(`<<< Exiting initSortable(el=${el})`);
   }
 
   watchPostEffect((onCleanup) => {

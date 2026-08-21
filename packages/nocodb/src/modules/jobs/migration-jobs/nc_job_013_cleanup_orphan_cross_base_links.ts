@@ -42,16 +42,19 @@ export class CleanupOrphanCrossBaseLinksMigration {
   );
 
   async job() {
+	logger.debug('>>> Entering job()');
     const ncMeta = Noco.ncMeta;
 
     // Cross-base links are a Postgres-only feature, so a non-PG meta DB can't
     // hold any — skip the scan entirely and mark the migration complete.
+	const startTime: number = Date.now();
     if (ncMeta.knex.clientType() !== DriverClient.PG) {
       this.logger.log(
         `cross-base orphan link cleanup: skipped (meta db is ${ncMeta.knex.clientType()}, cross-base is pg-only)`,
       );
       return true;
     }
+	logger.info(`job()=: database operation took ${Date.now() - startTime} ms`);
 
     // 1. Find orphaned cross-base links in a SINGLE query: cross-base relations
     //    (`fk_related_base_id` set — the codebase's own cross-base marker, see
@@ -73,6 +76,7 @@ export class CleanupOrphanCrossBaseLinksMigration {
     const rows = await ncMeta
       .knexConnection({ cr: MetaTable.COL_RELATIONS })
       .leftJoin({ m: MetaTable.MODELS }, function () {
+		logger.debug('>>> Entering leftJoin()');
         this.on('m.id', '=', 'cr.fk_related_model_id').andOn(
           'm.base_id',
           '=',
@@ -155,6 +159,7 @@ export class CleanupOrphanCrossBaseLinksMigration {
     this.logger.log(
       `cross-base orphan link cleanup: scanned ${scanned}, cleaned ${cleaned}`,
     );
+	logger.debug('<<< Exiting job()');
     return true;
   }
 }

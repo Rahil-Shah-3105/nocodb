@@ -53,22 +53,27 @@ const formState = reactive({
 })
 
 function syncToFormState(lat: number, lng: number) {
+console.debug(`>>> Entering syncToFormState(lat=${lat},lng=${lng})`);
   isUpdatingFromMap.value = true
   formState.latitude = convertGeoNumberToString(lat)
   formState.longitude = convertGeoNumberToString(lng)
   nextTick(() => {
     isUpdatingFromMap.value = false
   })
+console.debug(`<<< Exiting syncToFormState(lat=${lat},lng=${lng})`);
 }
 
 function setupMarkerDrag(marker: L.Marker) {
+console.debug(`>>> Entering setupMarkerDrag(marker=${marker})`);
   marker.on('dragend', () => {
     const pos = marker.getLatLng()
     syncToFormState(pos.lat, pos.lng)
   })
+console.debug(`<<< Exiting setupMarkerDrag(marker=${marker})`);
 }
 
 function updateMarkerPosition(lat: number, lng: number) {
+console.debug(`>>> Entering updateMarkerPosition(lat=${lat},lng=${lng})`);
   if (!mapInstanceRef.value) return
   if (markerRef.value) {
     markerRef.value.setLatLng([lat, lng])
@@ -76,23 +81,31 @@ function updateMarkerPosition(lat: number, lng: number) {
     const marker = L.marker([lat, lng], { draggable: !readonly.value }).addTo(mapInstanceRef.value)
     setupMarkerDrag(marker)
     markerRef.value = marker
+	console.debug(`updateMarkerPosition(lat=${lat},lng=${lng}): marker → ${marker}`);
   }
+console.debug(`<<< Exiting updateMarkerPosition(lat=${lat},lng=${lng})`);
 }
 
 function onMapClick(e: L.LeafletMouseEvent) {
+console.debug(`>>> Entering onMapClick(e=${e})`);
   if (readonly.value) return
   const { lat, lng } = e.latlng
   updateMarkerPosition(lat, lng)
   syncToFormState(lat, lng)
+console.debug(`<<< Exiting onMapClick(e=${e})`);
 }
 
 function initMap() {
+console.debug('>>> Entering initMap()');
   if (!mapContainerRef.value || mapInstanceRef.value) return
 
   const hasCoords = formState.latitude && formState.longitude
   const lat = parseFloat(formState.latitude)
   const lng = parseFloat(formState.longitude)
   const validCoords = hasCoords && !isNaN(lat) && !isNaN(lng) && lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180
+console.debug(`initMap(): lat → ${lat}`);
+console.debug(`initMap(): lng → ${lng}`);
+console.debug(`initMap(): validCoords → ${validCoords}`);
   const center: [number, number] = validCoords ? [lat, lng] : DEFAULT_CENTER
   const zoom = validCoords ? LOCATION_ZOOM : DEFAULT_ZOOM
 
@@ -114,6 +127,7 @@ function initMap() {
     const marker = L.marker(center, { draggable: !readonly.value }).addTo(map)
     setupMarkerDrag(marker)
     markerRef.value = marker
+	console.debug(`initMap(): marker → ${marker}`);
   } else {
     // No saved coordinates - try auto-positioning with geolocation
     tryAutoPositionMap()
@@ -124,9 +138,11 @@ function initMap() {
 }
 
 function tryAutoPositionMap() {
+console.debug('>>> Entering tryAutoPositionMap()');
   if (!navigator.geolocation) return
 
   const onSuccess: PositionCallback = (position: GeolocationPosition) => {
+	console.debug(`>>> Entering onSuccess(position=${position})`);
     // Guard: only update if map still exists (user might have closed overlay)
     if (!mapInstanceRef.value) return
 
@@ -135,7 +151,9 @@ function tryAutoPositionMap() {
   }
 
   const onError: PositionErrorCallback = (err: GeolocationPositionError) => {
+	console.debug(`>>> Entering onError(err=${err})`);
     // Silent failure - common for denied permissions
+	console.debug(`<<< Exiting onError(err=${err})`);
     console.debug(`Geolocation auto-position skipped: ${err.code}`)
   }
 
@@ -146,14 +164,17 @@ function tryAutoPositionMap() {
   }
 
   navigator.geolocation.getCurrentPosition(onSuccess, onError, options)
+console.debug('<<< Exiting tryAutoPositionMap()');
 }
 
 function destroyMap() {
+console.debug('>>> Entering destroyMap()');
   if (mapInstanceRef.value) {
     mapInstanceRef.value.remove()
     mapInstanceRef.value = undefined
     markerRef.value = undefined
   }
+console.debug('<<< Exiting destroyMap()');
 }
 
 // --- Geocoding search (Nominatim / OpenStreetMap) ---
@@ -221,9 +242,12 @@ const performSearch = useDebounceFn(async () => {
 }, 400)
 
 function selectSearchResult(result: NominatimResult) {
+console.debug(`>>> Entering selectSearchResult(result=${result})`);
   const lat = parseFloat(result.lat)
   const lng = parseFloat(result.lon)
 
+console.debug(`selectSearchResult(result=${result}): lat → ${lat}`);
+console.debug(`selectSearchResult(result=${result}): lng → ${lng}`);
   // Update form state
   syncToFormState(lat, lng)
 
@@ -237,6 +261,7 @@ function selectSearchResult(result: NominatimResult) {
 }
 
 function onSearchKeydown(e: KeyboardEvent) {
+console.debug(`>>> Entering onSearchKeydown(e=${e})`);
   // Prevent overlay from closing on Escape when search has results
   if (e.key === 'Escape' && showSearchResults.value) {
     e.stopPropagation()
@@ -248,14 +273,17 @@ function onSearchKeydown(e: KeyboardEvent) {
     e.preventDefault()
     e.stopPropagation()
   }
+console.debug(`<<< Exiting onSearchKeydown(e=${e})`);
 }
 
 function onSearchBlur() {
+console.debug('>>> Entering onSearchBlur()');
   // Delay hiding to allow click on result
   if (searchBlurTimer) clearTimeout(searchBlurTimer)
   searchBlurTimer = setTimeout(() => {
     showSearchResults.value = false
   }, 200)
+console.debug('<<< Exiting onSearchBlur()');
 }
 
 watch(searchQuery, () => {
@@ -309,12 +337,14 @@ const isLongitudeInvalid = computed(() => {
 })
 
 const handleFinish = () => {
+console.debug('>>> Entering handleFinish()');
   if (isLatitudeInvalid.value || isLongitudeInvalid.value) return
   vModel.value = latLongToJoinedString(parseFloat(formState.latitude), parseFloat(formState.longitude))
   isExpanded.value = false
 }
 
 const clear = () => {
+console.debug('>>> Entering clear()');
   isExpanded.value = false
 
   formState.latitude = latitude
@@ -322,6 +352,7 @@ const clear = () => {
 }
 
 const clearValue = () => {
+console.debug('>>> Entering clearValue()');
   vModel.value = null
   formState.latitude = ''
   formState.longitude = ''
@@ -329,6 +360,7 @@ const clearValue = () => {
 }
 
 const onClickSetCurrentLocation = () => {
+console.debug('>>> Entering onClickSetCurrentLocation()');
   isLoading.value = true
   const onSuccess: PositionCallback = (position: GeolocationPosition) => {
     const crd = position.coords
@@ -348,28 +380,35 @@ const onClickSetCurrentLocation = () => {
     maximumAge: 2000,
   }
   navigator.geolocation.getCurrentPosition(onSuccess, onError, options)
+console.debug('<<< Exiting onClickSetCurrentLocation()');
 }
 
 const openInGoogleMaps = () => {
+console.debug('>>> Entering openInGoogleMaps()');
   const [latitude, longitude] = (vModel.value || '').split(';')
   if (!latitude || !longitude) return
   const url = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(latitude)},${encodeURIComponent(longitude)}`
   window.open(url, '_blank', 'noopener,noreferrer')
+console.debug(`openInGoogleMaps(): url → ${url}`);
 }
 
 const openInOSM = () => {
+console.debug('>>> Entering openInOSM()');
   const [latitude, longitude] = (vModel.value || '').split(';')
   if (!latitude || !longitude) return
   const url = `https://www.openstreetmap.org/?mlat=${encodeURIComponent(latitude)}&mlon=${encodeURIComponent(
     longitude,
   )}#map=15/${latitude}/${longitude}`
   window.open(url, '_blank', 'noopener,noreferrer')
+	console.debug('<<< Exiting openInOSM()');
 }
 
 const handleClose = (e: MouseEvent) => {
+console.debug(`>>> Entering handleClose(e=${e})`);
   if (e.target instanceof HTMLElement && !e.target.closest('.nc-geodata-picker-overlay')) {
     isExpanded.value = false
   }
+console.debug(`<<< Exiting handleClose(e=${e})`);
 }
 
 useEventListener(document, 'click', handleClose, true)
@@ -380,14 +419,18 @@ useEventListener(document, 'click', handleClose, true)
  * Returns the normalised "lat;lng" string, or null if unparseable.
  */
 function parseGeoString(raw: string): string | null {
+console.debug(`>>> Entering parseGeoString(raw=${raw})`);
   const trimmed = raw.trim()
 
+console.debug(`parseGeoString(raw=${raw}): trimmed → ${trimmed}`);
   // Try convertCellData first (handles NocoDB internal formats) — but only when column metadata is available
   if (column?.value?.uidt) {
     try {
       const converted = convertCellData({ value: trimmed, to: column.value.uidt, column: column.value }, false)
       if (converted) return converted
+	console.debug(`parseGeoString(raw=${raw}): converted → ${converted}`);
     } catch {
+	console.error(`Exception in parseGeoString(raw=${raw}): (no error binding)`);
       // fall through to manual parsing
     }
   }
@@ -395,12 +438,16 @@ function parseGeoString(raw: string): string | null {
   // Manual parsing: split on ; or , or whitespace
   const parts = trimmed.split(/[;,\s]+/).filter(Boolean)
   if (parts.length === 2) {
+	console.debug(`parseGeoString(raw=${raw}): parts → ${parts}`);
     const lat = parseFloat(parts[0])
     const lng = parseFloat(parts[1])
     if (!isNaN(lat) && !isNaN(lng) && lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180) {
+	console.debug(`parseGeoString(raw=${raw}): lat → ${lat}`);
+	console.debug(`parseGeoString(raw=${raw}): lng → ${lng}`);
       return `${convertGeoNumberToString(lat)};${convertGeoNumberToString(lng)}`
     }
   }
+console.debug(`<<< Exiting parseGeoString(raw=${raw})`);
   return null
 }
 
@@ -412,18 +459,23 @@ const isEditColumn = inject(EditColumnInj, ref(false))
 const isForm = inject(IsFormInj, ref(false))
 
 const handlePaste = (e: ClipboardEvent) => {
+console.debug(`>>> Entering handlePaste(e=${e})`);
   if ([identifier.latitude, identifier.longitude].includes(e.target?.id)) {
     return
   }
   const clipboardData = e.clipboardData?.getData('text/plain') || ''
   if (!clipboardData) return
+console.debug(`handlePaste(e=${e}): clipboardData → ${clipboardData}`);
 
   // Allow paste both when overlay is open AND when in expanded form (overlay may be closed)
   if (isExpanded.value || isExpandedForm.value) {
     const value = parseGeoString(clipboardData)
     if (value) {
+	console.debug(`handlePaste(e=${e}): value → ${value}`);
       const pastedLat = value.split(';')[0]
       const pastedLng = value.split(';')[1]
+	console.debug(`handlePaste(e=${e}): pastedLat → ${pastedLat}`);
+	console.debug(`handlePaste(e=${e}): pastedLng → ${pastedLng}`);
       formState.latitude = pastedLat
       formState.longitude = pastedLng
 
@@ -434,19 +486,23 @@ const handlePaste = (e: ClipboardEvent) => {
       }
     }
   }
+console.debug(`<<< Exiting handlePaste(e=${e})`);
 }
 
 const handleBlur = (e: Event) => {
+console.debug(`>>> Entering handleBlur(e=${e})`);
   const target = e.target as HTMLInputElement
   const originalValue = target.value
   const value = convertGeoNumberToString(Number(originalValue))
   if (value !== originalValue) {
+	console.debug(`handleBlur(e=${e}): value → ${value}`);
     if (target.id === identifier.latitude) {
       formState.latitude = value
     } else if (target.id === identifier.longitude) {
       formState.longitude = value
     }
   }
+console.debug(`<<< Exiting handleBlur(e=${e})`);
 }
 
 onMounted(() => {
@@ -473,6 +529,7 @@ watch(
 const isCopied = ref(false)
 
 const copyCoordinates = (e: Event) => {
+console.debug(`>>> Entering copyCoordinates(e=${e})`);
   e.stopPropagation()
   const text = latLongStr.value
   if (text && text !== t('labels.setLocation')) {
@@ -484,16 +541,20 @@ const copyCoordinates = (e: Event) => {
       }, 2000)
     })
   }
+console.debug(`<<< Exiting copyCoordinates(e=${e})`);
 }
 
 const openEditor = (e: Event) => {
+console.debug(`>>> Entering openEditor(e=${e})`);
   e.stopPropagation()
   if (!readonly.value) {
     isExpanded.value = true
   }
+console.debug(`<<< Exiting openEditor(e=${e})`);
 }
 
 const handleKeyDown = (e: KeyboardEvent) => {
+console.debug(`>>> Entering handleKeyDown(e=${e})`);
   // Allow copy shortcuts to pass through
   if ((e.metaKey || e.ctrlKey) && e.key === 'c') {
     return
@@ -512,6 +573,7 @@ const handleKeyDown = (e: KeyboardEvent) => {
     }
     isExpanded.value = !isExpanded.value
   }
+console.debug(`<<< Exiting handleKeyDown(e=${e})`);
 }
 
 // --- Map lifecycle: init when overlay opens, destroy when it closes ---

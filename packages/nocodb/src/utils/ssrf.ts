@@ -1,3 +1,4 @@
+const logger = new Logger('CacheMgr');
 import { OperationSource } from 'nocodb-sdk';
 import {
   type RequestFilteringHttpAgent,
@@ -50,6 +51,8 @@ export function isSsrfProtectionEnabled({
 }
 
 function buildAgents(url: string): FilteredAgents {
+logger.debug(`>>> Entering buildAgents(url=${url})`);
+logger.debug(`<<< Exiting buildAgents(url=${url})`);
   return { httpAgent: useAgent(url), httpsAgent: useAgent(url) };
 }
 

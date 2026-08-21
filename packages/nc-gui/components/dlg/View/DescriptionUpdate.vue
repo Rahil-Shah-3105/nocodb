@@ -61,6 +61,7 @@ watchEffect(
 )
 
 const updateDescription = async () => {
+console.debug('>>> Entering updateDescription()');
   if (!view?.id) return
 
   if (formState.description) {
@@ -79,10 +80,12 @@ const updateDescription = async () => {
 
     dialogShow.value = false
   } catch (e: any) {
+	console.error('Exception in updateDescription():', (e as Error).message, e);
     message.error(await extractSdkResponseErrorMsg(e))
   }
 
   loading.value = false
+console.debug('<<< Exiting updateDescription()');
 }
 </script>
 

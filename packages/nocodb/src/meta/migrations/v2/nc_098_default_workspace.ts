@@ -1,6 +1,7 @@
 import { OrgUserRoles, WorkspaceUserRoles } from 'nocodb-sdk';
 import { customAlphabet } from 'nanoid';
 import type { Knex } from 'knex';
+const logger = new Logger('CacheMgr');
 import {
   MetaTable,
   MetaTableOldV2,
@@ -13,19 +14,23 @@ const nanoidWorkspace = customAlphabet(
 );
 
 const up = async (knex: Knex) => {
+logger.debug(`>>> Entering up(knex=${knex})`);
   // fix base types
   await knex(MetaTable.PROJECT)
     .update({
       type: 'database',
     })
     .whereNull('type');
+	const startTime: number = Date.now();
 
   // check if there are any records in workspace table
   const workspaceCount = await knex(MetaTable.WORKSPACE)
     .count('id', { as: 'count' })
     .first();
+	logger.info(`up(knex)=${knex}: database operation took ${Date.now() - startTime} ms`);
 
   if (!workspaceCount || +workspaceCount.count > 0) {
+	logger.debug(`up(knex=${knex}): workspaceCount → ${workspaceCount}`);
     return;
   }
 
@@ -34,6 +39,7 @@ const up = async (knex: Knex) => {
     .where('roles', 'like', '%super%')
     .first();
 
+logger.debug(`up(knex=${knex}): superUser → ${superUser}`);
   // if no super user exists (no users created yet), skip workspace creation
   // workspace will be created when first user is created
   if (!superUser) {
@@ -41,6 +47,7 @@ const up = async (knex: Knex) => {
       .count('id', { as: 'count' })
       .first();
     if (!userCount || +userCount.count === 0) {
+	logger.debug(`up(knex=${knex}): userCount → ${userCount}`);
       return;
     }
 
@@ -49,6 +56,7 @@ const up = async (knex: Knex) => {
       .orderBy('created_at', 'asc')
       .first();
 
+	logger.debug(`up(knex=${knex}): firstUser → ${firstUser}`);
     if (!firstUser)
       throw new Error(
         'No appropriate user found in the system, cannot create default workspace',
@@ -64,6 +72,7 @@ const up = async (knex: Knex) => {
   }
 
   const defaultWorkspaceId = `w${nanoidWorkspace()}`;
+logger.debug(`up(knex=${knex}): defaultWorkspaceId → ${defaultWorkspaceId}`);
 
   // create workspace
   await knex(MetaTable.WORKSPACE).insert({
@@ -79,6 +88,7 @@ const up = async (knex: Knex) => {
     .where('id', defaultWorkspaceId)
     .first();
 
+logger.debug(`up(knex=${knex}): workspace → ${workspace}`);
   // create workspace user
   await knex(MetaTable.WORKSPACE_USER).insert({
     fk_workspace_id: workspace.id,
@@ -156,6 +166,7 @@ const up = async (knex: Knex) => {
 
   // add other users to workspace as NO_ACCESS
   const users = await knex(MetaTable.USERS).whereNot('id', superUser.id);
+logger.debug(`up(knex=${knex}): users → ${users}`);
 
   for (const user of users) {
     await knex(MetaTable.WORKSPACE_USER).insert({
@@ -172,9 +183,12 @@ const up = async (knex: Knex) => {
     key: NC_STORE_DEFAULT_WORKSPACE_ID_KEY,
     value: defaultWorkspaceId,
   });
+logger.debug(`<<< Exiting up(knex=${knex})`);
 };
 
 const down = async (_knex: Knex) => {
+logger.debug(`>>> Entering down(_knex=${_knex})`);
+logger.debug(`<<< Exiting down(_knex=${_knex})`);
   throw new Error('Not implemented');
 };
 

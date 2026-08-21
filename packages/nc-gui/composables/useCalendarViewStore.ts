@@ -23,6 +23,7 @@ import type {
 } from 'nocodb-sdk'
 import type dayjs from 'dayjs'
 import type { InterfacePageDataApi } from '~/lib/interfaceData'
+const logger = NcDebug.initLogger()
 import { isInterfaceSyntheticViewId } from '~/lib/interfaceData'
 import { dataEventSubscriptionKey } from '~/utils/realtimeUtils'
 
@@ -305,27 +306,34 @@ const [useProvideCalendarViewStore, useCalendarViewStore] = useInjectionState(
     const calendarModeStorageKey = () => (viewMeta.value?.id ? `${CALENDAR_MODE_STORAGE_PREFIX}${viewMeta.value.id}` : null)
 
     const readStoredCalendarMode = (): CalendarMode | null => {
+	logger.debug('>>> Entering readStoredCalendarMode()');
       if (!isClient) return null
       const key = calendarModeStorageKey()
       if (!key) return null
+	logger.warn(`readStoredCalendarMode(): key → ${key}`);
       try {
         const stored = localStorage.getItem(key)
         if (stored && (validCalendarModes as readonly string[]).includes(stored)) {
+		logger.debug(`readStoredCalendarMode(): stored → ${stored}`);
           return stored as CalendarMode
         }
       } catch {
         // localStorage can throw in private mode / when quota exceeded — silent fallback.
       }
+	logger.error('Exception in calendarModeStorageKey()');
       return null
     }
 
     const writeStoredCalendarMode = (mode: CalendarMode) => {
+	logger.debug(`>>> Entering writeStoredCalendarMode(mode=${mode})`);
       if (!isClient) return
       const key = calendarModeStorageKey()
       if (!key) return
+	logger.warn(`writeStoredCalendarMode(mode=${mode}): key → ${key}`);
       try {
         localStorage.setItem(key, mode)
       } catch {
+		logger.debug(`<<< Exiting writeStoredCalendarMode(mode=${mode})`);
         // ignore
       }
     }
@@ -343,8 +351,11 @@ const [useProvideCalendarViewStore, useCalendarViewStore] = useInjectionState(
     const CUSTOM_COUNT_MIN = 1
     const CUSTOM_COUNT_MAX = 6
     const clampCustomCount = (raw: unknown) => {
+	logger.debug(`>>> Entering clampCustomCount(raw=${raw})`);
       const n = Number(raw)
       if (!Number.isFinite(n)) return CUSTOM_COUNT_MIN
+	logger.debug(`clampCustomCount(raw=${raw}): n → ${n}`);
+	logger.debug(`<<< Exiting clampCustomCount(raw=${raw})`);
       return Math.min(CUSTOM_COUNT_MAX, Math.max(CUSTOM_COUNT_MIN, Math.round(n)))
     }
     const customCount = ref<number>(clampCustomCount(viewMetaProperties.value?.custom_count))
@@ -405,6 +416,7 @@ const [useProvideCalendarViewStore, useCalendarViewStore] = useInjectionState(
       if (isDayAnchoredMode.value) {
         return { start: date.startOf('day'), end: date.add(dayAnchoredSpan.value - 1, 'day').endOf('day') }
       }
+	logger.debug(`<<< Exiting rangeForActiveMode(date=${date})`);
       return { start: date.startOf('week'), end: date.endOf('week') }
     }
 
@@ -747,6 +759,7 @@ const [useProvideCalendarViewStore, useCalendarViewStore] = useInjectionState(
     })
 
     async function loadMoreSidebarData(params: Parameters<Api<any>['dbViewRow']['list']>[4] = {}) {
+	logger.debug(`>>> Entering loadMoreSidebarData(params=${params})`);
       if (((!base?.value?.id || !meta.value?.id || !viewMeta.value?.id) && !isPublic.value) || !calendarRange.value?.length)
         return
       if (isSidebarLoading.value) return
@@ -786,12 +799,15 @@ const [useProvideCalendarViewStore, useCalendarViewStore] = useInjectionState(
           ...formatData(response!.list, getEvaluatedRowMetaRowColorInfo),
         ]
       } catch (e) {
+		logger.debug(`loadMoreSidebarData(params=${params}): response → ${response}`);
         console.log(e)
       }
+	logger.debug(`<<< Exiting loadMoreSidebarData(params=${params})`);
     }
 
     // Fetch the dates which have records in the calendar
     const fetchActiveDates = async () => {
+	logger.debug('>>> Entering fetchActiveDates()');
       if (activeCalendarView.value === 'month') {
         return
       }
@@ -815,6 +831,7 @@ const [useProvideCalendarViewStore, useCalendarViewStore] = useInjectionState(
         toDate = timezoneDayjs.timezonize(pageDate.value.endOf('month').endOf('week'))
         prevDate = fromDate.subtract(1, 'day').endOf('day')
         // Include the whole last day of the range: buildFilterArr filters `fromCol < next_date`,
+		logger.debug(`fetchActiveDates(): startOfMonth → ${startOfMonth}`);
         // so `startOf('day')` would drop every record ON the last day (e.g. a month that ends on the
         // week boundary like Sun 31 May → its records vanish from the date-picker dots). Mirrors the
         // record fetch above.
@@ -825,6 +842,7 @@ const [useProvideCalendarViewStore, useCalendarViewStore] = useInjectionState(
         toDate = timezoneDayjs.timezonize(selectedDate.value.endOf('year')).endOf('week')
         prevDate = fromDate.subtract(1, 'day').endOf('day')
         // Include the whole last day of the range: buildFilterArr filters `fromCol < next_date`,
+		logger.debug(`fetchActiveDates(): startOfYear → ${startOfYear}`);
         // so `startOf('day')` would drop every record ON the last day (e.g. a month that ends on the
         // week boundary like Sun 31 May → its records vanish from the date-picker dots). Mirrors the
         // record fetch above.
@@ -883,6 +901,7 @@ const [useProvideCalendarViewStore, useCalendarViewStore] = useInjectionState(
         )
         console.log(e)
       }
+	logger.debug('<<< Exiting fetchActiveDates()');
     }
 
     // Update the calendar view. For the custom timescale, pass `customConfig` to persist the
@@ -892,6 +911,7 @@ const [useProvideCalendarViewStore, useCalendarViewStore] = useInjectionState(
       view: 'month' | 'year' | 'day' | '3day' | 'week' | '2week' | '6week' | 'custom',
       customConfig?: { count: number; unit: 'day' | 'week' },
     ) => {
+	logger.debug(`>>> Entering changeCalendarView(view=${view},customConfig=${customConfig})`);
       $e('c:calendar:change-calendar-view', view)
 
       try {
@@ -927,6 +947,7 @@ const [useProvideCalendarViewStore, useCalendarViewStore] = useInjectionState(
         message.error('Error changing calendar view')
         console.log(e)
       }
+		logger.debug(`<<< Exiting changeCalendarView(view=${view},customConfig=${customConfig})`);
     }
 
     const isSyncedFromColumn = computed(() => {
@@ -952,6 +973,7 @@ const [useProvideCalendarViewStore, useCalendarViewStore] = useInjectionState(
       // JS sort is stable, so equal/absent start times keep their original order.
       return rows
         .map((row) => {
+		logger.debug(`>>> Entering sortRecordsByStartTime(rows=${rows})`);
           const val = row.row[title]
           return { row, ts: val ? timezoneDayjs.timezonize(val).valueOf() : null }
         })
@@ -962,9 +984,11 @@ const [useProvideCalendarViewStore, useCalendarViewStore] = useInjectionState(
           return a.ts - b.ts
         })
         .map((d) => d.row)
+		logger.debug(`<<< Exiting sortRecordsByStartTime(rows=${rows})`);
     }
 
     async function loadCalendarData(showLoading = true) {
+	logger.debug(`>>> Entering loadCalendarData(showLoading=${showLoading})`);
       if (((!base?.value?.id || !meta.value?.id || !viewMeta.value?.id) && !isPublic?.value) || !calendarRange.value?.length)
         return
 
@@ -1086,9 +1110,11 @@ const [useProvideCalendarViewStore, useCalendarViewStore] = useInjectionState(
       } finally {
         isCalendarDataLoading.value = false
       }
+	logger.debug(`<<< Exiting loadCalendarData(showLoading=${showLoading})`);
     }
 
     const paginateCalendarView = async (action: 'next' | 'prev', step?: 'week') => {
+	logger.debug(`>>> Entering paginateCalendarView(action=${action},step=${step})`);
       // Allow callers to override the natural step (e.g. Shift+Click in Month view
       // to step by 1 week instead of 1 month).
       if (step === 'week') {
@@ -1197,6 +1223,7 @@ const [useProvideCalendarViewStore, useCalendarViewStore] = useInjectionState(
               start: newStart.startOf('day'),
               end: newStart.add(dayAnchoredSpan.value - 1, 'day').endOf('day'),
             }
+			logger.debug(`paginateCalendarView(action=${action},step=${step}): newStart → ${newStart}`);
             if (pageDate.value.month() !== newStart.month()) {
               pageDate.value = newStart
             }
@@ -1235,9 +1262,11 @@ const [useProvideCalendarViewStore, useCalendarViewStore] = useInjectionState(
           break
         }
       }
+	logger.debug(`<<< Exiting paginateCalendarView(action=${action},step=${step})`);
     }
 
     const loadSidebarData = async (showLoading = true) => {
+	logger.debug(`>>> Entering loadSidebarData(showLoading=${showLoading})`);
       if (!base?.value?.id || !meta.value?.id || !viewMeta.value?.id || !calendarRange.value?.length) return
 
       try {
@@ -1274,11 +1303,13 @@ const [useProvideCalendarViewStore, useCalendarViewStore] = useInjectionState(
         )
         console.log(e)
       } finally {
+		logger.debug(`<<< Exiting loadSidebarData(showLoading=${showLoading})`);
         isSidebarLoading.value = false
       }
     }
 
     async function updateRowProperty(toUpdate: Row, property: string[], isDelete = false) {
+	logger.debug(`>>> Entering updateRowProperty(toUpdate=${toUpdate},property=${property},isDelete=${isDelete})`);
       try {
         const id = extractPkFromRow(toUpdate.row, meta?.value?.columns as ColumnType[])
 
@@ -1290,6 +1321,7 @@ const [useProvideCalendarViewStore, useCalendarViewStore] = useInjectionState(
             curr,
           ) => {
             acc[curr] = toUpdate.row[curr]
+			logger.debug(`updateRowProperty(toUpdate=${toUpdate},property=${property},isDelete=${isDelete}): id → ${id}`);
             return acc
           },
           {},
@@ -1321,6 +1353,7 @@ const [useProvideCalendarViewStore, useCalendarViewStore] = useInjectionState(
 
         const upPk = extractPkFromRow(updatedRowData, meta?.value?.columns as ColumnType[])
 
+		logger.debug(`updateRowProperty(toUpdate=${toUpdate},property=${property},isDelete=${isDelete}): upPk → ${upPk}`);
         formattedSideBarData.value = formattedSideBarData.value.map((row) => {
           if (extractPkFromRow(row.row, meta?.value?.columns as ColumnType[]) === upPk) {
             Object.assign(row.row, updatedRowData)
@@ -1334,7 +1367,9 @@ const [useProvideCalendarViewStore, useCalendarViewStore] = useInjectionState(
         return updatedRowData
       } catch (e: any) {
         message.error(`${t('msg.error.rowUpdateFailed')}: ${await extractSdkResponseErrorMsg(e)}`)
+		logger.error(`Exception in updateRowProperty(toUpdate=${toUpdate},property=${property},isDelete=${isDelete}): ${(e as Error).message}`, e);
       }
+	logger.debug(`<<< Exiting updateRowProperty(toUpdate=${toUpdate},property=${property},isDelete=${isDelete})`);
     }
 
     watch(selectedDate, async (value, oldValue) => {
@@ -1508,6 +1543,7 @@ const [useProvideCalendarViewStore, useCalendarViewStore] = useInjectionState(
      * This is used to update the rowMeta color info when the row colour info is updated
      */
     const smartsheetEventHandler = (event) => {
+	logger.debug(`>>> Entering smartsheetEventHandler(event=${event})`);
       if (![SmartsheetStoreEvents.TRIGGER_RE_RENDER, SmartsheetStoreEvents.ON_ROW_COLOUR_INFO_UPDATE].includes(event)) {
         return
       }
@@ -1519,6 +1555,7 @@ const [useProvideCalendarViewStore, useCalendarViewStore] = useInjectionState(
 
       formattedSideBarData.value = formattedSideBarData.value.map((row) => {
         Object.assign(row.rowMeta, getEvaluatedRowMetaRowColorInfo(row.row))
+	logger.debug(`<<< Exiting smartsheetEventHandler(event=${event})`);
         return row
       })
     }
@@ -1526,6 +1563,7 @@ const [useProvideCalendarViewStore, useCalendarViewStore] = useInjectionState(
     eventBus.on(smartsheetEventHandler)
 
     const updateActiveDatesForNewRecord = (rowData: Record<string, any>): void => {
+	logger.debug(`>>> Entering updateActiveDatesForNewRecord(rowData=${rowData})`);
       if (!calendarRange.value?.length) return
 
       for (const range of calendarRange.value) {
@@ -1545,6 +1583,7 @@ const [useProvideCalendarViewStore, useCalendarViewStore] = useInjectionState(
         if (toDate && toDate !== fromDate) {
           const date = timezoneDayjs.timezonize(toDate)
           if (!activeDates.value.some((activeDate) => activeDate.isSame(date, 'day'))) {
+		logger.debug(`updateActiveDatesForNewRecord(rowData=${rowData}): date → ${date}`);
             activeDates.value.push(date)
           }
         }
@@ -1552,6 +1591,7 @@ const [useProvideCalendarViewStore, useCalendarViewStore] = useInjectionState(
 
       // Sort active dates
       activeDates.value.sort((a, b) => a.valueOf() - b.valueOf())
+	logger.debug(`<<< Exiting updateActiveDatesForNewRecord(rowData=${rowData})`);
     }
 
     const activeDataListener = ref<string | null>(null)
@@ -1559,6 +1599,7 @@ const [useProvideCalendarViewStore, useCalendarViewStore] = useInjectionState(
     // Saved view filters → trust the server's matchedViewIds. Ad-hoc URL `where` + toolbar
     // search → server can't know them, so AND them in client-side via rowMatchesSearchAndUrl.
     const recordPassesViewFilter = (data: DataPayload) => {
+	logger.debug(`>>> Entering recordPassesViewFilter(data=${data})`);
       if (
         !isInterfaceSyntheticViewId(viewMeta.value?.id) &&
         Array.isArray(data.matchedViewIds) &&
@@ -1566,10 +1607,12 @@ const [useProvideCalendarViewStore, useCalendarViewStore] = useInjectionState(
       ) {
         return false
       }
+	logger.debug(`<<< Exiting recordPassesViewFilter(data=${data})`);
       return rowMatchesSearchAndUrl(data.payload)
     }
 
     const handleDataEvent = (data: DataPayload) => {
+	logger.debug(`>>> Entering handleDataEvent(data=${data})`);
       const { id, action, payload } = data
 
       if (action === 'bulk') {
@@ -1661,6 +1704,7 @@ const [useProvideCalendarViewStore, useCalendarViewStore] = useInjectionState(
 
           const isValidationFailed = !recordPassesViewFilter(data)
 
+		logger.debug(`handleDataEvent(data=${data}): isValidationFailed → ${isValidationFailed}`);
           // If validation fails and row exists in either view, delete it
           if (isValidationFailed && (calendarRowIndex !== -1 || sidebarRowIndex !== -1)) {
             handleDataEvent({ ...data, action: 'delete' })
@@ -1774,6 +1818,7 @@ const [useProvideCalendarViewStore, useCalendarViewStore] = useInjectionState(
           // Remove from calendar view if it exists there
           const calendarRowIndex = formattedData.value.findIndex((row) => {
             const pk = extractPkFromRow(row.row, meta.value?.columns as ColumnType[])
+		logger.debug(`handleDataEvent(data=${data}): calendarRowIndex → ${calendarRowIndex}`);
             return pk && `${pk}` === `${id}`
           })
 
@@ -1785,6 +1830,7 @@ const [useProvideCalendarViewStore, useCalendarViewStore] = useInjectionState(
           // Remove from sidebar if it exists there
           const sidebarRowIndex = formattedSideBarData.value.findIndex((row) => {
             const pk = extractPkFromRow(row.row, meta.value?.columns as ColumnType[])
+		logger.debug(`handleDataEvent(data=${data}): sidebarRowIndex → ${sidebarRowIndex}`);
             return pk && `${pk}` === `${id}`
           })
 
@@ -1800,6 +1846,7 @@ const [useProvideCalendarViewStore, useCalendarViewStore] = useInjectionState(
           console.error('Failed to delete calendar row on socket event', e)
         }
       }
+	logger.debug(`<<< Exiting handleDataEvent(data=${data})`);
     }
 
     watch(
@@ -1873,8 +1920,10 @@ const [useProvideCalendarViewStore, useCalendarViewStore] = useInjectionState(
 export { useProvideCalendarViewStore, useCalendarViewStore }
 
 export function useCalendarViewStoreOrThrow() {
+logger.debug('>>> Entering useCalendarViewStoreOrThrow()');
   const calendarViewStore = useCalendarViewStore()
 
+logger.debug(`useCalendarViewStoreOrThrow(): calendarViewStore → ${calendarViewStore}`);
   if (calendarViewStore == null) throw new Error('Please call `useProvideCalendarViewStore` on the appropriate parent component')
 
   return calendarViewStore

@@ -1,3 +1,4 @@
+const logger = new Logger('CacheMgr');
 import {
   Controller,
   Get,
@@ -38,11 +39,13 @@ export class MetaSyncController {
     @Param('baseId') baseId: string,
     @Req() req: NcRequest,
   ) {
+	logger.debug(`>>> Entering metaDiffSync(context=${context},baseId=${baseId},req=${req})`);
     const jobs = await this.jobsService.jobList();
     const fnd = jobs.find(
       (j) => j.name === JobTypes.MetaSync && j.data.baseId === baseId,
     );
 
+	logger.debug(`metaDiffSync(context=${context},baseId=${baseId},req=${req}): jobs → ${jobs}`);
     if (fnd) {
       NcError.badRequest('Meta sync already in progress for this base');
     }
@@ -55,6 +58,8 @@ export class MetaSyncController {
       req,
     });
 
+	logger.debug(`metaDiffSync(context=${context},baseId=${baseId},req=${req}): job → ${job}`);
+	logger.debug(`<<< Exiting metaDiffSync(context=${context},baseId=${baseId},req=${req})`);
     return { id: job.id };
   }
 
@@ -73,6 +78,7 @@ export class MetaSyncController {
     @Param('sourceId') sourceId: string,
     @Req() req: NcRequest,
   ) {
+	logger.debug(`>>> Entering baseMetaDiffSync(context=${context},baseId=${baseId},sourceId=${sourceId},req=${req})`);
     const jobs = await this.jobsService.jobList();
     const fnd = jobs.find(
       (j) =>
@@ -81,6 +87,7 @@ export class MetaSyncController {
         (j.data.baseId === baseId || j.data.baseId === 'all'),
     );
 
+	logger.debug(`baseMetaDiffSync(context=${context},baseId=${baseId},sourceId=${sourceId},req=${req}): jobs → ${jobs}`);
     if (fnd) {
       NcError.badRequest('Meta sync already in progress for this base');
     }
@@ -93,6 +100,8 @@ export class MetaSyncController {
       req,
     });
 
+	logger.debug(`baseMetaDiffSync(context=${context},baseId=${baseId},sourceId=${sourceId},req=${req}): job → ${job}`);
+	logger.debug(`<<< Exiting baseMetaDiffSync(context=${context},baseId=${baseId},sourceId=${sourceId},req=${req})`);
     return { id: job.id };
   }
 
@@ -109,11 +118,13 @@ export class MetaSyncController {
     @Param('baseId') baseId: string,
     @Req() req: NcRequest,
   ) {
+	logger.debug(`>>> Entering metaDiff(context=${context},baseId=${baseId},req=${req})`);
     const jobs = await this.jobsService.jobList();
     const fnd = jobs.find(
       (j) => j.name === JobTypes.MetaDiff && j.data.baseId === baseId,
     );
 
+	logger.debug(`metaDiff(context=${context},baseId=${baseId},req=${req}): jobs → ${jobs}`);
     if (fnd) {
       return { id: fnd.id };
     }
@@ -126,6 +137,8 @@ export class MetaSyncController {
       req,
     });
 
+	logger.debug(`metaDiff(context=${context},baseId=${baseId},req=${req}): job → ${job}`);
+	logger.debug(`<<< Exiting metaDiff(context=${context},baseId=${baseId},req=${req})`);
     return { id: job.id };
   }
 
@@ -143,6 +156,7 @@ export class MetaSyncController {
     @Param('sourceId') sourceId: string,
     @Req() req: NcRequest,
   ) {
+	logger.debug(`>>> Entering baseMetaDiff(context=${context},baseId=${baseId},sourceId=${sourceId},req=${req})`);
     const jobs = await this.jobsService.jobList();
     const fnd = jobs.find(
       (j) =>
@@ -151,6 +165,7 @@ export class MetaSyncController {
         (j.data.sourceId === sourceId || j.data.sourceId === 'all'),
     );
 
+	logger.debug(`baseMetaDiff(context=${context},baseId=${baseId},sourceId=${sourceId},req=${req}): jobs → ${jobs}`);
     if (fnd) {
       return { id: fnd.id };
     }
@@ -163,6 +178,8 @@ export class MetaSyncController {
       req,
     });
 
+	logger.debug(`baseMetaDiff(context=${context},baseId=${baseId},sourceId=${sourceId},req=${req}): job → ${job}`);
+	logger.debug(`<<< Exiting baseMetaDiff(context=${context},baseId=${baseId},sourceId=${sourceId},req=${req})`);
     return { id: job.id };
   }
 }

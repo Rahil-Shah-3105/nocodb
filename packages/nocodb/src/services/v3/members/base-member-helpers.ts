@@ -1,5 +1,6 @@
 import type { NcContext } from 'nocodb-sdk';
 import type { MetaService } from '~/meta/meta.service';
+const logger = new Logger('CacheMgr');
 import { NcError } from '~/helpers/ncError';
 
 export class BaseMemberHelpers {

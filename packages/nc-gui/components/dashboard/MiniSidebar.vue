@@ -47,24 +47,30 @@ const {
 const { blockAiChat } = useEeConfig()
 
 const handleChatToggle = () => {
+console.debug('>>> Entering handleChatToggle()');
   toggleChatPanel()
+console.debug('<<< Exiting handleChatToggle()');
 }
 
 const navigateToProjectPage = () => {
+console.debug('>>> Entering navigateToProjectPage()');
   if (route.value.name?.startsWith('index-typeOrId-baseId-')) {
     return
   }
 
   const lastVisitedBase = ncLastVisitedBase().get()
 
+console.debug(`navigateToProjectPage(): lastVisitedBase → ${lastVisitedBase}`);
   const baseToNavigate = lastVisitedBase
     ? basesList.value?.find((b) => b.id === lastVisitedBase) ?? basesList.value[0]
     : basesList.value[0]
 
   navigateToProject({ workspaceId: isEeUI ? activeWorkspaceId.value : undefined, baseId: baseToNavigate?.id })
+console.debug('<<< Exiting navigateToProjectPage()');
 }
 
 const navigateToSettings = () => {
+console.debug('>>> Entering navigateToSettings()');
   if (isEeUI && !appInfo.value?.ee && !appInfo.value?.isOnPrem) {
     navigateTo('/account/users/list')
     return
@@ -72,19 +78,27 @@ const navigateToSettings = () => {
 
   const cmdOrCtrl = isMac() ? metaKey.value : control.value
 
+console.debug(`navigateToSettings(): cmdOrCtrl → ${cmdOrCtrl}`);
   navigateToWorkspaceSettings('', cmdOrCtrl)
+console.debug('<<< Exiting navigateToSettings()');
 }
 
 const navigateToTemplates = () => {
+console.debug('>>> Entering navigateToTemplates()');
   const cmdOrCtrl = isMac() ? metaKey.value : control.value
 
+console.debug(`navigateToTemplates(): cmdOrCtrl → ${cmdOrCtrl}`);
   _navigateToTemplates('', cmdOrCtrl)
+console.debug('<<< Exiting navigateToTemplates()');
 }
 
 const navigateToIntegrations = () => {
+console.debug('>>> Entering navigateToIntegrations()');
   const cmdOrCtrl = isMac() ? metaKey.value : control.value
 
+console.debug(`navigateToIntegrations(): cmdOrCtrl → ${cmdOrCtrl}`);
   _navigateToIntegrations('', cmdOrCtrl)
+console.debug('<<< Exiting navigateToIntegrations()');
 }
 
 useEventListener(document, 'keydown', async (e: KeyboardEvent) => {

@@ -159,6 +159,7 @@ let copiedTimeoutId: any
  * Copies the `copyText` value to the clipboard and shows a success indicator.
  */
 const onClickCopy = async () => {
+console.debug('>>> Entering onClickCopy()');
   if (copiedTimeoutId) {
     clearTimeout(copiedTimeoutId)
   }
@@ -175,12 +176,15 @@ const onClickCopy = async () => {
     }
 
     copiedTimeoutId = setTimeout(() => {
+	logger.debug(`onClickCopy(): copiedTimeoutId → ${copiedTimeoutId}`);
       isCopied.value = false
       clearTimeout(copiedTimeoutId)
     }, 3000)
   } catch (e: any) {
+	console.error('Exception in onClickCopy():', (e as Error).message, e);
     message.error(e.message)
   }
+console.debug('<<< Exiting onClickCopy()');
 }
 
 /**
@@ -206,6 +210,7 @@ const iconName = computed<IconMapKey>(() => {
  * Handles alert close action.
  */
 const handleClose = () => {
+console.debug('>>> Entering handleClose()');
   vVisible.value = false
   emits('close')
 }
@@ -231,10 +236,13 @@ let frameId: number
  * Updates the progress bar smoothly using requestAnimationFrame.
  */
 const updateProgress = () => {
+console.debug('>>> Entering updateProgress()');
   const elapsedTime = (performance.now() - startTime.value) / 1000 // Convert ms to seconds
   const totalDuration = props.duration ?? ANT_MESSAGE_DURATION
+console.debug(`updateProgress(): elapsedTime → ${elapsedTime}`);
   const remaining = Math.max(totalDuration - elapsedTime, 0)
 
+console.debug(`updateProgress(): remaining → ${remaining}`);
   // Lerp (smooth transition instead of abrupt frame jumps)
   remDuration.value = remDuration.value * 0.9 + remaining * 0.1
 
@@ -242,8 +250,10 @@ const updateProgress = () => {
     // Stop when close to zero
     frameId = requestAnimationFrame(updateProgress)
   } else {
+	logger.debug(`updateProgress(): frameId → ${frameId}`);
     remDuration.value = 0 // Ensure it reaches zero exactly
   }
+console.debug('<<< Exiting updateProgress()');
 }
 /**
  * Starts the progress bar animation when the component is mounted.

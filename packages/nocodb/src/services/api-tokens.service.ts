@@ -3,6 +3,7 @@ import { AppEvents, extractRolesObj, OrgUserRoles } from 'nocodb-sdk';
 import type { User } from '~/models';
 import type { ApiTokenReqType } from 'nocodb-sdk';
 import type { NcRequest } from '~/interface/config';
+const logger = new Logger('CacheMgr');
 import { AppHooksService } from '~/services/app-hooks/app-hooks.service';
 import { NcError } from '~/helpers/catchError';
 import { validatePayload } from '~/helpers';
@@ -13,14 +14,17 @@ export class ApiTokensService {
   constructor(protected readonly appHooksService: AppHooksService) {}
 
   async apiTokenList(param: { userId: string; req: NcRequest }) {
+	logger.debug(`>>> Entering apiTokenList(param=${param})`);
     // Check if user logged in via SSO
     const ssoClientId = (param.req.user as any)?.extra?.sso_client_id;
+	logger.debug(`apiTokenList(param=${param}): ssoClientId → ${ssoClientId}`);
 
     if (ssoClientId) {
       // User logged in via SSO - show both SSO and normal tokens
       return await ApiToken.list(param.userId);
     } else {
       // User logged in normally - only show non-SSO tokens
+	logger.debug(`<<< Exiting apiTokenList(param=${param})`);
       return await ApiToken.listForNonSsoUser(param.userId);
     }
   }
@@ -30,6 +34,7 @@ export class ApiTokensService {
     req: NcRequest;
     baseId?: string;
   }) {
+	logger.debug(`>>> Entering apiTokenCreate(param=${param})`);
     validatePayload(
       'swagger.json#/components/schemas/ApiTokenReq',
       param.tokenBody,
@@ -37,6 +42,7 @@ export class ApiTokensService {
 
     // Get SSO client ID if user logged in via SSO
     const ssoClientId = (param.req.user as any)?.extra?.sso_client_id;
+	logger.debug(`apiTokenCreate(param=${param}): ssoClientId → ${ssoClientId}`);
 
     param.tokenBody.description = param.tokenBody.description?.trim();
     const token = await ApiToken.insert({
@@ -55,12 +61,15 @@ export class ApiTokensService {
       req: param.req,
     });
 
+	logger.debug(`<<< Exiting apiTokenCreate(param=${param})`);
     return token;
   }
 
   async apiTokenDelete(param: { tokenId: string; user: User; req: NcRequest }) {
+	logger.debug(`>>> Entering apiTokenDelete(param=${param})`);
     const apiToken = await ApiToken.get(param.tokenId);
     if (!apiToken) {
+	const _start_apiTokenDelete = Date.now();
       NcError.notFound('Token not found');
     }
     if (
@@ -78,6 +87,7 @@ export class ApiTokensService {
     });
 
     // todo: verify token belongs to the user
+	logger.debug(`<<< Exiting apiTokenDelete(param=${param})`);
     return await ApiToken.delete(param.tokenId);
   }
 }

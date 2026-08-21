@@ -5,6 +5,7 @@ import {
   LookupType,
 } from '~/lib/Api';
 import UITypes, { isSupportedDisplayValueColumn } from '~/lib/UITypes';
+import logger from "../../utils/logger.js";
 import {
   FormulaDataTypes,
   FormulaErrorType,
@@ -788,6 +789,7 @@ export async function validateFormulaAndExtractTreeWithType({
   const validateAndExtract = async (
     parsedTree: ParsedFormulaNode
   ): Promise<ParsedFormulaNode> => {
+	logger.debug(`>>> Entering validateAndExtract(parsedTree=${parsedTree})`);
     const res: ParsedFormulaNode = { ...parsedTree };
 
     if (parsedTree.type === JSEPNode.CALL_EXP) {
@@ -901,6 +903,7 @@ export async function validateFormulaAndExtractTreeWithType({
           })
         ));
       const argTypes = validateResult.map((v: any) => v.dataType);
+	logger.debug(`validateAndExtract(parsedTree=${parsedTree}): argTypes → ${argTypes}`);
 
       // if validation function is present, call it
       if (formulas[calleeName].validation?.custom) {
@@ -1197,6 +1200,7 @@ export async function validateFormulaAndExtractTreeWithType({
         'Array is not supported'
       );
     } else if (parsedTree.type === JSEPNode.COMPOUND) {
+	logger.debug(`<<< Exiting validateAndExtract(parsedTree=${parsedTree})`);
       throw new FormulaError(
         FormulaErrorType.NOT_SUPPORTED,
         {},

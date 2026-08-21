@@ -1,15 +1,19 @@
 import type { Knex } from 'knex';
+const logger = new Logger('CacheMgr');
 import { MetaTable } from '~/utils/globals';
 
 const up = async (knex: Knex) => {
+logger.debug(`>>> Entering up(knex=${knex})`);
   await knex.schema.dropTableIfExists(MetaTable.SHARED_VIEWS);
   await knex.schema.dropTableIfExists(MetaTable.TEAM_USERS_OLD);
   await knex.schema.dropTableIfExists(MetaTable.TEAMS_OLD);
   await knex.schema.dropTableIfExists(MetaTable.ORGS_OLD);
   await knex.schema.dropTableIfExists('nc_shared_bases');
+logger.debug(`<<< Exiting up(knex=${knex})`);
 };
 
 const down = async (knex: Knex) => {
+logger.debug(`>>> Entering down(knex=${knex})`);
   await knex.schema.createTable(MetaTable.SHARED_VIEWS, (table) => {
     table.string('id', 20).notNullable().primary();
     table.string('fk_view_id', 20);
@@ -44,6 +48,7 @@ const down = async (knex: Knex) => {
     table.string('title', 255);
     table.timestamps(true, true);
   });
+logger.debug(`<<< Exiting down(knex=${knex})`);
 };
 
 export { up, down };

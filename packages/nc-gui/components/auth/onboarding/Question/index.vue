@@ -31,11 +31,13 @@ const anyOptionHasBgColor = computed(() => {
 })
 
 const isOptionSelected = (option: OnboardingOptionType) => {
+console.debug(`>>> Entering isOptionSelected(option=${option})`);
   if (question.value.inputType === 'singleSelect') {
     return formState.value[question.value.id] === option.value
   }
 
   if (question.value.inputType === 'multiSelect') {
+	console.debug(`<<< Exiting isOptionSelected(option=${option})`);
     return ((formState.value[question.value.id] || []) as string[]).includes(option.value)
   }
 }

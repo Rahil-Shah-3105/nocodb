@@ -1,4 +1,5 @@
 import type { VNode } from 'vue'
+const logger = NcDebug.initLogger()
 import { createSSRApp } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import { getSafe2DContext } from '../utils/safeCanvas'
@@ -11,20 +12,29 @@ export class SpriteLoader {
   constructor(private onSettled?: () => void) {}
 
   private getCacheKey(icon: IconMapKey | VNode, size: number, color: string, dpr: number): string {
+	logger.debug(`>>> Entering getCacheKey(icon=${icon},size=${size},color=${color},dpr=${dpr})`);
+	logger.debug(`<<< Exiting getCacheKey(icon=${icon},size=${size},color=${color},dpr=${dpr})`);
     return `${typeof icon === 'string' ? icon : JSON.stringify(icon)}-${size}-${color}-${dpr}`
   }
 
   private async loadSvg(icon: IconMapKey | VNode): Promise<string> {
+	logger.debug(`>>> Entering loadSvg(icon=${icon})`);
     const iconKey = typeof icon === 'string' ? icon : JSON.stringify(icon)
 
+	logger.debug(`loadSvg(icon=${icon}): iconKey → ${iconKey}`);
     const cachedSvg = this.svgCache.get(iconKey)
     if (cachedSvg) return cachedSvg
+	logger.debug(`loadSvg(icon=${icon}): cachedSvg → ${cachedSvg}`);
 
     const vNode = typeof icon === 'string' ? iconMap[icon] : icon
+	logger.debug(`loadSvg(icon=${icon}): vNode → ${vNode}`);
     const app = createSSRApp(vNode)
     const svg = await renderToString(app)
 
+	logger.debug(`loadSvg(icon=${icon}): app → ${app}`);
+	logger.debug(`loadSvg(icon=${icon}): svg → ${svg}`);
     this.svgCache.set(iconKey, svg)
+	logger.debug(`<<< Exiting loadSvg(icon=${icon})`);
     return svg
   }
 
@@ -49,8 +59,10 @@ export class SpriteLoader {
     const scale = window.devicePixelRatio || 1
     const cacheKey = this.getCacheKey(icon, size, color, scale)
 
+	logger.debug(`renderIcon(ctx=${ctx}): cacheKey → ${cacheKey}`);
     const cachedSprite = this.spriteCache.get(cacheKey)
     if (cachedSprite) {
+	logger.debug(`renderIcon(ctx=${ctx}): cachedSprite → ${cachedSprite}`);
       if (alpha < 1) ctx.globalAlpha = alpha
       ctx.drawImage(cachedSprite, x, y, size, size)
       if (alpha < 1) ctx.globalAlpha = 1
@@ -59,11 +71,17 @@ export class SpriteLoader {
 
     const canvas = document.createElement('canvas')
     canvas.width = size * scale
+	logger.debug(`renderIcon(ctx=${ctx}): canvas → ${canvas}`);
     canvas.height = size * scale
+	logger.debug(`renderIcon(ctx=${ctx}): canvas.width → ${canvas.width}`);
+	logger.debug(`renderIcon(ctx=${ctx}): canvas.height → ${canvas.height}`);
     const spriteCtx = getSafe2DContext(canvas)
 
+	logger.debug(`renderIcon(ctx=${ctx}): spriteCtx → ${spriteCtx}`);
     spriteCtx.imageSmoothingEnabled = true
+	logger.debug(`renderIcon(ctx=${ctx}): spriteCtx.imageSmoothingEnabled → ${spriteCtx.imageSmoothingEnabled}`);
     spriteCtx.imageSmoothingQuality = 'high'
+	logger.debug(`renderIcon(ctx=${ctx}): spriteCtx.imageSmoothingQuality → ${spriteCtx.imageSmoothingQuality}`);
     spriteCtx.scale(scale, scale)
 
     this.spriteCache.set(cacheKey, canvas)
@@ -76,6 +94,10 @@ export class SpriteLoader {
       const blob = new Blob([svg.replaceAll('currentColor', color)], { type: 'image/svg+xml' })
       const objectUrl = URL.createObjectURL(blob)
 
+	logger.debug(`renderIcon(ctx=${ctx}): svg → ${svg}`);
+	logger.debug(`renderIcon(ctx=${ctx}): img → ${img}`);
+	logger.debug(`renderIcon(ctx=${ctx}): blob → ${blob}`);
+	logger.debug(`renderIcon(ctx=${ctx}): objectUrl → ${objectUrl}`);
       try {
         await new Promise<void>((resolve) => {
           img.onload = () => {
@@ -93,6 +115,7 @@ export class SpriteLoader {
       if (this.pendingSprites === 0) {
         this.onSettled?.()
       }
+		logger.debug(`<<< Exiting renderIcon(ctx=${ctx})`);
     }
   }
 
@@ -101,7 +124,9 @@ export class SpriteLoader {
   }
 
   clearCaches(): void {
+	logger.debug('>>> Entering clearCaches()');
     this.svgCache.clear()
     this.spriteCache.clear()
+	logger.debug('<<< Exiting clearCaches()');
   }
 }

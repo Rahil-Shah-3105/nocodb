@@ -1,14 +1,18 @@
 import type { Knex } from 'knex';
+const logger = new Logger('CacheMgr');
 import { MetaTable } from '~/utils/globals';
 import { isEE } from '~/utils';
 
 const up = async (knex: Knex) => {
+logger.debug(`>>> Entering up(knex=${knex})`);
   console.time('nc_074_missing_context_indexes');
 
+const startTime: number = Date.now();
   if (!isEE) {
     await knex.schema.alterTable(MetaTable.COL_BUTTON, (table) => {
       table.string('fk_workspace_id', 20);
     });
+logger.info(`up(knex)=${knex}: database operation took ${Date.now() - startTime} ms`);
   }
 
   await knex.schema.alterTable(MetaTable.COL_BUTTON, (table) => {
@@ -33,9 +37,11 @@ const up = async (knex: Knex) => {
   });
 
   console.timeEnd('nc_074_missing_context_indexes');
+logger.debug(`<<< Exiting up(knex=${knex})`);
 };
 
 const down = async (knex) => {
+logger.debug(`>>> Entering down(knex=${knex})`);
   if (!isEE) {
     await knex.schema.alterTable(MetaTable.COL_BUTTON, (table) => {
       table.dropColumn('fk_workspace_id');
@@ -62,6 +68,7 @@ const down = async (knex) => {
   await knex.schema.alterTable(MetaTable.USERS, (table) => {
     table.dropIndex('email');
   });
+logger.debug(`<<< Exiting down(knex=${knex})`);
 };
 
 export { up, down };

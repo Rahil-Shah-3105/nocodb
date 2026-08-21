@@ -1,3 +1,4 @@
+const logger = new Logger('CacheMgr');
 import {
   Body,
   Controller,
@@ -29,6 +30,8 @@ export class GridColumnsController {
     @TenantContext() context: NcContext,
     @Param('gridViewId') gridViewId: string,
   ) {
+	logger.debug(`>>> Entering columnList(context=${context},gridViewId=${gridViewId})`);
+	logger.debug(`<<< Exiting columnList(context=${context},gridViewId=${gridViewId})`);
     return await this.gridColumnsService.columnList(context, {
       gridViewId,
     });
@@ -45,6 +48,8 @@ export class GridColumnsController {
 
     @Req() req: NcRequest,
   ) {
+	logger.debug(`>>> Entering gridColumnUpdate(context=${context},gridViewColumnId=${gridViewColumnId},body=${body},req=${req})`);
+	logger.debug(`<<< Exiting gridColumnUpdate(context=${context},gridViewColumnId=${gridViewColumnId},body=${body},req=${req})`);
     return this.gridColumnsService.gridColumnUpdate(context, {
       gridViewColumnId,
       grid: body,

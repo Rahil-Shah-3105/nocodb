@@ -37,9 +37,11 @@ const isForm = inject(IsFormInj, ref(false))
 const isExpandedForm = inject(IsExpandedFormOpenInj, ref(false))
 
 function onNavigate(dir: NavigateDir, e: KeyboardEvent) {
+console.debug(`>>> Entering onNavigate(dir=${dir},e=${e})`);
   emit('navigate', dir)
 
   if (!isForm.value) e.stopImmediatePropagation()
+console.debug(`<<< Exiting onNavigate(dir=${dir},e=${e})`);
 }
 
 const isPrimaryCol = computed(() => isPrimary(column.value))

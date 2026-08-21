@@ -31,7 +31,9 @@ export default class FileReference {
   updated_at: Date;
 
   constructor(data: Partial<FileReference>) {
+	logger.debug(`>>> Entering constructor(data=${data})`);
     Object.assign(this, data);
+	logger.debug(`<<< Exiting constructor(data=${data})`);
   }
 
   public static async insert(
@@ -39,6 +41,7 @@ export default class FileReference {
     fileRefObj: Partial<FileReference>,
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering insert(context=${context},fileRefObj=${fileRefObj},ncMeta=${ncMeta})`);
     const insertObj = extractProps(fileRefObj, [
       'id',
       'storage',
@@ -68,6 +71,7 @@ export default class FileReference {
       await this.updateWorkspaceCache(context, insertObj.file_size);
     }
 
+	logger.debug(`<<< Exiting insert(context=${context},fileRefObj=${fileRefObj},ncMeta=${ncMeta})`);
     return id;
   }
 
@@ -109,7 +113,9 @@ export default class FileReference {
       insertObjs,
     );
 
+	logger.debug(`bulkInsert(context=${context},fileRefObjs=${fileRefObjs},ncMeta=${ncMeta}): insertObjs → ${insertObjs}`);
     if (context.workspace_id) {
+	logger.debug(`>>> Entering bulkInsert(context=${context},fileRefObjs=${fileRefObjs},ncMeta=${ncMeta})`);
       const totalSize = insertObjs
         .filter((o) => !o.deleted)
         .reduce((sum, o) => sum + (o.file_size ?? 0), 0);
@@ -118,6 +124,7 @@ export default class FileReference {
       }
     }
 
+	logger.debug(`<<< Exiting bulkInsert(context=${context},fileRefObjs=${fileRefObjs},ncMeta=${ncMeta})`);
     return inserted.map((r: any) => ({ id: r.id }));
   }
 
@@ -128,6 +135,7 @@ export default class FileReference {
     fileRefObj: Partial<FileReference>,
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering updateById(context=${context},id=${id},fileRefObj=${fileRefObj},ncMeta=${ncMeta})`);
     const updateObj = extractProps(fileRefObj, [
       'storage',
       'file_url',
@@ -157,6 +165,7 @@ export default class FileReference {
       await this.updateWorkspaceCache(context, updateObj.file_size);
     }
 
+	logger.debug(`<<< Exiting updateById(context=${context},id=${id},fileRefObj=${fileRefObj},ncMeta=${ncMeta})`);
     return id;
   }
 
@@ -165,6 +174,7 @@ export default class FileReference {
     fileReferenceId: string | string[],
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering delete(context=${context},fileReferenceId=${fileReferenceId},ncMeta=${ncMeta})`);
     if (
       !fileReferenceId ||
       (Array.isArray(fileReferenceId) && fileReferenceId.length === 0)
@@ -181,6 +191,7 @@ export default class FileReference {
     }
 
     let fileReferencesSize = 0;
+	logger.debug(`delete(context=${context},fileReferenceId=${fileReferenceId},ncMeta=${ncMeta}): fileReferencesSize → ${fileReferencesSize}`);
 
     try {
       fileReferencesSize = await FileReference.sumSize(
@@ -214,6 +225,7 @@ export default class FileReference {
     }
 
     await this.updateWorkspaceCache(context, fileReferencesSize, true);
+	logger.debug(`<<< Exiting delete(context=${context},fileReferenceId=${fileReferenceId},ncMeta=${ncMeta})`);
   }
 
   public static async bulkDelete(
@@ -227,8 +239,10 @@ export default class FileReference {
     },
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering bulkDelete(context=${context},condition=${condition},ncMeta=${ncMeta})`);
     let fileReferencesSize = 0;
 
+	logger.debug(`bulkDelete(context=${context},condition=${condition},ncMeta=${ncMeta}): fileReferencesSize → ${fileReferencesSize}`);
     try {
       fileReferencesSize = await FileReference.sumSize(
         context,
@@ -252,6 +266,7 @@ export default class FileReference {
     );
 
     await this.updateWorkspaceCache(context, fileReferencesSize, true);
+	logger.debug(`<<< Exiting bulkDelete(context=${context},condition=${condition},ncMeta=${ncMeta})`);
   }
 
   /**
@@ -263,6 +278,7 @@ export default class FileReference {
     fileReferenceId: string | string[],
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering softDelete(context=${context},fileReferenceId=${fileReferenceId},ncMeta=${ncMeta})`);
     if (
       !fileReferenceId ||
       (Array.isArray(fileReferenceId) && fileReferenceId.length === 0)
@@ -279,6 +295,7 @@ export default class FileReference {
     }
 
     let fileReferencesSize = 0;
+	logger.debug(`softDelete(context=${context},fileReferenceId=${fileReferenceId},ncMeta=${ncMeta}): fileReferencesSize → ${fileReferencesSize}`);
 
     try {
       fileReferencesSize = await FileReference.sumSize(
@@ -302,6 +319,7 @@ export default class FileReference {
     );
 
     await this.updateWorkspaceCache(context, fileReferencesSize, true);
+	logger.debug(`<<< Exiting softDelete(context=${context},fileReferenceId=${fileReferenceId},ncMeta=${ncMeta})`);
   }
 
   /**
@@ -313,6 +331,7 @@ export default class FileReference {
     fileReferenceId: string | string[],
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering softRestore(context=${context},fileReferenceId=${fileReferenceId},ncMeta=${ncMeta})`);
     if (
       !fileReferenceId ||
       (Array.isArray(fileReferenceId) && fileReferenceId.length === 0)
@@ -329,6 +348,7 @@ export default class FileReference {
     }
 
     let fileReferencesSize = 0;
+	logger.debug(`softRestore(context=${context},fileReferenceId=${fileReferenceId},ncMeta=${ncMeta}): fileReferencesSize → ${fileReferencesSize}`);
 
     try {
       fileReferencesSize = await FileReference.sumSize(
@@ -352,6 +372,7 @@ export default class FileReference {
     );
 
     await this.updateWorkspaceCache(context, fileReferencesSize, false);
+	logger.debug(`<<< Exiting softRestore(context=${context},fileReferenceId=${fileReferenceId},ncMeta=${ncMeta})`);
   }
 
   /**
@@ -366,8 +387,10 @@ export default class FileReference {
     },
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering bulkSoftRestore(context=${context},condition=${condition},ncMeta=${ncMeta})`);
     let fileReferencesSize = 0;
 
+	logger.debug(`bulkSoftRestore(context=${context},condition=${condition},ncMeta=${ncMeta}): fileReferencesSize → ${fileReferencesSize}`);
     try {
       fileReferencesSize =
         (
@@ -394,9 +417,11 @@ export default class FileReference {
     );
 
     await this.updateWorkspaceCache(context, fileReferencesSize, false);
+	logger.debug(`<<< Exiting bulkSoftRestore(context=${context},condition=${condition},ncMeta=${ncMeta})`);
   }
 
   public static async get(context: NcContext, id: any, ncMeta = Noco.ncMeta) {
+	logger.debug(`>>> Entering get(context=${context},id=${id},ncMeta=${ncMeta})`);
     const fileReferenceData = await ncMeta.metaGet2(
       context.workspace_id,
       context.base_id,
@@ -404,6 +429,7 @@ export default class FileReference {
       id,
     );
 
+	logger.debug(`<<< Exiting get(context=${context},id=${id},ncMeta=${ncMeta})`);
     return fileReferenceData && new FileReference(fileReferenceData);
   }
 
@@ -416,12 +442,14 @@ export default class FileReference {
     ids: string[],
     ncMeta = Noco.ncMeta,
   ): Promise<FileReference[]> {
+	logger.debug(`>>> Entering listByIds(context=${context},ids=${ids},ncMeta=${ncMeta})`);
     if (!ids?.length) return [];
     const rows = await ncMeta
       .knexConnection(MetaTable.FILE_REFERENCES)
       .where({ base_id: context.base_id })
       .whereIn('id', ids)
       .select('*');
+	logger.debug(`<<< Exiting listByIds(context=${context},ids=${ids},ncMeta=${ncMeta})`);
     return rows.map((r: any) => new FileReference(r));
   }
 
@@ -458,11 +486,14 @@ export default class FileReference {
       .knexConnection(MetaTable.FILE_REFERENCES)
       .where('file_url', fileUrl)
       .where((builder) => {
+		logger.debug(`>>> Entering isFileUrlAccessibleForWrite(context=${context},ncMeta=${ncMeta})`);
         if (context.base_id) builder.orWhere('base_id', context.base_id);
+		logger.debug(`<<< Exiting isFileUrlAccessibleForWrite(context=${context},ncMeta=${ncMeta})`);
         if (userId) builder.orWhere('fk_user_id', userId);
       });
 
     const row = await qb.first();
+	logger.debug(`isFileUrlAccessibleForWrite(context=${context},ncMeta=${ncMeta}): row → ${row}`);
     return !!row;
   }
 
@@ -471,6 +502,7 @@ export default class FileReference {
     size: number,
     decrement: boolean = false,
   ) {
+	logger.debug(`>>> Entering updateWorkspaceCache(context=${context},size=${size},decrement=${decrement})`);
     if (context.workspace_id) {
       if (size === -1) {
         await NocoCache.del(
@@ -478,6 +510,7 @@ export default class FileReference {
           `${CacheScope.STORAGE_STATS}:workspace:${context.workspace_id}`,
         );
       } else {
+		logger.debug(`<<< Exiting updateWorkspaceCache(context=${context},size=${size},decrement=${decrement})`);
         await NocoCache.incrHashField(
           'root',
           `${CacheScope.STORAGE_STATS}:workspace:${context.workspace_id}`,
@@ -497,6 +530,7 @@ export default class FileReference {
     docId: string,
     ncMeta = Noco.ncMeta,
   ): Promise<string[]> {
+	logger.debug(`>>> Entering listIdsForDoc(context=${context},docId=${docId},ncMeta=${ncMeta})`);
     const rows = await ncMeta
       .knexConnection(MetaTable.FILE_REFERENCES)
       .where({
@@ -507,6 +541,7 @@ export default class FileReference {
       .whereNull('fk_revision_id')
       .select('id');
 
+	logger.debug(`<<< Exiting listIdsForDoc(context=${context},docId=${docId},ncMeta=${ncMeta})`);
     return rows.map((r: any) => r.id);
   }
 
@@ -522,6 +557,7 @@ export default class FileReference {
     ncMeta = Noco.ncMeta,
     createdBefore?: Date,
   ): Promise<{ id: string; created_at: Date }[]> {
+	logger.debug(`>>> Entering listIdRecordsForDoc(context=${context},docId=${docId},ncMeta=${ncMeta},createdBefore=${createdBefore})`);
     const qb = ncMeta
       .knexConnection(MetaTable.FILE_REFERENCES)
       .where({
@@ -531,6 +567,7 @@ export default class FileReference {
       })
       .whereNull('fk_revision_id');
     if (createdBefore) qb.where('created_at', '<', createdBefore);
+	logger.debug(`<<< Exiting listIdRecordsForDoc(context=${context},docId=${docId},ncMeta=${ncMeta},createdBefore=${createdBefore})`);
     return qb.select('id', 'created_at');
   }
 
@@ -554,6 +591,7 @@ export default class FileReference {
     ncMeta = Noco.ncMeta,
   ): Promise<void> {
     const uniqueIds = Array.from(new Set(params.attachmentIds ?? []));
+	logger.debug(`syncSnapshotForRevision(context=${context},params=${params},ncMeta=${ncMeta}): uniqueIds → ${uniqueIds}`);
 
     const [liveRows, existingSnapshots]: [
       { id: string; storage: string; file_url: string; fk_user_id: string }[],
@@ -577,12 +615,15 @@ export default class FileReference {
     ]);
 
     const expectedFileUrls = new Set(liveRows.map((r) => r.file_url));
+	logger.debug(`syncSnapshotForRevision(context=${context},params=${params},ncMeta=${ncMeta}): expectedFileUrls → ${expectedFileUrls}`);
     const seen = new Set(existingSnapshots.map((r) => r.file_url));
+	logger.debug(`syncSnapshotForRevision(context=${context},params=${params},ncMeta=${ncMeta}): seen → ${seen}`);
 
     // Insert one row per new file_url. `seen` also dedupes when two live rows
     // share a file_url (re-upload of the same physical file).
     const snapshotObjs: Partial<FileReference>[] = [];
     for (const r of liveRows) {
+	logger.debug(`>>> Entering syncSnapshotForRevision(context=${context},params=${params},ncMeta=${ncMeta})`);
       if (seen.has(r.file_url)) continue;
       seen.add(r.file_url);
       snapshotObjs.push({
@@ -605,6 +646,7 @@ export default class FileReference {
       .filter((r) => !expectedFileUrls.has(r.file_url))
       .map((r) => r.id);
     if (orphanIds.length) {
+	logger.debug(`<<< Exiting syncSnapshotForRevision(context=${context},params=${params},ncMeta=${ncMeta})`);
       await ncMeta
         .knexConnection(MetaTable.FILE_REFERENCES)
         .where({ base_id: context.base_id })
@@ -623,6 +665,7 @@ export default class FileReference {
     fileUrl: string,
     ncMeta = Noco.ncMeta,
   ): Promise<boolean> {
+	logger.debug(`>>> Entering existsActiveByFileUrlInDoc(context=${context},docId=${docId},fileUrl=${fileUrl},ncMeta=${ncMeta})`);
     const row = await ncMeta
       .knexConnection(MetaTable.FILE_REFERENCES)
       .where({
@@ -633,6 +676,7 @@ export default class FileReference {
       })
       .select(ncMeta.knexConnection.raw('1'))
       .first();
+	logger.debug(`<<< Exiting existsActiveByFileUrlInDoc(context=${context},docId=${docId},fileUrl=${fileUrl},ncMeta=${ncMeta})`);
     return !!row;
   }
 
@@ -648,6 +692,7 @@ export default class FileReference {
     fileUrl: string,
     ncMeta = Noco.ncMeta,
   ): Promise<string | null> {
+	logger.debug(`>>> Entering getActiveIdByFileUrlInDoc(context=${context},docId=${docId},fileUrl=${fileUrl},ncMeta=${ncMeta})`);
     const row = await ncMeta
       .knexConnection(MetaTable.FILE_REFERENCES)
       .where({
@@ -659,6 +704,7 @@ export default class FileReference {
       .whereNull('fk_revision_id')
       .select('id')
       .first();
+	logger.debug(`<<< Exiting getActiveIdByFileUrlInDoc(context=${context},docId=${docId},fileUrl=${fileUrl},ncMeta=${ncMeta})`);
     return row?.id ?? null;
   }
 
@@ -684,10 +730,12 @@ export default class FileReference {
         .whereIn('id', ids);
 
     let restoredSize = 0;
+	logger.debug(`reviveForDoc(context=${context},docId=${docId},ids=${ids},ncMeta=${ncMeta}): restoredSize → ${restoredSize}`);
     try {
       restoredSize =
         (await query().sum('file_size as total').first())?.total || 0;
     } catch (error) {
+	logger.debug(`>>> Entering reviveForDoc(context=${context},docId=${docId},ids=${ids},ncMeta=${ncMeta})`);
       restoredSize = -1;
       logger.error('Error while summing file reference size');
       logger.error(error);
@@ -712,6 +760,7 @@ export default class FileReference {
     // Chunk to stay under PG's WHERE IN planner cliff (~32k).
     const BATCH = 1000;
     for (let i = 0; i < revisionIds.length; i += BATCH) {
+	logger.debug(`>>> Entering bulkDeleteForRevisions(context=${context},revisionIds=${revisionIds},ncMeta=${ncMeta})`);
       await ncMeta
         .knexConnection(MetaTable.FILE_REFERENCES)
         .where({ base_id: context.base_id, deleted: false })
@@ -733,6 +782,7 @@ export default class FileReference {
     commentId: string,
     ncMeta = Noco.ncMeta,
   ): Promise<string[]> {
+	logger.debug(`>>> Entering listIdsForComment(context=${context},commentId=${commentId},ncMeta=${ncMeta})`);
     const rows = await ncMeta
       .knexConnection(MetaTable.FILE_REFERENCES)
       .where({
@@ -742,6 +792,7 @@ export default class FileReference {
       })
       .select('id');
 
+	logger.debug(`<<< Exiting listIdsForComment(context=${context},commentId=${commentId},ncMeta=${ncMeta})`);
     return rows.map((r: any) => r.id);
   }
 
@@ -752,6 +803,7 @@ export default class FileReference {
     rowId: string,
     ncMeta = Noco.ncMeta,
   ): Promise<string[]> {
+	logger.debug(`>>> Entering listIdsForCell(context=${context},modelId=${modelId},columnId=${columnId},rowId=${rowId},ncMeta=${ncMeta})`);
     const rows = await ncMeta
       .knexConnection(MetaTable.FILE_REFERENCES)
       .where({
@@ -763,6 +815,7 @@ export default class FileReference {
       })
       .select('id');
 
+	logger.debug(`<<< Exiting listIdsForCell(context=${context},modelId=${modelId},columnId=${columnId},rowId=${rowId},ncMeta=${ncMeta})`);
     return rows.map((r: any) => r.id);
   }
 
@@ -779,9 +832,11 @@ export default class FileReference {
     rowIds: string[],
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering bulkDeleteForCells(context=${context},modelId=${modelId},columnIds=${columnIds},rowIds=${rowIds},ncMeta=${ncMeta})`);
     if (!columnIds.length || !rowIds.length) return;
 
     let totalSize = 0;
+	logger.debug(`bulkDeleteForCells(context=${context},modelId=${modelId},columnIds=${columnIds},rowIds=${rowIds},ncMeta=${ncMeta}): totalSize → ${totalSize}`);
     try {
       const sizeResult = await ncMeta
         .knexConnection(MetaTable.FILE_REFERENCES)
@@ -815,6 +870,7 @@ export default class FileReference {
       .update({ deleted: true });
 
     await this.updateWorkspaceCache(context, totalSize, true);
+	logger.debug(`<<< Exiting bulkDeleteForCells(context=${context},modelId=${modelId},columnIds=${columnIds},rowIds=${rowIds},ncMeta=${ncMeta})`);
   }
 
   /**
@@ -829,9 +885,11 @@ export default class FileReference {
     rowIds: string[],
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering bulkSoftDeleteForCells(context=${context},modelId=${modelId},columnIds=${columnIds},rowIds=${rowIds},ncMeta=${ncMeta})`);
     if (!columnIds.length || !rowIds.length) return;
 
     let totalSize = 0;
+	logger.debug(`bulkSoftDeleteForCells(context=${context},modelId=${modelId},columnIds=${columnIds},rowIds=${rowIds},ncMeta=${ncMeta}): totalSize → ${totalSize}`);
     try {
       const sizeResult = await ncMeta
         .knexConnection(MetaTable.FILE_REFERENCES)
@@ -866,6 +924,7 @@ export default class FileReference {
       .update({ soft_deleted: true });
 
     await this.updateWorkspaceCache(context, totalSize, true);
+	logger.debug(`<<< Exiting bulkSoftDeleteForCells(context=${context},modelId=${modelId},columnIds=${columnIds},rowIds=${rowIds},ncMeta=${ncMeta})`);
   }
 
   /**
@@ -877,9 +936,11 @@ export default class FileReference {
     docIds: string[],
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering bulkDeleteForDocs(context=${context},docIds=${docIds},ncMeta=${ncMeta})`);
     if (!docIds.length) return;
 
     let totalSize = 0;
+	logger.debug(`bulkDeleteForDocs(context=${context},docIds=${docIds},ncMeta=${ncMeta}): totalSize → ${totalSize}`);
     try {
       const sizeResult = await ncMeta
         .knexConnection(MetaTable.FILE_REFERENCES)
@@ -901,6 +962,7 @@ export default class FileReference {
       .update({ deleted: true });
 
     await this.updateWorkspaceCache(context, totalSize, true);
+	logger.debug(`<<< Exiting bulkDeleteForDocs(context=${context},docIds=${docIds},ncMeta=${ncMeta})`);
   }
 
   /**
@@ -921,6 +983,7 @@ export default class FileReference {
       })
       .select('*');
 
+	logger.debug(`<<< Exiting listBySessionId(context=${context},sessionId=<redacted>,ncMeta=${ncMeta})`);
     return rows.map((r: any) => new FileReference(r));
   }
 
@@ -974,6 +1037,7 @@ export default class FileReference {
     pkIn?: string[],
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering sumSize(context=${context},condition=${condition},pkIn=${pkIn},ncMeta=${ncMeta})`);
     const fileReferenceQb = ncMeta
       .knexConnection(MetaTable.FILE_REFERENCES)
       .where({
@@ -992,6 +1056,7 @@ export default class FileReference {
       .first();
 
     if (fileReferenceData) {
+	logger.debug(`<<< Exiting sumSize(context=${context},condition=${condition},pkIn=${pkIn},ncMeta=${ncMeta})`);
       return +fileReferenceData.totalSize;
     }
     return 0;

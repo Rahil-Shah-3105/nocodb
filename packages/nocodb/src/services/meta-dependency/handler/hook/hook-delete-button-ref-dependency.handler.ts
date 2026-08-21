@@ -33,7 +33,9 @@ export class HookDeleteButtonRefDependencyHandler implements MetaEventHandler {
     param: MetaDependencyEventRequest,
     ncMeta = Noco.ncMeta,
   ): Promise<AffectedDependencyResult | undefined> {
+	logger.debug(`>>> Entering getAffectedDependency(context=${context},param=${param},ncMeta=${ncMeta})`);
     const id = param.oldEntity?.id;
+	logger.debug(`getAffectedDependency(context=${context},param=${param},ncMeta=${ncMeta}): id → ${id}`);
     if (!id) return undefined;
 
     const rows = await ncMeta.metaList2(
@@ -42,6 +44,7 @@ export class HookDeleteButtonRefDependencyHandler implements MetaEventHandler {
       MetaTable.COL_BUTTON,
       { condition: { fk_webhook_id: id }, limit: 1 },
     );
+	logger.debug(`<<< Exiting getAffectedDependency(context=${context},param=${param},ncMeta=${ncMeta})`);
     return rows.length ? {} : undefined;
   }
 
@@ -56,9 +59,11 @@ export class HookDeleteButtonRefDependencyHandler implements MetaEventHandler {
     if (!oldHook?.id) return;
 
     const buttonCols = await Hook.hookUsages(context, oldHook.id, ncMeta);
+	logger.debug(`handle(context=${context},param=${param},ncMeta=${ncMeta}): buttonCols → ${buttonCols}`);
     if (!buttonCols.length) return;
 
     for (const button of buttonCols) {
+	logger.debug(`>>> Entering handle(context=${context},param=${param},ncMeta=${ncMeta})`);
       await ButtonColumn.update(
         context,
         button.fk_column_id,
@@ -79,6 +84,7 @@ export class HookDeleteButtonRefDependencyHandler implements MetaEventHandler {
       );
     }
 
+	logger.debug(`<<< Exiting handle(context=${context},param=${param},ncMeta=${ncMeta})`);
     // Realtime: notify clients showing the table that button columns changed.
     // Fire-and-forget — runs after handle() returns and the trx commits, so
     // we use Noco.ncMeta (not the trx-scoped ncMeta).
@@ -109,8 +115,11 @@ export class HookDeleteButtonRefDependencyHandler implements MetaEventHandler {
     if (!model?.columns) return;
 
     const columnIdSet = new Set(columnIds);
+	logger.debug(`broadcastColumnUpdate(context=${context},fkModelId=${fkModelId},columnIds=${columnIds}): columnIdSet → ${columnIdSet}`);
     for (const column of model.columns) {
+	logger.debug(`>>> Entering broadcastColumnUpdate(context=${context},fkModelId=${fkModelId},columnIds=${columnIds})`);
       if (!columnIdSet.has(column.id!)) continue;
+	logger.debug(`<<< Exiting broadcastColumnUpdate(context=${context},fkModelId=${fkModelId},columnIds=${columnIds})`);
       NocoSocket.broadcastEvent(context, {
         event: EventType.META_EVENT,
         payload: {

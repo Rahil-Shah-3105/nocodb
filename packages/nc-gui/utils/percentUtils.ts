@@ -1,3 +1,4 @@
+const logger = NcDebug.initLogger()
 export const precisions = [
   { id: 0, title: '1' },
   { id: 1, title: '1.0' },
@@ -11,6 +12,7 @@ export const precisions = [
 ]
 
 export function renderPercent(value: any, precision: number, withPercentSymbol = true) {
+logger.debug(`>>> Entering renderPercent(value=${value},precision=${precision},withPercentSymbol=${withPercentSymbol})`);
   if (!value) return value
   value = (Number(value) * 100).toFixed(precision)
   if (withPercentSymbol) return padPercentSymbol(value)
@@ -22,9 +24,13 @@ export function isValidPercent(value: any, negative: boolean): boolean {
 }
 
 export function getPercentStep(precision: number): string {
+logger.debug(`>>> Entering getPercentStep(precision=${precision})`);
+logger.debug(`<<< Exiting getPercentStep(precision=${precision})`);
   return (1 / 10 ** precision).toString()
 }
 
 function padPercentSymbol(value: any) {
+logger.debug(`>>> Entering padPercentSymbol(value=${value})`);
+logger.debug(`<<< Exiting padPercentSymbol(value=${value})`);
   return value ? `${value}%` : value
 }

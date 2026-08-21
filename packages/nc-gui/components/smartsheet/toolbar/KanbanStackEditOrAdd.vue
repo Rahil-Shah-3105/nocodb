@@ -12,6 +12,7 @@ const open = ref(false)
 useMenuCloseOnEsc(open)
 
 const handleSubmit = async () => {
+console.debug('>>> Entering handleSubmit()');
   open.value = false
 }
 

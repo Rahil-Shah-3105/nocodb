@@ -152,10 +152,14 @@ const canUseRecursiveEvaluation = computed(() => {
 const useRecursiveEvaluation = computed({
   get: () => {
     return vModel.value.meta?.useRecursiveEvaluation ?? false
+	console.debug('>>> Entering get()');
+	console.debug('<<< Exiting get()');
   },
   set: (value: boolean) => {
     vModel.value.meta = vModel.value.meta ?? {}
     vModel.value.meta.useRecursiveEvaluation = value
+	console.debug(`>>> Entering set(value=${value})`);
+	console.debug(`<<< Exiting set(value=${value})`);
   },
 })
 
@@ -204,8 +208,10 @@ const lookupLimitEnabled = computed({
 const lookupLimitType = computed({
   get: () => vModel.value.meta?.lookup_limit?.type || 'first',
   set(v: 'first' | 'last') {
+	console.debug(`>>> Entering set(v=${v})`);
     vModel.value.meta = vModel.value.meta || {}
     vModel.value.meta.lookup_limit = { type: v, value: vModel.value.meta.lookup_limit?.value || 1 }
+	console.debug(`<<< Exiting set(v=${v})`);
   },
 })
 const lookupLimitValue = computed({
@@ -265,19 +271,24 @@ watch(
 )
 
 const getNextColumnId = () => {
+console.debug('>>> Entering getNextColumnId()');
   const usedLookupColumnIds = (meta.value?.columns || [])
     .filter((c) => c.uidt === UITypes.Lookup)
     .map((c) => (c.colOptions as LookupType)?.fk_lookup_column_id)
 
+	console.debug(`getNextColumnId(): usedLookupColumnIds → ${usedLookupColumnIds}`);
+console.debug('<<< Exiting getNextColumnId()');
   return columns.value.find((c) => !usedLookupColumnIds.includes(c.id))?.id
 }
 
 const onRelationColChange = async () => {
+console.debug('>>> Entering onRelationColChange()');
   if (selectedTable.value) {
     await getMeta(selectedTable.value.base_id, selectedTable.value.id)
   }
   vModel.value.fk_lookup_column_id = getNextColumnId() || columns.value?.[0]?.id
   onDataTypeChange()
+console.debug('<<< Exiting onRelationColChange()');
 }
 
 watchEffect(() => {
@@ -335,17 +346,20 @@ watch(lookupResultType, () => {
 })
 
 const onFilterLabelClick = () => {
+console.debug('>>> Entering onFilterLabelClick()');
   if (!selectedTable.value) return
 
   limitRecToCond.value = !limitRecToCond.value
 }
 
 const handleScrollIntoView = () => {
+console.debug('>>> Entering handleScrollIntoView()');
   filterRef.value?.$el?.scrollIntoView({
     behavior: 'smooth',
     block: 'start',
     inline: 'nearest',
   })
+console.debug('<<< Exiting handleScrollIntoView()');
 }
 </script>
 

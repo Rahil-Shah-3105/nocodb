@@ -1,4 +1,5 @@
 import jsep from 'nc-jsep';
+import logger from "../../utils/logger.js";
 
 // opening and closing string code
 const OCURLY_CODE = 123; // '{'
@@ -7,8 +8,10 @@ const CCURLY_CODE = 125; // '}'
 export const jsepIndexHook = {
   name: 'indexing',
   init(jsep) {
+	logger.debug(`>>> Entering init(jsep=${jsep})`);
     // Match identifier in following pattern: {abc-cde}
     jsep.hooks.add('after-expression', function escapedIdentifier(env) {
+	logger.debug('>>> Entering escapedIdentifier()');
       if (!env.node) {
         return;
       }
@@ -31,8 +34,11 @@ export const jsepIndexHook = {
         lastIndex
       );
       env.node.indexStart = startIndex;
+	logger.debug(`escapedIdentifier(): startIndex → ${startIndex}`);
       env.node.nodeLength = lastIndex - startIndex;
       env.node.indexEnd = this.index;
+	logger.debug(`escapedIdentifier(): env.node → ${env.node}`);
+	logger.debug('<<< Exiting escapedIdentifier()');
       return env.node;
     });
   },
@@ -51,6 +57,7 @@ export const jsepCurlyHook = {
           ++this.index;
           if (this.code === CCURLY_CODE) {
             let identifier = this.expr.slice(patternIndex, ++this.index);
+			logger.debug(`escapedIdentifier(): identifier → ${identifier}`);
 
             // if starting with double curley brace then check for ending double curley brace
             // if found include with the identifier
@@ -72,6 +79,7 @@ export const jsepCurlyHook = {
               raw: identifier,
             };
 
+			logger.debug(`init(jsep=${jsep}): env.node → ${env.node}`);
             // env.node = this.gobbleTokenProperty(env.node);
             return env.node;
           }

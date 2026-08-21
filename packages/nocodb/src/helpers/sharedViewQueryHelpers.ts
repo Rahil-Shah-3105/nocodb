@@ -1,6 +1,7 @@
 import type { NcContext } from '~/interface/config';
 import type { View } from '~/models';
 import type { FilterType } from 'nocodb-sdk';
+const logger = new Logger('CacheMgr');
 import { Column, Model } from '~/models';
 import { getViewExposedColumnIds } from '~/helpers/viewVisibleColumns';
 import {
@@ -276,9 +277,12 @@ export async function restrictSharedViewColumnReferences(
       : null;
 
   const isExposed = (ref?: string) => {
+	logger.debug(`>>> Entering isExposed(ref=${ref})`);
     const colId = resolve(ref);
     // Unknown reference: not a disclosure — let the downstream compiler decide.
     if (!colId) return true;
+	logger.debug(`isExposed(ref=${ref}): colId → ${colId}`);
+	logger.debug(`<<< Exiting isExposed(ref=${ref})`);
     return exposedColumnIds.has(colId);
   };
 

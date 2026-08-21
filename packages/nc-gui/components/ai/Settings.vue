@@ -40,6 +40,7 @@ const isLoadingAvailableModels = ref<boolean>(false)
 const isGlobalIntegration = computed(() => !!vFkIntegrationId.value?.startsWith('global_'))
 
 const onIntegrationChange = async (newFkINtegrationId?: string) => {
+console.debug(`>>> Entering onIntegrationChange(newFkINtegrationId=${newFkINtegrationId})`);
   if (!vFkIntegrationId.value && !newFkINtegrationId) return
 
   if (!newFkINtegrationId) {
@@ -62,6 +63,7 @@ const onIntegrationChange = async (newFkINtegrationId?: string) => {
   try {
     const response = await $api.integrations.endpoint(newFkINtegrationId, 'availableModels', {})
     availableModels.value = (response || []) as { value: string; label: string }[]
+	console.debug(`onIntegrationChange(newFkINtegrationId=${newFkINtegrationId}): response → ${response}`);
 
     if (!vModel.value && availableModels.value.length > 0) {
       vModel.value = availableModels.value[0].value
@@ -71,6 +73,7 @@ const onIntegrationChange = async (newFkINtegrationId?: string) => {
   } finally {
     isLoadingAvailableModels.value = false
   }
+console.debug(`<<< Exiting onIntegrationChange(newFkINtegrationId=${newFkINtegrationId})`);
 }
 
 onMounted(async () => {

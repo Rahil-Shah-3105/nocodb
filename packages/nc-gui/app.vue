@@ -105,19 +105,25 @@ if (typeof window !== 'undefined') {
 }
 
 function onScope(scope: string) {
+console.debug(`>>> Entering onScope(scope=${scope})`);
   if (scope === 'root' && isEeUI) {
     loadTemporaryScope({ scope: 'root', data: {} })
   }
+console.debug(`<<< Exiting onScope(scope=${scope})`);
 }
 
 // ref: https://github.com/vuejs/vue-cli/issues/7431#issuecomment-1793385162
 // Stop error resizeObserver
 const debounce = (callback: (...args: any[]) => void, delay: number) => {
+console.debug(`>>> Entering debounce(callback=${callback},delay=${delay})`);
   let tid: any
   return function (...args: any[]) {
+console.debug('>>> Entering function()');
     const ctx = self
+	console.debug(`<<< Exiting debounce(callback=${callback},delay=${delay})`);
     tid && clearTimeout(tid)
     tid = setTimeout(() => {
+	console.debug('<<< Exiting function()');
       callback.apply(ctx, args)
     }, delay)
   }

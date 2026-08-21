@@ -1,4 +1,5 @@
 import type CustomKnex from '~/db/CustomKnex';
+const logger = new Logger('CacheMgr');
 
 // `numeric` cannot hold Infinity before PG 14 ("invalid input syntax for type
 // numeric"), and NocoDB Number/Decimal columns map to numeric/decimal. Every
@@ -6,11 +7,14 @@ import type CustomKnex from '~/db/CustomKnex';
 const IEEE_TYPE = 'double precision';
 
 export function isPgClient(knex: CustomKnex): boolean {
+logger.debug(`>>> Entering isPgClient(knex=${knex})`);
   return knex.clientType() === 'pg';
 }
 
 export function coalesceNumericOperand(sql: string, knex: CustomKnex): string {
+logger.debug(`>>> Entering coalesceNumericOperand(sql=${sql},knex=${knex})`);
   if (!isPgClient(knex)) return sql;
+logger.debug(`<<< Exiting coalesceNumericOperand(sql=${sql},knex=${knex})`);
   return `COALESCE(${sql}, 0)`;
 }
 
@@ -19,6 +23,8 @@ export function coalesceNumericOperand(sql: string, knex: CustomKnex): string {
 // stays NULL. Spelling it out with three <> comparisons would inline the
 // operand three times, which matters because these nest.
 export function isFiniteSql(expr: string): string {
+logger.debug(`>>> Entering isFiniteSql(expr=${expr})`);
+logger.debug(`<<< Exiting isFiniteSql(expr=${expr})`);
   return `abs(${expr}) < 'Infinity'::${IEEE_TYPE}`;
 }
 
@@ -31,6 +37,8 @@ export function isFiniteSql(expr: string): string {
 // left-associative the outer left operand is the inner CASE — chained division
 // would then grow 3ⁿ instead of 2ⁿ.
 export function ieeeDivisionSql(left: string, right: string): string {
+logger.debug(`>>> Entering ieeeDivisionSql(left=${left},right=${right})`);
+logger.debug(`<<< Exiting ieeeDivisionSql(left=${left},right=${right})`);
   return (
     `(CASE WHEN (${right}) <> 0 THEN (${left}) / (${right}) ` +
     `ELSE (${left}) * 'Infinity'::${IEEE_TYPE} END)`
@@ -43,6 +51,8 @@ export function ieeeDivisionSql(left: string, right: string): string {
 // casts back; the guard is what keeps a non-finite operand out of that cast,
 // which would raise on pg < 14 where numeric has no Infinity.
 export function ieeeModuloSql(left: string, right: string): string {
+logger.debug(`>>> Entering ieeeModuloSql(left=${left},right=${right})`);
+logger.debug(`<<< Exiting ieeeModuloSql(left=${left},right=${right})`);
   return (
     `(CASE WHEN (${right}) <> 0 AND ${isFiniteSql(left)} ` +
     `THEN MOD((${left})::numeric, (${right})::numeric)::${IEEE_TYPE} ` +
@@ -55,6 +65,8 @@ export function ieeeModuloSql(left: string, right: string): string {
 // sqrt of a negative is NaN. Testing `< 0` rather than `>= 0` leaves NULL and
 // NaN in the ELSE, where sqrt maps both to themselves.
 export function ieeeSqrtSql(expr: string): string {
+logger.debug(`>>> Entering ieeeSqrtSql(expr=${expr})`);
+logger.debug(`<<< Exiting ieeeSqrtSql(expr=${expr})`);
   return `(CASE WHEN (${expr}) < 0 THEN 'NaN'::${IEEE_TYPE} ELSE sqrt(${expr}) END)`;
 }
 
@@ -64,6 +76,8 @@ export function ieeeSqrtSql(expr: string): string {
 // has to stay on pg's own path: pow(-Infinity, 2) is Infinity, which a blanket
 // negative-base guard would destroy.
 export function ieeePowerSql(base: string, exponent: string): string {
+logger.debug(`>>> Entering ieeePowerSql(base=${base},exponent=${exponent})`);
+logger.debug(`<<< Exiting ieeePowerSql(base=${base},exponent=${exponent})`);
   return (
     `(CASE WHEN (${base}) < 0 AND (${exponent}) <> floor(${exponent}) ` +
     `THEN 'NaN'::${IEEE_TYPE} ELSE pow(${base}, ${exponent}) END)`
@@ -74,6 +88,8 @@ export function ieeePowerSql(base: string, exponent: string): string {
 // any `x/0` and zero already was. Same `<=` trick as ieeeSqrtSql — NULL and NaN
 // fail the test and land in the ELSE, where log maps each to itself.
 export function ieeeLogSql(expr: string): string {
+logger.debug(`>>> Entering ieeeLogSql(expr=${expr})`);
+logger.debug(`<<< Exiting ieeeLogSql(expr=${expr})`);
   return `(CASE WHEN (${expr}) <= 0 THEN 'NaN'::${IEEE_TYPE} ELSE log(${expr}) END)`;
 }
 
@@ -89,8 +105,10 @@ export function ieeeLogSql(expr: string): string {
 // do; the cast-free ln(x)/ln(b) loses precision (ln(1000)/ln(10) is
 // 2.9999999999999996, not 3), which is worse for every real input.
 export function ieeeLogBaseSql(base: string, value: string): string {
+logger.debug(`>>> Entering ieeeLogBaseSql(base=${base},value=${value})`);
   const inDomain = (e: string) =>
     `((${e}) > 0 AND (${e}) < 'Infinity'::${IEEE_TYPE})`;
+logger.debug(`<<< Exiting ieeeLogBaseSql(base=${base},value=${value})`);
   return (
     `(CASE WHEN NOT ${inDomain(value)} OR NOT ${inDomain(base)} ` +
     `OR (${base}) = 1 THEN 'NaN'::${IEEE_TYPE} ` +
@@ -105,6 +123,8 @@ export function ieeeLogBaseSql(base: string, value: string): string {
 // in `CASE WHEN … THEN true ELSE false END`. One operand mention, so this costs
 // nothing in query length.
 export function stripNaNSql(expr: string): string {
+logger.debug(`>>> Entering stripNaNSql(expr=${expr})`);
+logger.debug(`<<< Exiting stripNaNSql(expr=${expr})`);
   return `NULLIF(${expr}, 'NaN'::${IEEE_TYPE})`;
 }
 
@@ -113,5 +133,7 @@ export function stripNaNSql(expr: string): string {
 // dropped to NULL and skipped here instead. This is the only consumer that
 // needs it — filters, sorts and group keys all want the value itself.
 export function excludeNonFiniteSql(expr: string): string {
+logger.debug(`>>> Entering excludeNonFiniteSql(expr=${expr})`);
+logger.debug(`<<< Exiting excludeNonFiniteSql(expr=${expr})`);
   return `(CASE WHEN ${isFiniteSql(expr)} THEN (${expr}) END)`;
 }

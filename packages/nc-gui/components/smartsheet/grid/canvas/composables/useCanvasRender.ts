@@ -50,6 +50,7 @@ import type { RenderTagProps } from '../utils/types'
 import { getSafe2DContext } from '../utils/safeCanvas'
 import type { MarkdownLoader } from '../loaders/markdownLoader'
 import type { GridRemoteFieldMap, GridRemoteFocus, GridRemoteFocusMap, GridRemoteRecordMap } from '~/lib/types'
+const logger = NcDebug.initLogger()
 
 export function useCanvasRender({
   width,
@@ -257,6 +258,8 @@ export function useCanvasRender({
   // bar in renderRowMeta and the remote-record bar, which shifts right when both land on
   // the same row so neither is lost.
   function isExpandedPanelRow(row: Row) {
+	logger.debug(`>>> Entering isExpandedPanelRow(row=${row})`);
+	logger.debug(`<<< Exiting isExpandedPanelRow(row=${row})`);
     return (
       expandedPanelRowIndex.value === row.rowMeta.rowIndex &&
       expandedPanelPath.value !== null &&
@@ -270,6 +273,7 @@ export function useCanvasRender({
   const { isDark, getColor } = useTheme()
 
   function renderInterfaceFieldMenuButton(ctx: CanvasRenderingContext2D, x: number, centerY: number) {
+	logger.debug(`>>> Entering renderInterfaceFieldMenuButton(ctx=${ctx},x=${x},centerY=${centerY})`);
     const w = 22
     const h = 16
 
@@ -280,6 +284,7 @@ export function useCanvasRender({
     ctx.fill()
     ctx.restore()
 
+	logger.debug(`<<< Exiting renderInterfaceFieldMenuButton(ctx=${ctx},x=${x},centerY=${centerY})`);
     spriteLoader.renderIcon(ctx, {
       icon: 'ncMoreHorizontal',
       size: 14,
@@ -291,13 +296,16 @@ export function useCanvasRender({
 
   /** 1px brand outline around the active header cell (interface builder). */
   function renderInterfaceActiveHeaderBorder(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number) {
+	logger.debug(`>>> Entering renderInterfaceActiveHeaderBorder(ctx=${ctx},x=${x},y=${y},w=${w},h=${h})`);
     ctx.save()
     ctx.beginPath()
     ctx.roundRect(x + 1.5, y + 1.5, w - 3, h - 3, 6)
     ctx.strokeStyle = getColor(themeV4Colors.brand['500'], themeV4Colors.brand['400'])
     ctx.lineWidth = 1
+	logger.debug(`renderInterfaceActiveHeaderBorder(ctx=${ctx},x=${x},y=${y},w=${w},h=${h}): ctx.lineWidth → ${ctx.lineWidth}`);
     ctx.stroke()
     ctx.restore()
+	logger.debug(`<<< Exiting renderInterfaceActiveHeaderBorder(ctx=${ctx},x=${x},y=${y},w=${w},h=${h})`);
   }
 
   // Canvas can't read CSS vars; when a white-label brand colour is set, tint the
@@ -325,6 +333,7 @@ export function useCanvasRender({
   const isSelectedAllRecords = computed(() => vSelectedAllRecords.value && ncIsEmptyObject(vSelectedAllRecordsSkipPks.value))
 
   const drawShimmerEffect = (ctx: CanvasRenderingContext2D, x: number, y: number, width: number, rowIdx: number) => {
+	logger.debug(`>>> Entering drawShimmerEffect(ctx=${ctx},x=${x},y=${y},width=${width},rowIdx=${rowIdx})`);
     ctx.save()
 
     width = Math.min(width, rowIdx % 2 === 0 ? 124 : 144) - 24
@@ -337,6 +346,7 @@ export function useCanvasRender({
     ctx.clip()
 
     ctx.restore()
+	logger.debug(`<<< Exiting drawShimmerEffect(ctx=${ctx},x=${x},y=${y},width=${width},rowIdx=${rowIdx})`);
   }
 
   function extractGroupPaths(
@@ -369,6 +379,7 @@ export function useCanvasRender({
   // groups so it sits on top of cell backgrounds, but before the header
   // (which has its own tint and clips the overlay's top edge anyway).
   function renderSelectedColumnsOverlay(ctx: CanvasRenderingContext2D) {
+	logger.debug(`>>> Entering renderSelectedColumnsOverlay(ctx=${ctx})`);
     if (!selectedHeaderColumnIds.value.size) return
 
     const _scrollLeft = scrollLeft.value
@@ -401,6 +412,7 @@ export function useCanvasRender({
         const rawX = xOffset - _scrollLeft
         const clampedX = Math.max(rawX, fixedColsWidth.value)
         const clampedWidth = rawX + width - clampedX
+		logger.debug(`renderSelectedColumnsOverlay(ctx=${ctx}): clampedX → ${clampedX}`);
         if (clampedWidth > 0) {
           ctx.fillRect(clampedX, bodyTop, clampedWidth, bodyHeight)
         }
@@ -417,6 +429,7 @@ export function useCanvasRender({
       for (const column of fixedCols.value) {
         const width = parseCellWidth(column.width)
         if (column.columnObj?.id && selectedHeaderColumnIds.value.has(column.columnObj.id)) {
+		logger.debug(`renderSelectedColumnsOverlay(ctx=${ctx}): width → ${width}`);
           ctx.fillRect(fixedXOffset, bodyTop, width, bodyHeight)
         }
         fixedXOffset += width
@@ -424,6 +437,7 @@ export function useCanvasRender({
     }
 
     ctx.restore()
+	logger.debug(`<<< Exiting renderSelectedColumnsOverlay(ctx=${ctx})`);
   }
 
   function renderHeader(
@@ -1032,13 +1046,16 @@ export function useCanvasRender({
       col: CanvasGridColumn
     } | null,
   ) => {
+	logger.debug(`>>> Entering renderActiveState(ctx=${ctx},activeState=${activeState})`);
     if (!activeState) return
 
     const fixedWidth = columns.value.filter((col) => col.fixed).reduce((sum, col) => sum + parseCellWidth(col.width), 0)
     const isInFixedArea = activeState.x <= fixedWidth
+	logger.debug(`renderActiveState(ctx=${ctx},activeState=${activeState}): fixedWidth → ${fixedWidth}`);
 
     let borderColor = getColor(themeV4Colors.brand['500'])
 
+	logger.debug(`renderActiveState(ctx=${ctx},activeState=${activeState}): borderColor → ${borderColor}`);
     if (activeState.col.isSyncedColumn && !isPublic.value) {
       borderColor = getColor(themeV4Colors.gray['400'])
 
@@ -1076,6 +1093,7 @@ export function useCanvasRender({
 
       const isHovered = isBoxHovered(boxRect, mousePosition)
 
+	logger.debug(`renderActiveState(ctx=${ctx},activeState=${activeState}): isHovered → ${isHovered}`);
       // `inlineEditDisabled` is an interface element config choice, NOT a
       // permission denial — keep the read-only gray border but skip the
       // "Edit restricted" tooltip.
@@ -1098,6 +1116,7 @@ export function useCanvasRender({
         borderWidth: 1,
       })
       ctx.lineWidth = 1
+	logger.debug(`renderActiveState(ctx=${ctx},activeState=${activeState}): ctx.lineWidth → ${ctx.lineWidth}`);
       return
     }
 
@@ -1118,19 +1137,23 @@ export function useCanvasRender({
         borderWidth: 1,
       })
       ctx.lineWidth = 1
+	logger.debug(`<<< Exiting renderActiveState(ctx=${ctx},activeState=${activeState})`);
     }
   }
 
   const calculateXPosition = (colIndex: number) => {
+	logger.debug(`>>> Entering calculateXPosition(colIndex=${colIndex})`);
     let xPos = 0
     for (let i = 0; i < colIndex; i++) {
       xPos += parseCellWidth(columns.value[i]?.width)
     }
     // add additional 1 px if the column is non-fixed since there is a border between fixed and non-fixed columns
+	logger.debug(`<<< Exiting calculateXPosition(colIndex=${colIndex})`);
     return xPos + (columns.value[colIndex]?.fixed ? 0 : 1)
   }
 
   const calculateSelectionWidth = (startCol: number, endCol: number) => {
+	logger.debug(`>>> Entering calculateSelectionWidth(startCol=${startCol},endCol=${endCol})`);
     let width = 0
     let includeNonFixed = false
     let isIncludeFixed = false
@@ -1140,12 +1163,15 @@ export function useCanvasRender({
       isIncludeFixed = isIncludeFixed || !!columns.value[i]?.fixed
     }
     // add additional 1 px if the columns include both fixed and non-fixed columns
+	logger.debug(`<<< Exiting calculateSelectionWidth(startCol=${startCol},endCol=${endCol})`);
     return width + (includeNonFixed && isIncludeFixed ? 1 : 0)
   }
 
   const renderFillHandle = (ctx: CanvasRenderingContext2D) => {
+	logger.debug(`>>> Entering renderFillHandle(ctx=${ctx})`);
     const fillHandler = getFillHandlerPosition()
     const groupPath = activeCell?.value.path
+	logger.debug(`renderFillHandle(ctx=${ctx}): fillHandler → ${fillHandler}`);
 
     if (!fillHandler) return true
 
@@ -1191,6 +1217,7 @@ export function useCanvasRender({
     const handleSize = fillHandler.size
     const handleCenterX = fillHandler.x + (fillHandler.fixedCol ? 0 : 1)
     const handleCenterY = fillHandler.y
+	logger.debug(`renderFillHandle(ctx=${ctx}): handleCenterX → ${handleCenterX}`);
     ctx.fillRect(handleCenterX - handleSize / 2, handleCenterY - handleSize / 2, handleSize, handleSize)
 
     // check if the fill handle is hovered
@@ -1205,6 +1232,7 @@ export function useCanvasRender({
       setCursor('crosshair')
     }
 
+	logger.debug(`<<< Exiting renderFillHandle(ctx=${ctx})`);
     return true
   }
 
@@ -1227,6 +1255,8 @@ export function useCanvasRender({
     const isRowCellSelected =
       activeCell.value.row === row.rowMeta.rowIndex && comparePath(activeCell.value.path, row?.rowMeta?.path)
     const isDisabled = !vSelectedAllRecords.value && !row.rowMeta.selected && selectedRows.value.length >= MAX_SELECTED_ROWS
+	logger.debug(`renderRowMeta(ctx=${ctx},row=${row},xOffset=${xOffset},yOffset=${yOffset},width=${width},rowColor=${rowColor}): isHover → ${isHover}`);
+	logger.debug(`renderRowMeta(ctx=${ctx},row=${row},xOffset=${xOffset},yOffset=${yOffset},width=${width},rowColor=${rowColor}): isChecked → ${isChecked}`);
 
     if (rowColor) {
       ctx.fillStyle = rowColor
@@ -1252,6 +1282,7 @@ export function useCanvasRender({
      */
     if (readOnly.value || isMobileMode.value || !(isHover || isChecked || isRowCellSelected)) {
       let rowIndexFontSize = '13px'
+	logger.debug(`renderRowMeta(ctx=${ctx},row=${row},xOffset=${xOffset},yOffset=${yOffset},width=${width},rowColor=${rowColor}): rowIndexFontSize → ${rowIndexFontSize}`);
 
       if (row.rowMeta.rowIndex! + 1 >= 1000) {
         rowIndexFontSize = '12px'
@@ -1332,6 +1363,7 @@ export function useCanvasRender({
     }
 
     const hasSaveError = row.rowMeta?.saveError?.reason === 'missingRequired'
+	logger.debug(`renderRowMeta(ctx=${ctx},row=${row},xOffset=${xOffset},yOffset=${yOffset},width=${width},rowColor=${rowColor}): hasSaveError → ${hasSaveError}`);
 
     /**
      * 4. Render save-error marker OR comment-count bubble OR expand icon —
@@ -1375,7 +1407,9 @@ export function useCanvasRender({
         setCursor,
       })
       if (isErrorHovered) {
+		logger.debug(`renderRowMeta(ctx=${ctx},row=${row},xOffset=${xOffset},yOffset=${yOffset},width=${width},rowColor=${rowColor}): isErrorHovered → ${isErrorHovered}`);
         const plural = missingFields.length === 1 ? '' : 's'
+		logger.debug(`renderRowMeta(ctx=${ctx},row=${row},xOffset=${xOffset},yOffset=${yOffset},width=${width},rowColor=${rowColor}): plural → ${plural}`);
         const visibleTitles = new Set(columns.value.map((c) => c.title))
         const hiddenMissing = missingFields.filter((f) => !visibleTitles.has(f))
         tryShowTooltip({
@@ -1395,10 +1429,14 @@ export function useCanvasRender({
       const reduceFontSize = row.rowMeta.commentCount > 99
       const commentCount = reduceFontSize ? '99+' : row.rowMeta.commentCount.toString()
 
+	logger.debug(`renderRowMeta(ctx=${ctx},row=${row},xOffset=${xOffset},yOffset=${yOffset},width=${width},rowColor=${rowColor}): commentCount → ${commentCount}`);
       const bubbleHeight = 18
       const y = yOffset + (rowHeight.value - bubbleHeight) / 2
+	logger.debug(`renderRowMeta(ctx=${ctx},row=${row},xOffset=${xOffset},yOffset=${yOffset},width=${width},rowColor=${rowColor}): y → ${y}`);
 
       const _renderSingleLineText = (xOffset: number, render = false) => {
+		logger.debug(`>>> Entering _renderSingleLineText(xOffset=${xOffset},render=${render})`);
+		logger.debug(`<<< Exiting _renderSingleLineText(xOffset=${xOffset},render=${render})`);
         return renderSingleLineText(ctx, {
           x: xOffset,
           y,
@@ -1417,6 +1455,7 @@ export function useCanvasRender({
 
       const bubbleWidth = Math.max(20, commentCountWidth + (reduceFontSize ? 6 : 8))
 
+	logger.debug(`renderRowMeta(ctx=${ctx},row=${row},xOffset=${xOffset},yOffset=${yOffset},width=${width},rowColor=${rowColor}): bubbleWidth → ${bubbleWidth}`);
       const x = xOffset + width - 4 - bubbleWidth - rowColouringBoxTotalWidth
 
       const isExpandHovered = isBoxHovered(
@@ -1509,6 +1548,7 @@ export function useCanvasRender({
   }
 
   const renderUpgradeModalInline = (ctx: CanvasRenderingContext2D, yOffset: number) => {
+	logger.debug(`>>> Entering renderUpgradeModalInline(ctx=${ctx},yOffset=${yOffset})`);
     if (!removeInlineAddRecord.value) return
 
     yOffset = yOffset + 120
@@ -1548,9 +1588,11 @@ export function useCanvasRender({
       textAlign: 'center',
     })
 
+	logger.debug(`renderUpgradeModalInline(ctx=${ctx},yOffset=${yOffset}): totalRecords → ${totalRecords}`);
     yOffset = yOffset + subtitleLines.length * 20 + 20
 
     const renderLearnMoreBtn = (render = false, xOffset: number = width.value / 2) => {
+	logger.debug(`<<< Exiting renderLearnMoreBtn(render=${render},xOffset=${xOffset})`);
       return renderSingleLineText(ctx, {
         x: xOffset + 10,
         y: yOffset,
@@ -1566,6 +1608,7 @@ export function useCanvasRender({
     }
 
     const renderUpgradeBtn = (render = false, xOffset: number = width.value / 2) => {
+	logger.debug(`<<< Exiting renderUpgradeBtn(render=${render},xOffset=${xOffset})`);
       return renderSingleLineText(ctx, {
         x: xOffset + 10,
         y: yOffset,
@@ -1582,8 +1625,10 @@ export function useCanvasRender({
 
     const learnMoreBtnInfo = renderLearnMoreBtn(false)
 
+	logger.debug(`renderUpgradeModalInline(ctx=${ctx},yOffset=${yOffset}): learnMoreBtnInfo → ${learnMoreBtnInfo}`);
     const UpgradeBtnInfo = renderUpgradeBtn(false)
 
+	logger.debug(`renderUpgradeModalInline(ctx=${ctx},yOffset=${yOffset}): UpgradeBtnInfo → ${UpgradeBtnInfo}`);
     /**
      * learn more button width + upgrade button width + gap
      */
@@ -1598,6 +1643,7 @@ export function useCanvasRender({
     )
 
     const _renderTag = (params: Partial<RenderTagProps>) => {
+	logger.debug(`>>> Entering _renderTag(params=${params})`);
       renderTag(ctx, {
         x: xOffSet,
         radius: 8,
@@ -1606,6 +1652,7 @@ export function useCanvasRender({
         width: 100,
         ...params,
       })
+	logger.debug(`<<< Exiting _renderTag(params=${params})`);
     }
 
     _renderTag({
@@ -1636,6 +1683,7 @@ export function useCanvasRender({
     if (isLearnMoreBtnHovered || isUpgradeBtnHovered) {
       setCursor('pointer')
     }
+	logger.debug(`<<< Exiting renderUpgradeModalInline(ctx=${ctx},yOffset=${yOffset})`);
   }
 
   // Pre-computed colors for renderRow — resolved once per frame, not per cell
@@ -1651,9 +1699,11 @@ export function useCanvasRender({
   }
 
   function _updateRowColors() {
+	logger.debug('>>> Entering _updateRowColors()');
     // When white-labelled with a brand colour, derive both selection tints from
     // the brand ramp; otherwise keep the exact default NocoDB blues.
     const whiteLabelled = !!brandColor.value
+	logger.debug('<<< Exiting _updateRowColors()');
     _rowColors = {
       selectionBg: whiteLabelled ? getColor(themeV4Colors.brand['50']) : getColor('#F6F7FE', themeV4Colors.brand['50']),
       selectionBgOnRowColor: whiteLabelled ? getColor(themeV4Colors.brand['500'], undefined, 0.05) : '#3366ff0d',
@@ -1706,11 +1756,13 @@ export function useCanvasRender({
   const RECORD_MARK_WIDTH = 3
 
   function collectRemoteRecord(pk: string | null | undefined, row: Row, x: number, y: number, height: number) {
+	logger.debug(`>>> Entering collectRemoteRecord(pk=${pk},row=${row},x=${x},y=${y},height=${height})`);
     if (!pk) return
     const map = remoteRecords.value
     if (!map.size) return
     const focuses = map.get(pk)
     if (!focuses?.length) return
+	logger.debug(`collectRemoteRecord(pk=${pk},row=${row},x=${x},y=${y},height=${height}): focuses → ${focuses}`);
 
     // This pass runs after renderRowMeta, so drawing the full strip would silently
     // replace the viewer's own side-panel bar — which in panel mode is their only cue for
@@ -1720,15 +1772,19 @@ export function useCanvasRender({
     // pass would draw over it.
     const shared = isExpandedPanelRow(row)
     const splitAt = shared ? Math.floor(height / 2) : 0
+	logger.debug(`collectRemoteRecord(pk=${pk},row=${row},x=${x},y=${y},height=${height}): shared → ${shared}`);
+	logger.debug(`collectRemoteRecord(pk=${pk},row=${row},x=${x},y=${y},height=${height}): splitAt → ${splitAt}`);
 
     // `x` must be the row-meta column's own left edge — the same origin renderRowMeta
     // draws the brand bar from, so the two share one lane. Callers pass it rather than
     // `initialXOffset`, which in flat views also carries the horizontal scroll offset and
     // would send the bar drifting out into the data area.
     remoteRecordMarks.push({ x: Math.max(0, x), y: y + splitAt, height: height - splitAt, focuses })
+	logger.debug(`<<< Exiting collectRemoteRecord(pk=${pk},row=${row},x=${x},y=${y},height=${height})`);
   }
 
   function drawRemoteRecordMarks(ctx: CanvasRenderingContext2D) {
+	logger.debug(`>>> Entering drawRemoteRecordMarks(ctx=${ctx})`);
     if (!remoteRecordMarks.length) return
     ctx.save()
     for (const mark of remoteRecordMarks) {
@@ -1737,9 +1793,11 @@ export function useCanvasRender({
       const primary = mark.focuses[0]
       if (!primary) continue
       ctx.fillStyle = primary.color
+	logger.debug(`drawRemoteRecordMarks(ctx=${ctx}): ctx.fillStyle → ${ctx.fillStyle}`);
       ctx.fillRect(mark.x, mark.y, RECORD_MARK_WIDTH, mark.height)
     }
     ctx.restore()
+	logger.debug(`<<< Exiting drawRemoteRecordMarks(ctx=${ctx})`);
   }
 
   /**
@@ -1784,11 +1842,13 @@ export function useCanvasRender({
   }
 
   function drawRemoteFocusBoxes(ctx: CanvasRenderingContext2D) {
+	logger.debug(`>>> Entering drawRemoteFocusBoxes(ctx=${ctx})`);
     if (!remoteFocusBoxes.length) return
 
     // `row_number` is always fixed, so fixedWidth is non-zero on every view.
     const fixedWidth = columns.value.filter((col) => col.fixed).reduce((sum, col) => sum + parseCellWidth(col.width), 0)
 
+	logger.debug(`drawRemoteFocusBoxes(ctx=${ctx}): fixedWidth → ${fixedWidth}`);
     for (const box of remoteFocusBoxes) {
       const primary = box.focuses[0]
       if (!primary) continue
@@ -1833,6 +1893,7 @@ export function useCanvasRender({
         ctx.lineTo(drawX + drawW - 1, box.y + 1 + size)
         ctx.closePath()
         ctx.fillStyle = color
+		logger.debug(`drawRemoteFocusBoxes(ctx=${ctx}): ctx.fillStyle → ${ctx.fillStyle}`);
         ctx.fill()
         ctx.restore()
         continue
@@ -1840,8 +1901,10 @@ export function useCanvasRender({
 
       const isEditing = box.focuses.some((f) => f.editing)
 
+	logger.debug(`drawRemoteFocusBoxes(ctx=${ctx}): isEditing → ${isEditing}`);
       if (isEditing) {
         ctx.globalAlpha = 0.1
+		logger.debug(`drawRemoteFocusBoxes(ctx=${ctx}): ctx.globalAlpha → ${ctx.globalAlpha}`);
         ctx.fillStyle = color
         ctx.fillRect(drawX, box.y, drawW, box.height)
         ctx.globalAlpha = 1
@@ -1857,7 +1920,9 @@ export function useCanvasRender({
       // Collaborator name label (bottom-right tab) — no avatar/emoji, just the name
       // so it's clear who's on the cell. While they're editing it reads "… is typing".
       const extra = box.focuses.length > 1 ? ` +${box.focuses.length - 1}` : ''
+	logger.debug(`drawRemoteFocusBoxes(ctx=${ctx}): extra → ${extra}`);
       const labelFont = '600 11px Inter'
+	logger.debug(`drawRemoteFocusBoxes(ctx=${ctx}): labelFont → ${labelFont}`);
       const padX = 5
       const labelH = 16
       // The label is drawn INSIDE the cell over its content, so sizing it to the cell
@@ -1867,6 +1932,7 @@ export function useCanvasRender({
       const maxLabelW = Math.min(drawW - 2, Math.max(140, ((drawW - 2) * 3) / 4))
       const maxTextW = Math.max(0, maxLabelW - padX * 2)
       // Truncate the NAME, never the suffixes: "is typing…" / "+N" are the states the
+	logger.debug(`drawRemoteFocusBoxes(ctx=${ctx}): maxLabelW → ${maxLabelW}`);
       // label exists to show, and composing before truncating lets a long name push
       // them out entirely.
       const suffixW = renderSingleLineText(ctx, {
@@ -1908,6 +1974,7 @@ export function useCanvasRender({
 
       ctx.restore()
     }
+	logger.debug(`<<< Exiting drawRemoteFocusBoxes(ctx=${ctx})`);
   }
 
   function renderRow(
@@ -2377,13 +2444,16 @@ export function useCanvasRender({
   }
 
   function renderRows(ctx: CanvasRenderingContext2D) {
+	logger.debug(`>>> Entering renderRows(ctx=${ctx})`);
     const { end: endRowIndex } = rowSlice.value
     const { start: startColIndex, end: endColIndex } = colSlice.value
     const startRowIndex = Math.floor(scrollTop.value / rowHeight.value)
 
+	logger.debug(`renderRows(ctx=${ctx}): startRowIndex → ${startRowIndex}`);
     const _headerRowHeight = headerRowHeight.value
     const visibleCols = columns.value.slice(startColIndex, endColIndex)
     let yOffset = -partialRowHeight.value + _headerRowHeight + 1
+	logger.debug(`renderRows(ctx=${ctx}): visibleCols → ${visibleCols}`);
 
     let activeState: {
       col: any
@@ -2429,21 +2499,29 @@ export function useCanvasRender({
 
     for (let rowIdx = startRowIndex; rowIdx < endRowIndex; rowIdx++) {
       if (yOffset + _rowH > 0 && yOffset < _height && (!_removeInlineAddRecord || rowIdx <= EXTERNAL_SOURCE_TOTAL_ROWS)) {
+		logger.debug(`renderRows(ctx=${ctx}): dataCache → ${dataCache}`);
         const row = _cachedRows.get(rowIdx)
 
+		logger.debug(`renderRows(ctx=${ctx}): row → ${row}`);
         const nextRow = rowIdx + 1 < endRowIndex ? _cachedRows.get(rowIdx + 1) : null
+		logger.debug(`renderRows(ctx=${ctx}): nextRow → ${nextRow}`);
 
         if (rowIdx === _draggedRowIndex) {
           ctx.globalAlpha = 0.5
+		logger.debug(`renderRows(ctx=${ctx}): ctx.globalAlpha → ${ctx.globalAlpha}`);
         }
 
         const isRowHovered = _hoverRowIndex === rowIdx && comparePath(_hoverRowPath, row?.rowMeta?.path)
         const isRowCellSelected = _activeCellRow === rowIdx && comparePath(_activeCellPath, row?.rowMeta?.path)
         const rowColor = row?.row ? row.rowMeta.rowBgColor : null
+		logger.debug(`renderRows(ctx=${ctx}): isRowHovered → ${isRowHovered}`);
+		logger.debug(`renderRows(ctx=${ctx}): isRowCellSelected → ${isRowCellSelected}`);
 
         const isNextRowHovered = _hoverRowIndex === rowIdx + 1 && comparePath(_hoverRowPath, row?.rowMeta?.path)
         const isNextRowCellSelected = _activeCellRow === rowIdx + 1 && comparePath(_activeCellPath, row?.rowMeta?.path)
         const isNextRowSelected = nextRow && nextRow.rowMeta.selected
+		logger.debug(`renderRows(ctx=${ctx}): isNextRowHovered → ${isNextRowHovered}`);
+		logger.debug(`renderRows(ctx=${ctx}): isNextRowCellSelected → ${isNextRowCellSelected}`);
 
         // Apply row coloring at row level to avoid redundant per-cell background fills.
         // When a row has a bg color, drawing it here once saves ~15 fillRect calls per row.
@@ -2492,6 +2570,7 @@ export function useCanvasRender({
             ? colorBorderDark
             : colorBorderMedium
         ctx.lineWidth = 1
+		logger.debug(`renderRows(ctx=${ctx}): ctx.lineWidth → ${ctx.lineWidth}`);
         ctx.beginPath()
         ctx.moveTo(0, yOffset + _rowH)
         ctx.lineTo(adjustedWidth, yOffset + _rowH)
@@ -2531,6 +2610,7 @@ export function useCanvasRender({
       ctx.fillRect(0, yOffset, adjustedWidth, _headerRowHeight)
       // Bottom border for new row
       ctx.strokeStyle = _rowColors.borderLight
+	logger.debug(`renderRows(ctx=${ctx}): ctx.strokeStyle → ${ctx.strokeStyle}`);
       ctx.beginPath()
       ctx.moveTo(0, yOffset + _headerRowHeight)
       ctx.lineTo(adjustedWidth, yOffset + _headerRowHeight)
@@ -2576,6 +2656,7 @@ export function useCanvasRender({
     if (warningRow) {
       const orange = getColor(themeV4Colors.yellow['500'])
       // Warning top border
+	logger.debug(`renderRows(ctx=${ctx}): orange → ${orange}`);
       ctx.strokeStyle = 'orange'
       ctx.beginPath()
       ctx.moveTo(0, warningRow.yOffset)
@@ -2611,11 +2692,15 @@ export function useCanvasRender({
     for (const { rowIndex, column } of renderRedBorders) {
       if (editEnabled.value?.column?.id === column.id && editEnabled.value?.rowIndex === rowIndex) continue
       const yOffset = -partialRowHeight.value + 33 + (rowIndex - rowSlice.value.start) * rowHeight.value
+	logger.debug(`renderRows(ctx=${ctx}): yOffset → ${yOffset}`);
       const xOffset = calculateXPosition(columnIdToIndex.value.get(column.id!) ?? -1)
       const width = parseCellWidth(column.width)
 
+	logger.debug(`renderRows(ctx=${ctx}): xOffset → ${xOffset}`);
+	logger.debug(`renderRows(ctx=${ctx}): width → ${width}`);
       const fixedWidth = columns.value.filter((col) => col.fixed).reduce((sum, col) => sum + parseCellWidth(col.width), 1)
 
+	logger.debug(`renderRows(ctx=${ctx}): fixedWidth → ${fixedWidth}`);
       const isInFixedArea = xOffset - scrollLeft.value <= fixedWidth
 
       ctx.strokeStyle = getColor(themeV4Colors.red['500'])
@@ -2644,15 +2729,18 @@ export function useCanvasRender({
     renderFillHandle(ctx)
     renderUpgradeModalInline(ctx, yOffset)
 
+	logger.debug(`<<< Exiting renderRows(ctx=${ctx})`);
     return activeState
   }
 
   const renderColumnDragIndicator = (ctx: CanvasRenderingContext2D) => {
+	logger.debug(`>>> Entering renderColumnDragIndicator(ctx=${ctx})`);
     if (!dragOver.value || !isViewOperationsAllowed.value) return
 
     // Edge the field would land on — right of the drop target, so a drop on the
     // display value shows at its right edge (that is where it inserts)
     const edgeIndex = getColumnDropTargetIndex(columns.value, dragOver.value.index) + 1
+	logger.debug(`renderColumnDragIndicator(ctx=${ctx}): edgeIndex → ${edgeIndex}`);
 
     let xPosition = 0
     for (let i = 0; i < edgeIndex; i++) {
@@ -2661,27 +2749,32 @@ export function useCanvasRender({
 
     const width = parseCellWidth(columns.value[edgeIndex - 1]?.width)
 
+	logger.debug(`renderColumnDragIndicator(ctx=${ctx}): width → ${width}`);
     // Fixed columns render at absolute x — no scroll offset for in-band targets
     const drawX = columns.value[dragOver.value.index]?.fixed ? xPosition : xPosition - scrollLeft.value
 
     // Draw a Ghost Column
     ctx.fillStyle = getColor(themeV4Colors.gray['100'])
     ctx.globalAlpha = 0.6
+	logger.debug(`renderColumnDragIndicator(ctx=${ctx}): ctx.globalAlpha → ${ctx.globalAlpha}`);
 
     ctx.fillRect(drawX, 0, width, height.value)
     ctx.globalAlpha = 1
 
     ctx.strokeStyle = getColor(themeV4Colors.brand['500'])
     ctx.lineWidth = 2
+	logger.debug(`renderColumnDragIndicator(ctx=${ctx}): ctx.lineWidth → ${ctx.lineWidth}`);
     ctx.beginPath()
     ctx.moveTo(drawX, 0)
     ctx.lineTo(drawX, height.value)
     ctx.stroke()
+	logger.debug(`<<< Exiting renderColumnDragIndicator(ctx=${ctx})`);
   }
 
   // Vertical guideline shown during a multi-field resize. Widths aren't changed
   // until mouseup, so this marker is the only feedback that tracks the pointer.
   const renderColumnResizeMarker = (ctx: CanvasRenderingContext2D) => {
+	logger.debug(`>>> Entering renderColumnResizeMarker(ctx=${ctx})`);
     if (!resizeMarker.value) return
 
     const x = resizeMarker.value.x
@@ -2689,17 +2782,20 @@ export function useCanvasRender({
     ctx.save()
     ctx.strokeStyle = getColor(themeV4Colors.brand['500'])
     ctx.lineWidth = 2
+	logger.debug(`renderColumnResizeMarker(ctx=${ctx}): ctx.lineWidth → ${ctx.lineWidth}`);
     ctx.beginPath()
     ctx.moveTo(x, 0)
     ctx.lineTo(x, height.value)
     ctx.stroke()
     ctx.restore()
+	logger.debug(`<<< Exiting renderColumnResizeMarker(ctx=${ctx})`);
   }
 
   // Always-visible freeze boundary: a full-height line (header → footer, past
   // the last row) one shade darker than column borders, so the frozen region
   // reads without hovering or scrolling. Scroll adds the elevation tint.
   const renderFreezeBoundary = (ctx: CanvasRenderingContext2D) => {
+	logger.debug(`>>> Entering renderFreezeBoundary(ctx=${ctx})`);
     if (!fixedCols.value.length) return
 
     // +0.5 keeps the 1px stroke crisp on non-retina displays
@@ -2708,6 +2804,7 @@ export function useCanvasRender({
     ctx.save()
     ctx.strokeStyle = getColor(themeV4Colors.gray['300'])
     ctx.lineWidth = 1
+	logger.debug(`renderFreezeBoundary(ctx=${ctx}): ctx.lineWidth → ${ctx.lineWidth}`);
     ctx.beginPath()
     ctx.moveTo(x, 0)
     ctx.lineTo(x, height.value)
@@ -2718,11 +2815,13 @@ export function useCanvasRender({
       ctx.fillRect(x, 0, 4, height.value)
     }
     ctx.restore()
+	logger.debug(`<<< Exiting renderFreezeBoundary(ctx=${ctx})`);
   }
 
   // Freeze divider affordance: grip pill on hover, full-height guideline while
   // dragging (snapped to the previewed field boundary).
   const renderFreezeDivider = (ctx: CanvasRenderingContext2D) => {
+	logger.debug(`>>> Entering renderFreezeDivider(ctx=${ctx})`);
     if (!canAdjustFrozen.value) return
 
     const dragging = freezeDrag.value
@@ -2736,6 +2835,7 @@ export function useCanvasRender({
 
     ctx.strokeStyle = getColor(themeV4Colors.brand['500'])
     ctx.lineWidth = 1
+	logger.debug(`renderFreezeDivider(ctx=${ctx}): ctx.lineWidth → ${ctx.lineWidth}`);
     ctx.beginPath()
     ctx.moveTo(x + 0.5, dragging ? 0 : top)
     ctx.lineTo(x + 0.5, bottom)
@@ -2749,6 +2849,7 @@ export function useCanvasRender({
       backgroundColor: getColor(themeV4Colors.brand['500']),
     })
 
+	logger.debug(`renderFreezeDivider(ctx=${ctx}): gripY → ${gripY}`);
     ctx.restore()
 
     const gripRect = { x: x - 5, y: gripY, width: 10, height: gripHeight }
@@ -2781,9 +2882,11 @@ export function useCanvasRender({
       rect: gripRect,
       placement: 'right',
     })
+	logger.debug(`<<< Exiting renderFreezeDivider(ctx=${ctx})`);
   }
 
   function renderAggregations(ctx: CanvasRenderingContext2D) {
+	logger.debug(`>>> Entering renderAggregations(ctx=${ctx})`);
     // Snapshot reactive values once at the top of the pass so every offset within
     // this footer pass is computed against the same values — guards against any
     // mid-render mutation desyncing the per-cell rect, clip, and fillText calls
@@ -2800,6 +2903,7 @@ export function useCanvasRender({
     // Top border
     ctx.beginPath()
     ctx.strokeStyle = _rowColors.borderMedium
+	logger.debug(`renderAggregations(ctx=${ctx}): ctx.strokeStyle → ${ctx.strokeStyle}`);
     ctx.moveTo(0, _height - AGGREGATION_HEIGHT - 0.5)
     ctx.lineTo(_width, _height - AGGREGATION_HEIGHT - 0.5)
     ctx.stroke()
@@ -2816,6 +2920,7 @@ export function useCanvasRender({
 
     const visibleCols = columns.value.slice(startColIndex, endColIndex)
     let xOffset = initialOffset
+	logger.debug(`renderAggregations(ctx=${ctx}): visibleCols → ${visibleCols}`);
 
     visibleCols.forEach((column) => {
       const width = parseCellWidth(column.width)
@@ -2854,9 +2959,12 @@ export function useCanvasRender({
         ctx.clip()
 
         ctx.textBaseline = 'middle'
+		logger.debug(`renderAggregations(ctx=${ctx}): ctx.textBaseline → ${ctx.textBaseline}`);
         ctx.textAlign = 'right'
+		logger.debug(`renderAggregations(ctx=${ctx}): ctx.textAlign → ${ctx.textAlign}`);
 
         ctx.font = '600 12px Inter'
+		logger.debug(`renderAggregations(ctx=${ctx}): ctx.font → ${ctx.font}`);
         const aggWidth = ctx.measureText(aggregationValue ?? '').width
         if (column.agg_prefix) {
           ctx.font = '400 12px Inter'
@@ -2933,6 +3041,8 @@ export function useCanvasRender({
       const rowNumberCol = fixedCols.value.find((col) => col.id === 'row_number')
       const firstFixedCol = fixedCols.value.find((col) => col.id !== 'row_number')
 
+	logger.debug(`renderAggregations(ctx=${ctx}): rowNumberCol → ${rowNumberCol}`);
+	logger.debug(`renderAggregations(ctx=${ctx}): firstFixedCol → ${firstFixedCol}`);
       if (rowNumberCol && firstFixedCol) {
         const mergedWidth = parseCellWidth(rowNumberCol.width) + parseCellWidth(firstFixedCol.width)
         const isHovered = isBoxHovered(
@@ -2945,6 +3055,7 @@ export function useCanvasRender({
           mousePosition,
         )
 
+		logger.debug(`renderAggregations(ctx=${ctx}): mergedWidth → ${mergedWidth}`);
         ctx.fillStyle =
           isHovered && isViewOperationsAllowed.value ? getColor(themeV4Colors.gray['100']) : getColor(themeV4Colors.gray['50'])
         ctx.fillRect(xOffset, _height - AGGREGATION_HEIGHT, mergedWidth, AGGREGATION_HEIGHT)
@@ -2995,6 +3106,7 @@ export function useCanvasRender({
           }
 
           const w = ctx.measureText(aggregationValue ?? '').width
+		logger.debug(`renderAggregations(ctx=${ctx}): w → ${w}`);
           availWidth -= w
           ctx.restore()
         } else if (isHovered && isViewOperationsAllowed.value && !isMmTable) {
@@ -3085,6 +3197,7 @@ export function useCanvasRender({
         })
 
         const isRlsEnabled = parseProp(meta.value?.meta)?.is_rls_enabled === true
+		logger.debug(`renderAggregations(ctx=${ctx}): isRlsEnabled → ${isRlsEnabled}`);
 
         if (isRlsEnabled) {
           const shieldX = xOffset + 8 + recordCountResult.width + 6
@@ -3197,7 +3310,11 @@ export function useCanvasRender({
         })
 
         ctx.shadowColor = 'transparent'
+		logger.debug(`renderAggregations(ctx=${ctx}): ctx.shadowColor → ${ctx.shadowColor}`);
+		logger.debug(`renderAggregations(ctx=${ctx}): ctx.shadowOffsetX → ${ctx.shadowOffsetX}`);
+		logger.debug(`renderAggregations(ctx=${ctx}): ctx.shadowOffsetY → ${ctx.shadowOffsetY}`);
         ctx.shadowBlur = 0
+		logger.debug(`renderAggregations(ctx=${ctx}): ctx.shadowBlur → ${ctx.shadowBlur}`);
         ctx.shadowOffsetX = 0
         ctx.shadowOffsetY = 0
       }
@@ -3205,6 +3322,7 @@ export function useCanvasRender({
   }
 
   const renderRowDragPreview = (ctx: CanvasRenderingContext2D, path: Array<number> = []) => {
+	logger.debug(`>>> Entering renderRowDragPreview(ctx=${ctx},path=${path})`);
     if (!isDragging.value || draggedRowIndex.value === null || targetRowIndex.value === null) return
 
     const _headerRowHeight = headerRowHeight.value
@@ -3230,6 +3348,7 @@ export function useCanvasRender({
     // First render the blue line indicator
     ctx.strokeStyle = getColor(themeV4Colors.brand['500'])
     ctx.lineWidth = 2
+	logger.debug(`renderRowDragPreview(ctx=${ctx},path=${path}): ctx.lineWidth → ${ctx.lineWidth}`);
     ctx.beginPath()
     // pass x offset based on number of group level(8px padding and 1px border)
     ctx.moveTo(groupByColumns.value.length * 13, targetRowLine)
@@ -3255,7 +3374,10 @@ export function useCanvasRender({
 
     ctx.shadowColor = 'rgba(0, 0, 0, 0.10)'
     ctx.shadowBlur = 16
+	logger.debug(`renderRowDragPreview(ctx=${ctx},path=${path}): ctx.shadowBlur → ${ctx.shadowBlur}`);
+	logger.debug(`renderRowDragPreview(ctx=${ctx},path=${path}): ctx.shadowOffsetX → ${ctx.shadowOffsetX}`);
     ctx.shadowOffsetY = 12
+	logger.debug(`renderRowDragPreview(ctx=${ctx},path=${path}): ctx.shadowOffsetY → ${ctx.shadowOffsetY}`);
     ctx.shadowOffsetX = 0
 
     ctx.save()
@@ -3274,8 +3396,10 @@ export function useCanvasRender({
 
     const dataCache = getDataCache(path)
 
+	logger.debug(`renderRowDragPreview(ctx=${ctx},path=${path}): dataCache → ${dataCache}`);
     const row = dataCache.cachedRows.value.get(draggedRowIndex.value)
     if (row) {
+	logger.debug(`renderRowDragPreview(ctx=${ctx},path=${path}): row → ${row}`);
       let xOffset = xPos
       columns.value.forEach((column) => {
         const width = parseCellWidth(column.width)
@@ -3308,6 +3432,7 @@ export function useCanvasRender({
     }
 
     ctx.restore()
+	logger.debug(`<<< Exiting renderRowDragPreview(ctx=${ctx},path=${path})`);
   }
 
   function renderGroupRows(
@@ -3554,6 +3679,7 @@ export function useCanvasRender({
     }
 
     const postRenderCbk = () => {
+	logger.debug('>>> Entering postRenderCbk()');
       // render this at the end to avoid clipping
       for (const { rowIndex, column } of renderRedBorders) {
         if (
@@ -3567,8 +3693,11 @@ export function useCanvasRender({
         const xOffset = calculateXPosition(columnIdToIndex.value.get(column.id!) ?? -1)
         const width = parseCellWidth(column.width)
 
+		logger.debug(`postRenderCbk(): xOffset → ${xOffset}`);
+		logger.debug(`postRenderCbk(): width → ${width}`);
         const fixedWidth = columns.value.filter((col) => col.fixed).reduce((sum, col) => sum + parseCellWidth(col.width), 1)
 
+		logger.debug(`postRenderCbk(): fixedWidth → ${fixedWidth}`);
         const isInFixedArea = xOffset - scrollLeft.value <= fixedWidth
 
         ctx.strokeStyle = getColor(themeV4Colors.red['500'])
@@ -3597,6 +3726,7 @@ export function useCanvasRender({
 
       renderActiveState(ctx, activeState)
       renderFillHandle(ctx)
+	logger.debug('<<< Exiting postRenderCbk()');
     }
 
     if (rowsToFetch?.length) {
@@ -4304,6 +4434,7 @@ export function useCanvasRender({
   let lastDpr = 0
 
   function renderCanvas() {
+	logger.debug('>>> Entering renderCanvas()');
     // Update shared frame timestamp (avoids per-cell Date.now() calls in getCellRenderStore)
     updateFrameTimestamp()
 
@@ -4315,6 +4446,7 @@ export function useCanvasRender({
 
     const ctx = getSafe2DContext(canvas)
     if (!ctx) return
+	logger.debug(`renderCanvas(): ctx → ${ctx}`);
 
     // Snapshot reactive size values once per frame. If either is non-positive (a
     // transient state useElementSize can briefly report during layout shifts),
@@ -4328,6 +4460,8 @@ export function useCanvasRender({
     const targetWidth = Math.round(_width * dpr)
     const targetHeight = Math.round(_height * dpr)
 
+	logger.debug(`renderCanvas(): targetWidth → ${targetWidth}`);
+	logger.debug(`renderCanvas(): targetHeight → ${targetHeight}`);
     // Always sync CSS display size so the canvas matches the viewport.
     // This must happen outside the buffer-resize guard because Vue's template
     // binding (:width/:height) can reset canvas.width between renders, causing
@@ -4342,7 +4476,9 @@ export function useCanvasRender({
     // GPU buffer and adds 5-15ms of overhead per frame.
     if (canvas.width !== targetWidth || canvas.height !== targetHeight || lastDpr !== dpr) {
       canvas.width = targetWidth
+	logger.debug(`renderCanvas(): canvas.width → ${canvas.width}`);
       canvas.height = targetHeight
+	logger.debug(`renderCanvas(): canvas.height → ${canvas.height}`);
       lastDpr = dpr
       ctx.scale(dpr, dpr)
     } else {
@@ -4366,7 +4502,9 @@ export function useCanvasRender({
 
       elementMap.clear()
       remoteFocusBoxes.length = 0
+	logger.debug(`renderCanvas(): remoteFocusBoxes.length → ${remoteFocusBoxes.length}`);
       remoteRecordMarks.length = 0
+	logger.debug(`renderCanvas(): remoteRecordMarks.length → ${remoteRecordMarks.length}`);
       let postRenderCbk
 
       const _headerRowHeight = headerRowHeight.value
@@ -4376,6 +4514,7 @@ export function useCanvasRender({
       } else {
         ctx.save()
         ctx.fillStyle = baseColor.value
+		logger.debug(`renderCanvas(): ctx.fillStyle → ${ctx.fillStyle}`);
         ctx.fillRect(0, 0, _width, _height)
         ctx.restore()
 
@@ -4402,6 +4541,8 @@ export function useCanvasRender({
           const minIndex = Math.min(...missingChunks)
           const maxIndex = Math.max(...missingChunks)
 
+		logger.debug(`renderCanvas(): minIndex → ${minIndex}`);
+		logger.debug(`renderCanvas(): maxIndex → ${maxIndex}`);
           fetchMissingGroupChunks(minIndex, maxIndex)
         }
       }
@@ -4438,6 +4579,7 @@ export function useCanvasRender({
     } finally {
       ctx.restore()
     }
+	logger.debug('<<< Exiting renderCanvas()');
   }
 
   return {

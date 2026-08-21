@@ -42,11 +42,13 @@ const selectedColumnExtra = ref<any>()
 const duplicateDialogRef = ref<any>()
 
 const duplicateVirtualColumn = async () => {
+console.debug('>>> Entering duplicateVirtualColumn()');
   let columnCreatePayload = {}
 
   // generate duplicate column title
   const duplicateColumnTitle = getUniqueColumnName(`${column!.value.title} copy`, meta!.value!.columns!)
 
+console.debug(`duplicateVirtualColumn(): duplicateColumnTitle → ${duplicateColumnTitle}`);
   columnCreatePayload = {
     ...column!.value!,
     ...(column!.value.colOptions ?? {}),
@@ -68,8 +70,10 @@ const duplicateVirtualColumn = async () => {
 
     const currentColumnIndex = gridViewColumnList.findIndex((f) => f.fk_column_id === column!.value.id)
     let newColumnOrder
+	console.debug(`duplicateVirtualColumn(): currentColumnIndex → ${currentColumnIndex}`);
     if (currentColumnIndex === gridViewColumnList.length - 1) {
       newColumnOrder = gridViewColumnList[currentColumnIndex].order! + 1
+	logger.debug(`duplicateVirtualColumn(): newColumnOrder → ${newColumnOrder}`);
     } else {
       newColumnOrder = (gridViewColumnList[currentColumnIndex].order! + gridViewColumnList[currentColumnIndex + 1].order!) / 2
     }
@@ -98,6 +102,7 @@ const duplicateVirtualColumn = async () => {
 
     // message.success(t('msg.success.columnDuplicated'))
   } catch (e) {
+	console.error('Exception in duplicateVirtualColumn():', (e as Error).message, e);
     message.error(await extractSdkResponseErrorMsg(e))
   }
   // closing dropdown
@@ -105,6 +110,7 @@ const duplicateVirtualColumn = async () => {
 }
 
 const openDuplicateDlg = async () => {
+console.debug('>>> Entering openDuplicateDlg()');
   if (!column?.value) return
   if (
     column.value.uidt &&
@@ -128,8 +134,10 @@ const openDuplicateDlg = async () => {
 
     const currentColumnIndex = gridViewColumnList.findIndex((f) => f.fk_column_id === column!.value.id)
     let newColumnOrder
+	console.debug(`openDuplicateDlg(): currentColumnIndex → ${currentColumnIndex}`);
     if (currentColumnIndex === gridViewColumnList.length - 1) {
       newColumnOrder = gridViewColumnList[currentColumnIndex].order! + 1
+	logger.debug(`openDuplicateDlg(): newColumnOrder → ${newColumnOrder}`);
     } else {
       newColumnOrder = (gridViewColumnList[currentColumnIndex].order! + gridViewColumnList[currentColumnIndex + 1].order!) / 2
     }
@@ -153,16 +161,20 @@ const openDuplicateDlg = async () => {
 
     isOpen.value = false
   }
+console.debug('<<< Exiting openDuplicateDlg()');
 }
 
 // hide the field in view
 const hideField = async () => {
+console.debug('>>> Entering hideField()');
   if (isRequired.value) return
   isOpen.value = false
   emit('hideField')
+console.debug('<<< Exiting hideField()');
 }
 
 const handleDelete = () => {
+console.debug('>>> Entering handleDelete()');
   // closing the dropdown
   // when modal opens
   isOpen.value = false

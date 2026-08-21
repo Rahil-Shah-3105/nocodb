@@ -13,12 +13,14 @@ const {
 const { $e } = useNuxtApp()
 
 const goToToday = () => {
+console.debug('>>> Entering goToToday()');
   $e('c:calendar:calendar-today-btn', activeCalendarView.value)
   selectedDate.value = timezoneDayjs.dayjsTz()
   pageDate.value = timezoneDayjs.dayjsTz()
   selectedMonth.value = timezoneDayjs.dayjsTz()
   selectedDateRange.value = isDayAnchoredMode.value
     ? {
+		logger.debug(`goToToday(): selectedDateRange.value → ${selectedDateRange.value}`);
         // Day-anchored modes ('3day', custom + day-unit) anchor on today (not week-aligned).
         start: timezoneDayjs.dayjsTz().startOf('day'),
         end: timezoneDayjs
@@ -35,6 +37,7 @@ const goToToday = () => {
     behavior: 'smooth',
     block: 'center',
   })
+console.debug('<<< Exiting goToToday()');
 }
 </script>
 

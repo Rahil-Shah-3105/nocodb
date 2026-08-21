@@ -1,3 +1,4 @@
+const logger = NcDebug.initLogger()
 const jobsState = createGlobalState(() => {
   const baseJobs = ref<Record<string, JobType[]>>({})
   return { baseJobs }
@@ -36,10 +37,13 @@ export const useJobs = createSharedComposable(() => {
   })
 
   const getJobsForBase = (baseId: string) => {
+	logger.debug(`>>> Entering getJobsForBase(baseId=${baseId})`);
+	logger.debug(`<<< Exiting getJobsForBase(baseId=${baseId})`);
     return baseJobs.value[baseId] || []
   }
 
   const loadJobsForBase = async (baseId?: string) => {
+	logger.debug(`>>> Entering loadJobsForBase(baseId=${baseId})`);
     if (!baseId) {
       baseId = base.value.id
 
@@ -55,6 +59,7 @@ export const useJobs = createSharedComposable(() => {
     } else {
       baseJobs.value[baseId] = jobs || []
     }
+	logger.debug(`<<< Exiting loadJobsForBase(baseId=${baseId})`);
   }
 
   return {

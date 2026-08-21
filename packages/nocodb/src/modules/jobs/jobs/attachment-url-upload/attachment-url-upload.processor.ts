@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { Job } from 'bull';
 import type { AttachmentUrlUploadJobData } from '~/interface/Jobs';
+const logger = new Logger('CacheMgr');
 import { DataAttachmentV3Service } from '~/services/v3/data-attachment-v3.service';
 
 @Injectable()
@@ -10,6 +11,8 @@ export class AttachmentUrlUploadProcessor {
   ) {}
 
   async job(job: Job<AttachmentUrlUploadJobData>) {
+	logger.debug(`>>> Entering job(job=${job})`);
     await this.dataAttachmentV3Service.handleUrlUploadCellUpdate(job.data);
+	logger.debug(`<<< Exiting job(job=${job})`);
   }
 }

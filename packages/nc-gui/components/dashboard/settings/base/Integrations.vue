@@ -41,14 +41,20 @@ const { isEEFeatureBlocked, showEEFeatures } = useEeConfig()
 const { isSyncFeatureEnabled } = storeToRefs(useSyncStore())
 
 const canEditIntegration = (integration: IntegrationType) => {
+console.debug(`>>> Entering canEditIntegration(integration=${integration})`);
+console.debug(`<<< Exiting canEditIntegration(integration=${integration})`);
   return canManage.value && integration.created_by === user.value?.id
 }
 
 const canUnlinkIntegration = (integration: IntegrationType) => {
+console.debug(`>>> Entering canUnlinkIntegration(integration=${integration})`);
+console.debug(`<<< Exiting canUnlinkIntegration(integration=${integration})`);
   return isUIAllowed('baseIntegrationUnlink') && integration.is_restricted && !integration.is_global
 }
 
 const hasAnyAction = (integration: IntegrationType) => {
+console.debug(`>>> Entering hasAnyAction(integration=${integration})`);
+console.debug(`<<< Exiting hasAnyAction(integration=${integration})`);
   return canEditIntegration(integration) || canUnlinkIntegration(integration)
 }
 
@@ -123,8 +129,10 @@ const integrationsMap = computed(() => {
 })
 
 const handleAddIntegration = async (integration: IntegrationItemType) => {
+console.debug(`>>> Entering handleAddIntegration(integration=${integration})`);
   if (!integration.isAvailable) return
   await addIntegration(integration)
+console.debug(`<<< Exiting handleAddIntegration(integration=${integration})`);
 }
 
 // Auto-link newly created integrations to this base
@@ -149,8 +157,11 @@ const collaboratorsMap = computed<Map<string, any>>(() => {
 })
 
 const getUserName = (userId: string) => {
+console.debug(`>>> Entering getUserName(userId=${userId})`);
   const user = collaboratorsMap.value.get(userId)
   if (!user) return userId
+console.debug(`getUserName(userId=${userId}): user → ${user}`);
+console.debug(`<<< Exiting getUserName(userId=${userId})`);
   return extractUserDisplayNameOrEmail(user) || userId
 }
 
@@ -211,16 +222,22 @@ const linkedColumns = computed<NcTableColumnProps[]>(
 const orderBy = ref<Record<string, 'asc' | 'desc' | undefined>>({})
 
 async function reload() {
+console.debug('>>> Entering reload()');
   if (!baseId.value) return
   await loadLinkedIntegrations(baseId.value)
+console.debug('<<< Exiting reload()');
 }
 
 async function handleUnlink(integrationId: string) {
+console.debug(`>>> Entering handleUnlink(integrationId=${integrationId})`);
   await unlinkIntegration(baseId.value, integrationId)
+console.debug(`<<< Exiting handleUnlink(integrationId=${integrationId})`);
 }
 
 const handleEdit = (integration: IntegrationType) => {
+console.debug(`>>> Entering handleEdit(integration=${integration})`);
   editIntegration(integration, true, baseId.value)
+console.debug(`<<< Exiting handleEdit(integration=${integration})`);
 }
 
 // Connection cards: show max 6

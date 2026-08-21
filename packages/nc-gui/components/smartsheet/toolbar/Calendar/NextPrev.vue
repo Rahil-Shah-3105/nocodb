@@ -17,7 +17,9 @@ const supportsWeekStep = computed(
 )
 
 const onNavigate = (action: 'next' | 'prev', event: MouseEvent) => {
+console.debug(`>>> Entering onNavigate(action=${action},event=${event})`);
   paginateCalendarView(action, event.shiftKey && supportsWeekStep.value ? 'week' : undefined)
+console.debug(`<<< Exiting onNavigate(action=${action},event=${event})`);
 }
 </script>
 

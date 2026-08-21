@@ -71,6 +71,7 @@ const isFieldAiIntegrationAvailable = computed(() => {
 })
 
 const generate = async () => {
+console.debug('>>> Entering generate()');
   if (!meta?.value?.id || !meta.value.columns || !column?.value?.id) return
 
   if (!pk.value) return
@@ -81,6 +82,7 @@ const generate = async () => {
       : []
   const outputColumns = outputColumnIds.map((id) => meta.value?.columnsById[id])
 
+console.debug(`generate(): outputColumns → ${outputColumns}`);
   generatingRows.value.push(pk.value)
   generatingColumnRows.value.push(column.value.id)
 
@@ -89,6 +91,7 @@ const generate = async () => {
   // In expanded form get preview data and update local state so that expanded form save btn works properly
   const res = await generateRows(meta.value.id, column.value.id, [pk.value], false, isExpandedForm.value)
 
+console.debug(`generate(): res → ${res}`);
   if (res?.length) {
     const resRow = res[0]
 
@@ -107,6 +110,7 @@ const generate = async () => {
   generatingRows.value = generatingRows.value.filter((v) => v !== pk.value)
   generatingColumnRows.value = generatingColumnRows.value.filter((v) => v !== column.value.id)
   generatingColumns.value = generatingColumns.value.filter((v) => !outputColumnIds?.includes(v))
+console.debug('<<< Exiting generate()');
 }
 
 const isExecutingId = ref('')
@@ -228,6 +232,7 @@ const afterActionStatus = ref<{
 } | null>(null)
 
 const triggerAction = async () => {
+console.debug('>>> Entering triggerAction()');
   const colOptions = column.value.colOptions
   afterActionStatus.value = null
 
@@ -264,6 +269,7 @@ const triggerAction = async () => {
       const errorMsg = await extractSdkResponseErrorMsg(e)
       message.error(errorMsg)
 
+	console.debug(`triggerAction(): errorMsg → ${errorMsg}`);
       afterActionStatus.value = { status: 'error', tooltip: errorMsg }
       ncDelay(3000).then(() => {
         afterActionStatus.value = null
@@ -279,6 +285,7 @@ const triggerAction = async () => {
 
       const script = await loadScript(colOptions.fk_script_id)
 
+	console.debug(`triggerAction(): script → ${script}`);
       if (!script) {
         throw new Error('Script not found')
       }
@@ -319,6 +326,7 @@ const triggerAction = async () => {
       isLoading.value = false
     }
   }
+console.debug('<<< Exiting triggerAction()');
 }
 </script>
 

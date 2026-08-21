@@ -1,6 +1,7 @@
 // import worker script according to the doc of Vite
 import getCrossOriginWorkerURL from 'crossoriginworker'
 import importWorkerUrl from '~/workers/importWorker?worker&url'
+const logger = NcDebug.initLogger()
 const isWorkerSupport = typeof Worker !== 'undefined'
 const isDev = process.env.NODE_ENV === 'development'
 
@@ -8,6 +9,7 @@ export default defineNuxtPlugin(async (nuxtApp) => {
   let workerInitializationPromise: Promise<Worker | null> | null = null
 
   const initializeWorker = async () => {
+	logger.debug('>>> Entering initializeWorker()');
     if (isDev) {
       return null
     }
@@ -33,6 +35,7 @@ export default defineNuxtPlugin(async (nuxtApp) => {
       }
     })()
 
+	logger.debug('<<< Exiting initializeWorker()');
     return workerInitializationPromise
   }
 

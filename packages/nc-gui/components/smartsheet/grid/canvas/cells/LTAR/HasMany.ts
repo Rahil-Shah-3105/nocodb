@@ -1,4 +1,5 @@
 import type { ColumnType, LinkToAnotherRecordType, TableType } from 'nocodb-sdk'
+const logger = NcDebug.initLogger()
 import { isBoxHovered, renderIconButton, renderSingleLineText } from '../../utils/canvas'
 import { PlainCellRenderer } from '../Plain'
 import { renderAsCellLookupOrLtarValue } from '../../utils/cell'
@@ -82,9 +83,11 @@ export const HasManyCellRenderer: CellRenderer = {
     }
 
     const cellRenderer = (options: CellRendererOptions) => {
+	logger.debug(`>>> Entering cellRenderer(options=${options})`);
       return renderAsCellLookupOrLtarValue.includes(hmColumn.uidt)
         ? renderCell(ctx, hmColumn, options)
         : PlainCellRenderer.render(ctx, options)
+		logger.debug(`<<< Exiting cellRenderer(options=${options})`);
     }
 
     const maxLines = rowHeightTruncateLines(height, true)
@@ -265,6 +268,7 @@ export const HasManyCellRenderer: CellRenderer = {
     isDoubleClick,
     openDetachedExpandedForm,
   }) {
+	logger.debug('>>> Entering handleClick()');
     if (!selected && !isDoubleClick) return false
 
     const rowIndex = row.rowMeta.rowIndex!
@@ -314,6 +318,7 @@ export const HasManyCellRenderer: CellRenderer = {
 
           const rowId = extractPkFromRow(cellItem.value, (column.relatedTableMeta?.columns || []) as ColumnType[])
 
+		logger.debug(`handleClick(): rowId → ${rowId}`);
           if (rowId) {
             openDetachedExpandedForm(
               {

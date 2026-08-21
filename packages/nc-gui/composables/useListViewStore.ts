@@ -1,4 +1,5 @@
 import type { TableType, ViewType } from 'nocodb-sdk'
+const logger = NcDebug.initLogger()
 
 export interface ListViewRow {
   __nc_depth: number
@@ -35,6 +36,7 @@ const [useProvideListViewStore, useListViewStore] = useInjectionState(
 export { useProvideListViewStore, useListViewStore }
 
 export function useListViewStoreOrThrow() {
+logger.debug('>>> Entering useListViewStoreOrThrow()');
   const state = useListViewStore()
 
   if (!state) throw new Error('Please call `useProvideListViewStore` on the appropriate parent component')

@@ -1,4 +1,5 @@
 import type { Knex } from 'knex';
+const logger = new Logger('CacheMgr');
 import { MetaTable } from '~/utils/globals';
 
 /**
@@ -13,6 +14,7 @@ import { MetaTable } from '~/utils/globals';
  * — see BaseSection.insert().
  */
 const up = async (knex: Knex) => {
+logger.debug(`>>> Entering up(knex=${knex})`);
   await knex.schema.createTable(MetaTable.BASE_SECTIONS, (table) => {
     table.string('id', 20).notNullable();
 
@@ -45,14 +47,18 @@ const up = async (knex: Knex) => {
   await knex.schema.alterTable(MetaTable.MODELS, (table) => {
     table.string('fk_base_section_id', 20).nullable();
   });
+logger.debug(`<<< Exiting up(knex=${knex})`);
 };
 
 const down = async (knex: Knex) => {
+logger.debug(`>>> Entering down(knex=${knex})`);
   await knex.schema.alterTable(MetaTable.MODELS, (table) => {
     table.dropColumn('fk_base_section_id');
   });
+logger.info(`down(knex)=${knex}: database operation took ${Date.now() - startTime} ms`);
 
   await knex.schema.dropTableIfExists(MetaTable.BASE_SECTIONS);
+logger.debug(`<<< Exiting down(knex=${knex})`);
 };
 
 export { up, down };

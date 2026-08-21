@@ -41,6 +41,7 @@ const showLogs = computed(
 )
 
 async function loadHookLogs(page = logPaginationData.value.page, limit = logPaginationData.value.pageSize) {
+console.debug(`>>> Entering loadHookLogs(page=${page},limit=${limit})`);
   try {
     logPaginationData.value.page = page || 1
     logPaginationData.value.pageSize = limit || 10
@@ -53,11 +54,14 @@ async function loadHookLogs(page = logPaginationData.value.page, limit = logPagi
     hookLogs.value = parseHookLog(list)
     logPaginationData.value.totalRows = pageInfo.totalRows ?? 0
   } catch (e: any) {
+	console.error(`Exception in loadHookLogs(page=${page},limit=${limit}): ${(e as Error).message}`, e);
     message.error(await extractSdkResponseErrorMsg(e))
   }
+console.debug(`<<< Exiting loadHookLogs(page=${page},limit=${limit})`);
 }
 
 function parseHookLog(hookLogs: any) {
+console.debug(`>>> Entering parseHookLog(hookLogs=${hookLogs})`);
   for (const hookLog of hookLogs) {
     if (hookLog?.response) {
       hookLog.response = parseProp(hookLog.response)
@@ -72,6 +76,7 @@ function parseHookLog(hookLogs: any) {
       hookLog.notification = parseProp(hookLog.notification)
     }
   }
+console.debug(`<<< Exiting parseHookLog(hookLogs=${hookLogs})`);
   return hookLogs
 }
 

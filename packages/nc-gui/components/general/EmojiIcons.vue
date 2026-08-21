@@ -21,14 +21,17 @@ const filteredIcons = computed(() => {
 })
 
 const load = () => {
+console.debug('>>> Entering load()');
   // increment `toIndex` to include next set of icons
   toIndex.value += Math.min(filteredIcons.value.length, toIndex.value + 60)
   if (toIndex.value > filteredIcons.value.length) {
     toIndex.value = filteredIcons.value.length
   }
+console.debug('<<< Exiting load()');
 }
 
 const selectIcon = (icon?: string) => {
+console.debug(`>>> Entering selectIcon(icon=${icon})`);
   search.value = ''
   emit('selectIcon', icon && `emojione:${icon}`)
 }

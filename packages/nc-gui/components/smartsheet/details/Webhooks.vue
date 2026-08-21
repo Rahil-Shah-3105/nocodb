@@ -45,6 +45,7 @@ const toBeDeleteHook = computed(() => {
 })
 
 const deleteHook = async () => {
+console.debug('>>> Entering deleteHook()');
   isDeleting.value = true
   if (!deleteHookId.value) return
 
@@ -56,6 +57,7 @@ const deleteHook = async () => {
     showDeleteModal.value = false
     deleteHookId.value = ''
   }
+console.debug('<<< Exiting deleteHook()');
 }
 
 const selectedHookId = ref<string | undefined>(undefined)
@@ -63,6 +65,7 @@ const selectedHookId = ref<string | undefined>(undefined)
 const isCopying = ref(false)
 
 const copyWebhook = async (hook: HookType) => {
+console.debug(`>>> Entering copyWebhook(hook=${hook})`);
   if (isCopying.value || showWebhookPlanLimitExceededModal()) return
 
   isCopying.value = true
@@ -72,9 +75,11 @@ const copyWebhook = async (hook: HookType) => {
   } finally {
     isCopying.value = false
   }
+console.debug(`<<< Exiting copyWebhook(hook=${hook})`);
 }
 
 const openDeleteModal = (hookId: string) => {
+console.debug(`>>> Entering openDeleteModal(hookId=${hookId})`);
   deleteHookId.value = hookId
   showDeleteModal.value = true
 }
@@ -119,6 +124,7 @@ watch(
 )
 
 const toggleHook = async (hook: HookType) => {
+console.debug(`>>> Entering toggleHook(hook=${hook})`);
   if (hook.event === 'manual' && hook.operation === 'trigger') {
     message.error(t('msg.error.manualTriggerHook'))
     return
@@ -126,10 +132,13 @@ const toggleHook = async (hook: HookType) => {
 
   const ogHook = Object.assign({}, hook)
   hook.active = !hook.active
+console.debug(`toggleHook(hook=${hook}): ogHook → ${ogHook}`);
+logger.debug(`toggleHook(hook=${hook}): hook.active → ${hook.active}`);
   await saveHooks({ hook, ogHook })
 }
 
 const createWebhook = async () => {
+console.debug('>>> Entering createWebhook()');
   if (showWebhookPlanLimitExceededModal()) return
 
   isWebhookModalOpen.value = true
@@ -138,12 +147,14 @@ const createWebhook = async () => {
 const initialHookTab = ref<string | undefined>()
 
 const editHook = (hook: HookType, tab?: string) => {
+console.debug(`>>> Entering editHook(hook=${hook},tab=${tab})`);
   selectedHook.value = hook
   initialHookTab.value = tab
   isWebhookModalOpen.value = true
 }
 
 const onModalClose = () => {
+console.debug('>>> Entering onModalClose()');
   isWebhookModalOpen.value = false
   selectedHook.value = undefined
   initialHookTab.value = undefined
@@ -261,15 +272,19 @@ const columns: NcTableColumnProps[] = [
 ]
 
 const customRow = (hook: HookType) => {
+console.debug(`>>> Entering customRow(hook=${hook})`);
   return {
     onClick: () => editHook(hook),
   }
+console.debug(`<<< Exiting customRow(hook=${hook})`);
 }
 
 const getHookTypeText = (hook: HookType) => {
+console.debug(`>>> Entering getHookTypeText(hook=${hook})`);
   if (hook.version === 'v3') {
     const operationsArray = Array.isArray(hook.operation) ? hook.operation : []
 
+	console.debug(`getHookTypeText(hook=${hook}): operationsArray → ${operationsArray}`);
     const operations = operationsArray
       .map((op) => {
         const operationData = eventList.value.find((e) => e.value[0] === hook.event && e.value[1] === op)
@@ -283,6 +298,7 @@ const getHookTypeText = (hook: HookType) => {
         prefix = `${t('general.record')} : `
         break
       }
+	console.debug(`getHookTypeText(hook=${hook}): prefix → ${prefix}`);
       case 'manual': {
         prefix = `${t('general.manual')} `
         break
@@ -311,10 +327,12 @@ const getHookTypeText = (hook: HookType) => {
 
   const result = v2EventList.value.find((e) => e.value.includes(hook.event) && e.value.includes(hook.operation))?.text
 
+console.debug(`getHookTypeText(hook=${hook}): result → ${result}`);
   if (result && result.includes(t('labels.manualTrigger'))) {
     return t('labels.manualTrigger')
   }
 
+console.debug(`<<< Exiting getHookTypeText(hook=${hook})`);
   return result?.join(' ') || t('labels.beforeOperation', { operation: hook.operation })
 }
 </script>

@@ -1,4 +1,5 @@
 import type { Knex } from 'knex';
+const logger = new Logger('CacheMgr');
 import { MetaTable } from '~/utils/globals';
 
 // Map kept inline (not imported from SDK) so this migration is hermetic and
@@ -11,6 +12,7 @@ const TITLE_TO_LICENSE_TYPE: Array<[string, string]> = [
 ];
 
 const up = async (knex: Knex) => {
+logger.debug(`>>> Entering up(knex=${knex})`);
   await knex.schema.alterTable(MetaTable.PLANS, (table) => {
     table.string('license_type', 40).nullable();
     table.index('license_type', 'nc_plans_license_type_idx');
@@ -20,6 +22,7 @@ const up = async (knex: Knex) => {
   // Enterprise) are intentionally left NULL — they never produce an on-prem
   // license.
   for (const [title, licenseType] of TITLE_TO_LICENSE_TYPE) {
+	logger.debug(`<<< Exiting up(knex=${knex})`);
     await knex(MetaTable.PLANS)
       .where({ title })
       .update({ license_type: licenseType });
@@ -27,10 +30,12 @@ const up = async (knex: Knex) => {
 };
 
 const down = async (knex: Knex) => {
+logger.debug(`>>> Entering down(knex=${knex})`);
   await knex.schema.alterTable(MetaTable.PLANS, (table) => {
     table.dropIndex('license_type', 'nc_plans_license_type_idx');
     table.dropColumn('license_type');
   });
+logger.debug(`<<< Exiting down(knex=${knex})`);
 };
 
 export { up, down };

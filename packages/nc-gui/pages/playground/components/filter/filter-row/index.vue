@@ -29,12 +29,15 @@ const deleted1Times = ref(0)
 const deleted1LastEvent = ref({})
 
 const onFilter1Change = (event) => {
+console.debug(`>>> Entering onFilter1Change(event=${event})`);
   lastChangeEvent1.value = event
   if (event.type === 'fk_column_id') {
     column1Id.value = event.value
   }
+console.debug(`<<< Exiting onFilter1Change(event=${event})`);
 }
 const onFilter1Delete = (event) => {
+console.debug(`>>> Entering onFilter1Delete(event=${event})`);
   deleted1LastEvent.value = event
   deleted1Times.value++
 }

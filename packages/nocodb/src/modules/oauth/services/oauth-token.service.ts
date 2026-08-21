@@ -13,6 +13,7 @@ import {
 import { NcError } from '~/helpers/ncError';
 import { buildOAuthAccessTokenClaims } from '~/modules/oauth/services/oauth-token.claims';
 import Noco from '~/Noco';
+const logger = new Logger('CacheMgr');
 
 export interface TokenResponse {
   access_token: string;
@@ -39,6 +40,7 @@ export class OauthTokenService {
     const { codeVerifier, codeChallenge, codeChallengeMethod } = params;
 
     if (!codeChallenge || !codeVerifier) {
+	logger.debug(`>>> Entering validatePKCE(params=${params})`);
       return false;
     }
 
@@ -58,6 +60,8 @@ export class OauthTokenService {
       .update(codeVerifier)
       .digest('base64url');
 
+	logger.debug(`validatePKCE(params=${params}): computedChallenge → ${computedChallenge}`);
+	logger.debug(`<<< Exiting validatePKCE(params=${params})`);
     return computedChallenge === codeChallenge;
   }
 
@@ -66,9 +70,14 @@ export class OauthTokenService {
     clientId: string;
     scope?: string;
   }): Promise<string> {
+	logger.debug(`>>> Entering generateAccessToken(payload=${payload})`);
+	const _start_generateAccessToken = Date.now();
+	logger.info(`generateAccessToken(payload=${payload}): API call took ${Date.now() - _start_generateAccessToken} ms`);
     const user = await User.get(payload.userId);
     const now = Math.floor(Date.now() / 1000);
+	logger.debug(`generateAccessToken(payload=${payload}): user → ${user}`);
 
+	logger.debug(`generateAccessToken(payload=${payload}): now → ${now}`);
     return jwt.sign(
       buildOAuthAccessTokenClaims({
         userId: payload.userId,
@@ -92,8 +101,10 @@ export class OauthTokenService {
     const { clientId, clientSecret } = params;
 
     const client = await OAuthClient.getByClientId(clientId);
+	logger.debug(`authenticateClient(params=${params}): client → ${client}`);
 
     if (!client) {
+	logger.debug(`>>> Entering authenticateClient(params=${params})`);
       throw new Error('invalid_client: Client not found');
     }
 
@@ -118,6 +129,7 @@ export class OauthTokenService {
     } else if (clientSecret) {
       // Public clients hold no secret — a supplied one signals a misconfigured
       // or spoofed client.
+	logger.debug(`<<< Exiting authenticateClient(params=${params})`);
       throw new Error(
         'invalid_client: Client secret not expected for public clients',
       );
@@ -137,7 +149,9 @@ export class OauthTokenService {
 
     // Get authorization code
     const authCode = await OAuthAuthorizationCode.getByCode(code);
+	logger.debug(`exchangeCodeForTokens(params=${params}): authCode → ${authCode}`);
     if (!authCode) {
+	logger.debug(`>>> Entering exchangeCodeForTokens(params=${params})`);
       throw new Error('invalid_grant: Invalid or expired authorization code');
     }
 
@@ -202,6 +216,7 @@ export class OauthTokenService {
     const refreshTokenExpiresAt = new Date(
       now + this.REFRESH_TOKEN_EXPIRES_IN * 1000,
     ).toISOString();
+	logger.debug(`exchangeCodeForTokens(params=${params}): now → ${now}`);
 
     // Generate tokens
     const accessToken = await this.generateAccessToken({
@@ -227,6 +242,7 @@ export class OauthTokenService {
     // Atomic single-use claim deferred until all preconditions pass so a
     // failing redirect_uri / PKCE / client auth check does not consume the code.
     const claimed = await OAuthAuthorizationCode.claimByCode(code);
+	logger.debug(`exchangeCodeForTokens(params=${params}): claimed → ${claimed}`);
     if (!claimed) {
       throw new Error(
         'invalid_grant: Authorization code has already been used',
@@ -239,6 +255,7 @@ export class OauthTokenService {
     // single-use race.
     await OAuthAuthorizationCode.markAsUsed(code);
 
+	logger.debug(`<<< Exiting exchangeCodeForTokens(params=${params})`);
     return {
       access_token: accessToken,
       token_type: 'Bearer',
@@ -267,6 +284,7 @@ export class OauthTokenService {
     // Get token by refresh token
     const tokenRecord = await OAuthToken.getByRefreshToken(refreshToken);
     if (!tokenRecord) {
+	logger.debug(`>>> Entering refreshAccessToken(params=${params})`);
       NcError.badRequest('Invalid refresh token');
     }
 
@@ -301,6 +319,7 @@ export class OauthTokenService {
     const newRefreshTokenExpiresAt = new Date(
       now + this.REFRESH_TOKEN_EXPIRES_IN * 1000,
     ).toISOString();
+	logger.debug(`refreshAccessToken(params=${params}): now → ${now}`);
 
     // Generate new access token
     const newAccessToken = await this.generateAccessToken({
@@ -320,6 +339,7 @@ export class OauthTokenService {
     // generateAccessToken failure does not burn the still-valid refresh token
     // (GHSA-353r).
     const revoked = await OAuthToken.revokeIfActive(tokenRecord.id);
+	logger.debug(`refreshAccessToken(params=${params}): revoked → ${revoked}`);
     if (!revoked) {
       NcError.badRequest('Refresh token has been revoked');
     }
@@ -337,6 +357,7 @@ export class OauthTokenService {
       resource: tokenRecord.resource,
     });
 
+	logger.debug(`<<< Exiting refreshAccessToken(params=${params})`);
     return {
       access_token: newAccessToken,
       token_type: 'Bearer',
@@ -364,6 +385,7 @@ export class OauthTokenService {
 
     // Try to find token based on hint or try both types
     if (tokenTypeHint === 'refresh_token') {
+	logger.debug(`>>> Entering revokeToken(params=${params})`);
       tokenRecord = await OAuthToken.getByRefreshToken(token);
     } else {
       // Try access token first, then refresh token
@@ -386,15 +408,18 @@ export class OauthTokenService {
     // Revoke the token
     await OAuthToken.revoke(tokenRecord.id);
 
+	logger.debug(`<<< Exiting revokeToken(params=${params})`);
     return true;
   }
 
   async listUserAuthorizations(userId: string) {
+	logger.debug(`>>> Entering listUserAuthorizations(userId=${userId})`);
     const tokens = await OAuthToken.listByUser(userId);
     const authorizationsList = [];
 
     for (const token of tokens) {
       const client = await OAuthClient.getByClientId(token.fk_client_id);
+	logger.debug(`listUserAuthorizations(userId=${userId}): client → ${client}`);
       if (client) {
         authorizationsList.push({
           id: token.id,
@@ -411,12 +436,14 @@ export class OauthTokenService {
       }
     }
 
+	logger.debug(`<<< Exiting listUserAuthorizations(userId=${userId})`);
     return authorizationsList;
   }
 
   async revokeUserAuthorization(userId: string, tokenId: string) {
     const token = await OAuthToken.get(tokenId);
 
+	const _start_revokeUserAuthorization = Date.now();
     if (!token) {
       NcError.notFound('OAuth authorization not found');
     }

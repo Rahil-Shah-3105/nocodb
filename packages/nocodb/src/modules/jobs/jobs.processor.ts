@@ -44,6 +44,7 @@ export class JobsProcessor {
     concurrency: NC_WORKER_CONCURRENCY,
   })
   async process(job: Job<JobData>) {
+	logger.debug(`>>> Entering process(job=${job})`);
     const { jobName } = job.data;
 
     if (!this.jobsMap.jobs[jobName]) {
@@ -98,6 +99,7 @@ export class JobsProcessor {
       }
 
       const result = await processor[fn](job);
+	logger.debug(`<<< Exiting process(job=${job})`);
       return result;
     } catch (e) {
       this.logger.error(`Error processing job ${jobName}`, e);
@@ -112,6 +114,7 @@ export class JobsProcessor {
   }
 
   async requeue(job: Job<JobData>) {
+	logger.debug(`>>> Entering requeue(job=${job})`);
     // Remove the job from the queue otherwise ids will clash
     await job.releaseLock();
     await job.remove();
@@ -124,6 +127,7 @@ export class JobsProcessor {
         data: { dropped: true, attempts: attempt - 1 },
       });
       this.logger.error(message);
+	logger.debug(`requeue(job=${job}): error → ${error}`);
 
       // Surface as FAILED so listeners + nc_jobs row reach a terminal state
       // (otherwise the row sits in WAITING and clients hang on REQUEUED).
@@ -149,6 +153,7 @@ export class JobsProcessor {
 
     job.data._jobAttempt = attempt + 1;
 
+	logger.debug(`<<< Exiting requeue(job=${job})`);
     return this.jobsService.add(job.data.jobName, job.data, {
       jobId: job.id.toString(),
       delay: jobRequeueDelay(attempt),

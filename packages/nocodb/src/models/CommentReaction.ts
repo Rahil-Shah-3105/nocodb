@@ -1,5 +1,6 @@
 import type { NcContext } from '~/interface/config';
 import Noco from '~/Noco';
+const logger = new Logger('CacheMgr');
 import { MetaTable } from '~/utils/globals';
 import { extractProps } from '~/helpers/extractProps';
 
@@ -17,7 +18,9 @@ export default class CommentReaction {
   updated_at?: string;
 
   constructor(data: Partial<CommentReaction>) {
+	logger.debug(`>>> Entering constructor(data=${data})`);
     Object.assign(this, data);
+	logger.debug(`<<< Exiting constructor(data=${data})`);
   }
 
   public static async insert(
@@ -25,6 +28,7 @@ export default class CommentReaction {
     reaction: Partial<CommentReaction>,
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering insert(context=${context},reaction=${reaction},ncMeta=${ncMeta})`);
     const insertObj = extractProps(reaction, [
       'comment_id',
       'reaction',
@@ -40,6 +44,7 @@ export default class CommentReaction {
       insertObj,
     );
 
+	logger.debug(`<<< Exiting insert(context=${context},reaction=${reaction},ncMeta=${ncMeta})`);
     return new CommentReaction({ ...insertObj, ...res });
   }
 
@@ -48,6 +53,7 @@ export default class CommentReaction {
     reactionId: string,
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering delete(context=${context},reactionId=${reactionId},ncMeta=${ncMeta})`);
     await ncMeta.metaDelete(
       context.workspace_id,
       context.base_id,
@@ -55,6 +61,7 @@ export default class CommentReaction {
       reactionId,
     );
 
+	logger.debug(`<<< Exiting delete(context=${context},reactionId=${reactionId},ncMeta=${ncMeta})`);
     return true;
   }
 
@@ -75,6 +82,7 @@ export default class CommentReaction {
       },
     );
 
+	logger.debug(`<<< Exiting listByComment(context=${context},commentId=${commentId},ncMeta=${ncMeta})`);
     return list.map((r: any) => new CommentReaction(r));
   }
 
@@ -93,12 +101,15 @@ export default class CommentReaction {
       .orderBy('created_at', 'asc');
 
     const map = new Map<string, CommentReaction[]>();
+	logger.debug(`listByComments(context=${context},commentIds=${commentIds},ncMeta=${ncMeta}): map → ${map}`);
     for (const row of list) {
+	logger.debug(`>>> Entering listByComments(context=${context},commentIds=${commentIds},ncMeta=${ncMeta})`);
       const commentId = row.comment_id;
       if (!map.has(commentId)) map.set(commentId, []);
       map.get(commentId)!.push(new CommentReaction(row));
     }
 
+	logger.debug(`<<< Exiting listByComments(context=${context},commentIds=${commentIds},ncMeta=${ncMeta})`);
     return map;
   }
 
@@ -111,6 +122,7 @@ export default class CommentReaction {
     params: { comment_id: string; reaction: string; user_id: string },
     ncMeta = Noco.ncMeta,
   ): Promise<{ added: boolean; reaction: CommentReaction | null }> {
+	const _start_toggle = Date.now();
     const existing = await ncMeta.metaList2(
       context.workspace_id,
       context.base_id,
@@ -125,6 +137,7 @@ export default class CommentReaction {
     );
 
     if (existing.length > 0) {
+	logger.debug(`>>> Entering toggle(context=${context},params=${params},ncMeta=${ncMeta})`);
       await CommentReaction.delete(context, existing[0].id, ncMeta);
       return { added: false, reaction: null };
     }
@@ -141,6 +154,8 @@ export default class CommentReaction {
       ncMeta,
     );
 
+	logger.info(`toggle(context=${context}, params=${params}, ncMeta=${ncMeta}): API call took ${Date.now() - _start_toggle} ms`);
+	logger.debug(`<<< Exiting toggle(context=${context},params=${params},ncMeta=${ncMeta})`);
     return { added: true, reaction: newReaction };
   }
 
@@ -149,6 +164,7 @@ export default class CommentReaction {
     baseId: string,
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering deleteByBaseId(context=${context},baseId=${baseId},ncMeta=${ncMeta})`);
     await ncMeta.metaDelete(
       context.workspace_id,
       context.base_id,

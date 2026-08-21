@@ -1,3 +1,4 @@
+const logger = new Logger('CacheMgr');
 import {
   Body,
   Controller,
@@ -18,6 +19,7 @@ import { NcRequest } from '~/interface/config';
 
 // todo: move to a interceptor
 // const blockInCloudMw = (_req, res, next) => {
+logger.debug(`>>> Entering blockInCloudMw(_req=${_req},res=${res},next=${next})`);
 //   if (process.env.NC_CLOUD === 'true') {
 //     res.status(403).send('Not allowed');
 //   } else next();
@@ -33,6 +35,8 @@ export class PluginsController {
     scope: 'org',
   })
   async pluginList() {
+	logger.debug('>>> Entering pluginList()');
+	logger.debug('<<< Exiting pluginList()');
     return new PagedResponseImpl(await this.pluginsService.pluginList());
   }
 
@@ -41,6 +45,8 @@ export class PluginsController {
     scope: 'workspace',
   })
   async webhookPluginList() {
+	logger.debug('>>> Entering webhookPluginList()');
+	logger.debug('<<< Exiting webhookPluginList()');
     return new PagedResponseImpl(await this.pluginsService.webhookPluginList());
   }
 
@@ -50,6 +56,8 @@ export class PluginsController {
     scope: 'org',
   })
   async pluginTest(@Body() body: any, @Req() req: NcRequest) {
+	logger.debug(`>>> Entering pluginTest(body=${body},req=${req})`);
+	logger.debug(`<<< Exiting pluginTest(body=${body},req=${req})`);
     return await this.pluginsService.pluginTest({ body: body, req });
   }
 
@@ -58,6 +66,8 @@ export class PluginsController {
     scope: 'org',
   })
   async pluginRead(@Param('pluginId') pluginId: string) {
+	logger.debug(`>>> Entering pluginRead(pluginId=${pluginId})`);
+	logger.debug(`<<< Exiting pluginRead(pluginId=${pluginId})`);
     return await this.pluginsService.pluginRead({ pluginId: pluginId });
   }
 
@@ -73,11 +83,14 @@ export class PluginsController {
     @Param('pluginId') pluginId: string,
     @Req() req: NcRequest,
   ) {
+	logger.debug(`>>> Entering pluginUpdate(body=${body},pluginId=${pluginId},req=${req})`);
     const plugin = await this.pluginsService.pluginUpdate({
       pluginId: pluginId,
       plugin: body,
       req,
     });
+	logger.debug(`pluginUpdate(body=${body},pluginId=${pluginId},req=${req}): plugin → ${plugin}`);
+	logger.debug(`<<< Exiting pluginUpdate(body=${body},pluginId=${pluginId},req=${req})`);
     return plugin;
   }
 
@@ -89,6 +102,8 @@ export class PluginsController {
     scope: 'org',
   })
   async isPluginActive(@Param('pluginId') pluginId: string) {
+	logger.debug(`>>> Entering isPluginActive(pluginId=${pluginId})`);
+	logger.debug(`<<< Exiting isPluginActive(pluginId=${pluginId})`);
     return await this.pluginsService.isPluginActive({
       pluginId,
     });

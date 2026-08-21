@@ -24,6 +24,7 @@ const parsedRespondePayload = computed(() => {
 })
 
 const hookType = (item: HookLogType) => {
+console.debug(`>>> Entering hookType(item=${item})`);
   if (item.operation === 'update') {
     return 'On Record Update'
   } else if (item.operation === 'insert') {
@@ -38,6 +39,7 @@ const hookType = (item: HookLogType) => {
     return 'On Bulk Record Update'
   }
 
+console.debug(`<<< Exiting hookType(item=${item})`);
   return 'On Record Insert'
 }
 </script>

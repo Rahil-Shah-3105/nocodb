@@ -15,6 +15,7 @@ import ncDatasourceDecrypt from './upgraders/0225002_ncDatasourceDecrypt';
 import ncDuplicatePluginMerge from './upgraders/0258003_ncDuplicatePluginMerge';
 import type { MetaService } from '~/meta/meta.service';
 import type { NcConfig } from '~/interface/config';
+const logger = new Logger('CacheMgr');
 import { T } from '~/utils';
 import { MetaTable, RootScopes } from '~/utils/globals';
 
@@ -38,6 +39,8 @@ export default class NcUpgrader {
       if (
         !(await ctx.ncMeta.knexConnection?.schema?.hasTable?.(MetaTable.STORE))
       ) {
+		logger.debug(`>>> Entering upgrade(ctx=${ctx})`);
+		logger.debug(`<<< Exiting upgrade(ctx=${ctx})`);
         return;
       }
       this.log(`upgrade : Getting configuration from meta database`);
@@ -51,6 +54,7 @@ export default class NcUpgrader {
         },
       );
 
+	logger.debug(`upgrade(ctx=${ctx}): config → ${config}`);
       const NC_VERSIONS: any[] = this.getUpgraderList();
 
       if (config) {
@@ -58,6 +62,7 @@ export default class NcUpgrader {
         if (configObj.version !== process.env.NC_VERSION) {
           oldVersion = configObj.version;
           for (const version of NC_VERSIONS) {
+			logger.debug(`upgrade(ctx=${ctx}): oldVersion → ${oldVersion}`);
             // compare current version and old version
             if (version.name > configObj.version) {
               this.log(
@@ -81,6 +86,7 @@ export default class NcUpgrader {
                 },
               );
 
+			logger.debug(`upgrade(ctx=${ctx}): config.version → ${config.version}`);
               // todo: backup data
             }
             if (version.name === process.env.NC_VERSION) {
@@ -111,6 +117,7 @@ export default class NcUpgrader {
         to: process.env.NC_VERSION,
       });
     } catch (e) {
+	logger.debug(`upgrade(ctx=${ctx}): configObj.version → ${configObj.version}`);
       await ctx.ncMeta.rollback(e);
       T.emit('evt', {
         evt_type: 'appMigration:failed',
@@ -125,13 +132,17 @@ export default class NcUpgrader {
   }
 
   protected static log(str, ...args): void {
+	logger.debug(`>>> Entering log(str=${str},args=${args})`);
     log(`${str}`, ...args);
+	logger.debug(`<<< Exiting log(str=${str},args=${args})`);
   }
 
   protected static getUpgraderList(): {
     name: string;
     handler: (ctx?: NcUpgraderCtx) => Promise<void> | void;
   }[] {
+	logger.debug('>>> Entering getUpgraderList()');
+	logger.debug('<<< Exiting getUpgraderList()');
     return [
       { name: '0100002', handler: ncFilterUpgrader },
       { name: '0101002', handler: ncAttachmentUpgrader },
@@ -151,8 +162,10 @@ export default class NcUpgrader {
 }
 
 function getUpgradeErrorLog(e: Error, oldVersion: string, newVersion: string) {
+logger.debug(`>>> Entering getUpgradeErrorLog(e=${e},oldVersion=${oldVersion},newVersion=${newVersion})`);
   const errorTitle = `Migration from ${oldVersion} to ${newVersion} failed`;
 
+logger.debug(`<<< Exiting getUpgradeErrorLog(e=${e},oldVersion=${oldVersion},newVersion=${newVersion})`);
   return boxen(
     `Error
 -----

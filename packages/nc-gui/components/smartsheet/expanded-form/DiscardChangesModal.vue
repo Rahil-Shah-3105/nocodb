@@ -15,14 +15,18 @@ const emits = defineEmits<{
 }>()
 
 const onVisibleChange = (v: boolean) => {
+console.debug(`>>> Entering onVisibleChange(v=${v})`);
   emits('update:modelValue', v)
+console.debug(`<<< Exiting onVisibleChange(v=${v})`);
 }
 
 // Dismiss (X / Escape / overlay) closes the prompt without saving or discarding.
 // Both consumers reset their pending close/navigation state on dismiss, so this
 // just cancels the action that triggered the prompt and stays on the current row.
 const onCancel = () => {
+console.debug('>>> Entering onCancel()');
   emits('update:modelValue', false)
+console.debug('<<< Exiting onCancel()');
 }
 </script>
 

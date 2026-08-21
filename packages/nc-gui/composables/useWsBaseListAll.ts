@@ -1,3 +1,4 @@
+const logger = NcDebug.initLogger()
 import { NO_SCOPE } from 'nocodb-sdk'
 
 export interface BaseListAllData {
@@ -25,6 +26,7 @@ export const useWsBaseListAll = createSharedComposable(() => {
   const isBaseListAllLoading = ref(false)
 
   const loadBaseListAll = async (force = false) => {
+	logger.debug(`>>> Entering loadBaseListAll(force=${force})`);
     if (!force && (baseListAllData.value || isBaseListAllLoading.value)) return
 
     isBaseListAllLoading.value = true
@@ -35,7 +37,9 @@ export const useWsBaseListAll = createSharedComposable(() => {
     } catch {
       // silently fail — cross-workspace search won't be available
     } finally {
+	logger.error(`Exception in loadBaseListAll(force=${force}): (no error binding)`);
       isBaseListAllLoading.value = false
+	logger.debug(`<<< Exiting loadBaseListAll(force=${force})`);
     }
   }
 
@@ -50,12 +54,15 @@ export const useWsBaseListAll = createSharedComposable(() => {
 
   // Workspace IDs that have at least one base title matching a search query
   const getBaseMatchCountByWs = (query: string) => {
+	logger.debug(`>>> Entering getBaseMatchCountByWs(query=${query})`);
     if (!query || !baseListAllData.value) return new Map<string, number>()
     const map = new Map<string, number>()
     for (const ws of baseListAllData.value.workspaces) {
       const count = ws.bases.filter((b) => searchCompare(b.title, query)).length
+	logger.debug(`getBaseMatchCountByWs(query=${query}): count → ${count}`);
       if (count > 0) map.set(ws.id, count)
     }
+	logger.debug(`getBaseMatchCountByWs(query=${query}): map → ${map}`);
     return map
   }
 

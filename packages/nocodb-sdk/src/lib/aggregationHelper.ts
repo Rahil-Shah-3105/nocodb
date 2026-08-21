@@ -1,6 +1,7 @@
 import UITypes from './UITypes';
 import { FormulaDataTypes } from '~/lib/formula/enums';
 import type { ColumnType } from '~/lib/Api';
+import logger from "../utils/logger.js";
 import { getDateTimeValue, getDateValue } from '~/lib/dateTimeHelper';
 import { formatBytes, parseProp } from '~/lib/helperFunctions';
 import { convertMS2Duration } from '~/lib/durationUtils';
@@ -59,8 +60,10 @@ const AllAggregations = {
 type AggregationValue = (typeof AllAggregations)[keyof typeof AllAggregations];
 
 const getAvailableAggregations = (type: string, parsed_tree?): string[] => {
+logger.debug(`>>> Entering getAvailableAggregations(type=${type},parsed_tree=${parsed_tree})`);
   let returnAggregations = [];
   if (type === UITypes.Formula && parsed_tree?.dataType) {
+	logger.debug(`getAvailableAggregations(type=${type},parsed_tree=${parsed_tree}): returnAggregations → ${returnAggregations}`);
     switch (parsed_tree.dataType) {
       case FormulaDataTypes.BOOLEAN:
         returnAggregations = [
@@ -129,6 +132,7 @@ const getAvailableAggregations = (type: string, parsed_tree?): string[] => {
     returnAggregations = [...Object.values(CommonAggregations)];
   }
 
+logger.debug(`<<< Exiting getAvailableAggregations(type=${type},parsed_tree=${parsed_tree})`);
   return returnAggregations;
 };
 
@@ -141,6 +145,7 @@ const formatAggregation = (
    */
   columnHelperParams?: SerializerOrParserFnProps['params']
 ) => {
+logger.debug(`>>> Entering formatAggregation(aggregation=${aggregation},value=${value},column=${column})`);
   if (column.uidt === UITypes.Formula) {
     if ((column?.meta as any)?.display_type) {
       const childColumn = {
@@ -240,6 +245,7 @@ const formatAggregation = (
     return roundTo(value, 1) ?? '∞';
   }
 
+logger.debug(`<<< Exiting formatAggregation(aggregation=${aggregation},value=${value},column=${column})`);
   return value;
 };
 

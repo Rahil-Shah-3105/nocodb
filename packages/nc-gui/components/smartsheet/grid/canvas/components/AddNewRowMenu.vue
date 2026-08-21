@@ -45,6 +45,7 @@ const reloadViewDataHook = inject(ReloadViewDataHookInj, createEventHook())
 
 /** Create a record using the selected template (delegates to shared utility) */
 const handleUseTemplate = async (tmpl: any) => {
+console.debug(`>>> Entering handleUseTemplate(tmpl=${tmpl})`);
   if (!base.value?.id || !meta.value?.id || !tmpl?.id) return
   try {
     await createRecordFromTemplate({
@@ -62,6 +63,7 @@ const handleUseTemplate = async (tmpl: any) => {
     console.error(e)
     message.toast(await extractSdkResponseErrorMsg(e))
   }
+console.debug(`<<< Exiting handleUseTemplate(tmpl=${tmpl})`);
 }
 
 const defaultOptions = computed(() => {

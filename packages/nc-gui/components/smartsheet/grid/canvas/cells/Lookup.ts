@@ -9,6 +9,7 @@ import {
   isVirtualCol,
 } from 'nocodb-sdk'
 import type { ColumnType, LinkToAnotherRecordType, LookupType, TableType } from 'nocodb-sdk'
+const logger = NcDebug.initLogger()
 import { getRelatedBaseId, getSingleMultiselectColOptions, getUserColOptions, renderAsCellLookupOrLtarValue } from '../utils/cell'
 import { renderCellError, renderSingleLineText } from '../utils/canvas'
 import { PlainCellRenderer } from './Plain'
@@ -134,6 +135,7 @@ export const LookupCellRenderer: CellRenderer = {
     }
 
     const getArrValue = () => {
+	logger.debug('>>> Entering getArrValue()');
       const relatedColType = (relatedColObj.colOptions as LinkToAnotherRecordType)?.type
 
       if (
@@ -141,8 +143,10 @@ export const LookupCellRenderer: CellRenderer = {
         relatedColType &&
         [RelationTypes.BELONGS_TO, RelationTypes.ONE_TO_ONE].includes(relatedColType as RelationTypes)
       ) {
+		logger.debug(`getArrValue(): relatedColType → ${relatedColType}`);
         const hasLink = !!(row && relatedColObj?.title && row[relatedColObj.title])
 
+		logger.debug(`getArrValue(): hasLink → ${hasLink}`);
         if (!value && !hasLink) return []
 
         return (ncIsArray(value) ? value : [value]).map(getCheckBoxValue)
@@ -181,6 +185,7 @@ export const LookupCellRenderer: CellRenderer = {
         return value.filter((v) => v !== null)
       }
 
+	logger.debug('<<< Exiting getArrValue()');
       return [value]
     }
 
@@ -243,6 +248,7 @@ export const LookupCellRenderer: CellRenderer = {
     const hasDisplayOverride = effectiveLookupColumn !== lookupColumn
 
     const lookupRenderer = (options: CellRendererOptions) => {
+	logger.debug(`>>> Entering lookupRenderer(options=${options})`);
       // With a formatting override the result is always a scalar number/date type
       // (even for computed Formula/Rollup children), so render it as a plain value
       // using the effective column carried in options.column.
@@ -253,6 +259,7 @@ export const LookupCellRenderer: CellRenderer = {
       return renderAsCellLookupOrLtarValue.includes(lookupColumn.uidt) || isRichText(lookupColumn)
         ? renderCell(ctx, lookupColumn, options)
         : PlainCellRenderer.render(ctx, options)
+		logger.debug(`<<< Exiting lookupRenderer(options=${options})`);
     }
 
     const maxLines = rowHeightTruncateLines(height, true)
@@ -261,6 +268,7 @@ export const LookupCellRenderer: CellRenderer = {
     let count = 1
 
     const handleRenderEllipsis = () => {
+	logger.debug('>>> Entering handleRenderEllipsis()');
       if (x === _x) return
 
       renderSingleLineText(ctx, {
@@ -274,9 +282,11 @@ export const LookupCellRenderer: CellRenderer = {
         fillStyle: '#666',
         height,
       })
+	logger.debug('<<< Exiting handleRenderEllipsis()');
     }
 
     const handleRenderVirtualCol = () => {
+	logger.debug('>>> Entering handleRenderVirtualCol()');
       for (const v of arrValue) {
         const point = lookupRenderer({
           ...renderProps,
@@ -322,12 +332,15 @@ export const LookupCellRenderer: CellRenderer = {
       if (flag && count < arrValue.length) {
         handleRenderEllipsis()
       }
+		logger.debug('<<< Exiting handleRenderVirtualCol()');
     }
 
     const handleRenderDefault = () => {
+	logger.debug('>>> Entering handleRenderDefault()');
       for (const v of arrValue) {
         const point = lookupRenderer({ ...renderProps, value: v, x, y, width })
 
+		logger.debug(`handleRenderDefault(): point → ${point}`);
         if (renderOnly1Row.includes(lookupColumn.uidt)) {
           if (point?.x) {
             x = point?.x
@@ -379,6 +392,7 @@ export const LookupCellRenderer: CellRenderer = {
       if (flag && count < arrValue.length) {
         handleRenderEllipsis()
       }
+		logger.debug('<<< Exiting handleRenderDefault()');
     }
 
     if (attachmentLeafColumn && ncIsObject(arrValue[0])) {

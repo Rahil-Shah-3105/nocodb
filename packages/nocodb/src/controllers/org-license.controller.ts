@@ -1,3 +1,4 @@
+const logger = new Logger('CacheMgr');
 import {
   Body,
   Controller,
@@ -25,6 +26,8 @@ export class OrgLicenseController {
     blockOAuthTokenAccess: true,
   })
   async licenseGet() {
+	logger.debug('>>> Entering licenseGet()');
+	logger.debug('<<< Exiting licenseGet()');
     return await this.orgLicenseService.licenseGet();
   }
 
@@ -37,7 +40,9 @@ export class OrgLicenseController {
     blockOAuthTokenAccess: true,
   })
   async licenseSet(@Body() body) {
+	logger.debug(`>>> Entering licenseSet(body=${body})`);
     await this.orgLicenseService.licenseSet({ key: body.key });
+	logger.debug(`<<< Exiting licenseSet(body=${body})`);
     return { msg: 'The license key has been saved' };
   }
 
@@ -49,6 +54,8 @@ export class OrgLicenseController {
     blockOAuthTokenAccess: true,
   })
   async licenseStatus() {
+	logger.debug('>>> Entering licenseStatus()');
+	logger.debug('<<< Exiting licenseStatus()');
     return await this.orgLicenseService.licenseStatus();
   }
 
@@ -60,6 +67,8 @@ export class OrgLicenseController {
     blockApiTokenAccess: true,
   })
   async licenseRefresh() {
+	logger.debug('>>> Entering licenseRefresh()');
+	logger.debug('<<< Exiting licenseRefresh()');
     return await this.orgLicenseService.licenseRefresh();
   }
 }

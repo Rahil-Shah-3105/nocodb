@@ -1,3 +1,4 @@
+const logger = new Logger('CacheMgr');
 import { DependencyTableType } from 'nocodb-sdk';
 import { NcError } from '~/helpers/catchError';
 
@@ -43,6 +44,7 @@ export class DependencySlotMapper {
   private readonly mappings: FieldMappings;
 
   constructor() {
+	logger.debug('>>> Entering constructor()');
     this.mappings = {
       [DependencyTableType.Widget]: {
         path: {
@@ -97,12 +99,15 @@ export class DependencySlotMapper {
       [DependencyTableType.DateDependency]: {},
       [DependencyTableType.Bookmark]: {},
     };
+	logger.debug(`constructor(): this.mappings → ${this.mappings}`);
   }
 
   /**
    * Check if a field ID represents a queryable (indexed) field
    */
   private isQueryableField(fieldId: string): boolean {
+	logger.debug(`>>> Entering isQueryableField(fieldId=${fieldId})`);
+	logger.debug(`<<< Exiting isQueryableField(fieldId=${fieldId})`);
     return (
       fieldId === DependencyFields.QUERYABLE_FIELD_0 ||
       fieldId === DependencyFields.QUERYABLE_FIELD_1 ||
@@ -116,6 +121,8 @@ export class DependencySlotMapper {
   public getMapping(
     dependentType: DependencyTableType,
   ): Record<string, FieldDefinition> {
+	logger.debug(`>>> Entering getMapping(dependentType=${dependentType})`);
+	logger.debug(`<<< Exiting getMapping(dependentType=${dependentType})`);
     return this.mappings[dependentType] || {};
   }
 
@@ -132,8 +139,10 @@ export class DependencySlotMapper {
     const metaFields: Record<string, any> = {};
 
     for (const [logicalField, fieldDef] of Object.entries(mapping)) {
+	logger.debug(`>>> Entering extractSlotFields(dependentType=${dependentType},item=${item})`);
       let value = item[logicalField];
 
+	logger.debug(`extractSlotFields(dependentType=${dependentType},item=${item}): value → ${value}`);
       // Check required fields
       if (fieldDef.required && value === undefined) {
         NcError.badRequest(`Missing required field: ${logicalField}`);
@@ -162,6 +171,7 @@ export class DependencySlotMapper {
       fields[DependencyFields.META] = JSON.stringify(metaFields);
     }
 
+	logger.debug(`<<< Exiting extractSlotFields(dependentType=${dependentType},item=${item})`);
     return fields;
   }
 
@@ -178,6 +188,7 @@ export class DependencySlotMapper {
 
     // First, extract queryable fields
     for (const [logicalField, fieldDef] of Object.entries(mapping)) {
+	logger.debug(`>>> Entering hydrateSlotFields(dependentType=${dependentType},record=${record})`);
       if (
         this.isQueryableField(fieldDef.id) &&
         record[fieldDef.id] !== undefined
@@ -210,6 +221,7 @@ export class DependencySlotMapper {
       }
     }
 
+	logger.debug(`<<< Exiting hydrateSlotFields(dependentType=${dependentType},record=${record})`);
     return fields;
   }
 
@@ -228,6 +240,8 @@ export class DependencySlotMapper {
     // Only return field ID for queryable fields
     // Meta fields cannot be queried directly
     if (fieldDef && this.isQueryableField(fieldDef.id)) {
+	logger.debug(`>>> Entering getSlotId(dependentType=${dependentType},logicalField=${logicalField})`);
+	logger.debug(`<<< Exiting getSlotId(dependentType=${dependentType},logicalField=${logicalField})`);
       return fieldDef.id;
     }
 
@@ -242,6 +256,7 @@ export class DependencySlotMapper {
     type: DependencySlotTypes,
     fieldName: string,
   ): any {
+	logger.debug(`>>> Entering validateAndCoerceValue(value=${value},type=${type},fieldName=${fieldName})`);
     switch (type) {
       case DependencySlotTypes.NUMBER:
         if (isNaN(Number(value))) {
@@ -257,6 +272,7 @@ export class DependencySlotMapper {
           try {
             value = JSON.parse(value);
           } catch (e) {
+			logger.error(`Exception in validateAndCoerceValue(value=${value},type=${type},fieldName=${fieldName}): ${(e as Error).message}`, e);
             NcError.badRequest(`Invalid type for field: ${fieldName}`);
           }
         }
@@ -293,15 +309,18 @@ export class DependencySlotMapper {
         }
         if (typeof value === 'string') {
           const date = new Date(value);
+		logger.debug(`validateAndCoerceValue(value=${value},type=${type},fieldName=${fieldName}): date → ${date}`);
           if (isNaN(date.getTime())) {
             NcError.badRequest(`Invalid timestamp for field: ${fieldName}`);
           }
           return date;
         }
         NcError.badRequest(`Invalid type for field: ${fieldName}`);
+		logger.debug(`validateAndCoerceValue(value=${value},type=${type},fieldName=${fieldName}): value → ${value}`);
         return value;
 
       default:
+		logger.debug(`<<< Exiting validateAndCoerceValue(value=${value},type=${type},fieldName=${fieldName})`);
         return value;
     }
   }

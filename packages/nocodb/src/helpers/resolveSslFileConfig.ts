@@ -1,4 +1,5 @@
 import fs from 'fs';
+const logger = new Logger('CacheMgr');
 import { promisify } from 'util';
 import { NcError } from '~/helpers/ncError';
 import { validateDbConnectionSslPaths } from '~/helpers/validateDbConnectionHost';
@@ -33,7 +34,9 @@ export async function resolveSslFileConfig(
 
   // (2) read with a uniform, code-less failure (never leak ENOENT vs EACCES …)
   const readSslFile = async (filePath: string): Promise<string> => {
+	logger.debug(`>>> Entering readSslFile(filePath=${filePath})`);
     try {
+	logger.debug(`<<< Exiting readSslFile(filePath=${filePath})`);
       return (await readFileAsync(filePath)).toString();
     } catch {
       NcError.badRequest('Failed to load SSL certificate configuration');

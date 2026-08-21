@@ -72,6 +72,7 @@ const buttonSize = computed(() => {
 })
 
 const onFocus = (e: FocusEvent) => {
+console.debug(`>>> Entering onFocus(e=${e})`);
   // Only focus when coming from another element which is not a mouse click
   nextTick(() => {
     if (isClicked.value) {
@@ -84,9 +85,11 @@ const onFocus = (e: FocusEvent) => {
 
     isClicked.value = false
   })
+console.debug(`<<< Exiting onFocus(e=${e})`);
 }
 
 const onBlur = () => {
+console.debug('>>> Entering onBlur()');
   isFocused.value = false
   isClicked.value = false
 }

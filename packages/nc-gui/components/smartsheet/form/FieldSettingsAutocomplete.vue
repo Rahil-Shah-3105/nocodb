@@ -154,19 +154,24 @@ const currentLabel = computed(() => {
 })
 
 const setAutocompleteMeta = (value: string | undefined) => {
+console.debug(`>>> Entering setAutocompleteMeta(value=${value})`);
   if (!activeField.value) return
 
   const meta = parseProp(activeField.value.meta)
   if (value === undefined) {
+	console.debug(`setAutocompleteMeta(value=${value}): meta → ${meta}`);
     delete meta.autocomplete
   } else {
     meta.autocomplete = value
+	logger.debug(`setAutocompleteMeta(value=${value}): meta.autocomplete → ${meta.autocomplete}`);
   }
   activeField.value.meta = meta
   updateColMeta(activeField.value)
+console.debug(`<<< Exiting setAutocompleteMeta(value=${value})`);
 }
 
 const toggle = () => {
+console.debug('>>> Entering toggle()');
   if (!activeField.value) return
 
   if (isEnabled.value) {
@@ -174,6 +179,7 @@ const toggle = () => {
   } else {
     setAutocompleteMeta(autocompleteDefaults[activeField.value.uidt as UITypes] || 'on')
   }
+console.debug('<<< Exiting toggle()');
 }
 
 const selectValue = (option: NcListItemType) => {

@@ -10,6 +10,7 @@ import {
 import type { Knex } from '~/db/CustomKnex';
 import type { AggregationGeneratorParams } from '~/dbQueryClient/types';
 import type { AggregationSqlContext } from '~/dbQueryClient/aggregations/aggregation-handler.interface';
+const logger = new Logger('CacheMgr');
 import { GenericAggregationHandler } from '~/dbQueryClient/aggregations/handlers/generic';
 
 /** PostgreSQL aggregation SQL — `FILTER (WHERE ...)` based. */
@@ -48,11 +49,13 @@ export class PgAggregationHandler extends GenericAggregationHandler {
       ) ||
       isNativePgEnum
     ) {
+	logger.debug(`>>> Entering buildContext(params=${params})`);
       condnValue = 'NULL';
     } else if ([UITypes.Rating].includes(column.uidt)) {
       condnValue = 0;
     }
 
+	logger.debug(`<<< Exiting buildContext(params=${params})`);
     return { ...params, knex, condnValue };
   }
 
@@ -62,6 +65,7 @@ export class PgAggregationHandler extends GenericAggregationHandler {
 
     let aggregationSql: Knex.Raw | undefined;
 
+	logger.debug(`>>> Entering common(ctx=${ctx})`);
     switch (aggregation) {
       case CommonAggregations.Count:
         aggregationSql = knex.raw(`COUNT(*)`);
@@ -269,9 +273,12 @@ export class PgAggregationHandler extends GenericAggregationHandler {
         );
         break;
       case CommonAggregations.None:
+		logger.debug(`common(ctx=${ctx}): aggregationSql → ${aggregationSql}`);
         break;
     }
+	const startTime: number = Date.now();
 
+	logger.debug(`<<< Exiting common(ctx=${ctx})`);
     return aggregationSql;
   }
 
@@ -281,6 +288,7 @@ export class PgAggregationHandler extends GenericAggregationHandler {
 
     let aggregationSql: Knex.Raw | undefined;
 
+	logger.debug(`>>> Entering numerical(ctx=${ctx})`);
     switch (aggregation) {
       case NumericalAggregations.Avg:
         if (column.uidt === UITypes.Rating) {
@@ -346,9 +354,12 @@ export class PgAggregationHandler extends GenericAggregationHandler {
         );
         break;
       default:
+		logger.debug(`numerical(ctx=${ctx}): aggregationSql → ${aggregationSql}`);
         break;
     }
+	logger.info(`numerical(ctx)=${ctx}: database operation took ${Date.now() - startTime} ms`);
 
+	logger.debug(`<<< Exiting numerical(ctx=${ctx})`);
     return aggregationSql;
   }
 
@@ -357,6 +368,7 @@ export class PgAggregationHandler extends GenericAggregationHandler {
 
     let aggregationSql: Knex.Raw | undefined;
 
+	logger.debug(`>>> Entering boolean(ctx=${ctx})`);
     switch (aggregation) {
       case BooleanAggregations.Checked:
         aggregationSql = knex.raw(`COUNT(*) FILTER (WHERE (??) = true)`, [
@@ -384,7 +396,9 @@ export class PgAggregationHandler extends GenericAggregationHandler {
       default:
         break;
     }
+	logger.info(`boolean(ctx)=${ctx}: count operation took ${Date.now() - startTime} ms`);
 
+	logger.debug(`<<< Exiting boolean(ctx=${ctx})`);
     return aggregationSql;
   }
 
@@ -393,6 +407,7 @@ export class PgAggregationHandler extends GenericAggregationHandler {
 
     let aggregationSql: Knex.Raw | undefined;
 
+	logger.debug(`>>> Entering date(ctx=${ctx})`);
     switch (aggregation) {
       case DateAggregations.EarliestDate:
         aggregationSql = knex.raw(`MIN((??))`, [column_query]);
@@ -419,11 +434,13 @@ export class PgAggregationHandler extends GenericAggregationHandler {
          - (EXTRACT(YEAR FROM MIN((??)::date)) * 12 + EXTRACT(MONTH FROM MIN((??)::date)))`,
           [column_query, column_query, column_query, column_query],
         );
+		logger.debug(`date(ctx=${ctx}): aggregationSql → ${aggregationSql}`);
         break;
       default:
         break;
     }
 
+	logger.debug(`<<< Exiting date(ctx=${ctx})`);
     return aggregationSql;
   }
 
@@ -432,6 +449,7 @@ export class PgAggregationHandler extends GenericAggregationHandler {
 
     let aggregationSql: Knex.Raw | undefined;
 
+	logger.debug(`>>> Entering attachment(ctx=${ctx})`);
     switch (aggregation) {
       case AttachmentAggregations.AttachmentSize:
         aggregationSql = knex.raw(
@@ -441,6 +459,7 @@ export class PgAggregationHandler extends GenericAggregationHandler {
         break;
     }
 
+	logger.debug(`<<< Exiting attachment(ctx=${ctx})`);
     return aggregationSql;
   }
 }

@@ -2,6 +2,7 @@ import { defaultMarkdownSerializer } from '@tiptap/pm/markdown'
 import TiptapImage, { type ImageOptions } from '@tiptap/extension-image'
 import { nodeInputRule, nodePasteRule } from '@tiptap/core'
 import type { MarkdownNodeSpec } from '../../types'
+const logger = NcDebug.initLogger()
 import { mdImageAsText } from '../../../tiptap/functionality'
 
 /**
@@ -19,15 +20,18 @@ export const IMAGE_PASTE_REGEX = /!\[([^\]]*)\]\((\S+?)(?:\s+["']([^"']+)["'])?\
 
 export const Image = TiptapImage.extend<ImageOptions, { markdown: MarkdownNodeSpec }>({
   addStorage() {
+	logger.debug('>>> Entering addStorage()');
     return {
       markdown: {
         serialize: defaultMarkdownSerializer.nodes.image!,
         parse: {
           setup(markdownit) {
+			logger.debug(`>>> Entering setup(markdownit=${markdownit})`);
             // Conditionally apply mdImageAsText plugin based on renderImagesAsLinks option
             if (this.editor.storage.markdown?.options?.renderImagesAsLinks) {
               markdownit.use(mdImageAsText)
             }
+			logger.debug(`<<< Exiting setup(markdownit=${markdownit})`);
           },
         },
       },
@@ -39,6 +43,7 @@ export const Image = TiptapImage.extend<ImageOptions, { markdown: MarkdownNodeSp
    * Convert markdown syntax while typing
    */
   addInputRules() {
+	logger.debug('>>> Entering addInputRules()');
     return [
       nodeInputRule({
         find: IMAGE_INPUT_REGEX,
@@ -54,12 +59,14 @@ export const Image = TiptapImage.extend<ImageOptions, { markdown: MarkdownNodeSp
         },
       }),
     ]
+	logger.debug('<<< Exiting addInputRules()');
   },
 
   /**
    * Convert markdown syntax on paste
    */
   addPasteRules() {
+	logger.debug('>>> Entering addPasteRules()');
     return [
       nodePasteRule({
         find: IMAGE_PASTE_REGEX,
@@ -75,5 +82,6 @@ export const Image = TiptapImage.extend<ImageOptions, { markdown: MarkdownNodeSp
         },
       }),
     ]
+	logger.debug('<<< Exiting addPasteRules()');
   },
 })

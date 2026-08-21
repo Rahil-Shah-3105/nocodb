@@ -10,6 +10,7 @@ import {
 } from 'nocodb-sdk'
 import type { ComputedRef, Ref } from 'vue'
 import type { SelectProps } from 'ant-design-vue'
+const logger = NcDebug.initLogger()
 import { UITypes, isSystemColumn } from 'nocodb-sdk'
 
 export type ColumnFilterType = FilterType & {
@@ -153,6 +154,7 @@ export function useViewFilters(
   })
 
   const getDraftFilterId = (): string => {
+	logger.debug('>>> Entering getDraftFilterId()');
     let id: string
 
     do {
@@ -236,6 +238,7 @@ export function useViewFilters(
   ) => {
     const isNullOrEmptyOp = ['empty', 'notempty', 'null', 'notnull'].includes(compOp.value)
     const uidt = types.value[filter.fk_column_id!]
+	logger.debug(`isComparisonOpAllowed(filter=${filter},compOp=${compOp}): isNullOrEmptyOp → ${isNullOrEmptyOp}`);
 
     if (compOp.includedTypes) {
       // include allowed values only if selected column type matches
@@ -282,9 +285,12 @@ export function useViewFilters(
   }
 
   const placeholderFilter = (): ColumnFilterType => {
+	logger.debug('>>> Entering placeholderFilter()');
     const logicalOps = new Set(filters.value.slice(1).map((filter) => filter.logical_op))
 
+	logger.debug(`placeholderFilter(): logicalOps → ${logicalOps}`);
     const defaultColumn = fieldsToFilter?.value?.find((col) => {
+	logger.debug(`placeholderFilter(): defaultColumn → ${defaultColumn}`);
       return !isSystemColumn(col) && !(fieldsMap.value[col.id] && !fieldsMap.value[col.id]?.initialShow)
     })
 
@@ -310,7 +316,9 @@ export function useViewFilters(
     if (defaultColumn && isDateType(defaultColumn.uidt as UITypes)) {
       const columnMeta = parseProp(defaultColumn.meta)
       const columnTimezone = columnMeta?.timezone
+	logger.debug(`placeholderFilter(): columnMeta → ${columnMeta}`);
       const browserTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone
+	logger.debug(`placeholderFilter(): browserTimezone → ${browserTimezone}`);
       const timezone = columnTimezone || browserTimezone
 
       filter.meta = {
@@ -318,10 +326,13 @@ export function useViewFilters(
       }
     }
 
+	logger.debug(`placeholderFilter(): filter.meta → ${filter.meta}`);
+	logger.debug('<<< Exiting placeholderFilter()');
     return filter
   }
 
   const placeholderGroupFilter = (): ColumnFilterType => {
+	logger.debug('>>> Entering placeholderGroupFilter()');
     const logicalOps = new Set(filters.value.slice(1).map((filter) => filter.logical_op))
 
     return {
@@ -334,9 +345,11 @@ export function useViewFilters(
       order: (filters.value.length ? Math.max(...filters.value.map((item) => item?.order ?? 0)) : 0) + 1,
       enabled: true,
     }
+	logger.debug('<<< Exiting placeholderGroupFilter()');
   }
 
   const loadAllChildFilters = async (filters: ColumnFilterType[]) => {
+	logger.debug(`>>> Entering loadAllChildFilters(filters=${filters})`);
     // Array to store promises of child filter loading
     const promises = []
 
@@ -366,6 +379,7 @@ export function useViewFilters(
     // Push all child filters into the allFilters array
     if (!isLink && !isWebhook && !isWidget && !isRlsPolicy && !buttonColId?.value)
       allFilters.value.push(...(allChildFilters as FilterType[]))
+	logger.debug(`<<< Exiting loadAllChildFilters(filters=${filters})`);
   }
 
   const loadFilters = async ({
@@ -535,6 +549,7 @@ export function useViewFilters(
     widgetId?: string
     buttonId?: string
   }) => {
+	logger.debug(`>>> Entering sync(hookId=${hookId},rlsPolicyId=${rlsPolicyId},linkId=${linkId},widgetId=${widgetId},buttonId=${buttonId})`);
     try {
       for (const [i, filter] of Object.entries(filters.value)) {
         if (filter.status === 'delete') {
@@ -572,6 +587,7 @@ export function useViewFilters(
           if (isEeUI && !isLink && !isWebhook && !isWidget && !isRlsPolicy && !buttonColId?.value) {
             const storeFilter = allFilters.value.find((f) => f.id === filter.id)
             if (storeFilter) {
+			logger.debug(`sync(hookId=${hookId},rlsPolicyId=${rlsPolicyId},linkId=${linkId},widgetId=${widgetId},buttonId=${buttonId}): storeFilter → ${storeFilter}`);
               Object.assign(storeFilter, {
                 value: filter.value,
                 comparison_op: filter.comparison_op,
@@ -682,6 +698,7 @@ export function useViewFilters(
       console.log(e)
       message.error(await extractSdkResponseErrorMsg(e))
     }
+	logger.debug(`<<< Exiting sync(hookId=${hookId},rlsPolicyId=${rlsPolicyId},linkId=${linkId},widgetId=${widgetId},buttonId=${buttonId})`);
   }
 
   const saveOrUpdateDebounced = useCachedDebouncedFunction(saveOrUpdate, 500, (_filter: ColumnFilterType, i: number) => i)
@@ -860,6 +877,7 @@ export function useViewFilters(
   }
 
   function deleteFilterGroupFromAllFilters(filter: ColumnFilterType) {
+	logger.debug(`>>> Entering deleteFilterGroupFromAllFilters(filter=${filter})`);
     if (!filter) return
 
     // if (!isLink && !isWebhook) return
@@ -867,6 +885,7 @@ export function useViewFilters(
     // Find all child filters of the specified parentId
     const childFilters = allFilters.value.filter((f) => f && f.fk_parent_id === filter.id)
 
+	logger.debug(`deleteFilterGroupFromAllFilters(filter=${filter}): childFilters → ${childFilters}`);
     // Recursively delete child filter of child filter
     childFilters.forEach((childFilter) => {
       if (childFilter?.is_group) {
@@ -876,13 +895,16 @@ export function useViewFilters(
 
     // Remove the parent object and its children from the array
     allFilters.value = allFilters.value.filter((f) => f && f.id !== filter.id && f.fk_parent_id !== filter.id)
+	logger.debug(`<<< Exiting deleteFilterGroupFromAllFilters(filter=${filter})`);
   }
 
   const deleteFilter = async (filter: ColumnFilterType, i: number) => {
+	logger.debug(`>>> Entering deleteFilter(filter=${filter},i=${i})`);
     if (!filter) return
 
     // update the filter status
     filter.status = 'delete'
+	logger.debug(`deleteFilter(filter=${filter},i=${i}): filter.status → ${filter.status}`);
 
     isFilterUpdated.value = true
 
@@ -944,9 +966,11 @@ export function useViewFilters(
 
   function normalizeFilterNode(filter: FilterType = {}, extra_strip_keys: Array<string> = []): ColumnFilterType {
     const raw = deepClone(filter) as any
+	logger.debug(`normalizeFilterNode(filter=${filter},extra_strip_keys=${extra_strip_keys}): raw → ${raw}`);
 
     // remove runtime / persisted props
     for (const key of STRIP_KEYS) {
+	logger.debug(`>>> Entering normalizeFilterNode(filter=${filter},extra_strip_keys=${extra_strip_keys})`);
       delete raw[key]
     }
 
@@ -958,6 +982,7 @@ export function useViewFilters(
     if (raw.is_group) {
       const group = placeholderGroupFilter()
 
+	logger.debug(`normalizeFilterNode(filter=${filter},extra_strip_keys=${extra_strip_keys}): group → ${group}`);
       // apply allowed props (logical_op, fk_column_id, etc.)
       Object.assign(group, raw)
 
@@ -978,10 +1003,13 @@ export function useViewFilters(
     const leaf = placeholderFilter()
     Object.assign(leaf, raw)
 
+	logger.debug(`normalizeFilterNode(filter=${filter},extra_strip_keys=${extra_strip_keys}): leaf → ${leaf}`);
+	logger.debug(`<<< Exiting normalizeFilterNode(filter=${filter},extra_strip_keys=${extra_strip_keys})`);
     return leaf
   }
 
   const addFilter = async (draftFilter: Partial<FilterType> = {}) => {
+	logger.debug(`>>> Entering addFilter(draftFilter=${draftFilter})`);
     isFilterUpdated.value = true
 
     filters.value.push(
@@ -1005,6 +1033,7 @@ export function useViewFilters(
       await saveOrUpdate(filters.value[filters.value.length - 1], filters.value.length - 1, false, true)
     }
 
+	logger.debug(`<<< Exiting addFilter(draftFilter=${draftFilter})`);
     lastFilters.value = deepClone(filters.value)
 
     $e('a:filter:add', {
@@ -1017,6 +1046,7 @@ export function useViewFilters(
   }
 
   const addFilterGroup = async (draftFilter: Partial<ColumnFilterType> = {}) => {
+	logger.debug(`>>> Entering addFilterGroup(draftFilter=${draftFilter})`);
     isFilterUpdated.value = true
 
     const placeHolderGroupFilter: ColumnFilterType = {
@@ -1029,11 +1059,14 @@ export function useViewFilters(
     if (draftFilterHasChildren) {
       draftFilter.children = draftFilter.children.map((child) => normalizeFilterNode(child))
 
+	logger.debug(`addFilterGroup(draftFilter=${draftFilter}): draftFilterHasChildren → ${draftFilterHasChildren}`);
       placeHolderGroupFilter.children = draftFilter.children
     } else if (nestedMode.value || isWorkflow) {
       const child = placeholderFilter()
       child.order = 1
+	logger.debug(`addFilterGroup(draftFilter=${draftFilter}): child → ${child}`);
 
+	logger.debug(`addFilterGroup(draftFilter=${draftFilter}): child.order → ${child.order}`);
       placeHolderGroupFilter.children = [child]
     }
 
@@ -1043,6 +1076,7 @@ export function useViewFilters(
 
     await saveOrUpdate(filters.value[index], index, false, !!draftFilterHasChildren)
 
+	logger.debug(`<<< Exiting addFilterGroup(draftFilter=${draftFilter})`);
     lastFilters.value = deepClone(filters.value)
 
     $e('a:filter:add', {
@@ -1073,6 +1107,7 @@ export function useViewFilters(
   // method to extract looked up column meta for all bt lookup columns
   // it helps to decide the condition operations for the column
   const loadBtLookupTypes = async () => {
+	logger.debug('>>> Entering loadBtLookupTypes()');
     const btLookupTypes: Record<string, any> = {}
     try {
       for (const col of meta.value?.columns || []) {
@@ -1087,6 +1122,7 @@ export function useViewFilters(
             (c) => c.id === (nextCol!.colOptions as LookupType).fk_relation_column_id,
           )
 
+		logger.debug(`loadBtLookupTypes(): lookupRelation → ${lookupRelation}`);
           // this is less likely to happen but if relation column is not found then break the loop
           if (!lookupRelation) {
             break
@@ -1101,6 +1137,7 @@ export function useViewFilters(
           )
           nextCol = relatedTableMeta?.columns?.find((c) => c.id === (nextCol!.colOptions as LookupType).fk_lookup_column_id)
 
+		logger.debug(`loadBtLookupTypes(): relatedBaseId → ${relatedBaseId}`);
           // Update currentBaseId for the next iteration
           currentBaseId = relatedBaseId
 
@@ -1117,9 +1154,11 @@ export function useViewFilters(
       // ignore error since it is not blocking any functionality of the app
       console.error(e)
     }
+	logger.debug('<<< Exiting loadBtLookupTypes()');
   }
 
   const evtListener = (evt: string, payload: any) => {
+	logger.debug(`>>> Entering evtListener(evt=${evt},payload=${payload})`);
     // Webhook filters: bundled-update on the backend wipes + re-inserts all
     // filter rows. Refetch from the server to pick up the new ids/order.
     if (evt === 'hook_filters_replaced' && isWebhook && lastLoadedHookId.value && payload?.hookId === lastLoadedHookId.value) {
@@ -1144,6 +1183,7 @@ export function useViewFilters(
 
       const allIndex = allFilters.value.findIndex((f) => f.id === payload.id)
       if (allIndex !== -1) {
+	logger.debug(`evtListener(evt=${evt},payload=${payload}): allIndex → ${allIndex}`);
         allFilters.value[allIndex] = payload
       }
 
@@ -1157,6 +1197,7 @@ export function useViewFilters(
       }
       reloadHook?.trigger()
     }
+	logger.debug(`<<< Exiting evtListener(evt=${evt},payload=${payload})`);
   }
 
   onMounted(() => {

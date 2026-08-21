@@ -9,30 +9,39 @@ const settings = ref<{ invite_only_signup?: boolean; restrict_workspace_creation
 })
 
 const loadSettings = async () => {
+console.debug('>>> Entering loadSettings()');
   try {
     const response = await api.orgAppSettings.get()
     settings.value = response
+	console.debug(`loadSettings(): response → ${response}`);
   } catch (e: any) {
+	console.error('Exception in loadSettings():', (e as Error).message, e);
     message.error(await extractSdkResponseErrorMsg(e))
   }
+console.debug('<<< Exiting loadSettings()');
 }
 
 const saveSettings = async () => {
+console.debug('>>> Entering saveSettings()');
   try {
     await api.orgAppSettings.set(settings.value)
     message.success(t('msg.success.settingsSaved'))
   } catch (e: any) {
+	console.error('Exception in saveSettings():', (e as Error).message, e);
     message.error(await extractSdkResponseErrorMsg(e))
   }
+console.debug('<<< Exiting saveSettings()');
 }
 
 const onRestrictWorkspaceCreationChange = () => {
+console.debug('>>> Entering onRestrictWorkspaceCreationChange()');
   // When restricting workspace creation, also enable invite-only signup
   // because users without workspace access won't be able to use the app
   if (settings.value.restrict_workspace_creation) {
     settings.value.invite_only_signup = true
   }
   saveSettings()
+console.debug('<<< Exiting onRestrictWorkspaceCreationChange()');
 }
 
 loadSettings()

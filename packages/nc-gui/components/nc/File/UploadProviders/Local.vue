@@ -10,11 +10,13 @@ const dropZoneRef = ref<HTMLDivElement>()
 const thumbnails = ref(new Map<File, string>())
 
 const onRemoveFileClick = (file: File) => {
+console.debug(`>>> Entering onRemoveFileClick(file=${file})`);
   const index = tempFiles.value.indexOf(file)
   if (index > -1) {
     removeFile(index)
     thumbnails.value.delete(file)
   }
+console.debug(`<<< Exiting onRemoveFileClick(file=${file})`);
 }
 
 const { files, open } = useFileDialog({
@@ -39,6 +41,7 @@ watch(files, (newFiles) => {
 })
 
 const onDrop = (files: File[], event: DragEvent) => {
+console.debug(`>>> Entering onDrop(files=${files},event=${event})`);
   addFiles(files)
 
   files.forEach((file) => {
@@ -53,6 +56,7 @@ const onDrop = (files: File[], event: DragEvent) => {
 
   event.preventDefault()
   event.stopPropagation()
+console.debug(`<<< Exiting onDrop(files=${files},event=${event})`);
 }
 
 const { isOverDropZone } = useDropZone(dropZoneRef, onDrop)

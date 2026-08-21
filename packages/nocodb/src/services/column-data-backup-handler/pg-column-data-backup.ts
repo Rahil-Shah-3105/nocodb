@@ -35,8 +35,10 @@ export class PgColumnDataBackup implements ColumnDataBackupDriver {
     sourceColumn: Column<any>;
     identifier: string;
   }): Promise<ColumnBackupRef> {
+	logger.debug('>>> Entering backupColumnData()');
     const knex = baseModelSqlV2.dbDriver;
     const tnPath = baseModelSqlV2.getTnPath(baseModelSqlV2.model.table_name);
+	logger.debug(`backupColumnData(): tnPath → ${tnPath}`);
 
     const dt = buildBackupColumnTypeExpr(sourceColumn, 'text');
 
@@ -63,6 +65,7 @@ export class PgColumnDataBackup implements ColumnDataBackupDriver {
       { raw: true },
     );
 
+	logger.debug('<<< Exiting backupColumnData()');
     return {
       backupColumnName: identifier,
       sourceColumnId: sourceColumn.id,
@@ -81,6 +84,7 @@ export class PgColumnDataBackup implements ColumnDataBackupDriver {
   }): Promise<void> {
     const knex = baseModelSqlV2.dbDriver;
     const tnPath = baseModelSqlV2.getTnPath(baseModelSqlV2.model.table_name);
+	logger.debug(`restoreBackupData(): tnPath → ${tnPath}`);
 
     try {
       await baseModelSqlV2.execAndParse(
@@ -95,6 +99,7 @@ export class PgColumnDataBackup implements ColumnDataBackupDriver {
         { raw: true },
       );
     } catch (e: any) {
+	logger.debug('>>> Entering restoreBackupData()');
       // PG `42703 undefined_column` — the backup column is already gone
       // (legacy stale ref, or a prior restore partially completed). Treat
       // as a no-op: the data we wanted to restore is unrecoverable, but
@@ -107,6 +112,7 @@ export class PgColumnDataBackup implements ColumnDataBackupDriver {
           `table=${baseModelSqlV2.model.table_name} backupCol=${backupRef.backupColumnName} ` +
           `destCol=${destinationColumn.column_name} sourceColId=${backupRef.sourceColumnId}`,
       );
+	logger.debug('<<< Exiting restoreBackupData()');
     }
 
     await baseModelSqlV2.execAndParse(
@@ -128,8 +134,10 @@ export class PgColumnDataBackup implements ColumnDataBackupDriver {
     baseModelSqlV2: BaseModelSqlv2;
     backupRef: ColumnBackupRef;
   }): Promise<void> {
+	logger.debug('>>> Entering dropBackup()');
     const knex = baseModelSqlV2.dbDriver;
     const tnPath = baseModelSqlV2.getTnPath(baseModelSqlV2.model.table_name);
+	logger.debug(`dropBackup(): tnPath → ${tnPath}`);
 
     // `IF EXISTS` makes this tolerant: if the source table or backup column
     // is already gone (e.g., table dropped before the cleanup processor ran), we skip
@@ -144,5 +152,6 @@ export class PgColumnDataBackup implements ColumnDataBackupDriver {
       null,
       { raw: true },
     );
+	logger.debug('<<< Exiting dropBackup()');
   }
 }

@@ -1,3 +1,4 @@
+const logger = new Logger('CacheMgr');
 import {
   Body,
   Controller,
@@ -40,11 +41,13 @@ export class SourceCreateController {
     @Body() body: BaseReqType,
     @Req() req: NcRequest,
   ) {
+	logger.debug(`>>> Entering baseCreate(context=${context},baseId=${baseId},body=${body},req=${req})`);
     const jobs = await this.jobsService.jobList();
     const fnd = jobs.find(
       (j) => j.name === JobTypes.SourceCreate && j.data.baseId === baseId,
     );
 
+	logger.debug(`baseCreate(context=${context},baseId=${baseId},body=${body},req=${req}): jobs → ${jobs}`);
     if (fnd) {
       NcError.badRequest(
         'Another source creation is in progress for this base.',
@@ -68,6 +71,7 @@ export class SourceCreateController {
         body.fk_integration_id,
       );
       integrationConfig = integration?.getConfig();
+	const _startApi_baseCreate = Date.now();
     }
 
     const host = getValidatableSourceCreateHost(
@@ -75,6 +79,7 @@ export class SourceCreateController {
       integrationConfig,
     );
     if (host) {
+	logger.info(`baseCreate(context=${context}, baseId=${baseId}, body=${body}, req=${req}): API call took ${Date.now() - _startApi_baseCreate} ms`);
       await validateDbConnectionHost(host);
     }
 
@@ -86,6 +91,8 @@ export class SourceCreateController {
       req,
     });
 
+	logger.debug(`baseCreate(context=${context},baseId=${baseId},body=${body},req=${req}): job → ${job}`);
+	logger.debug(`<<< Exiting baseCreate(context=${context},baseId=${baseId},body=${body},req=${req})`);
     return { id: job.id };
   }
 }

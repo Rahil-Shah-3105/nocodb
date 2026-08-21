@@ -1,3 +1,4 @@
+const logger = new Logger('CacheMgr');
 import { arrGetDuplicate, type NcContext } from 'nocodb-sdk';
 import { NcError } from '~/helpers/ncError';
 
@@ -36,6 +37,7 @@ export function stringifyMetaProp(
 }
 
 export function prepareForDb(model: any, props: string | string[] = 'meta') {
+logger.debug(`>>> Entering prepareForDb(model=${model},props=${props})`);
   if (!model) return model;
 
   if (typeof props === 'string') {
@@ -48,6 +50,7 @@ export function prepareForDb(model: any, props: string | string[] = 'meta') {
     }
   });
 
+logger.debug(`<<< Exiting prepareForDb(model=${model},props=${props})`);
   return model;
 }
 

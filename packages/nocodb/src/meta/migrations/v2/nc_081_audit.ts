@@ -1,7 +1,9 @@
 import type { Knex } from 'knex';
+const logger = new Logger('CacheMgr');
 import { MetaTable } from '~/utils/globals';
 
 const up = async (knex: Knex) => {
+logger.debug(`>>> Entering up(knex=${knex})`);
   // Step 1: Rename the existing table
   await knex.schema.renameTable(MetaTable.AUDIT, `${MetaTable.AUDIT}_old`);
 
@@ -53,9 +55,12 @@ const up = async (knex: Knex) => {
     );
     table.index('old_id'); // Add index on old_id for faster lookups
   });
+logger.debug(`<<< Exiting up(knex=${knex})`);
 };
 
 const down = async (_knex: Knex) => {
+logger.debug(`>>> Entering down(_knex=${_knex})`);
+logger.debug(`<<< Exiting down(_knex=${_knex})`);
   throw new Error(
     'Down migration not implemented. Manual intervention required.',
   );

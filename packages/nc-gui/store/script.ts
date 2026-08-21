@@ -1,3 +1,4 @@
+const logger = NcDebug.initLogger()
 export const useScriptStore = defineStore('script', () => {
   // State
   const scripts = ref<Map<string, any>>(new Map())
@@ -12,6 +13,8 @@ export const useScriptStore = defineStore('script', () => {
 
   // Actions
   const loadScripts = async (_parama: any) => {
+	logger.debug(`>>> Entering loadScripts(_parama=${_parama})`);
+	logger.debug(`<<< Exiting loadScripts(_parama=${_parama})`);
     return []
   }
 

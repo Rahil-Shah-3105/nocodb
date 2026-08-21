@@ -190,6 +190,7 @@ const {
 } = useViewRowColorRender()
 
 const getCellColorStyle = (record: Row, columnId: string) => {
+console.debug(`>>> Entering getCellColorStyle(record=${record},columnId=${columnId})`);
   // Access pre-computed cell colors from rowMeta (optimized - no function calls)
   const cellColorInfo = record.rowMeta?.cellColors?.[columnId]
   if (!cellColorInfo) return {}
@@ -197,25 +198,33 @@ const getCellColorStyle = (record: Row, columnId: string) => {
   const style: Record<string, string> = {}
   if (cellColorInfo.cellBgColor) {
     style.backgroundColor = cellColorInfo.cellBgColor
+	logger.debug(`getCellColorStyle(record=${record},columnId=${columnId}): style.backgroundColor → ${style.backgroundColor}`);
   }
+console.debug(`<<< Exiting getCellColorStyle(record=${record},columnId=${columnId})`);
   return style
 }
 
 const getCellLeftBorderStyle = (record: Row, columnId: string) => {
+console.debug(`>>> Entering getCellLeftBorderStyle(record=${record},columnId=${columnId})`);
   // Access pre-computed cell colors from rowMeta (optimized - no function calls)
   const cellColorInfo = record.rowMeta?.cellColors?.[columnId]
   if (!cellColorInfo || cellColorInfo.is_set_as_background || !cellColorInfo.cellLeftBorderColor) return null
 
+console.debug(`<<< Exiting getCellLeftBorderStyle(record=${record},columnId=${columnId})`);
   return { backgroundColor: cellColorInfo.cellLeftBorderColor }
 }
 
 const getCellColorClass = (record: Row, columnId: string) => {
+console.debug(`>>> Entering getCellColorClass(record=${record},columnId=${columnId})`);
   const bgStyle = getCellColorStyle(record, columnId)
+console.debug(`getCellColorClass(record=${record},columnId=${columnId}): bgStyle → ${bgStyle}`);
   return bgStyle?.backgroundColor ? 'has-cell-bg-color' : ''
 }
 
 const getCellColorBgVar = (record: Row, columnId: string) => {
+console.debug(`>>> Entering getCellColorBgVar(record=${record},columnId=${columnId})`);
   const bgStyle = getCellColorStyle(record, columnId)
+console.debug(`getCellColorBgVar(record=${record},columnId=${columnId}): bgStyle → ${bgStyle}`);
   return bgStyle?.backgroundColor ? { '--cell-bg-color': bgStyle.backgroundColor } : {}
 }
 
@@ -224,8 +233,10 @@ const getCellColorBgVar = (record: Row, columnId: string) => {
 const showRecordColorLeftBar = computed(() => isRowColouringEnabled.value && !showRecordColorDot.value)
 
 function getCardColorStyle(record: RowType): Record<string, string> {
+console.debug(`>>> Entering getCardColorStyle(record=${record})`);
   const colorStyle = extractRowBackgroundColorStyle(record)
 
+console.debug(`getCardColorStyle(record=${record}): colorStyle → ${colorStyle}`);
   if (kanbanCardTheme.value === 'board') {
     return { ...colorStyle.rowBgColor, ...colorStyle.rowBorderColor }
   }
@@ -234,6 +245,7 @@ function getCardColorStyle(record: RowType): Record<string, string> {
   // handed to the host CSS (tint wash / accent bar) via a custom property.
   const rawColor = record.rowMeta?.rowLeftBorderColor
 
+console.debug(`<<< Exiting getCardColorStyle(record=${record})`);
   return rawColor ? { '--nc-record-color': rawColor } : {}
 }
 
@@ -297,6 +309,7 @@ const stackSlice = reactive({
 
 // Calculate horizontal stack visibility
 const calculateStackSlice = () => {
+console.debug('>>> Entering calculateStackSlice()');
   if (!kanbanContainerRef.value) {
     setTimeout(calculateStackSlice, 50)
     return
@@ -310,6 +323,7 @@ const calculateStackSlice = () => {
     if (stackSlice.end === 0 && groupingFieldColOptions.value.length > 0) {
       const initialVisibleCount = Math.ceil(800 / STACK_WIDTH_WITH_GAP) + 2 // Show ~3 stacks initially
       stackSlice.start = 0
+	console.debug(`calculateStackSlice(): initialVisibleCount → ${initialVisibleCount}`);
       stackSlice.end = Math.min(initialVisibleCount, groupingFieldColOptions.value.length)
     }
     return
@@ -324,27 +338,34 @@ const calculateStackSlice = () => {
   // Scroll position relative to content (accounting for padding)
   const contentScrollLeft = Math.max(0, scrollLeft - padding)
   const visibleWidth = containerWidth - padding
+console.debug(`calculateStackSlice(): contentScrollLeft → ${contentScrollLeft}`);
 
   // Calculate start index - each stack takes STACK_WIDTH, with STACK_GAP between them
   // In flexbox with gap-3, the gap is automatically added between items
   // So the effective width per stack is STACK_WIDTH + STACK_GAP
   const startIndex = Math.max(0, Math.floor(contentScrollLeft / STACK_WIDTH_WITH_GAP))
 
+console.debug(`calculateStackSlice(): startIndex → ${startIndex}`);
   // Calculate how many stacks fit in the visible area
   // Add 1 to ensure we include partially visible stacks
   const visibleCount = Math.ceil(visibleWidth / STACK_WIDTH_WITH_GAP) + 1
   const endIndex = Math.min(startIndex + visibleCount, groupingFieldColOptions.value.length)
 
+console.debug(`calculateStackSlice(): visibleCount → ${visibleCount}`);
+console.debug(`calculateStackSlice(): endIndex → ${endIndex}`);
   // Add buffer stacks for smooth scrolling
   const BUFFER_STACKS = 2
   const newStart = Math.max(0, startIndex - BUFFER_STACKS)
   const newEnd = Math.min(groupingFieldColOptions.value.length, endIndex + BUFFER_STACKS)
 
+console.debug(`calculateStackSlice(): newStart → ${newStart}`);
+console.debug(`calculateStackSlice(): newEnd → ${newEnd}`);
   // Only update if changed
   if (stackSlice.start !== newStart || stackSlice.end !== newEnd) {
     stackSlice.start = newStart
     stackSlice.end = newEnd
   }
+console.debug('<<< Exiting calculateStackSlice()');
 }
 
 // The window of stacks actually rendered. Only this slice is passed to the Draggable; everything
@@ -406,10 +427,12 @@ const getAbsStackIdx = (relIndex: number) => stackWindow.value.start + relIndex
 // including public interface shares, which reach the adapter rather than the shared-view endpoint
 // (`VizWrapper` provides `IsPublicInj = false` for every interface mount).
 useWindowedKanbanLoad.value = !isPublic.value
+logger.debug(`getAbsStackIdx(relIndex=${relIndex}): useWindowedKanbanLoad.value → ${useWindowedKanbanLoad.value}`);
 
 const currentWindowStackTitles = () => visibleStackOptions.value.map((stack) => stack.title ?? null)
 
 const loadVisibleStacks = async (reset = false) => {
+console.debug(`>>> Entering loadVisibleStacks(reset=${reset})`);
   if (!useWindowedKanbanLoad.value) {
     await loadKanbanData()
     return
@@ -420,6 +443,7 @@ const loadVisibleStacks = async (reset = false) => {
   } catch (e) {
     message.error(await extractSdkResponseErrorMsg(e))
   }
+console.error(`Exception in loadVisibleStacks(reset=${reset}): ${(e as Error).message}`, e);
 }
 
 // Fetch the data for stacks scrolled into view. Debounced so fast horizontal scrolling doesn't fire
@@ -481,14 +505,17 @@ const reloadViewDataListener = withLoading(async () => {
 reloadViewDataHook?.on(reloadViewDataListener)
 
 const smartsheetEventHandler = (event: SmartsheetStoreEvents) => {
+console.debug(`>>> Entering smartsheetEventHandler(event=${event})`);
   if (event === SmartsheetStoreEvents.DATA_RELOAD) {
     reloadViewDataHook?.trigger()
   }
+console.debug(`<<< Exiting smartsheetEventHandler(event=${event})`);
 }
 
 eventBus.on(smartsheetEventHandler)
 
 const attachments = (record: any): Attachment[] => {
+console.debug(`>>> Entering attachments(record=${record})`);
   if (!coverImageColumn.value?.title || !record.row[coverImageColumn.value.title]) return []
 
   try {
@@ -506,6 +533,8 @@ const attachments = (record: any): Attachment[] => {
 
     return []
   } catch (e) {
+	console.error(`Exception in attachments(record=${record}): ${(e as Error).message}`, e);
+console.debug(`<<< Exiting attachments(record=${record})`);
     return []
   }
 }
@@ -513,11 +542,13 @@ const attachments = (record: any): Attachment[] => {
 const reloadAttachments = ref(false)
 
 const reloadViewMetaListener = async () => {
+console.debug('>>> Entering reloadViewMetaListener()');
   reloadAttachments.value = true
 
   nextTick(() => {
     reloadAttachments.value = false
   })
+console.debug('<<< Exiting reloadViewMetaListener()');
 }
 
 reloadViewMetaHook?.on(reloadViewMetaListener)
@@ -526,12 +557,15 @@ reloadViewMetaHook?.on(reloadViewMetaListener)
 const selectedCardId = ref<string | null>(null)
 
 function isCardSelected(record: RowType) {
+console.debug(`>>> Entering isCardSelected(record=${record})`);
   if (!selectedCardId.value || !meta.value?.columns) return false
 
+console.debug(`<<< Exiting isCardSelected(record=${record})`);
   return selectedCardId.value === extractPkFromRow(record.row, meta.value.columns)
 }
 
 const expandForm = (row: RowType, state?: Record<string, any>) => {
+console.debug(`>>> Entering expandForm(row=${row},state=${state})`);
   if (interfaceExpandRecord?.(row)) {
     // Click-into-details off — the swallowed click still lands visibly by
     // selecting the card.
@@ -544,6 +578,7 @@ const expandForm = (row: RowType, state?: Record<string, any>) => {
 
   const rowId = extractPkFromRow(row.row, meta.value!.columns!)
   expandedFormRowState.value = state
+console.debug(`expandForm(row=${row},state=${state}): rowId → ${rowId}`);
   if (rowId && !isPublic.value) {
     expandedFormRow.value = undefined
 
@@ -575,6 +610,8 @@ const contextMenu = computed({
     if (hasEditPermission.value || interfacePageDataApi) {
       _contextMenu.value = val
     }
+	console.debug(`>>> Entering set(val=${val})`);
+	console.debug(`<<< Exiting set(val=${val})`);
   },
 })
 
@@ -584,6 +621,7 @@ const contextMenu = computed({
  * trigger opens the menu, so only card clicks ever have one.
  */
 function resetContextMenuTarget() {
+console.debug('>>> Entering resetContextMenuTarget()');
   contextMenuTarget.value = null
 }
 
@@ -608,6 +646,7 @@ const showContextMenu = (e: MouseEvent, target?: RowType) => {
 
 /** Interface: duplicate the right-clicked card into its stack, directly below it. */
 async function interfaceDuplicateRow() {
+console.debug('>>> Entering interfaceDuplicateRow()');
   const target = contextMenuTarget.value
   if (!target || !canDuplicateRow.value || !interfacePageDataApi) return
 
@@ -616,16 +655,20 @@ async function interfaceDuplicateRow() {
   // when the record holds links the copy can't share (null = prompt dismissed).
   const clonedData = await prepareDuplicateRowData(target.row, meta.value?.columns as ColumnType[])
   if (!clonedData) return
+console.debug(`interfaceDuplicateRow(): clonedData → ${clonedData}`);
 
   // `before` is the pk of the next card in the source's stack, so the copy
   // lands right below the original (grid/gallery record-menu parity).
   const pk = extractPkFromRow(target.row, meta.value?.columns as ColumnType[])
   let beforeRowId: string | undefined
+console.debug(`interfaceDuplicateRow(): pk → ${pk}`);
   for (const rows of formattedData.value.values()) {
     const idx = rows.findIndex((r) => extractPkFromRow(r.row, meta.value?.columns as ColumnType[]) === pk)
     if (idx !== -1) {
+	console.debug(`interfaceDuplicateRow(): idx → ${idx}`);
       const next = rows[idx + 1]
       beforeRowId = next ? extractPkFromRow(next.row, meta.value?.columns as ColumnType[]) : undefined
+	logger.debug(`interfaceDuplicateRow(): beforeRowId → ${beforeRowId}`);
       break
     }
   }
@@ -635,12 +678,15 @@ async function interfaceDuplicateRow() {
     message.toast(t('msg.success.rowDuplicated'))
     await loadVisibleStacks()
   } catch (e: any) {
+	console.error('Exception in interfaceDuplicateRow():', (e as Error).message, e);
     message.error(await extractSdkResponseErrorMsg(e))
   }
+console.debug('<<< Exiting interfaceDuplicateRow()');
 }
 
 /** Interface: deep link to this record — the current page URL with its rowId. */
 async function interfaceCopyRecordUrl() {
+console.debug('>>> Entering interfaceCopyRecordUrl()');
   if (!contextMenuRowId.value) return
 
   const [origin, hash = ''] = window.location.href.split('#')
@@ -650,10 +696,13 @@ async function interfaceCopyRecordUrl() {
 
   await copy(`${origin}#${hashPath}?${params.toString()}`)
   message.toast(t('msg.info.copiedToClipboard'))
+console.debug('<<< Exiting interfaceCopyRecordUrl()');
 }
 
 const expandedFormOnRowIdDlg = computed({
   get() {
+	console.debug('>>> Entering get()');
+	console.debug('<<< Exiting get()');
     return !!route.value.query.rowId
   },
   set(val) {
@@ -668,23 +717,28 @@ const expandedFormOnRowIdDlg = computed({
 })
 
 const expandFormClick = async (e: MouseEvent, row: RowType) => {
+console.debug(`>>> Entering expandFormClick(e=${e},row=${row})`);
   const target = e.target as HTMLElement
   if (target.closest('.arrow') || target.closest('.slick-dots')) return
   if (e.target as HTMLElement) {
     expandForm(row)
   }
+console.debug(`<<< Exiting expandFormClick(e=${e},row=${row})`);
 }
 
 /** Block dragging the stack to first index (reserved for uncategorized) **/
 function onMoveCallback(event: { draggedContext: { futureIndex: number } }) {
+console.debug(`>>> Entering onMoveCallback(event=${event})`);
   // futureIndex is relative to the rendered window — map to absolute so we still forbid dropping a
   // stack before the uncategorized stack (absolute index 0).
   if (stackWindow.value.start + event.draggedContext.futureIndex === 0) {
+console.debug(`<<< Exiting onMoveCallback(event=${event})`);
     return false
   }
 }
 
 async function onMoveStack(event: any) {
+console.debug(`>>> Entering onMoveStack(event=${event})`);
   if (event.moved) {
     // event indices are relative to the rendered window (visibleStackOptions); shift to absolute
     // indices into the full groupingFieldColOptions list.
@@ -708,9 +762,11 @@ async function onMoveStack(event: any) {
       meta: updatedStackMetaObj,
     })
   }
+console.debug(`<<< Exiting onMoveStack(event=${event})`);
 }
 
 async function onMove(event: any, stackKey: string) {
+console.debug(`>>> Entering onMove(event=${event},stackKey=${stackKey})`);
   if (event.added) {
     const ele = event.added.element
     ele.row[groupingField.value] = stackKey
@@ -730,6 +786,7 @@ async function onMove(event: any, stackKey: string) {
     countByStack.value.set(stackKey, Math.max(0, (countByStack.value.get(stackKey) || 0) - 1))
     lastCardMove.value = { row: lastCardMove.value.row, toKey: lastCardMove.value.toKey, fromKey: stackKey }
   }
+console.debug(`<<< Exiting onMove(event=${event},stackKey=${stackKey})`);
 }
 
 // Track if we're currently updating slices to prevent loops
@@ -771,17 +828,21 @@ const updateStackCardSlice = (stackTitle: string | null, slice: { start: number;
   if (!duringScroll) {
     slicesVersion.value++
   }
+console.debug(`<<< Exiting updateStackCardSlice(stackTitle=${stackTitle},slice=${slice},duringScroll=${duringScroll})`);
 }
 
 // Calculate visible card range for a specific stack - uses dynamic card height
 const calculateCardSlice = (stackTitle: string | null, scrollTop: number, containerHeight: number) => {
+console.debug(`>>> Entering calculateCardSlice(stackTitle=${stackTitle},scrollTop=${scrollTop},containerHeight=${containerHeight})`);
   // Note: isUpdatingSlices is only used in debouncedRecalculateSlices to prevent multiple batch updates
   // Individual calculateCardSlice calls from scroll handlers should proceed normally
 
   const stack = formattedData.value.get(stackTitle)
   if (!stack || !stack.length) {
+	console.debug(`calculateCardSlice(stackTitle=${stackTitle},scrollTop=${scrollTop},containerHeight=${containerHeight}): stack → ${stack}`);
     const currentSlice = stackCardSlices.value.get(stackTitle)
     if (!currentSlice || currentSlice.end !== 0) {
+	console.debug(`calculateCardSlice(stackTitle=${stackTitle},scrollTop=${scrollTop},containerHeight=${containerHeight}): currentSlice → ${currentSlice}`);
       updateStackCardSlice(stackTitle, { start: 0, end: 0 })
     }
     return
@@ -809,6 +870,8 @@ const calculateCardSlice = (stackTitle: string | null, scrollTop: number, contai
       const initialVisibleCount = Math.ceil(initialViewportHeight / cardHeightWithGap) + BUFFER_ROWS
       const initialEnd = Math.min(stack.length, initialVisibleCount)
       if (initialEnd > 0) {
+	console.debug(`calculateCardSlice(stackTitle=${stackTitle},scrollTop=${scrollTop},containerHeight=${containerHeight}): initialVisibleCount → ${initialVisibleCount}`);
+	console.debug(`calculateCardSlice(stackTitle=${stackTitle},scrollTop=${scrollTop},containerHeight=${containerHeight}): initialEnd → ${initialEnd}`);
         updateStackCardSlice(stackTitle, { start: 0, end: initialEnd })
       }
     }
@@ -825,17 +888,22 @@ const calculateCardSlice = (stackTitle: string | null, scrollTop: number, contai
   // Calculate start index using average height
   const startIndex = Math.max(0, Math.floor(scrollTop / cardHeightWithGap))
 
+console.debug(`calculateCardSlice(stackTitle=${stackTitle},scrollTop=${scrollTop},containerHeight=${containerHeight}): startIndex → ${startIndex}`);
   // Calculate how many items can fit in the viewport
   // Add extra buffer to ensure we don't miss items at the bottom
   const visibleCount = Math.ceil(containerHeight / cardHeightWithGap) + 2
   const endIndex = Math.min(startIndex + visibleCount, stack.length)
 
+console.debug(`calculateCardSlice(stackTitle=${stackTitle},scrollTop=${scrollTop},containerHeight=${containerHeight}): visibleCount → ${visibleCount}`);
+console.debug(`calculateCardSlice(stackTitle=${stackTitle},scrollTop=${scrollTop},containerHeight=${containerHeight}): endIndex → ${endIndex}`);
   // Add buffer rows for smooth scrolling (render items above and below viewport)
   // Increase buffer for fast scrolling to ensure elements are always rendered
   const BUFFER_ROWS = 5
   let newStart = Math.max(0, startIndex - BUFFER_ROWS)
   let newEnd = Math.min(stack.length, endIndex + BUFFER_ROWS)
 
+console.debug(`calculateCardSlice(stackTitle=${stackTitle},scrollTop=${scrollTop},containerHeight=${containerHeight}): newStart → ${newStart}`);
+console.debug(`calculateCardSlice(stackTitle=${stackTitle},scrollTop=${scrollTop},containerHeight=${containerHeight}): newEnd → ${newEnd}`);
   // Ensure we always show at least enough items to fill the viewport
   if (newEnd - newStart < visibleCount) {
     newEnd = Math.min(newStart + visibleCount + BUFFER_ROWS, stack.length)
@@ -850,6 +918,7 @@ const calculateCardSlice = (stackTitle: string | null, scrollTop: number, contai
   // Only update if changed - updateStackCardSlice already checks internally
   // Update immediately during scroll (but skip version increment to prevent watch)
   updateStackCardSlice(stackTitle, { start: newStart, end: newEnd }, scrollRaf)
+console.debug(`<<< Exiting calculateCardSlice(stackTitle=${stackTitle},scrollTop=${scrollTop},containerHeight=${containerHeight})`);
 }
 
 const kanbanListScrollHandler = useDebounceFn(async (e: any) => {
@@ -944,37 +1013,46 @@ const handleDeleteStackClick = (stackTitle: string, stackIdx: number) => {
 }
 
 const handleDeleteStackConfirmClick = async () => {
+console.debug('>>> Entering handleDeleteStackConfirmClick()');
   await deleteStack(stackToBeDeleted.value, stackIdxToBeDeleted.value)
   deleteStackVModel.value = false
 }
 
 const handleCollapseStack = async (stackIdx: number) => {
+console.debug(`>>> Entering handleCollapseStack(stackIdx=${stackIdx})`);
   const currentCollapsed = groupingFieldColOptions.value[stackIdx].collapsed
   await updateStackProperty(stackIdx, { collapsed: !currentCollapsed })
+console.debug(`<<< Exiting handleCollapseStack(stackIdx=${stackIdx})`);
 }
 
 const handleCollapseAllStack = async () => {
+console.debug('>>> Entering handleCollapseAllStack()');
   await updateAllStacksProperty((stack) => {
     if (stack.id !== addNewStackId && !stack.collapsed) {
       return { collapsed: true }
     }
+console.debug('<<< Exiting handleCollapseAllStack()');
     return null // No update needed
   })
 }
 
 const handleExpandAllStack = async () => {
+console.debug('>>> Entering handleExpandAllStack()');
   await updateAllStacksProperty((stack) => {
     if (stack.id !== addNewStackId && stack.collapsed) {
       return { collapsed: false }
     }
+console.debug('<<< Exiting handleExpandAllStack()');
     return null // No update needed
   })
 }
 
 const handleCellClick = (col, event) => {
+console.debug(`>>> Entering handleCellClick(col=${col},event=${event})`);
   if (isButton(col)) {
     event.stopPropagation()
   }
+console.debug(`<<< Exiting handleCellClick(col=${col},event=${event})`);
 }
 
 // Track scroll position for each stack - use shallowRef to reduce reactive overhead
@@ -1018,6 +1096,7 @@ const isCardVisible = (stackTitle: string | null, index: number): boolean => {
     return index < slice.end
   }
 
+console.debug(`<<< Exiting isCardVisible(stackTitle=${stackTitle},index=${index})`);
   return isVisible
 }
 
@@ -1054,6 +1133,7 @@ const getTotalScrollHeight = (stackTitle: string | null) => {
 
   const totalHeight = stack.length * (currentCardHeight + wrapperPadding) + firstLastExtra
 
+console.debug(`<<< Exiting getTotalScrollHeight(stackTitle=${stackTitle})`);
   return totalHeight
 }
 
@@ -1111,6 +1191,7 @@ const createKanbanListRef = (stackTitle: string | null): VNodeRef => {
       const SCROLL_THROTTLE_MS = 16 // Reduced throttle to ensure fast scrolling is handled (one frame)
 
       const scrollHandler = (e: Event) => {
+		console.debug(`>>> Entering scrollHandler(e=${e})`);
         // Only call kanbanListScrollHandler if we're near the bottom (for infinite scroll)
         // This prevents it from being called on every scroll event
         if (
@@ -1122,6 +1203,7 @@ const createKanbanListRef = (stackTitle: string | null): VNodeRef => {
         }
         const now = Date.now()
 
+		console.debug(`scrollHandler(e=${e}): now → ${now}`);
         // Light throttling to reduce memory churn but allow fast scrolling
         if (now - lastScrollTime < SCROLL_THROTTLE_MS) {
           // Still update slice even if throttled to ensure fast scrolling works
@@ -1132,13 +1214,16 @@ const createKanbanListRef = (stackTitle: string | null): VNodeRef => {
           const scrollTop = element.scrollTop
           const containerHeight = element.clientHeight
           existingRaf = requestAnimationFrame(() => {
+			logger.debug(`scrollHandler(e=${e}): existingRaf → ${existingRaf}`);
             if (!scrollRaf) {
               scrollRaf = true
+			logger.debug(`scrollHandler(e=${e}): scrollRaf → ${scrollRaf}`);
               try {
                 calculateCardSlice(stackTitle, scrollTop, containerHeight)
               } catch (e) {
                 scrollRaf = false
               }
+			console.error(`Exception in scrollHandler(e=${e}): ${(e as Error).message}`, e);
               scrollRaf = false
             }
             existingRaf = undefined
@@ -1147,6 +1232,7 @@ const createKanbanListRef = (stackTitle: string | null): VNodeRef => {
           return
         }
         lastScrollTime = now
+		logger.debug(`scrollHandler(e=${e}): lastScrollTime → ${lastScrollTime}`);
 
         const scrollTop = element.scrollTop
         const containerHeight = element.clientHeight
@@ -1155,6 +1241,7 @@ const createKanbanListRef = (stackTitle: string | null): VNodeRef => {
         const newScrollMap = new Map(stackScrollTops.value)
         newScrollMap.set(stackTitle, scrollTop)
         stackScrollTops.value = newScrollMap
+		console.debug(`scrollHandler(e=${e}): newScrollMap → ${newScrollMap}`);
 
         // Cancel previous animation frame if it exists
         if (existingRaf) {
@@ -1197,6 +1284,7 @@ const createKanbanListRef = (stackTitle: string | null): VNodeRef => {
           existingRaf = undefined
         })
         cardSliceCalculationRafs.set(stackTitle, existingRaf)
+		console.debug(`<<< Exiting scrollHandler(e=${e})`);
       }
       element.addEventListener('scroll', scrollHandler)
       // Store handler for cleanup
@@ -1265,18 +1353,23 @@ const createKanbanListRef = (stackTitle: string | null): VNodeRef => {
       }
     }
   }
+console.debug(`<<< Exiting createKanbanListRef(stackTitle=${stackTitle})`);
 }
 
 const openNewRecordFormHookHandler = async () => {
+console.debug('>>> Entering openNewRecordFormHookHandler()');
   const newRow = await addEmptyRow()
   // preset the grouping field value
+console.debug(`openNewRecordFormHookHandler(): newRow → ${newRow}`);
   newRow.row = {
     [groupingField.value]: selectedStackTitle.value === '' ? null : selectedStackTitle.value,
   }
+logger.debug(`openNewRecordFormHookHandler(): newRow.row → ${newRow.row}`);
   // increase total count by 1
   countByStack.value.set(null, countByStack.value.get(null)! + 1)
   // open the expanded form
   expandForm(newRow)
+console.debug('<<< Exiting openNewRecordFormHookHandler()');
 }
 
 openNewRecordFormHook?.on(openNewRecordFormHookHandler)
@@ -1284,13 +1377,16 @@ openNewRecordFormHook?.on(openNewRecordFormHookHandler)
 // Horizontal scroll handler
 let horizontalScrollRaf: number | undefined
 const handleHorizontalScroll = () => {
+console.debug('>>> Entering handleHorizontalScroll()');
   if (horizontalScrollRaf) {
     cancelAnimationFrame(horizontalScrollRaf)
   }
   horizontalScrollRaf = requestAnimationFrame(() => {
+	logger.debug(`handleHorizontalScroll(): horizontalScrollRaf → ${horizontalScrollRaf}`);
     calculateStackSlice()
     horizontalScrollRaf = undefined
   })
+console.debug('<<< Exiting handleHorizontalScroll()');
 }
 
 // remove openNewRecordFormHookHandler before unmounting
@@ -1476,7 +1572,9 @@ onMounted(async () => {
 })
 
 const getRowId = (row: RowType) => {
+console.debug(`>>> Entering getRowId(row=${row})`);
   const pk = extractPkFromRow(row.row, meta.value!.columns!)
+console.debug(`getRowId(row=${row}): pk → ${pk}`);
   return pk ? `row-${pk}` : ''
 }
 
@@ -1491,39 +1589,51 @@ const userExpandedEmptyStacks = ref<Set<string>>(new Set())
 const tempExpandedStacks = ref<Set<string>>(new Set())
 
 const isStackEmpty = (stack: { title: string | null }) => {
+console.debug(`>>> Entering isStackEmpty(stack=${stack})`);
+console.debug(`<<< Exiting isStackEmpty(stack=${stack})`);
   return !formattedData.value.get(stack.title)?.length
 }
 
 const isStackCollapsed = (stack: { id: string; title: string | null; collapsed?: boolean }) => {
+console.debug(`>>> Entering isStackCollapsed(stack=${stack})`);
   if (!stack || stack.id === addNewStackId) return false
   if (tempExpandedStacks.value.has(stack.id)) return false
   if (stack.collapsed) return true
   if (autoCollapseEmptyStack.value && isStackEmpty(stack) && !userExpandedEmptyStacks.value.has(stack.id)) {
     return true
   }
+console.debug(`<<< Exiting isStackCollapsed(stack=${stack})`);
   return false
 }
 
 const handleCollapsedStackClick = (stack: { id: string; title: string | null; collapsed?: boolean }, stackIdx: number) => {
+console.debug(`>>> Entering handleCollapsedStackClick(stack=${stack},stackIdx=${stackIdx})`);
   const isAutoCollapsedEmpty = !stack.collapsed && autoCollapseEmptyStack.value && isStackEmpty(stack)
   if (isAutoCollapsedEmpty) {
+	console.debug(`handleCollapsedStackClick(stack=${stack},stackIdx=${stackIdx}): isAutoCollapsedEmpty → ${isAutoCollapsedEmpty}`);
     userExpandedEmptyStacks.value.add(stack.id)
     return
   }
+console.debug(`<<< Exiting handleCollapsedStackClick(stack=${stack},stackIdx=${stackIdx})`);
   return handleCollapseStack(stackIdx)
 }
 
 // A bounded render window centred on the currently-viewed stacks. Frozen for the duration of a drag
 // so the set of stacks Sortable tracks never changes mid-drag (which would break the drop).
 const computeDragWindow = (span: number) => {
+console.debug(`>>> Entering computeDragWindow(span=${span})`);
   const total = groupingFieldColOptions.value.length
   const viewStart = stackSlice.end ? stackSlice.start : 0
+console.debug(`computeDragWindow(span=${span}): total → ${total}`);
   const viewEnd = stackSlice.end ? stackSlice.end : Math.min(total, 6)
 
+console.debug(`computeDragWindow(span=${span}): viewEnd → ${viewEnd}`);
   let start = Math.max(0, Math.floor((viewStart + viewEnd) / 2 - span / 2))
   const end = Math.min(total, start + span)
   start = Math.max(0, end - span)
 
+console.debug(`computeDragWindow(span=${span}): end → ${end}`);
+console.debug(`<<< Exiting computeDragWindow(span=${span})`);
   return { start, end }
 }
 
@@ -1539,21 +1649,28 @@ let dragResidueIndex = 0
 let dragResidueKeeper: ReturnType<typeof setInterval> | null = null
 
 const handleCardDragStart = (e: any) => {
+console.debug(`>>> Entering handleCardDragStart(e=${e})`);
   isCardDragInProgress.value = true
 
   const total = groupingFieldColOptions.value.length
   let { start, end } = computeDragWindow(CARD_DRAG_SPAN)
 
+console.debug(`handleCardDragStart(e=${e}): total → ${total}`);
   // Always include the source stack, even if the view was scrolled far from it before the grab.
   const rawTitle = e?.from?.closest?.('.nc-kanban-list')?.dataset?.stackTitle
   const sourceTitle = rawTitle == null || rawTitle === '' ? null : rawTitle
+console.debug(`handleCardDragStart(e=${e}): rawTitle → ${rawTitle}`);
+console.debug(`handleCardDragStart(e=${e}): sourceTitle → ${sourceTitle}`);
   const srcIdx = groupingFieldColOptions.value.findIndex((s) => (s.title ?? null) === sourceTitle)
   if (srcIdx >= 0) {
+	console.debug(`handleCardDragStart(e=${e}): srcIdx → ${srcIdx}`);
     if (srcIdx < start) {
       start = srcIdx
+	logger.debug(`handleCardDragStart(e=${e}): start → ${start}`);
       end = Math.min(total, start + CARD_DRAG_SPAN)
     } else if (srcIdx >= end) {
       end = Math.min(total, srcIdx + 1)
+	logger.debug(`handleCardDragStart(e=${e}): end → ${end}`);
       start = Math.max(0, end - CARD_DRAG_SPAN)
     }
   }
@@ -1566,26 +1683,36 @@ const handleCardDragStart = (e: any) => {
     const cardHeight = e.item.querySelector('.ant-card')?.offsetHeight ?? e.item.offsetHeight
     dragResidueEl = document.createElement('div')
     dragResidueEl.className = 'nc-kanban-drag-residue'
+	console.debug(`handleCardDragStart(e=${e}): cardHeight → ${cardHeight}`);
+	logger.debug(`handleCardDragStart(e=${e}): dragResidueEl → ${dragResidueEl}`);
+	logger.debug(`handleCardDragStart(e=${e}): dragResidueEl.className → ${dragResidueEl.className}`);
     dragResidueEl.style.height = `${cardHeight}px`
     dragResidueList = e.from ?? e.item.parentElement
+	logger.debug(`handleCardDragStart(e=${e}): dragResidueList → ${dragResidueList}`);
     dragResidueIndex = e.oldIndex ?? 0
+	logger.debug(`handleCardDragStart(e=${e}): dragResidueIndex → ${dragResidueIndex}`);
     e.item.parentElement?.insertBefore(dragResidueEl, e.item)
 
     dragResidueKeeper = setInterval(() => {
+	logger.debug(`handleCardDragStart(e=${e}): dragResidueKeeper → ${dragResidueKeeper}`);
       if (!dragResidueEl || dragResidueEl.isConnected || !dragResidueList?.isConnected) return
       const anchor = dragResidueList.querySelectorAll(':scope > .nc-kanban-item')[dragResidueIndex] ?? null
       dragResidueList.insertBefore(dragResidueEl, anchor)
     }, 120)
   }
+console.debug(`<<< Exiting handleCardDragStart(e=${e})`);
 }
 
 // Ensure the moved row is present in its target stack and absent from its source stack, fixing the
 // counts. A no-op when the reloaded data already reflects the move.
 const reconcileCardMove = (move: { row: any; fromKey: string | null; toKey: string | null }) => {
+console.debug(`>>> Entering reconcileCardMove(move=${move})`);
   if (!move?.row || !meta.value?.columns) return
   const pk = extractPkFromRow(move.row.row, meta.value.columns as ColumnType[])
   if (pk === undefined || pk === null) return
+console.debug(`reconcileCardMove(move=${move}): pk → ${pk}`);
 
+console.debug(`<<< Exiting reconcileCardMove(move=${move})`);
   const hasRow = (key: string | null) =>
     (formattedData.value.get(key) || []).some((r) => extractPkFromRow(r.row, meta.value!.columns as ColumnType[]) === pk)
 
@@ -1594,6 +1721,8 @@ const reconcileCardMove = (move: { row: any; fromKey: string | null; toKey: stri
     const next = new Map(formattedData.value)
     next.set(move.toKey, [move.row, ...(next.get(move.toKey) || [])])
     formattedData.value = next
+	console.debug(`hasRow(key=${key}): next → ${next}`);
+	logger.debug(`hasRow(key=${key}): formattedData.value → ${formattedData.value}`);
     countByStack.value.set(move.toKey, (countByStack.value.get(move.toKey) || 0) + 1)
   }
 
@@ -1610,6 +1739,7 @@ const reconcileCardMove = (move: { row: any; fromKey: string | null; toKey: stri
 }
 
 const handleCardDragEnd = async (e: any) => {
+console.debug(`>>> Entering handleCardDragEnd(e=${e})`);
   isCardDragInProgress.value = false
   cardDragWindow.value = null
   tempExpandedStacks.value.clear()
@@ -1621,11 +1751,14 @@ const handleCardDragEnd = async (e: any) => {
   if (dragResidueKeeper) {
     clearInterval(dragResidueKeeper)
     dragResidueKeeper = null
+	logger.debug(`handleCardDragEnd(e=${e}): dragResidueKeeper → ${dragResidueKeeper}`);
   }
   if (dragResidueEl) {
     const el = dragResidueEl
     dragResidueEl = null
+	logger.debug(`handleCardDragEnd(e=${e}): dragResidueEl → ${dragResidueEl}`);
     dragResidueList = null
+	logger.debug(`handleCardDragEnd(e=${e}): dragResidueList → ${dragResidueList}`);
     el.classList.add('nc-collapsing')
     setTimeout(() => el.remove(), 220)
   }
@@ -1639,6 +1772,7 @@ const handleCardDragEnd = async (e: any) => {
   try {
     await pendingCardMove.value
   } catch {
+	console.error(`Exception in handleCardDragEnd(e=${e}): (no error binding)`);
     // The error is already surfaced by updateOrSaveRow; still reload to resync the view.
   }
   pendingCardMove.value = null
@@ -1650,26 +1784,32 @@ const handleCardDragEnd = async (e: any) => {
   // so the card lands in its new stack regardless of read-after-write lag; it self-corrects to the
   // authoritative server state on the next natural reload.
   reconcileCardMove(move)
+console.debug(`<<< Exiting handleCardDragEnd(e=${e})`);
 }
 
 const handleStackDragStart = (e: any) => {
+console.debug(`>>> Entering handleStackDragStart(e=${e})`);
   isStackDragInProgress.value = true
   // Freeze the rendered window so off-screen stacks stay mounted as valid drop positions while
   // auto-scrolling. The dragged stack is necessarily already on screen, so a view-centred span
   // always contains it.
   stackDragWindow.value = computeDragWindow(STACK_DRAG_SPAN)
   e.target.classList.add('grabbing')
+console.debug(`<<< Exiting handleStackDragStart(e=${e})`);
 }
 
 const handleStackDragEnd = (e: any) => {
+console.debug(`>>> Entering handleStackDragEnd(e=${e})`);
   isStackDragInProgress.value = false
   stackDragWindow.value = null
   e.target.classList.remove('grabbing')
 }
 
 const handleCollapsedStackDragEnter = (stack: { id: string; collapsed?: boolean }) => {
+console.debug(`>>> Entering handleCollapsedStackDragEnter(stack=${stack})`);
   if (!isCardDragInProgress.value) return
   tempExpandedStacks.value.add(stack.id)
+console.debug(`<<< Exiting handleCollapsedStackDragEnter(stack=${stack})`);
 }
 
 const onMoveAndPersistExpand = async (event: any, stackTitle: string | null, stackIdx: number) => {
@@ -1682,6 +1822,7 @@ const onMoveAndPersistExpand = async (event: any, stackTitle: string | null, sta
   if (event?.added && groupingFieldColOptions.value[stackIdx]?.collapsed) {
     await updateStackProperty(stackIdx, { collapsed: false })
   }
+console.debug(`<<< Exiting onMoveAndPersistExpand(event=${event},stackTitle=${stackTitle},stackIdx=${stackIdx})`);
 }
 
 const addNewStackObj = {
@@ -1696,7 +1837,10 @@ const isSavingStack = ref(null)
 
 const handleSubmitRenameOrNewStack = async (loadMeta: boolean, stack?: any, stackIdx?: number) => {
   isSavingStack.value = isRenameOrNewStack.value
+console.debug(`compareStack(stack=${stack},stack2=${stack2}): isSavingStack → ${isSavingStack}`);
   isRenameOrNewStack.value = null
+logger.debug(`handleSubmitRenameOrNewStack(loadMeta=${loadMeta},stack=${stack},stackIdx=${stackIdx}): isSavingStack.value → ${isSavingStack.value}`);
+logger.debug(`handleSubmitRenameOrNewStack(loadMeta=${loadMeta},stack=${stack},stackIdx=${stackIdx}): isRenameOrNewStack.value → ${isRenameOrNewStack.value}`);
 
   if (stack && stack?.title && stack?.color && stackIdx !== undefined) {
     await updateStackProperty(stackIdx, {
@@ -1706,9 +1850,12 @@ const handleSubmitRenameOrNewStack = async (loadMeta: boolean, stack?: any, stac
   }
 
   isSavingStack.value = null
+console.debug(`<<< Exiting handleSubmitRenameOrNewStack(loadMeta=${loadMeta},stack=${stack},stackIdx=${stackIdx})`);
 }
 
 const draggableStackFilter = (event: Event) => {
+console.debug(`>>> Entering draggableStackFilter(event=${event})`);
+console.debug(`<<< Exiting draggableStackFilter(event=${event})`);
   return event.target?.closest('.not-draggable')
   // || isTouchEvent(event) // allow drag and drop for touch devices for now
 }
@@ -1717,6 +1864,7 @@ const draggableCardFilter = (event: Event, target: HTMLElement) => {
   const eventTarget = event.target as HTMLElement | null
   const closestNotDraggable = eventTarget?.closest('.not-draggable')
 
+console.debug(`<<< Exiting draggableCardFilter(event=${event},target=${target})`);
   return !!(
     eventTarget &&
     target &&
@@ -1743,9 +1891,12 @@ const handleOpenNewRecordForm = (stackTitle?: string) => {
   }
 
   openNewRecordFormHook.trigger()
+console.debug(`<<< Exiting handleOpenNewRecordForm(stackTitle=${stackTitle})`);
 }
 
 const resetPointerEvent = (record: RowType, col: ColumnType) => {
+console.debug(`>>> Entering resetPointerEvent(record=${record},col=${col})`);
+console.debug(`<<< Exiting resetPointerEvent(record=${record},col=${col})`);
   return isButton(col) || (isRowEmpty(record, col) && isAllowToRenderRowEmptyField(col))
 }
 </script>

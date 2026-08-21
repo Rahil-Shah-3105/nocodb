@@ -1,3 +1,4 @@
+const logger = new Logger('CacheMgr');
 import {
   Body,
   Controller,
@@ -36,6 +37,7 @@ export class BulkDataAliasController {
     @Body() body: any,
     @Query('undo') undo: string,
   ) {
+	logger.debug(`>>> Entering bulkDataInsert(context=${context},req=${req},res=${res},baseName=${baseName},tableName=${tableName},body=${body},undo=${undo})`);
     const exists = await this.bulkDataAliasService.bulkDataInsert(context, {
       body: body,
       cookie: req,
@@ -44,7 +46,9 @@ export class BulkDataAliasController {
       undo: undo === 'true',
     });
 
+	logger.debug(`bulkDataInsert(context=${context},req=${req},res=${res},baseName=${baseName},tableName=${tableName},body=${body},undo=${undo}): exists → ${exists}`);
     res.header('nc-operation-id', req.ncParentAuditId).json(exists);
+	logger.debug(`<<< Exiting bulkDataInsert(context=${context},req=${req},res=${res},baseName=${baseName},tableName=${tableName},body=${body},undo=${undo})`);
   }
 
   @Patch(['/api/v1/db/data/bulk/:orgs/:baseName/:tableName'])
@@ -56,6 +60,8 @@ export class BulkDataAliasController {
     @Param('tableName') tableName: string,
     @Body() body: any,
   ) {
+	logger.debug(`>>> Entering bulkDataUpdate(context=${context},req=${req},baseName=${baseName},tableName=${tableName},body=${body})`);
+	logger.debug(`<<< Exiting bulkDataUpdate(context=${context},req=${req},baseName=${baseName},tableName=${tableName},body=${body})`);
     return await this.bulkDataAliasService.bulkDataUpdate(context, {
       body: body,
       cookie: req,
@@ -74,6 +80,8 @@ export class BulkDataAliasController {
     @Param('tableName') tableName: string,
     @Body() body: any,
   ) {
+	logger.debug(`>>> Entering bulkDataUpdateAll(context=${context},req=${req},baseName=${baseName},tableName=${tableName},body=${body})`);
+	logger.debug(`<<< Exiting bulkDataUpdateAll(context=${context},req=${req},baseName=${baseName},tableName=${tableName},body=${body})`);
     return await this.bulkDataAliasService.bulkDataUpdateAll(context, {
       body: body,
       cookie: req,
@@ -92,6 +100,8 @@ export class BulkDataAliasController {
     @Param('tableName') tableName: string,
     @Body() body: any,
   ) {
+	logger.debug(`>>> Entering bulkDataDelete(context=${context},req=${req},baseName=${baseName},tableName=${tableName},body=${body})`);
+	logger.debug(`<<< Exiting bulkDataDelete(context=${context},req=${req},baseName=${baseName},tableName=${tableName},body=${body})`);
     return await this.bulkDataAliasService.bulkDataDelete(context, {
       body: body,
       cookie: req,
@@ -110,6 +120,8 @@ export class BulkDataAliasController {
     @Param('baseName') baseName: string,
     @Param('tableName') tableName: string,
   ) {
+	logger.debug(`>>> Entering bulkDataDeleteAll(context=${context},req=${req},baseName=${baseName},tableName=${tableName})`);
+	logger.debug(`<<< Exiting bulkDataDeleteAll(context=${context},req=${req},baseName=${baseName},tableName=${tableName})`);
     return await this.bulkDataAliasService.bulkDataDeleteAll(context, {
       // cookie: req,
       baseName: baseName,
@@ -130,6 +142,8 @@ export class BulkDataAliasController {
     @Body() body: any,
     @Query('undo') undo: string,
   ) {
+	logger.debug(`>>> Entering bulkDataUpsert(context=${context},req=${req},baseName=${baseName},tableName=${tableName},body=${body},undo=${undo})`);
+	logger.debug(`<<< Exiting bulkDataUpsert(context=${context},req=${req},baseName=${baseName},tableName=${tableName},body=${body},undo=${undo})`);
     return await this.bulkDataAliasService.bulkDataUpsert(context, {
       body: body,
       cookie: req,

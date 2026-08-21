@@ -4,6 +4,7 @@ import { ClientType, IntegrationsType, SyncDataType } from 'nocodb-sdk'
 import { getI18n } from '~/plugins/a.i18n'
 import GeneralBaseLogo from '~/components/general/BaseLogo.vue'
 import type { IntegrationStoreEvents as IntegrationStoreEventsTypes } from '#imports'
+const logger = NcDebug.initLogger()
 
 enum IntegrationsPageMode {
   LIST,
@@ -24,6 +25,7 @@ const integrationType: Record<'PostgreSQL' | 'MySQL' | 'SQLITE' | 'SQLServer' | 
 type IntegrationsSubType = (typeof integrationType)[keyof typeof integrationType]
 
 function getStaticInitializor(type: IntegrationsSubType) {
+logger.debug(`>>> Entering getStaticInitializor(type=${type})`);
   const genericValues = {
     payload: {},
   }
@@ -80,6 +82,7 @@ function getStaticInitializor(type: IntegrationsSubType) {
         }),
       }
   }
+logger.debug(`<<< Exiting getStaticInitializor(type=${type})`);
 }
 
 const integrationForms: Record<string, FormDefinition> = {}
@@ -139,14 +142,18 @@ const [useProvideIntegrationViewStore, _useIntegrationStore] = useInjectionState
 
   const activeViewTab = computed({
     get() {
+	logger.debug('>>> Entering get()');
+	logger.debug('<<< Exiting get()');
       return (route.value.query?.tab as string) ?? 'integrations'
     },
     set(tab: string) {
+	logger.debug(`>>> Entering set(tab=${tab})`);
       if (requestIntegration.value.isOpen) {
         requestIntegration.value.isOpen = false
       }
 
       router.push({ query: { ...route.value.query, tab } })
+	logger.debug(`<<< Exiting set(tab=${tab})`);
     },
   })
 
@@ -156,6 +163,7 @@ const [useProvideIntegrationViewStore, _useIntegrationStore] = useInjectionState
     page: number = integrationPaginationData.value.page!,
     limit: number = integrationPaginationData.value.pageSize!,
   ) => {
+	logger.debug(`>>> Entering loadIntegrations(databaseOnly=${databaseOnly},baseId=${baseId},page=${page},limit=${limit})`);
     try {
       if (!activeWorkspaceId.value) return
       isLoadingIntegrations.value = true
@@ -186,22 +194,26 @@ const [useProvideIntegrationViewStore, _useIntegrationStore] = useInjectionState
 
       isLoadedIntegrations.value = true
     } catch (e) {
+	logger.error(`Exception in loadIntegrations(databaseOnly=${databaseOnly},baseId=${baseId},page=${page},limit=${limit}): ${(e as Error).message}`, e);
       await message.error(await extractSdkResponseErrorMsg(e))
       integrations.value = []
       integrationPaginationData.value.totalRows = 0
       integrationPaginationData.value.page = 1
     } finally {
       isLoadingIntegrations.value = false
+	logger.debug(`<<< Exiting loadIntegrations(databaseOnly=${databaseOnly},baseId=${baseId},page=${page},limit=${limit})`);
     }
   }
 
   const addIntegration = async (integration: IntegrationItemType) => {
+	logger.debug(`>>> Entering addIntegration(integration=${integration})`);
     activeIntegration.value = integration.dynamic ? integration : getStaticInitializor(integration.sub_type)
     activeIntegrationItem.value = integration
 
     if (integration.dynamic === true && !(integration.sub_type in integrationForms)) {
       const integrationInfo = await $api.integrations.info(integration.type, integration.sub_type)
 
+	logger.debug(`addIntegration(integration=${integration}): integrationInfo → ${integrationInfo}`);
       if (integrationInfo?.form) {
         integrationForms[integration.sub_type] = integrationInfo.form
 
@@ -213,9 +225,11 @@ const [useProvideIntegrationViewStore, _useIntegrationStore] = useInjectionState
 
     pageMode.value = IntegrationsPageMode.ADD
     $e('c:integration:add')
+	logger.debug(`<<< Exiting addIntegration(integration=${integration})`);
   }
 
   const deleteIntegration = async (integration: IntegrationType, force = false) => {
+	logger.debug(`>>> Entering deleteIntegration(integration=${integration},force=${force})`);
     if (!integration?.id) return
 
     $e('a:integration:delete')
@@ -235,8 +249,10 @@ const [useProvideIntegrationViewStore, _useIntegrationStore] = useInjectionState
 
       return true
     } catch (e) {
+	logger.error(`Exception in deleteIntegration(integration=${integration},force=${force}): ${(e as Error).message}`, e);
       const error = await extractSdkResponseErrorMsgv2(e)
 
+	logger.debug(`deleteIntegration(integration=${integration},force=${force}): error → ${error}`);
       if (error.error === NcErrorType.ERR_INTEGRATION_NOT_FOUND) {
         await message.error(error.message?.replace(integration.id, integration.title!))
         window.location.reload()
@@ -246,9 +262,11 @@ const [useProvideIntegrationViewStore, _useIntegrationStore] = useInjectionState
       await message.error(await extractSdkResponseErrorMsg(e))
     }
     deleteConfirmText.value = null
+	logger.debug(`<<< Exiting deleteIntegration(integration=${integration},force=${force})`);
   }
 
   const updateIntegration = async (integration: IntegrationType) => {
+	logger.debug(`>>> Entering updateIntegration(integration=${integration})`);
     if (!integration.id) return
 
     $e('a:integration:update')
@@ -265,6 +283,7 @@ const [useProvideIntegrationViewStore, _useIntegrationStore] = useInjectionState
         aiIntegrations.value = aiIntegrations.value.map((i) => {
           if (i.id === integration.id) {
             i.title = integration.title
+			logger.debug(`updateIntegration(integration=${integration}): i.title → ${i.title}`);
           }
 
           return i
@@ -278,11 +297,14 @@ const [useProvideIntegrationViewStore, _useIntegrationStore] = useInjectionState
 
       await message.success(`Connection "${integration.title}" updated successfully`)
     } catch (e) {
+	logger.error(`Exception in updateIntegration(integration=${integration}): ${(e as Error).message}`, e);
       await message.error(await extractSdkResponseErrorMsg(e))
+	logger.debug(`<<< Exiting updateIntegration(integration=${integration})`);
     }
   }
 
   const setDefaultIntegration = async (integration: IntegrationType) => {
+	logger.debug(`>>> Entering setDefaultIntegration(integration=${integration})`);
     if (!integration.id) return
 
     $e('a:integration:set-default')
@@ -309,7 +331,9 @@ const [useProvideIntegrationViewStore, _useIntegrationStore] = useInjectionState
 
       await message.success(`Connection "${integration.title}" set as default successfully`)
     } catch (e) {
+	logger.error(`Exception in setDefaultIntegration(integration=${integration}): ${(e as Error).message}`, e);
       await message.error(await extractSdkResponseErrorMsg(e))
+	logger.debug(`<<< Exiting setDefaultIntegration(integration=${integration})`);
     }
   }
 
@@ -319,6 +343,7 @@ const [useProvideIntegrationViewStore, _useIntegrationStore] = useInjectionState
     loadDatasourceInfo = false,
     baseId: string | undefined = undefined,
   ) => {
+	logger.debug(`>>> Entering saveIntegration(integration=${integration},mode=${mode},loadDatasourceInfo=${loadDatasourceInfo},baseId=${baseId})`);
     if (mode === 'create') {
       $e('a:integration:create')
     } else {
@@ -333,6 +358,7 @@ const [useProvideIntegrationViewStore, _useIntegrationStore] = useInjectionState
 
       const response = await api.integration.create(activeWorkspaceId.value, integration)
 
+	logger.debug(`saveIntegration(integration=${integration},mode=${mode},loadDatasourceInfo=${loadDatasourceInfo},baseId=${baseId}): response → ${response}`);
       if (response && response?.id) {
         if (!loadDatasourceInfo) {
           integrations.value.push(response)
@@ -371,11 +397,14 @@ const [useProvideIntegrationViewStore, _useIntegrationStore] = useInjectionState
         }
       }
     } catch (e) {
+	logger.error(`Exception in saveIntegration(integration=${integration},mode=${mode},loadDatasourceInfo=${loadDatasourceInfo},baseId=${baseId}): ${(e as Error).message}`, e);
       await message.error(await extractSdkResponseErrorMsg(e))
     }
+	logger.debug(`<<< Exiting saveIntegration(integration=${integration},mode=${mode},loadDatasourceInfo=${loadDatasourceInfo},baseId=${baseId})`);
   }
 
   const duplicateIntegration = async (integration: IntegrationType) => {
+	logger.debug(`>>> Entering duplicateIntegration(integration=${integration})`);
     if (!integration?.id) return
 
     try {
@@ -391,9 +420,11 @@ const [useProvideIntegrationViewStore, _useIntegrationStore] = useInjectionState
         'duplicate',
       )
     } catch (e) {
+	logger.error(`Exception in duplicateIntegration(integration=${integration}): ${(e as Error).message}`, e);
       await message.error(await extractSdkResponseErrorMsg(e))
     } finally {
       isLoadingIntegrations.value = false
+	logger.debug(`<<< Exiting duplicateIntegration(integration=${integration})`);
     }
   }
 
@@ -404,16 +435,20 @@ const [useProvideIntegrationViewStore, _useIntegrationStore] = useInjectionState
       includeSources?: boolean
     },
   ) => {
+	logger.debug(`>>> Entering getIntegration(integration=${integration},options=${options})`);
     if (!integration?.id) return
 
     try {
       const integrationWithConfig = await api.integration.read(integration.id, {
         ...(options || {}),
       })
+	logger.debug(`<<< Exiting getIntegration(integration=${integration},options=${options})`);
       return integrationWithConfig
     } catch (e) {
+	logger.error(`Exception in getIntegration(integration=${integration},options=${options}): ${(e as Error).message}`, e);
       const error = await extractSdkResponseErrorMsgv2(e)
 
+	logger.debug(`getIntegration(integration=${integration},options=${options}): error → ${error}`);
       if (error.error === NcErrorType.ERR_INTEGRATION_NOT_FOUND) {
         await message.error(error.message?.replace(integration.id!, integration.title!))
         window.location.reload()
@@ -424,11 +459,13 @@ const [useProvideIntegrationViewStore, _useIntegrationStore] = useInjectionState
   }
 
   const editIntegration = async (integration: IntegrationType) => {
+	logger.debug(`>>> Entering editIntegration(integration=${integration})`);
     if (!integration?.id) return
 
     try {
       const integrationWithConfig = await getIntegration(integration, { includeConfig: true })
       activeIntegration.value = integrationWithConfig
+	logger.debug(`editIntegration(integration=${integration}): integrationWithConfig → ${integrationWithConfig}`);
 
       const integrationItem = allIntegrations.find(
         (item) => item.type === integration.type && item.sub_type === integration.sub_type,
@@ -439,6 +476,7 @@ const [useProvideIntegrationViewStore, _useIntegrationStore] = useInjectionState
       if (integrationItem.dynamic === true && !(integrationItem.sub_type in integrationForms)) {
         const integrationInfo = await $api.integrations.info(integrationItem.type, integrationItem.sub_type)
 
+		logger.debug(`editIntegration(integration=${integration}): integrationInfo → ${integrationInfo}`);
         if (integrationInfo?.form) {
           integrationForms[integrationItem.sub_type] = integrationInfo.form
 
@@ -452,9 +490,11 @@ const [useProvideIntegrationViewStore, _useIntegrationStore] = useInjectionState
 
       $e('c:integration:edit')
     } catch {}
+	logger.error(`Exception in editIntegration(integration=${integration}): (no error binding)`);
   }
 
   const saveIntegrationRequest = async (msg: string) => {
+	logger.debug(`>>> Entering saveIntegrationRequest(msg=${msg})`);
     if (!msg?.trim()) return
 
     requestIntegration.value.isLoading = true
@@ -469,25 +509,31 @@ const [useProvideIntegrationViewStore, _useIntegrationStore] = useInjectionState
 
       await message.success('Your request has been successfully submitted')
     } catch (e) {
+	logger.error(`Exception in saveIntegrationRequest(msg=${msg}): ${(e as Error).message}`, e);
       requestIntegration.value.isLoading = false
       await message.error(await extractSdkResponseErrorMsg(e))
     }
+	logger.debug(`<<< Exiting saveIntegrationRequest(msg=${msg})`);
   }
 
   const listIntegrationByType = async (type: IntegrationsType) => {
+	logger.debug(`>>> Entering listIntegrationByType(type=${type})`);
     if (!activeWorkspaceId.value) return
 
     const { list } = await api.integration.list(activeWorkspaceId.value, {
       type,
     })
 
+	logger.debug(`<<< Exiting listIntegrationByType(type=${type})`);
     return list
   }
 
   const loadDynamicIntegrations = async () => {
+	logger.debug('>>> Entering loadDynamicIntegrations()');
     if (integrationsInitialized.value) return
 
     integrationsInitialized.value = true
+	logger.debug(`loadDynamicIntegrations(): integrationsInitialized.value → ${integrationsInitialized.value}`);
 
     const dynamicIntegrations = (await $api.integrations.list()) as {
       type: IntegrationsType
@@ -501,6 +547,7 @@ const [useProvideIntegrationViewStore, _useIntegrationStore] = useInjectionState
       }
     }[]
 
+	logger.debug(`loadDynamicIntegrations(): dynamicIntegrations → ${dynamicIntegrations}`);
     dynamicIntegrations.sort((a, b) => (a.manifest.order ?? Infinity) - (b.manifest.order ?? Infinity))
 
     for (const di of dynamicIntegrations) {
@@ -535,6 +582,7 @@ const [useProvideIntegrationViewStore, _useIntegrationStore] = useInjectionState
 
       integrationsRefreshKey.value++
     }
+	logger.debug('<<< Exiting loadDynamicIntegrations()');
   }
 
   const integrationsIconMap = computed(() => {
@@ -589,8 +637,10 @@ const [useProvideIntegrationViewStore, _useIntegrationStore] = useInjectionState
 export { useProvideIntegrationViewStore }
 
 export function useIntegrationStore() {
+logger.debug('>>> Entering useIntegrationStore()');
   const integrationStore = _useIntegrationStore()
 
+logger.debug(`useIntegrationStore(): integrationStore → ${integrationStore}`);
   if (integrationStore == null) return useProvideIntegrationViewStore()
 
   return integrationStore

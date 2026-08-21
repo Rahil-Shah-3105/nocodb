@@ -1,3 +1,4 @@
+const logger = new Logger('CacheMgr');
 import {
   Body,
   Controller,
@@ -33,6 +34,8 @@ export class CommentsController {
   @Get(['/api/v1/db/meta/comments', '/api/v2/meta/comments'])
   @Acl('commentList')
   async commentList(@TenantContext() context: NcContext, @Req() req: any) {
+	logger.debug(`>>> Entering commentList(context=${context},req=${req})`);
+	logger.debug(`<<< Exiting commentList(context=${context},req=${req})`);
     return new PagedResponseImpl(
       await this.commentsService.commentList(context, { query: req.query }),
     );
@@ -46,6 +49,8 @@ export class CommentsController {
     @Req() req: NcRequest,
     @Body() body: any,
   ) {
+	logger.debug(`>>> Entering commentRow(context=${context},req=${req},body=${body})`);
+	logger.debug(`<<< Exiting commentRow(context=${context},req=${req},body=${body})`);
     return await this.commentsService.commentRow(context, {
       user: req.user,
       body: body,
@@ -63,6 +68,8 @@ export class CommentsController {
     @Req() req: NcRequest,
     @Param('commentId') commentId: string,
   ) {
+	logger.debug(`>>> Entering commentDelete(context=${context},req=${req},commentId=${commentId})`);
+	logger.debug(`<<< Exiting commentDelete(context=${context},req=${req},commentId=${commentId})`);
     return await this.commentsService.commentDelete(context, {
       commentId,
       user: req.user,
@@ -81,6 +88,8 @@ export class CommentsController {
     @Req() req: any,
     @Body() body: any,
   ) {
+	logger.debug(`>>> Entering commentUpdate(context=${context},commentId=${commentId},req=${req},body=${body})`);
+	logger.debug(`<<< Exiting commentUpdate(context=${context},commentId=${commentId},req=${req},body=${body})`);
     return await this.commentsService.commentUpdate(context, {
       commentId: commentId,
       user: req.user,
@@ -97,6 +106,8 @@ export class CommentsController {
     @Query('fk_model_id') fk_model_id: string,
     @Query('ids') ids: string[],
   ) {
+	logger.debug(`>>> Entering commentsCount(context=${context},fk_model_id=${fk_model_id},ids=${ids})`);
+	logger.debug(`<<< Exiting commentsCount(context=${context},fk_model_id=${fk_model_id},ids=${ids})`);
     return await this.commentsService.commentsCount(context, {
       fk_model_id,
       ids,

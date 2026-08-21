@@ -39,9 +39,12 @@ const shouldShowTab = computed(() => {
 
 const openedSubTab = computed({
   get() {
+	console.debug('>>> Entering get()');
+	console.debug('<<< Exiting get()');
     return openedViewsTab.value
   },
   set(val) {
+	console.debug(`>>> Entering set(val=${val})`);
     if (
       val === 'permissions' &&
       showUpgradeToUseTableAndFieldPermissions({ triggerSource: 'table-details-table-field-permissions' })
@@ -50,6 +53,7 @@ const openedSubTab = computed({
     }
 
     onViewsTabChange(val)
+	console.debug(`<<< Exiting set(val=${val})`);
   },
 })
 

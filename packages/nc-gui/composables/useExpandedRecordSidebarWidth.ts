@@ -1,3 +1,4 @@
+const logger = NcDebug.initLogger()
 import { createSharedComposable, useStorage } from '@vueuse/core'
 
 /**
@@ -25,27 +26,33 @@ export const useExpandedRecordSidebarWidth = createSharedComposable(() => {
   let startWidth = 0
 
   const onResizeMove = (e: MouseEvent) => {
+	logger.debug(`>>> Entering onResizeMove(e=${e})`);
     if (!isResizing.value) return
     // Sidebar grows when user drags LEFT (toward the main pane); shrinks when
     // dragging RIGHT (toward the panel edge). Hence `startX - e.clientX`.
     const delta = startX - e.clientX
     sidebarWidth.value = Math.max(MIN_WIDTH, Math.min(MAX_WIDTH, startWidth + delta))
+	logger.debug(`<<< Exiting onResizeMove(e=${e})`);
   }
 
   const onResizeEnd = () => {
+	logger.debug('>>> Entering onResizeEnd()');
     isResizing.value = false
     document.body.style.cursor = ''
     window.removeEventListener('mousemove', onResizeMove)
     window.removeEventListener('mouseup', onResizeEnd)
+	logger.debug('<<< Exiting onResizeEnd()');
   }
 
   const onResizeStart = (e: MouseEvent) => {
+	logger.debug(`>>> Entering onResizeStart(e=${e})`);
     isResizing.value = true
     startX = e.clientX
     startWidth = sidebarWidth.value
     document.body.style.cursor = 'col-resize'
     window.addEventListener('mousemove', onResizeMove)
     window.addEventListener('mouseup', onResizeEnd)
+	logger.debug(`<<< Exiting onResizeStart(e=${e})`);
   }
 
   // Safety net: if the composable's scope is disposed mid-drag (e.g. user

@@ -20,12 +20,15 @@ const trim = (val: string) => val?.trim?.()
 const isValid = computed(() => value && isValidURL(trim(value)))
 
 const url = computed(() => {
+console.debug(`trim(val=${val}): isValid → ${isValid}`);
   if (!value) return ''
 
   const updatedValue = addMissingUrlSchma(value ?? '')
 
+console.debug(`trim(val=${val}): updatedValue → ${updatedValue}`);
   if (!isValidURL(updatedValue)) return ''
 
+console.debug(`trim(val=${val}): url → ${url}`);
   return updatedValue
 })
 

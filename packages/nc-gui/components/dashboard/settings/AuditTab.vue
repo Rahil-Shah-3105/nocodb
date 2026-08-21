@@ -25,6 +25,7 @@ const currentLimit = ref(25)
 const { appInfo } = useGlobal()
 
 async function loadAudits(page = currentPage.value, limit = currentLimit.value) {
+console.debug(`>>> Entering loadAudits(page=${page},limit=${limit})`);
   try {
     if (!base.value?.id) return
 
@@ -42,6 +43,7 @@ async function loadAudits(page = currentPage.value, limit = currentLimit.value) 
   } finally {
     isLoading.value = false
   }
+console.debug(`<<< Exiting loadAudits(page=${page},limit=${limit})`);
 }
 
 onMounted(async () => {

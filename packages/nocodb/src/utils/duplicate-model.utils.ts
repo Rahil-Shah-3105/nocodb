@@ -6,12 +6,15 @@ import {
   SqlUiFactory,
 } from 'nocodb-sdk';
 import type { DuplicateModelJobData } from '~/interface/Jobs';
+const logger = new Logger('CacheMgr');
 import { Base, BaseUser, Model, Source } from '~/models';
 import { NcError } from '~/helpers/ncError';
 
 // need to use class to utilize inheritance
 export class DuplicateModelUtils {
   static get _() {
+	logger.debug('>>> Entering _()');
+	logger.debug('<<< Exiting _()');
     return new DuplicateModelUtils();
   }
 
@@ -19,6 +22,8 @@ export class DuplicateModelUtils {
     context: NcContext,
     _options?: DuplicateModelJobData['options'],
   ) {
+	logger.debug(`>>> Entering getTargetContext(context=${context},_options=${_options})`);
+	logger.debug(`<<< Exiting getTargetContext(context=${context},_options=${_options})`);
     return { context, isDifferent: false };
   }
 
@@ -28,6 +33,8 @@ export class DuplicateModelUtils {
     _modelId: string,
     _options?: DuplicateModelJobData['options'],
   ) {
+	logger.debug(`>>> Entering verifyTargetContext(_sourceContext=${_sourceContext},_targetContext=${_targetContext},_modelId=${_modelId},_options=${_options})`);
+	logger.debug(`<<< Exiting verifyTargetContext(_sourceContext=${_sourceContext},_targetContext=${_targetContext},_modelId=${_modelId},_options=${_options})`);
     return true;
   }
 
@@ -45,18 +52,24 @@ export class DuplicateModelUtils {
       options?: DuplicateModelJobData['options'];
     };
   }) {
+	logger.debug('>>> Entering getDuplicateModelTaskInfo()');
     const base = await Base.get(context, baseId);
 
+	const _startApi_getDuplicateModelTaskInfo = Date.now();
+	logger.info(`getDuplicateModelTaskInfo(): API call took ${Date.now() - _startApi_getDuplicateModelTaskInfo} ms`);
     if (!base) {
       NcError.get(context).baseNotFound(baseId);
     }
 
     const model = await Model.get(context, modelId);
+	logger.debug(`getDuplicateModelTaskInfo(): base → ${base}`);
+	logger.debug(`getDuplicateModelTaskInfo(): model → ${model}`);
 
     if (!model) {
       NcError.get(context).tableNotFound(modelId);
     }
     const sourceSource = await Source.get(context, model.source_id);
+	logger.debug(`getDuplicateModelTaskInfo(): sourceSource → ${sourceSource}`);
 
     const { context: targetContext, isDifferent: isTargetContextDifferent } =
       await this.getTargetContext(context, body.options);
@@ -111,6 +124,7 @@ export class DuplicateModelUtils {
       suffix: AppendToLengthSuffix._,
     });
 
+	logger.debug('<<< Exiting getDuplicateModelTaskInfo()');
     return {
       uniqueTitle,
       sourceBase: base,

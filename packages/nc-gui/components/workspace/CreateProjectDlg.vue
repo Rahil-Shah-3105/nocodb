@@ -46,6 +46,7 @@ const creating = ref(false)
 const input: VNodeRef = ref<typeof Input>()
 
 const createProject = async () => {
+console.debug('>>> Entering createProject()');
   if (formState.value.title) {
     formState.value.title = formState.value.title.trim()
   }
@@ -68,6 +69,7 @@ const createProject = async () => {
 
     dialogShow.value = false
   } catch (e: any) {
+	console.error('Exception in createProject():', (e as Error).message, e);
     message.error(await extractSdkResponseErrorMsg(e))
   } finally {
     setTimeout(() => {
@@ -75,9 +77,11 @@ const createProject = async () => {
     }, 500)
     refreshCommandPalette()
   }
+console.debug('<<< Exiting createProject()');
 }
 
 const onInit = () => {
+console.debug('>>> Entering onInit()');
   // Clear errors
   setTimeout(async () => {
     form.value?.resetFields()
@@ -94,6 +98,7 @@ const onInit = () => {
     input.value?.$el?.focus()
     input.value?.$el?.select()
   }, 5)
+console.debug('<<< Exiting onInit()');
 }
 
 watch(dialogShow, (n) => {

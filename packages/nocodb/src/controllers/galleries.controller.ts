@@ -1,3 +1,4 @@
+const logger = new Logger('CacheMgr');
 import {
   Body,
   Controller,
@@ -31,6 +32,8 @@ export class GalleriesController {
     @TenantContext() context: NcContext,
     @Param('galleryViewId') galleryViewId: string,
   ) {
+	logger.debug(`>>> Entering galleryViewGet(context=${context},galleryViewId=${galleryViewId})`);
+	logger.debug(`<<< Exiting galleryViewGet(context=${context},galleryViewId=${galleryViewId})`);
     return await this.galleriesService.galleryViewGet(context, {
       galleryViewId,
     });
@@ -48,6 +51,8 @@ export class GalleriesController {
     @Body() body: ViewCreateReqType,
     @Req() req: NcRequest,
   ) {
+	logger.debug(`>>> Entering galleryViewCreate(context=${context},tableId=${tableId},body=${body},req=${req})`);
+	logger.debug(`<<< Exiting galleryViewCreate(context=${context},tableId=${tableId},body=${body},req=${req})`);
     return await this.galleriesService.galleryViewCreate(context, {
       gallery: body,
       // todo: sanitize
@@ -69,6 +74,8 @@ export class GalleriesController {
 
     @Req() req: NcRequest,
   ) {
+	logger.debug(`>>> Entering galleryViewUpdate(context=${context},galleryViewId=${galleryViewId},body=${body},req=${req})`);
+	logger.debug(`<<< Exiting galleryViewUpdate(context=${context},galleryViewId=${galleryViewId},body=${body},req=${req})`);
     return await this.galleriesService.galleryViewUpdate(context, {
       galleryViewId,
       gallery: body,

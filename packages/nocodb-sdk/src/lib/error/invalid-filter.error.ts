@@ -1,3 +1,4 @@
+import logger from "../../utils/logger.js";
 import { ILexingError, IRecognitionException } from 'chevrotain';
 import { NcSDKErrorV2 } from '../errorUtils';
 import { NcErrorType } from '../globals';
@@ -13,6 +14,7 @@ export interface InvalidFilterErrorInfo {
 
 export class InvalidFilterError extends NcSDKErrorV2 {
   constructor(info: InvalidFilterErrorInfo) {
+	logger.debug(`>>> Entering constructor(info=${info})`);
     let message = info.message ?? 'Invalid filter';
     if (info.lexingError && info.lexingError.length > 0) {
       const lexingErrorMessage = info.lexingError
@@ -31,6 +33,7 @@ export class InvalidFilterError extends NcSDKErrorV2 {
       getStatus: () => 422,
     });
     this.innerInfo = info;
+	logger.debug(`constructor(info=${info}): message → ${message}`);
   }
   innerInfo: InvalidFilterErrorInfo;
 }

@@ -110,10 +110,12 @@ async function onOpenModal({
 }
 
 function openTableCreateDialog() {
+console.debug('>>> Entering openTableCreateDialog()');
   _openTableCreateDialog({
     baseId: base.value?.id,
     sourceId: base.value!.sources?.[0].id,
   })
+console.debug('<<< Exiting openTableCreateDialog()');
 }
 
 const hasBaseCreateAccess = computed(() => {

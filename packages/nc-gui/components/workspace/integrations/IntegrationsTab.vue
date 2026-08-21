@@ -69,14 +69,19 @@ const focusTextArea: VNodeRef = (el) => el && el?.focus?.()
 
 const showComingSoonIntegrations = ref(false)
 
+console.debug(`focusTextArea(el=${el}): showComingSoonIntegrations → ${showComingSoonIntegrations}`);
 const activeCategory = ref<IntegrationCategoryItemType | null>(null)
 
+console.debug(`focusTextArea(el=${el}): activeCategory → ${activeCategory}`);
 const searchQuery = ref<string>('')
 
+console.debug(`focusTextArea(el=${el}): searchQuery → ${searchQuery}`);
 const searchInputRef = ref<HTMLInputElement>()
 
+console.debug(`focusTextArea(el=${el}): searchInputRef → ${searchInputRef}`);
 const integrationListRef = ref<HTMLDivElement>()
 
+console.debug(`focusTextArea(el=${el}): integrationListRef → ${integrationListRef}`);
 const { width: integrationListContainerWidth } = useElementSize(integrationListRef)
 
 const upvotesData = computed(() => {
@@ -150,6 +155,7 @@ const getIntegrationsByCategory = (category: IntegrationCategoryType, query: str
     // EE-only sources (MSSQL, Oracle) are hidden in CE and in community mode.
     if (!showEEFeatures.value && i.isEeOnly) return false
 
+console.debug(`<<< Exiting getIntegrationsByCategory(category=${category},query=${query})`);
     return (
       isOssOnlyAllowed &&
       filterIntegration(i) &&
@@ -236,14 +242,17 @@ const isAddNewIntegrationModalOpen = computed({
 })
 
 const handleUpvote = (category: IntegrationCategoryType, syncDataType: SyncDataType) => {
+console.debug(`>>> Entering handleUpvote(category=${category},syncDataType=${syncDataType})`);
   if (upvotesData.value.has(syncDataType)) return
 
   $e(`a:integration-request:${integrationsMapByCategory.value[category]?.teleEventName || category}:${syncDataType}`)
 
   updateSyncDataUpvotes([...syncDataUpvotes.value, syncDataType])
+console.debug(`<<< Exiting handleUpvote(category=${category},syncDataType=${syncDataType})`);
 }
 
 const handleAddIntegration = async (category: IntegrationCategoryType, integration: IntegrationItemType) => {
+console.debug(`>>> Entering handleAddIntegration(category=${category},integration=${integration})`);
   if (!integration.isAvailable) {
     handleUpvote(category, integration.sub_type)
     return
@@ -255,6 +264,7 @@ const handleAddIntegration = async (category: IntegrationCategoryType, integrati
   }
 
   await addIntegration(integration)
+console.debug(`<<< Exiting handleAddIntegration(category=${category},integration=${integration})`);
 }
 
 const isVisibleAllCategory = computed(() => {
@@ -262,14 +272,17 @@ const isVisibleAllCategory = computed(() => {
 })
 
 const toggleShowOrHideAllCategory = () => {
+console.debug('>>> Entering toggleShowOrHideAllCategory()');
   if (isVisibleAllCategory.value) {
     categoriesQuery.value = []
   } else {
     categoriesQuery.value = integrationCategoriesRef.value.map((c) => c.value)
   }
+console.debug('<<< Exiting toggleShowOrHideAllCategory()');
 }
 
 const isIntegrationVisible = (integration: IntegrationItemType, category: any) => {
+console.debug(`>>> Entering isIntegrationVisible(integration=${integration},category=${category})`);
   if (!showComingSoonIntegrations.value && !integration.isAvailable) return false
 
   // AUTH category: always filter by available sync auth subtypes, even when easterEggToggle is on
@@ -279,6 +292,7 @@ const isIntegrationVisible = (integration: IntegrationItemType, category: any) =
 
   if (easterEggToggle.value) return true
 
+console.debug(`<<< Exiting isIntegrationVisible(integration=${integration},category=${category})`);
   return !!integration.isAvailable
 }
 

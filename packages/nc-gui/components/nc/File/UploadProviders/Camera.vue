@@ -13,6 +13,7 @@ const videoRef = ref<HTMLVideoElement | undefined>()
 const canvasRef = ref<HTMLCanvasElement | undefined>()
 
 const startCamera = async () => {
+console.debug('>>> Entering startCamera()');
   try {
     if (!videoStream.value) {
       videoStream.value = await navigator.mediaDevices.getUserMedia({ video: true })
@@ -33,27 +34,34 @@ const startCamera = async () => {
   } catch (error) {
     console.error('Camera access denied:', error)
   }
+console.debug('<<< Exiting startCamera()');
 }
 
 const stopCamera = () => {
+console.debug('>>> Entering stopCamera()');
   videoStream.value?.getTracks().forEach((track) => track.stop())
   videoStream.value = null
 
   if (videoRef.value) {
     videoRef.value.srcObject = null
   }
+console.debug('<<< Exiting stopCamera()');
 }
 
 const captureImage = () => {
+console.debug('>>> Entering captureImage()');
   const video = videoRef.value
   const canvas = canvasRef.value
 
   if (!video || !canvas) return
 
   canvas.width = video.videoWidth
+logger.debug(`captureImage(): canvas.width → ${canvas.width}`);
   canvas.height = video.videoHeight
+logger.debug(`captureImage(): canvas.height → ${canvas.height}`);
   const context = canvas.getContext('2d')
 
+console.debug(`captureImage(): context → ${context}`);
   if (context) {
     canvas.style.display = 'block'
     context.translate(canvas.width, 0)
@@ -66,11 +74,14 @@ const captureImage = () => {
     }, 'image/png')
     stopCamera()
   }
+console.debug('<<< Exiting captureImage()');
 }
 
 const retakeImage = () => {
+console.debug('>>> Entering retakeImage()');
   clearFiles()
   startCamera()
+console.debug('<<< Exiting retakeImage()');
 }
 
 onMounted(() => {

@@ -20,6 +20,7 @@ const { t } = useI18n()
 const isDuplicateBlocked = computed(() => blockExtensions.value || blockAddNewExtension.value)
 
 const onDuplicate = () => {
+console.debug('>>> Entering onDuplicate()');
   if (isDuplicateBlocked.value) {
     handleUpgradePlan({
       content: t('upgrade.upgradeToAddMoreExtensions'),
@@ -30,6 +31,7 @@ const onDuplicate = () => {
     return
   }
   emits('duplicate')
+console.debug('<<< Exiting onDuplicate()');
 }
 </script>
 

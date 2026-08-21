@@ -1,4 +1,5 @@
 import type { ColumnType, LinkToAnotherRecordType, TableType } from 'nocodb-sdk'
+const logger = NcDebug.initLogger()
 import { isBoxHovered } from '../../utils/canvas'
 import { PlainCellRenderer } from '../Plain'
 import { renderAsCellLookupOrLtarValue } from '../../utils/cell'
@@ -52,9 +53,11 @@ export const BelongsToCellRenderer: CellRenderer = {
           : value
 
       const cellRenderer = (options: CellRendererOptions) => {
+		logger.debug(`>>> Entering cellRenderer(options=${options})`);
         return renderAsCellLookupOrLtarValue.includes(btColumn.uidt)
           ? renderCell(ctx, btColumn, options)
           : PlainCellRenderer.render(ctx, options)
+		logger.debug(`<<< Exiting cellRenderer(options=${options})`);
       }
 
       returnData = cellRenderer({
@@ -167,6 +170,7 @@ export const BelongsToCellRenderer: CellRenderer = {
     isDoubleClick,
     openDetachedExpandedForm,
   }) {
+	logger.debug('>>> Entering handleClick()');
     if (!selected && !isDoubleClick) return false
 
     const rowIndex = row.rowMeta.rowIndex!
@@ -186,6 +190,7 @@ export const BelongsToCellRenderer: CellRenderer = {
      */
     const isClickedOnPlusIcon = isBoxHovered({ x: x + width - 26, y: y + 8, height: size, width: size }, mousePosition)
 
+	logger.debug(`handleClick(): isClickedOnPlusIcon → ${isClickedOnPlusIcon}`);
     const isClickedOnXCircleIcon =
       cellRenderStore?.x &&
       selected &&
@@ -222,6 +227,7 @@ export const BelongsToCellRenderer: CellRenderer = {
 
       const rowId = extractPkFromRow(value, (column.relatedTableMeta?.columns || []) as ColumnType[])
 
+	logger.debug(`handleClick(): rowId → ${rowId}`);
       if (rowId) {
         openDetachedExpandedForm(
           {
@@ -251,6 +257,7 @@ export const BelongsToCellRenderer: CellRenderer = {
       return true
     }
 
+	logger.debug('<<< Exiting handleClick()');
     return false
   },
 }

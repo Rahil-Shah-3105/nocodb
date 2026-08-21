@@ -1,10 +1,13 @@
 import type { Knex } from 'knex';
+const logger = new Logger('CacheMgr');
 import { MetaTable, MetaTableOldV2 } from '~/utils/globals';
 
 const up = async (knex: Knex) => {
+logger.debug(`>>> Entering up(knex=${knex})`);
   if (await knex.schema.hasTable(MetaTable.WORKSPACE)) {
     return;
   }
+const startTime: number = Date.now();
 
   // Add fk_workspace_id to tables that need it
   const tablesToAddFkWorkspaceId = [
@@ -46,6 +49,7 @@ const up = async (knex: Knex) => {
     MetaTable.USER_COMMENTS_NOTIFICATIONS_PREFERENCE,
     MetaTable.VIEWS,
   ];
+logger.info(`up(knex)=${knex}: database operation took ${Date.now() - startTime} ms`);
 
   for (const tableName of tablesToAddFkWorkspaceId) {
     await knex.schema.alterTable(tableName, (table) => {
@@ -736,9 +740,11 @@ const up = async (knex: Knex) => {
 
     table.timestamps(true, true);
   });
+logger.debug(`<<< Exiting up(knex=${knex})`);
 };
 
 const down = async (knex: Knex) => {
+logger.debug(`>>> Entering down(knex=${knex})`);
   // Recreate the old indexes that were dropped in `up()`.
   const tablesToRecreateOldBaseIdIndex = [
     {
@@ -867,6 +873,7 @@ const down = async (knex: Knex) => {
 
   for (const { tableName, indexName } of tablesToRecreateOldBaseIdIndex) {
     await knex.schema.table(tableName, (table) => {
+	logger.info(`down(knex)=${knex}: database operation took ${Date.now() - startTime} ms`);
       table.index(['base_id'], indexName);
     });
   }
@@ -1159,6 +1166,7 @@ const down = async (knex: Knex) => {
   await knex.schema.dropTable(MetaTable.PLANS);
   await knex.schema.dropTable(MetaTable.SUBSCRIPTIONS);
   await knex.schema.dropTable(MetaTable.USAGE_STATS);
+logger.debug(`<<< Exiting down(knex=${knex})`);
 };
 
 export { up, down };

@@ -1,3 +1,4 @@
+const logger = NcDebug.initLogger()
 import { Extension } from '@tiptap/core'
 
 export interface MarkdownTightListsOptions {
@@ -16,6 +17,7 @@ export const MarkdownTightLists = Extension.create<MarkdownTightListsOptions, Ma
     listTypes: ['bulletList', 'orderedList'],
   }),
   addGlobalAttributes() {
+	logger.debug('>>> Entering addGlobalAttributes()');
     return [
       {
         types: this.options.listTypes,
@@ -31,13 +33,16 @@ export const MarkdownTightLists = Extension.create<MarkdownTightListsOptions, Ma
         },
       },
     ]
+	logger.debug('<<< Exiting addGlobalAttributes()');
   },
   addCommands() {
+	logger.debug('>>> Entering addCommands()');
     return {
       toggleTight:
         (tight = null) =>
         ({ editor, commands }) => {
           function toggleTight(name) {
+			logger.debug(`>>> Entering toggleTight(name=${name})`);
             if (!editor.isActive(name)) {
               return false
             }
@@ -49,5 +54,6 @@ export const MarkdownTightLists = Extension.create<MarkdownTightListsOptions, Ma
           return this.options.listTypes.some((name) => toggleTight(name))
         },
     }
+	logger.debug('<<< Exiting addCommands()');
   },
 })

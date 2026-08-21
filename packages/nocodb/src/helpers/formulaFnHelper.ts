@@ -2,8 +2,11 @@ import { UITypes } from 'nocodb-sdk';
 import { convertDateFormat } from './convertDateFormat';
 import type { NcContext } from '~/interface/config';
 import Column from '~/models/Column';
+const logger = new Logger('CacheMgr');
 
 export function getWeekdayByText(v: string) {
+logger.debug(`>>> Entering getWeekdayByText(v=${v})`);
+logger.debug(`<<< Exiting getWeekdayByText(v=${v})`);
   return {
     monday: 0,
     tuesday: 1,
@@ -18,6 +21,8 @@ export function getWeekdayByText(v: string) {
 // Start-of-week offset expressed on a Sunday-based scale (Sunday = 0 … Saturday = 6).
 // Used by WEEKNUM, which defaults to a Sunday week start to match Excel's WEEKNUM().
 export function getWeekStartOffsetSunday(v?: string) {
+logger.debug(`>>> Entering getWeekStartOffsetSunday(v=${v})`);
+logger.debug(`<<< Exiting getWeekStartOffsetSunday(v=${v})`);
   return {
     sunday: 0,
     monday: 1,
@@ -30,6 +35,8 @@ export function getWeekStartOffsetSunday(v?: string) {
 }
 
 export function getWeekdayByIndex(idx: number): string {
+logger.debug(`>>> Entering getWeekdayByIndex(idx=${idx})`);
+logger.debug(`<<< Exiting getWeekdayByIndex(idx=${idx})`);
   return {
     0: 'monday',
     1: 'tuesday',

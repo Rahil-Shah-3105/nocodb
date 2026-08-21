@@ -1,5 +1,6 @@
 import { type ColumnType, type SortType, UITypes, getEquivalentUIType } from 'nocodb-sdk'
 import dayjs from 'dayjs'
+const logger = NcDebug.initLogger()
 
 export const getSortDirectionOptions = (uidt: UITypes | string, isGroupBy?: boolean) => {
   const groupByOptions = isGroupBy
@@ -35,6 +36,7 @@ export const getSortDirectionOptions = (uidt: UITypes | string, isGroupBy?: bool
         { text: '✓ → ▢', value: 'desc' },
       ].concat(groupByOptions)
     default:
+logger.debug(`<<< Exiting getSortDirectionOptions(uidt=${uidt},isGroupBy=${isGroupBy})`);
       return [
         { text: 'A → Z', value: 'asc' },
         { text: 'Z → A', value: 'desc' },
@@ -88,6 +90,7 @@ export const sortByUIType = ({
 
     case UITypes.Links: {
       const getLinksValue = (links: any) => {
+		logger.debug(`>>> Entering getLinksValue(links=${links})`);
         if (links === null) return null
 
         if (typeof links === 'number') return links
@@ -95,6 +98,7 @@ export const sortByUIType = ({
         if (links && typeof links === 'object') {
           return Object.values(links)[0]
         }
+		logger.debug(`<<< Exiting getLinksValue(links=${links})`);
         return links
       }
 
@@ -116,6 +120,7 @@ export const sortByUIType = ({
       break
     case UITypes.Time: {
       const normalizeTimeValue = (value: any): dayjs.Dayjs => {
+		logger.debug(`>>> Entering normalizeTimeValue(value=${value})`);
         // If it's already a dayjs object
         if (dayjs.isDayjs(value)) {
           return dayjs(`1999-01-01 ${value.format('HH:mm:ss')}`)
@@ -134,6 +139,7 @@ export const sortByUIType = ({
         // For any other format, try parsing with dayjs
         let parsed = dayjs(value)
 
+		logger.debug(`normalizeTimeValue(value=${value}): parsed → ${parsed}`);
         // If not valid, try parsing as time only
         if (!parsed.isValid()) {
           parsed = dayjs(value, 'HH:mm:ss')
@@ -144,6 +150,7 @@ export const sortByUIType = ({
           parsed = dayjs(`1999-01-01 ${value}`)
         }
 
+		logger.debug(`<<< Exiting normalizeTimeValue(value=${value})`);
         return parsed
       }
 
@@ -166,9 +173,11 @@ export const sortByUIType = ({
       break
     case UITypes.Attachment: {
       const getAttachmentValue = (att) => {
+		logger.debug(`>>> Entering getAttachmentValue(att=${att})`);
         if (Array.isArray(att) && att.length > 0) {
           return att[0].title || att[0].path || ''
         }
+		logger.debug(`<<< Exiting getAttachmentValue(att=${att})`);
         return ''
       }
       result = getAttachmentValue(a).localeCompare(getAttachmentValue(b))
@@ -178,12 +187,14 @@ export const sortByUIType = ({
     case UITypes.CreatedBy:
     case UITypes.LastModifiedBy: {
       const getUserValue = (user) => {
+		logger.debug(`>>> Entering getUserValue(user=${user})`);
         if (Array.isArray(user) && user.length > 0) {
           return extractUserDisplayNameOrEmail(user[0])
         }
         if (user && typeof user === 'object') {
           return extractUserDisplayNameOrEmail(user)
         }
+		logger.debug(`<<< Exiting getUserValue(user=${user})`);
         return String(user)
       }
       result = getUserValue(a).localeCompare(getUserValue(b))
@@ -211,6 +222,7 @@ export const sortByUIType = ({
       result = String(a).localeCompare(String(b))
   }
 
+logger.debug(`<<< Exiting sortByUIType(uidt=${uidt},a=${a},b=${b},caseSensitive=${caseSensitive},direction=${direction})`);
   return direction === 'desc' ? -result : result
 }
 
@@ -219,12 +231,16 @@ export const isSortRelevantChange = (
   sorts: SortType[],
   columnsById: Record<string, ColumnType>,
 ): boolean => {
+logger.debug(`>>> Entering isSortRelevantChange(changedFields=${changedFields},sorts=${sorts},columnsById=${columnsById})`);
   const sortColumnTitles = new Set(sorts.map((sort) => columnsById[sort.fk_column_id!]?.title).filter(Boolean))
 
+logger.debug(`isSortRelevantChange(changedFields=${changedFields},sorts=${sorts},columnsById=${columnsById}): sortColumnTitles → ${sortColumnTitles}`);
+logger.debug(`<<< Exiting isSortRelevantChange(changedFields=${changedFields},sorts=${sorts},columnsById=${columnsById})`);
   return changedFields.some((field) => sortColumnTitles.has(field))
 }
 
 export const getColumnUidtByID = (key?: string, columns?: ColumnType[] | Record<string, ColumnType>) => {
+logger.debug(`>>> Entering getColumnUidtByID(key=${key},columns=${columns})`);
   let columnByID: Record<string, ColumnType> = {}
   if (!key || !columns) {
     return ''

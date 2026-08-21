@@ -1,15 +1,20 @@
 import { BaseVersion, OnDeleteAction } from 'nocodb-sdk';
 import type { Knex } from 'knex';
+const logger = new Logger('CacheMgr');
 import { MetaTable, MetaTableOldV2 } from '~/utils/globals';
 import { up as createAuditTable } from '~/meta/migrations/audit/nc_001_init';
 
 const up = async (knex: Knex) => {
+logger.debug(`>>> Entering up(knex=${knex})`);
   // We avoid init for existing instances
   // They will be unified via packages/nocodb/src/meta/migrations/v2/nc_079_unify_schema.ts
+const startTime: number = Date.now();
   if (await knex.schema.hasTable('xc_knex_migrations')) {
     // see if there are records in the v1 migration table
+	logger.info(`up(knex)=${knex}: database operation took ${Date.now() - startTime} ms`);
     const records = await knex('xc_knex_migrations').select('*').limit(1);
     if (records.length > 0) {
+	logger.debug(`up(knex=${knex}): records → ${records}`);
       console.log('Skipping v0 migration for existing instance.');
       return;
     }
@@ -2097,9 +2102,11 @@ const up = async (knex: Knex) => {
   await knex.schema.alterTable(MetaTable.WORKSPACE_USER, (table) => {
     table.index(['invited_by'], 'workspace_user_invited_by_index');
   });
+logger.debug(`<<< Exiting up(knex=${knex})`);
 };
 
 const down = async (knex: Knex) => {
+logger.debug(`>>> Entering down(knex=${knex})`);
   await knex.schema.dropTableIfExists(MetaTable.WORKSPACE_USER);
   await knex.schema.dropTableIfExists(MetaTable.WORKSPACE);
   await knex.schema.dropTableIfExists(MetaTable.NOTIFICATION);
@@ -2176,6 +2183,7 @@ const down = async (knex: Knex) => {
   await knex.schema.dropTableIfExists(MetaTable.WIDGETS);
   await knex.schema.dropTableIfExists(MetaTable.DASHBOARDS);
   await knex.schema.dropTableIfExists(MetaTable.ROW_COLOR_CONDITIONS);
+logger.debug(`<<< Exiting down(knex=${knex})`);
 };
 
 export { up, down };

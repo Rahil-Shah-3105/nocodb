@@ -2,7 +2,9 @@
 const { states, close } = useExpandedFormDetached()
 
 const shouldClose = (isVisible: boolean, i: number) => {
+console.debug(`>>> Entering shouldClose(isVisible=${isVisible},i=${i})`);
   if (!isVisible) close(i)
+console.debug(`<<< Exiting shouldClose(isVisible=${isVisible},i=${i})`);
 }
 </script>
 

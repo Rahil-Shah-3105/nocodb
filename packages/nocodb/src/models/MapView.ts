@@ -6,6 +6,7 @@ import MapViewColumn from '~/models/MapViewColumn';
 import { extractProps } from '~/helpers/extractProps';
 import NocoCache from '~/cache/NocoCache';
 import Noco from '~/Noco';
+const logger = new Logger('CacheMgr');
 import { CacheGetType, CacheScope, MetaTable } from '~/utils/globals';
 import { prepareForDb, prepareForResponse } from '~/utils/modelUtils';
 
@@ -27,7 +28,9 @@ export default class MapView implements MapType {
   show_all_fields?: boolean;
 
   constructor(data: MapView) {
+	logger.debug(`>>> Entering constructor(data=${data})`);
     Object.assign(this, data);
+	logger.debug(`<<< Exiting constructor(data=${data})`);
   }
 
   public static async get(
@@ -35,6 +38,7 @@ export default class MapView implements MapType {
     viewId: string,
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering get(context=${context},viewId=${viewId},ncMeta=${ncMeta})`);
     let view =
       viewId &&
       (await NocoCache.get(
@@ -54,6 +58,7 @@ export default class MapView implements MapType {
       await NocoCache.set(context, `${CacheScope.MAP_VIEW}:${viewId}`, view);
     }
 
+	logger.debug(`<<< Exiting get(context=${context},viewId=${viewId},ncMeta=${ncMeta})`);
     return view && new MapView(view);
   }
 
@@ -62,6 +67,7 @@ export default class MapView implements MapType {
     view: Partial<MapView>,
     ncMeta = Noco.ncMeta,
   ) {
+	const _start_insert = Date.now();
     const insertObj = {
       base_id: view.base_id,
       source_id: view.source_id,
@@ -89,6 +95,7 @@ export default class MapView implements MapType {
       true,
     );
 
+	logger.debug(`<<< Exiting insert(context=${context},view=${view},ncMeta=${ncMeta})`);
     return this.get(context, view.fk_view_id, ncMeta);
   }
 
@@ -98,14 +105,17 @@ export default class MapView implements MapType {
     body: Partial<MapView>,
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering update(context=${context},mapId=${mapId},body=${body},ncMeta=${ncMeta})`);
     const updateObj = extractProps(body, ['fk_geo_data_col_id', 'meta']);
 
+	logger.debug(`update(context=${context},mapId=${mapId},body=${body},ncMeta=${ncMeta}): updateObj → ${updateObj}`);
     if (body.fk_geo_data_col_id != null) {
       const mapViewColumns = await MapViewColumn.list(context, mapId);
       const mapViewMappedByColumn = mapViewColumns.find(
         (mapViewColumn) =>
           mapViewColumn.fk_column_id === body.fk_geo_data_col_id,
       );
+	logger.debug(`update(context=${context},mapId=${mapId},body=${body},ncMeta=${ncMeta}): mapViewColumns → ${mapViewColumns}`);
       await View.updateColumn(context, mapId, mapViewMappedByColumn.id, {
         show: true,
       });
@@ -128,6 +138,7 @@ export default class MapView implements MapType {
       prepareForResponse(updateObj),
     );
 
+	logger.debug(`<<< Exiting update(context=${context},mapId=${mapId},body=${body},ncMeta=${ncMeta})`);
     return res;
   }
 }

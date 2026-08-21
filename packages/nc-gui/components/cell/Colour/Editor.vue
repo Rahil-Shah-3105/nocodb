@@ -76,15 +76,19 @@ const { isOpen, tempColor, pickerKey, openColorPicker, onColorChange, save, clos
 })
 
 const onTextInput = (e: Event) => {
+console.debug(`>>> Entering onTextInput(e=${e})`);
   const val = (e.target as HTMLInputElement).value.trim()
   if (!val) {
+	console.debug(`onTextInput(e=${e}): val → ${val}`);
     emit('update:modelValue', null)
     return
   }
   const normalized = normalizeHexColour(val)
   if (normalized) {
+	console.debug(`onTextInput(e=${e}): normalized → ${normalized}`);
     emit('update:modelValue', normalized)
   }
+console.debug(`<<< Exiting onTextInput(e=${e})`);
 }
 
 // Auto-open color picker when cell becomes editable (only in grid view, not in expanded form or edit column)

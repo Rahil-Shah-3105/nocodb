@@ -48,12 +48,14 @@ const anyImportReason = computed(
 const { $e } = useNuxtApp()
 
 function openAirtableImportDialog(baseId?: string, sourceId?: string) {
+console.debug(`>>> Entering openAirtableImportDialog(baseId=${baseId},sourceId=${sourceId})`);
   if (!baseId || !sourceId) return
 
   $e('a:actions:import-airtable')
 
   const isOpen = ref(true)
 
+console.debug(`openAirtableImportDialog(baseId=${baseId},sourceId=${sourceId}): isOpen → ${isOpen}`);
   const { close } = useDialog(resolveComponent('DlgAirtableImport'), {
     'modelValue': isOpen,
     'baseId': baseId,
@@ -62,20 +64,25 @@ function openAirtableImportDialog(baseId?: string, sourceId?: string) {
     'onUpdate:modelValue': closeDialog,
   })
 
+console.debug(`<<< Exiting openAirtableImportDialog(baseId=${baseId},sourceId=${sourceId})`);
   function closeDialog() {
+	console.debug('>>> Entering closeDialog()');
     isOpen.value = false
 
     close(1000)
+	console.debug('<<< Exiting closeDialog()');
   }
 }
 
 function openQuickImportDialog(type: string) {
+console.debug(`>>> Entering openQuickImportDialog(type=${type})`);
   if (!source.value?.id || !source.value.base_id) return
 
   $e(`a:actions:import-${type}`)
 
   const isOpen = ref(true)
 
+console.debug(`openQuickImportDialog(type=${type}): isOpen → ${isOpen}`);
   const { close } = useDialog(resolveComponent('DlgQuickImport'), {
     'modelValue': isOpen,
     'importType': type,
@@ -85,6 +92,7 @@ function openQuickImportDialog(type: string) {
     'onUpdate:modelValue': closeDialog,
   })
 
+console.debug(`<<< Exiting openQuickImportDialog(type=${type})`);
   function closeDialog() {
     isOpen.value = false
 

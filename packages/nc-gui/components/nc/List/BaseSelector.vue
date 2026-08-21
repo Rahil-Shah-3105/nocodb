@@ -34,6 +34,7 @@ const modelValue = useVModel(props, 'value', emit)
 const isOpenBaseSelectDropdown = ref(false)
 
 const handleValueUpdate = (value: any) => {
+console.debug(`>>> Entering handleValueUpdate(value=${value})`);
   modelValue.value = value
 }
 

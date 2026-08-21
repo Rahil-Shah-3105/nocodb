@@ -43,6 +43,7 @@ interface AttachmentObject {
 
 // ref: https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-keys.html - extended with some more characters
 const normalizeFilename = (filename: string) => {
+logger.debug(`>>> Entering normalizeFilename(filename=${filename})`);
   return filename.replace(/[\\/:*?"<>'`#|%~{}[\]^]/g, '_');
 };
 

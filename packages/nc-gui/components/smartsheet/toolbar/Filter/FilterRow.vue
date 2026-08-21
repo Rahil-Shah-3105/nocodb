@@ -96,6 +96,8 @@ watch(
 )
 
 const slotHasChildren = (name?: string) => {
+console.debug(`>>> Entering slotHasChildren(name=${name})`);
+console.debug(`<<< Exiting slotHasChildren(name=${name})`);
   return (slots[name ?? 'default']?.()?.length ?? 0) > 0
 }
 
@@ -171,6 +173,7 @@ const onColumnChange = (fk_column_id: string) => {
     // adjust comparison ops and sub ops
     const evalColumn = props.columns.find((col) => col.id === fk_column_id)
     if (evalColumn) {
+	console.debug(`onColumnChange(fk_column_id=${fk_column_id}): evalColumn → ${evalColumn}`);
       adjustFilterWhenColumnChange({
         column: evalColumn,
         filter: vModel.value,
@@ -186,8 +189,10 @@ const onColumnChange = (fk_column_id: string) => {
       index: props.index,
     })
   }
+console.debug(`<<< Exiting onColumnChange(fk_column_id=${fk_column_id})`);
 }
 const onLogicalOpChange = (logical_op: string) => {
+console.debug(`>>> Entering onLogicalOpChange(logical_op=${logical_op})`);
   const prevValue = vModel.value.logical_op
   if (props.handler?.rowChange) {
     props.handler?.rowChange({
@@ -207,8 +212,10 @@ const onLogicalOpChange = (logical_op: string) => {
       index: props.index,
     })
   }
+console.debug(`<<< Exiting onLogicalOpChange(logical_op=${logical_op})`);
 }
 const onComparisonOpChange = (comparison_op: string) => {
+console.debug(`>>> Entering onComparisonOpChange(comparison_op=${comparison_op})`);
   const prevValue = vModel.value.comparison_op
   if (props.handler?.rowChange) {
     props.handler?.rowChange({
@@ -233,11 +240,13 @@ const onComparisonOpChange = (comparison_op: string) => {
         // anyof and nanyof can allow multiple selections,
         // while `eq` and `neq` only allow one selection
         filter.value = null
+		logger.debug(`onComparisonOpChange(comparison_op=${comparison_op}): filter.value → ${filter.value}`);
       } else if (['blank', 'notblank', 'empty', 'notempty', 'null', 'notnull'].includes(filter.comparison_op!)) {
         // since `blank`, `empty`, `null` doesn't require value,
         // hence remove the previous value
         filter.value = null
         filter.comparison_sub_op = null
+		logger.debug(`onComparisonOpChange(comparison_op=${comparison_op}): filter.comparison_sub_op → ${filter.comparison_sub_op}`);
       } else if (isDateType((col.filterUidt ?? col.uidt) as UITypes)) {
         // for date / datetime,
         // the input type could be decimal or datepicker / datetime picker
@@ -266,8 +275,10 @@ const onComparisonOpChange = (comparison_op: string) => {
       index: props.index,
     })
   }
+console.debug(`<<< Exiting onComparisonOpChange(comparison_op=${comparison_op})`);
 }
 const onComparisonSubOpChange = (comparison_sub_op: string) => {
+console.debug(`>>> Entering onComparisonSubOpChange(comparison_sub_op=${comparison_sub_op})`);
   const prevValue = vModel.value.comparison_sub_op
   if (props.handler?.rowChange) {
     props.handler?.rowChange({
@@ -287,8 +298,10 @@ const onComparisonSubOpChange = (comparison_sub_op: string) => {
       index: props.index,
     })
   }
+console.debug(`<<< Exiting onComparisonSubOpChange(comparison_sub_op=${comparison_sub_op})`);
 }
 const onFkValueColIdChanged = (fk_value_col_id: string) => {
+console.debug(`>>> Entering onFkValueColIdChanged(fk_value_col_id=${fk_value_col_id})`);
   const prevValue = vModel.value.fk_value_col_id
   if (props.handler?.rowChange) {
     props.handler?.rowChange({
@@ -308,11 +321,13 @@ const onFkValueColIdChanged = (fk_value_col_id: string) => {
       index: props.index,
     })
   }
+console.debug(`<<< Exiting onFkValueColIdChanged(fk_value_col_id=${fk_value_col_id})`);
 }
 
 const saveOrUpdateDebounced = useDebounceFn(onValueChange, 500)
 
 function onValueChange(value: any, prevValue: any, index: number) {
+console.debug(`>>> Entering onValueChange(value=${value},prevValue=${prevValue},index=${index})`);
   if (!vModel.value.id && isFilterSaving.value) {
     saveOrUpdateDebounced(value, prevValue, index)
     return
@@ -348,26 +363,32 @@ function onValueChange(value: any, prevValue: any, index: number) {
 }
 
 const updateFilterValue = (value: string) => {
+console.debug(`>>> Entering updateFilterValue(value=${value})`);
   const prevValue = vModel.value.value
   const currentValue = value
   localFilterValue.value = value
   vModel.value.value = value as any
 
   saveOrUpdateDebounced(currentValue, prevValue, props.index)
+console.debug(`<<< Exiting updateFilterValue(value=${value})`);
 }
 
 const onDelete = () => {
+console.debug('>>> Entering onDelete()');
   emits('delete', {
     filter: { ...vModel.value },
     index: props.index,
   })
+console.debug('<<< Exiting onDelete()');
 }
 
 const onCopy = () => {
+console.debug('>>> Entering onCopy()');
   emits('copy', {
     filter: { ...vModel.value },
     index: props.index,
   })
+console.debug('<<< Exiting onCopy()');
 }
 
 const isFilterEnabled = computed(() => vModel.value.enabled !== false && vModel.value.enabled !== 0)
@@ -375,8 +396,10 @@ const isFilterEnabled = computed(() => vModel.value.enabled !== false && vModel.
 const effectiveEnabled = computed(() => props.parentEnabled !== false && props.parentEnabled !== 0 && isFilterEnabled.value)
 
 const onEnabledChange = (val: boolean | Event) => {
+console.debug(`>>> Entering onEnabledChange(val=${val})`);
   const newValue = typeof val === 'boolean' ? val : (val?.target as HTMLInputElement)?.checked
   const prevValue = vModel.value.enabled
+console.debug(`onEnabledChange(val=${val}): newValue → ${newValue}`);
   vModel.value.enabled = newValue
 
   if (props.handler?.rowChange) {
@@ -396,17 +419,21 @@ const onEnabledChange = (val: boolean | Event) => {
       index: props.index,
     })
   }
+	console.debug(`<<< Exiting onEnabledChange(val=${val})`);
 }
 
 const onToggleFilterChange = (val: boolean | Event) => {
+console.debug(`>>> Entering onToggleFilterChange(val=${val})`);
   if (blockToggleFilter.value) {
     showUpgradeToUseToggleFilter({ triggerSource: 'toolbar-toggle-filter' })
     return
   }
   onEnabledChange(val)
+console.debug(`<<< Exiting onToggleFilterChange(val=${val})`);
 }
 
 async function onResetDynamicField() {
+console.debug('>>> Entering onResetDynamicField()');
   const prevValue = vModel.value.dynamic
   vModel.value.dynamic = false
   vModel.value.fk_value_col_id = null
@@ -417,8 +444,10 @@ async function onResetDynamicField() {
     value: false,
     index: props.index,
   })
+console.debug('<<< Exiting onResetDynamicField()');
 }
 const onChangeToDynamic = async () => {
+console.debug('>>> Entering onChangeToDynamic()');
   const prevValue = vModel.value.dynamic
   vModel.value.dynamic = isDynamicFilterAllowed(vModel.value, column.value, props.dbClientType) && showFilterInput.value
 
@@ -429,6 +458,7 @@ const onChangeToDynamic = async () => {
     value: vModel.value.dynamic,
     index: props.index,
   })
+console.debug('<<< Exiting onChangeToDynamic()');
 }
 
 // #endregion

@@ -9,6 +9,7 @@ const reloadHook = inject(ReloadViewDataHookInj)!
 const isReloading = ref(false)
 
 const onClick = () => {
+console.debug('>>> Entering onClick()');
   $e('a:table:reload:navbar')
   // watch first so a very fast reload is still tracked
   const stop: WatchHandle = watch($state.isLoading, (isLoading) => {
@@ -19,6 +20,7 @@ const onClick = () => {
   })
   isReloading.value = true
   reloadHook.trigger()
+console.debug('<<< Exiting onClick()');
 }
 
 watch(isReloading, () => {

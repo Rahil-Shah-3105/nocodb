@@ -1,6 +1,7 @@
 import type { NcContext } from '~/interface/config';
 import Noco from '~/Noco';
 import NocoCache from '~/cache/NocoCache';
+const logger = new Logger('CacheMgr');
 import { extractProps } from '~/helpers/extractProps';
 import { CacheGetType, CacheScope, MetaTable } from '~/utils/globals';
 import { Column } from '~/models/index';
@@ -16,7 +17,9 @@ export default class BarcodeColumn {
   error: string;
 
   constructor(data: Partial<BarcodeColumn>) {
+	logger.debug(`>>> Entering constructor(data=${data})`);
     Object.assign(this, data);
+	logger.debug(`<<< Exiting constructor(data=${data})`);
   }
 
   public static async insert(
@@ -24,6 +27,8 @@ export default class BarcodeColumn {
     barcodeColumn: Partial<BarcodeColumn>,
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering insert(context=${context},barcodeColumn=${barcodeColumn},ncMeta=${ncMeta})`);
+	const _start_insert = Date.now();
     const insertObj = extractProps(barcodeColumn, [
       'fk_column_id',
       'fk_barcode_value_column_id',
@@ -50,6 +55,8 @@ export default class BarcodeColumn {
       insertObj,
     );
 
+	logger.info(`insert(context=${context}, barcodeColumn=${barcodeColumn}, ncMeta=${ncMeta}): API call took ${Date.now() - _start_insert} ms`);
+	logger.debug(`<<< Exiting insert(context=${context},barcodeColumn=${barcodeColumn},ncMeta=${ncMeta})`);
     return this.read(context, barcodeColumn.fk_column_id, ncMeta);
   }
 
@@ -58,6 +65,7 @@ export default class BarcodeColumn {
     columnId: string,
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering read(context=${context},columnId=${columnId},ncMeta=${ncMeta})`);
     let column =
       columnId &&
       (await NocoCache.get(
@@ -79,10 +87,13 @@ export default class BarcodeColumn {
       );
     }
 
+	logger.debug(`<<< Exiting read(context=${context},columnId=${columnId},ncMeta=${ncMeta})`);
     return column ? new BarcodeColumn(column) : null;
   }
 
   async getValueColumn(context: NcContext, ncMeta = Noco.ncMeta) {
+	logger.debug(`>>> Entering getValueColumn(context=${context},ncMeta=${ncMeta})`);
+	logger.debug(`<<< Exiting getValueColumn(context=${context},ncMeta=${ncMeta})`);
     return Column.get(
       context,
       {
@@ -98,12 +109,14 @@ export default class BarcodeColumn {
     data: Partial<BarcodeColumn>,
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering update(context=${context},columnId=${columnId},data=${data},ncMeta=${ncMeta})`);
     const updateObj = extractProps(data, [
       'fk_column_id',
       'fk_barcode_value_column_id',
       'barcode_format',
       'error',
     ]);
+	logger.debug(`<<< Exiting update(context=${context},columnId=${columnId},data=${data},ncMeta=${ncMeta})`);
 
     await ncMeta.metaUpdate(
       context.workspace_id,

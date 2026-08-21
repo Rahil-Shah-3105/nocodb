@@ -91,6 +91,7 @@ const isLoading = ref(false)
 const accessibleRoles = ref<(typeof ProjectRoles)[keyof typeof ProjectRoles][]>([])
 
 const getTeamCompatibleAccessibleRoles = (roles: ProjectRoles[], record: any) => {
+console.debug(`>>> Entering getTeamCompatibleAccessibleRoles(roles=${roles},record=${record})`);
   let filteredRoles = roles
 
   if (record?.isTeam && isEeUI) {
@@ -108,6 +109,7 @@ const getTeamCompatibleAccessibleRoles = (roles: ProjectRoles[], record: any) =>
   }
   // CE: always keep INHERIT visible — workspace role inheritance is supported
 
+console.debug(`<<< Exiting getTeamCompatibleAccessibleRoles(roles=${roles},record=${record})`);
   return filteredRoles
 }
 
@@ -147,6 +149,7 @@ const sortedCollaborators = computed(() => {
 })
 
 const loadCollaborators = async () => {
+console.debug('>>> Entering loadCollaborators()');
   try {
     if (!currentBase.value) return
 
@@ -170,6 +173,7 @@ const loadCollaborators = async () => {
         })),
     ]
   } catch (e: any) {
+	console.error('Exception in loadCollaborators():', (e as Error).message, e);
     message.error(await extractSdkResponseErrorMsg(e))
   } finally {
     if (currentBase.value) {
@@ -181,6 +185,7 @@ const loadCollaborators = async () => {
       })
     }
   }
+console.debug('<<< Exiting loadCollaborators()');
 }
 
 const isOwnerOrCreator = computed(() => {
@@ -188,8 +193,10 @@ const isOwnerOrCreator = computed(() => {
 })
 
 const updateCollaborator = async (collab: any, roles: ProjectRoles) => {
+console.debug(`>>> Entering updateCollaborator(collab=${collab},roles=${roles})`);
   const currentCollaborator = collaborators.value.find((coll) => coll.id === collab.id)!
 
+console.debug(`updateCollaborator(collab=${collab},roles=${roles}): currentCollaborator → ${currentCollaborator}`);
   try {
     if (collab?.isTeam) {
       // When role is INHERIT, delete the base team assignment
@@ -198,6 +205,7 @@ const updateCollaborator = async (collab: any, roles: ProjectRoles) => {
         // Update local state
         const currentBaseTeams = basesTeams.value.get(currentBase.value.id)
         if (currentBaseTeams?.length) {
+		console.debug(`updateCollaborator(collab=${collab},roles=${roles}): currentBaseTeams → ${currentBaseTeams}`);
           basesTeams.value.set(
             currentBase.value.id,
             currentBaseTeams.filter((team) => team.team_id !== collab.id),
@@ -221,10 +229,12 @@ const updateCollaborator = async (collab: any, roles: ProjectRoles) => {
           WorkspaceRolesToProjectRoles[currentCollaborator.workspace_roles as WorkspaceUserRoles]
         ) {
           currentCollaborator.roles = WorkspaceRolesToProjectRoles[currentCollaborator.workspace_roles as WorkspaceUserRoles]
+		logger.debug(`updateCollaborator(collab=${collab},roles=${roles}): currentCollaborator.roles → ${currentCollaborator.roles}`);
         } else {
           currentCollaborator.roles = ProjectRoles.NO_ACCESS
         }
         currentCollaborator.base_roles = null
+		logger.debug(`updateCollaborator(collab=${collab},roles=${roles}): currentCollaborator.base_roles → ${currentCollaborator.base_roles}`);
       } else if (!roles) {
         if (currentCollaborator.base_roles) {
           await removeProjectUser(currentBase.value.id!, currentCollaborator as unknown as User)
@@ -249,11 +259,14 @@ const updateCollaborator = async (collab: any, roles: ProjectRoles) => {
 
       let currentBaseUsers = basesUser.value.get(currentBase.value.id)
 
+	console.debug(`updateCollaborator(collab=${collab},roles=${roles}): currentBaseUsers → ${currentBaseUsers}`);
       if (currentBaseUsers?.length) {
         currentBaseUsers = currentBaseUsers.map((user) => {
           if (user.id === currentCollaborator.id) {
             user.roles = currentCollaborator.roles as any
+			logger.debug(`updateCollaborator(collab=${collab},roles=${roles}): user.roles → ${user.roles}`);
             user.base_roles = currentCollaborator.base_roles as any
+			logger.debug(`updateCollaborator(collab=${collab},roles=${roles}): user.base_roles → ${user.base_roles}`);
           }
           return user
         })
@@ -262,8 +275,10 @@ const updateCollaborator = async (collab: any, roles: ProjectRoles) => {
       }
     }
   } catch (e: any) {
+	console.error(`Exception in updateCollaborator(collab=${collab},roles=${roles}): ${(e as Error).message}`, e);
     const errorInfo = await extractSdkResponseErrorMsgv2(e)
 
+	console.debug(`updateCollaborator(collab=${collab},roles=${roles}): errorInfo → ${errorInfo}`);
     if (isPaymentEnabled.value && errorInfo.error === NcErrorType.ERR_PLAN_LIMIT_EXCEEDED) {
       const details = errorInfo.details as PlanLimitExceededDetailsType
 
@@ -298,6 +313,7 @@ const updateCollaborator = async (collab: any, roles: ProjectRoles) => {
       loadCollaborators()
     }
   }
+console.debug(`<<< Exiting updateCollaborator(collab=${collab},roles=${roles})`);
 }
 const showOverlay = computed(() => {
   return base.value?.default_role && !baseRoles.value?.[ProjectRoles.OWNER]
@@ -335,15 +351,19 @@ watch(baseRoles, (br) => {
 })
 
 function moveInheritRole() {
+console.debug('>>> Entering moveInheritRole()');
   // move INHERIT role to the end of the list
   const inheritIndex = accessibleRoles.value.indexOf(ProjectRoles.INHERIT)
   if (inheritIndex !== -1) {
+	console.debug(`moveInheritRole(): inheritIndex → ${inheritIndex}`);
     accessibleRoles.value.push(...accessibleRoles.value.splice(inheritIndex, 1))
   }
+console.debug('<<< Exiting moveInheritRole()');
 }
 
 // Helper function to determine inheritance source and effective role
 const getInheritanceInfo = (record: any) => {
+console.debug(`>>> Entering getInheritanceInfo(record=${record})`);
   const baseRole = record.base_roles as ProjectRoles | null
   if (baseRole && baseRole !== ProjectRoles.INHERIT) {
     return null
@@ -351,17 +371,20 @@ const getInheritanceInfo = (record: any) => {
 
   const workspaceRole = (record.workspace_roles as WorkspaceUserRoles | null) || null
   let baseTeamRole: ProjectRoles | undefined
+console.debug(`getInheritanceInfo(record=${record}): workspaceRole → ${workspaceRole}`);
   let workspaceTeamRole: WorkspaceUserRoles | undefined
   let workspaceUserRole: WorkspaceUserRoles | undefined
 
   if (record.isTeam) {
     baseTeamRole = (record.base_role as ProjectRoles | null) || undefined
+	logger.debug(`getInheritanceInfo(record=${record}): baseTeamRole → ${baseTeamRole}`);
     workspaceTeamRole = workspaceRole && workspaceRole !== WorkspaceUserRolesEnum.INHERIT ? workspaceRole : undefined
   } else {
     // Backend already processes team roles to single string values
     // base_team_roles is already a ProjectRole string, workspace_team_roles is already a WorkspaceUserRole string
     baseTeamRole = (record.base_team_roles as ProjectRoles | null) || undefined
     workspaceTeamRole = (record.workspace_team_roles as WorkspaceUserRoles | null) || undefined
+	logger.debug(`getInheritanceInfo(record=${record}): workspaceTeamRole → ${workspaceTeamRole}`);
     workspaceUserRole = workspaceRole && workspaceRole !== WorkspaceUserRolesEnum.INHERIT ? workspaceRole : undefined
   }
 
@@ -390,6 +413,7 @@ const getInheritanceInfo = (record: any) => {
     // Priority: baseTeamRole > workspaceUserRole > workspaceTeamRole
     if (baseTeamRole && baseTeamRole === effectiveRole) {
       source = 'team'
+	logger.debug(`getInheritanceInfo(record=${record}): source → ${source}`);
     } else if (workspaceUserRole && extractBaseRoleFromWorkspaceRole(workspaceUserRole) === effectiveRole) {
       source = 'workspace'
     } else if (workspaceTeamRole && extractBaseRoleFromWorkspaceRole(workspaceTeamRole) === effectiveRole) {
@@ -404,6 +428,7 @@ const getInheritanceInfo = (record: any) => {
     effectiveRole,
     effectiveRoleIcon: RoleIcons[effectiveRole as keyof typeof RoleIcons],
   }
+console.debug(`<<< Exiting getInheritanceInfo(record=${record})`);
 }
 
 const selected = reactive<{
@@ -411,9 +436,11 @@ const selected = reactive<{
 }>({})
 
 const toggleSelectAll = (value: boolean) => {
+console.debug(`>>> Entering toggleSelectAll(value=${value})`);
   filteredCollaborators.value.forEach((_) => {
     selected[_.id] = value
   })
+console.debug(`<<< Exiting toggleSelectAll(value=${value})`);
 }
 
 // const isSomeSelected = computed(() => Object.values(selected).some((v) => v))
@@ -507,10 +534,13 @@ const isOnlyOneOwner = computed(() => {
 })
 
 const isDeleteOrUpdateAllowed = (user) => {
+console.debug(`>>> Entering isDeleteOrUpdateAllowed(user=${user})`);
+console.debug(`<<< Exiting isDeleteOrUpdateAllowed(user=${user})`);
   return !(isOnlyOneOwner.value && user.roles === ProjectRoles.OWNER)
 }
 
 const goToBaseSettings = () => {
+console.debug('>>> Entering goToBaseSettings()');
   router.push({
     query: {
       ...router.currentRoute.value.query,
@@ -518,6 +548,7 @@ const goToBaseSettings = () => {
       tab: 'baseType',
     },
   })
+console.debug('<<< Exiting goToBaseSettings()');
 }
 
 watch(projectPageTab, () => {
@@ -527,12 +558,14 @@ watch(projectPageTab, () => {
 })
 
 const evtListener = (event: string, data: any) => {
+console.debug(`>>> Entering evtListener(event=${event},data=${data})`);
   if (data.baseId !== currentBase.value?.id) return
 
   if (event === 'base_user_update') {
     // Handle the event
     loadCollaborators()
   }
+console.debug(`<<< Exiting evtListener(event=${event},data=${data})`);
 }
 
 onMounted(() => {

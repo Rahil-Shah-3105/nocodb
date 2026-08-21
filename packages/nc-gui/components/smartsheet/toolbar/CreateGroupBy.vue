@@ -52,7 +52,9 @@ const options = computed<ColumnType[]>(
 )
 
 const onClick = (column: ColumnType) => {
+console.debug(`>>> Entering onClick(column=${column})`);
   emits('created', column)
+console.debug(`<<< Exiting onClick(column=${column})`);
 }
 </script>
 

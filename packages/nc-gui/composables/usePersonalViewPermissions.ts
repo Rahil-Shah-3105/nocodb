@@ -1,6 +1,7 @@
 import type { ViewType } from 'nocodb-sdk'
 import { ViewLockType } from 'nocodb-sdk'
 import type { Ref } from 'vue'
+const logger = NcDebug.initLogger()
 
 /**
  * Shared composable for personal-view / locked-view permission checks.
@@ -43,6 +44,8 @@ export function usePersonalViewPermissions<T extends ViewType | undefined>(view:
    *   personal view can still edit it)
    */
   const hasPersonalViewPermission = (permission: string) => {
+	logger.debug(`>>> Entering hasPersonalViewPermission(permission=${permission})`);
+	logger.debug(`<<< Exiting hasPersonalViewPermission(permission=${permission})`);
     return computed(() => {
       // Read-only perms: role ACL is sufficient, no lock/ownership gate
       if (readOnlyPermissions.has(permission)) {

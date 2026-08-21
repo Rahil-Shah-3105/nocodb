@@ -97,6 +97,7 @@ const INITIAL_LOAD_SIZE = 100
 const PREFETCH_THRESHOLD = 40
 
 const fetchChunk = async (chunkId: number, isInitialLoad = false) => {
+console.debug(`>>> Entering fetchChunk(chunkId=${chunkId},isInitialLoad=${isInitialLoad})`);
   if (chunkStates.value[chunkId]) return
 
   const offset = chunkId * CHUNK_SIZE
@@ -126,9 +127,11 @@ const fetchChunk = async (chunkId: number, isInitialLoad = false) => {
       chunkStates.value[chunkId + 1] = undefined
     }
   }
+console.debug(`<<< Exiting fetchChunk(chunkId=${chunkId},isInitialLoad=${isInitialLoad})`);
 }
 
 const updateVisibleRows = async () => {
+console.debug('>>> Entering updateVisibleRows()');
   if (records.value) return
 
   const { start, end } = rowSlice
@@ -136,8 +139,11 @@ const updateVisibleRows = async () => {
   const firstChunkId = Math.floor(start / CHUNK_SIZE)
   const lastChunkId = Math.floor((end - 1) / CHUNK_SIZE)
 
+console.debug(`updateVisibleRows(): firstChunkId → ${firstChunkId}`);
+console.debug(`updateVisibleRows(): lastChunkId → ${lastChunkId}`);
   const chunksToFetch = new Set<number>()
 
+console.debug(`updateVisibleRows(): chunksToFetch → ${chunksToFetch}`);
   for (let chunkId = firstChunkId; chunkId <= lastChunkId; chunkId++) {
     if (!chunkStates.value[chunkId]) chunksToFetch.add(chunkId)
   }
@@ -165,9 +171,11 @@ const updateVisibleRows = async () => {
   }
 
   clearCache(Math.max(0, start - BUFFER_SIZE), Math.min(totalRows.value, end + BUFFER_SIZE))
+console.debug('<<< Exiting updateVisibleRows()');
 }
 
 const calculateSlices = () => {
+console.debug('>>> Entering calculateSlices()');
   // if the scrollWrapper is not rendered yet
   if (!scrollWrapper.value) {
     // try again until the grid is rendered
@@ -179,9 +187,14 @@ const calculateSlices = () => {
   const visibleCount = Math.ceil(scrollWrapper.value.clientHeight / ROW_HEIGHT)
   const endIndex = Math.min(startIndex + visibleCount, totalRows.value)
 
+console.debug(`calculateSlices(): startIndex → ${startIndex}`);
+console.debug(`calculateSlices(): visibleCount → ${visibleCount}`);
+console.debug(`calculateSlices(): endIndex → ${endIndex}`);
   const newStart = Math.max(0, startIndex - ROW_VIRTUAL_MARGIN)
   const newEnd = Math.min(totalRows.value, Math.max(endIndex + ROW_VIRTUAL_MARGIN, newStart + 50))
 
+console.debug(`calculateSlices(): newStart → ${newStart}`);
+console.debug(`calculateSlices(): newEnd → ${newEnd}`);
   if (
     rowSlice.start < 10 ||
     Math.abs(newStart - rowSlice.start) >= ROW_VIRTUAL_MARGIN / 2 ||
@@ -194,6 +207,7 @@ const calculateSlices = () => {
     updateVisibleRows()
     lastTotalRows.value = totalRows.value
   }
+console.debug('<<< Exiting calculateSlices()');
 }
 
 const visibleRows = computed(() => {
@@ -210,7 +224,9 @@ const visibleRows = computed(() => {
 })
 
 const resolve = (row: Row) => {
+console.debug(`>>> Entering resolve(row=${row})`);
   emits('resolve', row)
+console.debug(`<<< Exiting resolve(row=${row})`);
 }
 
 useScroll(scrollWrapper, {

@@ -19,6 +19,7 @@ import { PublicAttachmentScope } from 'nocodb-sdk';
 import contentDisposition from 'content-disposition';
 import type { AttachmentReqType, FileType } from 'nocodb-sdk';
 import type { NcRequest } from '~/interface/config';
+const logger = new Logger('CacheMgr');
 import { NcContext } from '~/interface/config';
 import { GlobalGuard } from '~/guards/global/global.guard';
 import { AttachmentsService } from '~/services/attachments.service';
@@ -48,12 +49,15 @@ export class AttachmentsSecureController {
     @Req() req: NcRequest & { user: { id: string } },
     @Query('scope') scope?: PublicAttachmentScope,
   ) {
+	logger.debug(`>>> Entering upload(files=${files},req=${req},scope=${scope})`);
     const attachments = await this.attachmentsService.upload({
       files: files,
       req,
       scope,
     });
 
+	logger.debug(`upload(files=${files},req=${req},scope=${scope}): attachments → ${attachments}`);
+	logger.debug(`<<< Exiting upload(files=${files},req=${req},scope=${scope})`);
     return attachments;
   }
 
@@ -66,12 +70,15 @@ export class AttachmentsSecureController {
     @Req() req: NcRequest & { user: { id: string } },
     @Query('scope') scope?: PublicAttachmentScope,
   ) {
+	logger.debug(`>>> Entering uploadViaURL(body=${body},req=${req},scope=${scope})`);
     const attachments = await this.attachmentsService.uploadViaURL({
       urls: body,
       req,
       scope,
     });
 
+	logger.debug(`uploadViaURL(body=${body},req=${req},scope=${scope}): attachments → ${attachments}`);
+	logger.debug(`<<< Exiting uploadViaURL(body=${body},req=${req},scope=${scope})`);
     return attachments;
   }
 
@@ -90,6 +97,8 @@ export class AttachmentsSecureController {
     @UploadedFiles() files: Array<FileType>,
     @Req() req: NcRequest & { user: { id: string } },
   ) {
+	logger.debug(`>>> Entering dataImportUpload(files=${files},req=${req})`);
+	logger.debug(`<<< Exiting dataImportUpload(files=${files},req=${req})`);
     return await this.attachmentsService.upload({
       files,
       req,
@@ -98,20 +107,26 @@ export class AttachmentsSecureController {
 
   @Get('/dltemp/:param(*)')
   async fileReadv3(@Param('param') param: string, @Res() res: Response) {
+	logger.debug(`>>> Entering fileReadv3(param=${param},res=${res})`);
     try {
       const fullPath = await PresignedUrl.getPath(`dltemp/${param}`);
+	logger.debug(`fileReadv3(param=${param},res=${res}): fullPath → ${fullPath}`);
 
       const queryHelper = fullPath.split('?');
+	logger.debug(`fileReadv3(param=${param},res=${res}): queryHelper → ${queryHelper}`);
 
       const fpath = queryHelper[0];
 
       // Key names must match what PresignedUrl.getSignedUrl serialises.
       let queryResponseContentType = null;
+	logger.debug(`fileReadv3(param=${param},res=${res}): queryResponseContentType → ${queryResponseContentType}`);
       let queryResponseContentDisposition = null;
       let queryResponseContentEncoding = null;
+	logger.debug(`fileReadv3(param=${param},res=${res}): queryResponseContentEncoding → ${queryResponseContentEncoding}`);
 
       if (queryHelper.length > 1) {
         const query = new URLSearchParams(queryHelper[1]);
+		logger.debug(`fileReadv3(param=${param},res=${res}): query → ${query}`);
         queryResponseContentType = query.get('ResponseContentType');
         queryResponseContentDisposition = query.get(
           'ResponseContentDisposition',
@@ -120,6 +135,7 @@ export class AttachmentsSecureController {
       }
 
       const targetParam = param.split('/')[2];
+	logger.debug(`fileReadv3(param=${param},res=${res}): targetParam → ${targetParam}`);
 
       const filePath = ATTACHMENT_ROOTS.includes(targetParam) ? '' : 'uploads';
 
@@ -127,6 +143,8 @@ export class AttachmentsSecureController {
         path: path.join('nc', filePath, fpath),
       });
 
+	logger.debug(`fileReadv3(param=${param},res=${res}): filePath → ${filePath}`);
+	logger.debug(`fileReadv3(param=${param},res=${res}): file → ${file}`);
       if (!(await localFileExists(file.path))) {
         return res.status(404).send('File not found');
       }
@@ -168,8 +186,10 @@ export class AttachmentsSecureController {
 
       res.sendFile(file.path);
     } catch (e) {
+	logger.error(`Exception in fileReadv3(param=${param},res=${res}): ${(e as Error).message}`, e);
       res.status(404).send('Not found');
     }
+	logger.debug(`<<< Exiting fileReadv3(param=${param},res=${res})`);
   }
 
   @UseGuards(DataApiLimiterGuard, GlobalGuard)
@@ -182,6 +202,8 @@ export class AttachmentsSecureController {
     @Param('rowId') rowId: string,
     @Query('urlOrPath') urlOrPath: string,
   ) {
+	logger.debug(`>>> Entering downloadAttachment(context=${context},modelId=${modelId},columnId=${columnId},rowId=${rowId},urlOrPath=${urlOrPath})`);
+	logger.debug(`<<< Exiting downloadAttachment(context=${context},modelId=${modelId},columnId=${columnId},rowId=${rowId},urlOrPath=${urlOrPath})`);
     return this.attachmentsService.downloadAttachment(context, {
       modelId,
       columnId,

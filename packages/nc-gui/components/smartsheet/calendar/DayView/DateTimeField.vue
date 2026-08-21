@@ -76,6 +76,8 @@ const fieldStyles = computed(() => {
 })
 
 const getFieldStyle = (field: ColumnType) => {
+console.debug(`>>> Entering getFieldStyle(field=${field})`);
+console.debug(`<<< Exiting getFieldStyle(field=${field})`);
   return fieldStyles.value.get(field.id)
 }
 
@@ -88,8 +90,11 @@ const CARD_WRAP_LINE_HEIGHT = 18
 const CARD_WRAP_RESERVED = 28
 
 function cardClampLines(record: Row): number {
+console.debug(`>>> Entering cardClampLines(record=${record})`);
   const height = Number.parseFloat(`${record.rowMeta?.style?.height ?? ''}`)
   if (Number.isNaN(height)) return 1
+console.debug(`cardClampLines(record=${record}): height → ${height}`);
+console.debug(`<<< Exiting cardClampLines(record=${record})`);
   return Math.max(1, Math.floor((height - CARD_WRAP_RESERVED) / CARD_WRAP_LINE_HEIGHT))
 }
 
@@ -125,6 +130,8 @@ const overlayTop = computed(() => {
 })
 
 const shouldEnableOverlay = computed(() => {
+console.debug('>>> Entering top()');
+console.debug('<<< Exiting top()');
   return !isPublic.value && timezoneDayjs.dayjsTz().isSame(selectedDate.value, 'day')
 })
 
@@ -181,19 +188,24 @@ const calculateNewDates = useMemoize(
 )
 
 const getGridTime = (date: dayjs.Dayjs, round = false) => {
+console.debug(`>>> Entering getGridTime(date=${date},round=${round})`);
   const gridCalc = date.hour() * 60 + date.minute()
   if (round) {
+	console.debug(`getGridTime(date=${date},round=${round}): gridCalc → ${gridCalc}`);
     return Math.ceil(gridCalc)
   } else {
+console.debug(`<<< Exiting getGridTime(date=${date},round=${round})`);
     return Math.floor(gridCalc)
   }
 }
 
 const getGridTimeSlots = (from: dayjs.Dayjs, to: dayjs.Dayjs) => {
+console.debug(`>>> Entering getGridTimeSlots(from=${from},to=${to})`);
   return {
     from: getGridTime(from, false),
     to: getGridTime(to, true) - 1,
   }
+console.debug(`<<< Exiting getGridTimeSlots(from=${from},to=${to})`);
 }
 const dragRecord = ref<Row | null>(null)
 
@@ -375,6 +387,7 @@ const recordsAcrossAllRange = computed<{
   let clusterMembers: Row[] = []
 
   const flushCluster = () => {
+	console.debug('>>> Entering flushCluster()');
     const denom = columnsEnd.length || 1
     for (const rec of clusterMembers) {
       rec.rowMeta.numberOfOverlaps = denom
@@ -383,6 +396,7 @@ const recordsAcrossAllRange = computed<{
         display: 'block',
       }
     }
+	console.debug('<<< Exiting flushCluster()');
   }
 
   for (const { record, from, to } of intervals) {
@@ -508,7 +522,9 @@ const dayScrollWidth = computed(() => {
 // cards divide the visible area by their overlap count down to a 48px floor; the left offset tiles
 // them. Kept in JS so widening the grid for the sticky gutter doesn't blow up sparse-day card widths.
 function cardWidthPx(overlaps: number): number {
+console.debug(`>>> Entering cardWidthPx(overlaps=${overlaps})`);
   const vpW = viewportWidth.value || (typeof window !== 'undefined' ? window.innerWidth : 1280)
+console.debug(`cardWidthPx(overlaps=${overlaps}): vpW → ${vpW}`);
   return Math.max((vpW - RECORD_AREA_OFFSET) / (overlaps || 1), 48)
 }
 
@@ -518,6 +534,7 @@ const useDebouncedRowUpdate = useDebounceFn((row: Row, updateProperty: string[],
 
 // When the user is dragging a record, we calculate the new start and end date based on the mouse position
 const calculateNewRow = (event: MouseEvent, skipChangeCheck?: boolean) => {
+console.debug(`>>> Entering calculateNewRow(event=${event},skipChangeCheck=${skipChangeCheck})`);
   if (!container.value || !dragRecord.value) return { newRow: null, updateProperty: [] }
 
   const { top } = container.value.getBoundingClientRect()
@@ -527,6 +544,7 @@ const calculateNewRow = (event: MouseEvent, skipChangeCheck?: boolean) => {
   // We calculate the percentage of the mouse position in the scroll container
   const percentY = (event.clientY - top + container.value.scrollTop) / scrollHeight
 
+console.debug(`calculateNewRow(event=${event},skipChangeCheck=${skipChangeCheck}): percentY → ${percentY}`);
   const fromCol = dragRecord.value.rowMeta.range?.fk_from_col
   const toCol = dragRecord.value.rowMeta.range?.fk_to_col
 
@@ -535,8 +553,11 @@ const calculateNewRow = (event: MouseEvent, skipChangeCheck?: boolean) => {
   const hour = Math.max(Math.floor(percentY * 23), 0)
   const minutes = Math.min(Math.max(Math.round(Math.floor((percentY * 23 - hour) * 60) / 15) * 15, 0), 60)
   // We calculate the new startDate by adding the hour to the start of the selected date
+console.debug(`calculateNewRow(event=${event},skipChangeCheck=${skipChangeCheck}): hour → ${hour}`);
+console.debug(`calculateNewRow(event=${event},skipChangeCheck=${skipChangeCheck}): minutes → ${minutes}`);
   const newStartDate = timezoneDayjs.timezonize(selectedDate.value.startOf('day')).add(hour, 'hour').add(minutes, 'minute')
   if (!newStartDate || !fromCol) return { newRow: null, updateProperty: [] }
+console.debug(`calculateNewRow(event=${event},skipChangeCheck=${skipChangeCheck}): newStartDate → ${newStartDate}`);
 
   let endDate
 
@@ -553,11 +574,14 @@ const calculateNewRow = (event: MouseEvent, skipChangeCheck?: boolean) => {
   if (toCol) {
     const fromDate = dragRecord.value.row[fromCol.title!] ? timezoneDayjs.timezonize(dragRecord.value.row[fromCol.title!]) : null
     const toDate = dragRecord.value.row[toCol.title!] ? timezoneDayjs.timezonize(dragRecord.value.row[toCol.title!]) : null
+	console.debug(`calculateNewRow(event=${event},skipChangeCheck=${skipChangeCheck}): fromDate → ${fromDate}`);
+	console.debug(`calculateNewRow(event=${event},skipChangeCheck=${skipChangeCheck}): toDate → ${toDate}`);
 
     // If there is an end date, we calculate the new end date based on the new start date and add the difference between the start and end date to the new start date
     if (fromDate && toDate) {
       endDate = timezoneDayjs.dayjsTz(newStartDate).add(toDate.diff(fromDate, 'hour'), 'hour')
     } else if (fromDate && !toDate) {
+	logger.debug(`calculateNewRow(event=${event},skipChangeCheck=${skipChangeCheck}): endDate → ${endDate}`);
       // If there is no end date, we set the end date to the end of the day
       endDate = timezoneDayjs.dayjsTz(newStartDate).endOf('hour')
     } else if (!fromDate && toDate) {
@@ -585,6 +609,7 @@ const calculateNewRow = (event: MouseEvent, skipChangeCheck?: boolean) => {
   // If the old row is found, we replace it with the new row in the formattedData array
   const newPk = extractPkFromRow(newRow.row, meta.value!.columns!)
   if (dragElement.value) {
+	console.debug(`calculateNewRow(event=${event},skipChangeCheck=${skipChangeCheck}): newPk → ${newPk}`);
     formattedData.value = formattedData.value.map((r) => {
       const pk = extractPkFromRow(r.row, meta.value!.columns!)
       return pk === newPk ? newRow : r
@@ -592,6 +617,7 @@ const calculateNewRow = (event: MouseEvent, skipChangeCheck?: boolean) => {
   } else {
     // If the old row is not found, we add the new row to the formattedData array and remove the old row from the formattedSideBarData array
     formattedData.value = [...formattedData.value, newRow]
+	logger.debug(`calculateNewRow(event=${event},skipChangeCheck=${skipChangeCheck}): formattedData.value → ${formattedData.value}`);
     formattedSideBarData.value = formattedSideBarData.value.filter((r) => {
       const pk = extractPkFromRow(r.row, meta.value!.columns!)
       return pk !== newPk
@@ -602,10 +628,12 @@ const calculateNewRow = (event: MouseEvent, skipChangeCheck?: boolean) => {
       row: newRow.row,
     }
   }
+console.debug(`<<< Exiting calculateNewRow(event=${event},skipChangeCheck=${skipChangeCheck})`);
   return { newRow, updateProperty }
 }
 
 const onResize = (event: MouseEvent) => {
+console.debug(`>>> Entering onResize(event=${event})`);
   if (!canEditCalendarData.value || !container.value || !resizeRecord.value) return
   if (resizeRecord.value.rowMeta.range?.is_readonly) return
 
@@ -621,6 +649,7 @@ const onResize = (event: MouseEvent) => {
 
   const percentY = (event.clientY - top + container.value.scrollTop) / scrollHeight
 
+console.debug(`onResize(event=${event}): percentY → ${percentY}`);
   const fromCol = resizeRecord.value.rowMeta.range?.fk_from_col
   const toCol = resizeRecord.value.rowMeta.range?.fk_to_col
 
@@ -629,8 +658,11 @@ const onResize = (event: MouseEvent) => {
   const ogEndDate = timezoneDayjs.timezonize(resizeRecord.value.row[toCol.title!])
   const ogStartDate = timezoneDayjs.timezonize(resizeRecord.value.row[fromCol.title!])
 
+console.debug(`onResize(event=${event}): ogEndDate → ${ogEndDate}`);
+console.debug(`onResize(event=${event}): ogStartDate → ${ogStartDate}`);
   const minutes = Math.round((percentY * 24 * 60) / 15) * 15 // Round to nearest 15 minutes
 
+console.debug(`onResize(event=${event}): minutes → ${minutes}`);
   let newRow: Row | null = null
   let updateProperty: string[] = []
 
@@ -638,7 +670,9 @@ const onResize = (event: MouseEvent) => {
     // If the user is resizing the record to the right, we calculate the new end date based on the mouse position
     let newEndDate = timezoneDayjs.timezonize(selectedDate.value.startOf('day')).add(minutes, 'minute')
 
+	console.debug(`onResize(event=${event}): newEndDate → ${newEndDate}`);
     updateProperty = [toCol.title!]
+	logger.debug(`onResize(event=${event}): updateProperty → ${updateProperty}`);
 
     // If the new end date is before the start date, we set the new end date to the start date
     // This is to ensure the end date is always same or after the start date
@@ -655,9 +689,11 @@ const onResize = (event: MouseEvent) => {
         [toCol.title!]: newEndDate.format(updateFormat.value),
       },
     }
+	logger.debug(`onResize(event=${event}): newRow → ${newRow}`);
   } else if (resizeDirection.value === 'left') {
     let newStartDate = timezoneDayjs.dayjsTz(selectedDate.value).startOf('day').add(minutes, 'minute')
 
+	console.debug(`onResize(event=${event}): newStartDate → ${newStartDate}`);
     updateProperty = [fromCol.title!]
 
     // If the new start date is after the end date, we set the new start date to the end date
@@ -679,17 +715,21 @@ const onResize = (event: MouseEvent) => {
 
   const newPk = extractPkFromRow(newRow.row, meta.value!.columns!)
   formattedData.value = formattedData.value.map((r) => {
+	console.debug(`onResize(event=${event}): newPk → ${newPk}`);
     const pk = extractPkFromRow(r.row, meta.value!.columns!)
     return pk === newPk ? newRow : r
   }) as Row[]
   useDebouncedRowUpdate(newRow, updateProperty, false)
+console.debug(`<<< Exiting onResize(event=${event})`);
 }
 
 const onResizeEnd = () => {
+console.debug('>>> Entering onResizeEnd()');
   resizeDirection.value = null
   resizeRecord.value = null
   document.removeEventListener('mousemove', onResize)
   document.removeEventListener('mouseup', onResizeEnd)
+console.debug('<<< Exiting onResizeEnd()');
 }
 
 const onResizeStart = (direction: 'right' | 'left', event: MouseEvent, record: Row) => {
@@ -701,9 +741,11 @@ const onResizeStart = (direction: 'right' | 'left', event: MouseEvent, record: R
   resizeRecord.value = record
   document.addEventListener('mousemove', onResize)
   document.addEventListener('mouseup', onResizeEnd)
+console.debug(`<<< Exiting onResizeStart(direction=${direction},event=${event},record=${record})`);
 }
 
 const onDrag = (event: MouseEvent) => {
+console.debug(`>>> Entering onDrag(event=${event})`);
   if (!canEditCalendarData.value || !container.value || !dragRecord.value) return
   const { top, bottom } = container.value.getBoundingClientRect()
 
@@ -713,9 +755,11 @@ const onDrag = (event: MouseEvent) => {
     container.value.scrollTop -= 10
   }
   calculateNewRow(event)
+console.debug(`<<< Exiting onDrag(event=${event})`);
 }
 
 const stopDrag = (event: MouseEvent) => {
+console.debug(`>>> Entering stopDrag(event=${event})`);
   event.preventDefault()
   clearTimeout(dragTimeout.value!)
   if (!canEditCalendarData.value || !isDragging.value || !container.value || !dragRecord.value) return
@@ -739,9 +783,11 @@ const stopDrag = (event: MouseEvent) => {
 
   document.removeEventListener('mousemove', onDrag)
   document.removeEventListener('mouseup', stopDrag)
+console.debug(`<<< Exiting stopDrag(event=${event})`);
 }
 
 const dragStart = (event: MouseEvent, record: Row) => {
+console.debug(`>>> Entering dragStart(event=${event},record=${record})`);
   // Right/middle-click never drags — it opens the record context menu (or the browser's).
   if (event.button !== 0) return
   let target = event.target as HTMLElement
@@ -767,13 +813,16 @@ const dragStart = (event: MouseEvent, record: Row) => {
       document.addEventListener('mouseup', stopDrag)
     }, 200)
   }
+	console.debug(`<<< Exiting dragStart(event=${event},record=${record})`);
 
   const onMouseUp = () => {
+	console.debug('>>> Entering onMouseUp()');
     clearTimeout(dragTimeout.value!)
     document.removeEventListener('mouseup', onMouseUp)
     if (!isDragging.value) {
       emit('expandRecord', record)
     }
+	console.debug('<<< Exiting onMouseUp()');
   }
 
   document.addEventListener('mouseup', onMouseUp)
@@ -781,10 +830,12 @@ const dragStart = (event: MouseEvent, record: Row) => {
 
 // We support drag and drop from the sidebar to the day view of the date field
 const dropEvent = (event: DragEvent) => {
+console.debug(`>>> Entering dropEvent(event=${event})`);
   if (!canEditCalendarData.value || !container.value) return
   event.preventDefault()
   const data = event.dataTransfer?.getData('text/plain')
   if (data) {
+	console.debug(`dropEvent(event=${event}): data → ${data}`);
     const {
       record,
       isWithoutDates,
@@ -812,11 +863,15 @@ const dropEvent = (event: DragEvent) => {
     // We calculate the percentage of the mouse position in the scroll container
     const percentY = (event.clientY - top + container.value.scrollTop) / scrollHeight
 
+	console.debug(`dropEvent(event=${event}): percentY → ${percentY}`);
     const hour = Math.max(Math.floor(percentY * 23), 0)
     const minutes = Math.min(Math.max(Math.round(Math.floor((percentY * 23 - hour) * 60) / 15) * 15, 0), 60)
 
+	console.debug(`dropEvent(event=${event}): hour → ${hour}`);
+	console.debug(`dropEvent(event=${event}): minutes → ${minutes}`);
     const newStartDate = timezoneDayjs.dayjsTz(selectedDate.value).startOf('day').add(hour, 'hour').add(minutes, 'minute')
 
+	console.debug(`dropEvent(event=${event}): newStartDate → ${newStartDate}`);
     let endDate
 
     const newRow = {
@@ -832,11 +887,14 @@ const dropEvent = (event: DragEvent) => {
     if (toCol) {
       const fromDate = record.row[fromCol.title!] ? timezoneDayjs.timezonize(record.row[fromCol.title!]) : null
       const toDate = record.row[toCol.title!] ? timezoneDayjs.timezonize(record.row[toCol.title!]) : null
+	console.debug(`dropEvent(event=${event}): fromDate → ${fromDate}`);
+	console.debug(`dropEvent(event=${event}): toDate → ${toDate}`);
 
       if (fromDate && toDate) {
         endDate = timezoneDayjs.dayjsTz(newStartDate).add(toDate.diff(fromDate, 'day'), 'day')
       } else if (fromDate && !toDate) {
         endDate = timezoneDayjs.dayjsTz(newStartDate).endOf('day')
+		logger.debug(`dropEvent(event=${event}): endDate → ${endDate}`);
       } else if (!fromDate && toDate) {
         endDate = timezoneDayjs.dayjsTz(newStartDate).endOf('day')
       } else {
@@ -850,6 +908,7 @@ const dropEvent = (event: DragEvent) => {
 
     const newPk = extractPkFromRow(newRow.row, meta.value!.columns!)
 
+	console.debug(`dropEvent(event=${event}): newPk → ${newPk}`);
     if (dragElement.value && !isWithoutDates) {
       formattedData.value = formattedData.value.map((r) => {
         const pk = extractPkFromRow(r.row, meta.value!.columns!)
@@ -857,6 +916,7 @@ const dropEvent = (event: DragEvent) => {
       })
     } else {
       formattedData.value = [...formattedData.value, newRow]
+	logger.debug(`dropEvent(event=${event}): formattedData.value → ${formattedData.value}`);
       if (sideBarFilterOption.value !== 'allRecords') {
         formattedSideBarData.value = formattedSideBarData.value.filter((r) => {
           return extractPkFromRow(r.row, meta.value!.columns!) !== newPk
@@ -871,16 +931,20 @@ const dropEvent = (event: DragEvent) => {
     updateRowProperty(newRow, updateProperty, false)
     $e('c:calendar:day:drag-record')
   }
+console.debug(`<<< Exiting dropEvent(event=${event})`);
 }
 
 const selectHour = (hour: dayjs.Dayjs) => {
+console.debug(`>>> Entering selectHour(hour=${hour})`);
   if (interfaceEditSelect.value) return interfaceEditSelect.value()
   selectedTime.value = hour
   dragRecord.value = null
+logger.debug(`selectHour(hour=${hour}): selectedTime.value → ${selectedTime.value}`);
 }
 
 // TODO: Add Support for multiple ranges when multiple ranges are supported
 const newRecord = (hour: dayjs.Dayjs) => {
+console.debug(`>>> Entering newRecord(hour=${hour})`);
   if (interfaceEditSelect.value) return interfaceEditSelect.value()
   if (!isUIAllowed('dataEdit') || !isAddDeleteInlineEnabled.value || !calendarRange.value?.length || isSyncedTable.value) return
   const record = {
@@ -889,9 +953,11 @@ const newRecord = (hour: dayjs.Dayjs) => {
     },
   }
   emit('newRecord', record)
+console.debug(`<<< Exiting newRecord(hour=${hour})`);
 }
 
 const newRecordWithRange = (range: any, hour: dayjs.Dayjs) => {
+console.debug(`>>> Entering newRecordWithRange(range=${range},hour=${hour})`);
   if (interfaceEditSelect.value) return interfaceEditSelect.value()
   if (!isUIAllowed('dataEdit') || !isAddDeleteInlineEnabled.value || isSyncedTable.value) return
   let record = {
@@ -908,6 +974,7 @@ const newRecordWithRange = (range: any, hour: dayjs.Dayjs) => {
     }
   }
   emit('newRecord', record)
+console.debug(`<<< Exiting newRecordWithRange(range=${range},hour=${hour})`);
 }
 
 watch(
@@ -929,10 +996,13 @@ watch([() => timezone], () => {
 
 const expandRecord = (record: Row) => {
   emit('expandRecord', record)
+console.debug(`<<< Exiting expandRecord(record=${record})`);
 }
 
 function onRecordContextMenu(event: MouseEvent, record: Row) {
+console.debug(`>>> Entering onRecordContextMenu(event=${event},record=${record})`);
   emit('recordContextMenu', event, record)
+console.debug(`<<< Exiting onRecordContextMenu(event=${event},record=${record})`);
 }
 </script>
 

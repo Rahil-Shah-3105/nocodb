@@ -3,6 +3,7 @@ import type { BaseType, ProjectUserReqType, RequestParams, SourceType } from 'no
 import { SqlUiFactory } from 'nocodb-sdk'
 import { isString } from '@vue/shared'
 import type Record from '~icons/*'
+const logger = NcDebug.initLogger()
 import { extensionUserPrefsManager } from '~/helpers/extensionUserPrefsManager'
 
 // todo: merge with base store
@@ -77,6 +78,7 @@ export const useBases = defineStore('basesStore', () => {
   const { getBaseUrl } = useGlobal()
 
   async function getBaseUsers({ baseId, searchText, force = false }: { baseId: string; searchText?: string; force?: boolean }) {
+	logger.debug(`>>> Entering getBaseUsers(baseId=${baseId},searchText=${searchText},force=${force})`);
     if (!baseId) return { users: [], totalRows: 0 }
 
     if (!force && basesUser.value.has(baseId)) {
@@ -101,32 +103,43 @@ export const useBases = defineStore('basesStore', () => {
       users: response.users.list,
       totalRows,
     }
+	logger.debug(`<<< Exiting getBaseUsers(baseId=${baseId},searchText=${searchText},force=${force})`);
   }
 
   const clearBasesUser = () => {
+	logger.debug('>>> Entering clearBasesUser()');
     basesUser.value.clear()
+	logger.debug('<<< Exiting clearBasesUser()');
   }
 
   const createProjectUser = async (baseId: string, user: User) => {
+	logger.debug(`>>> Entering createProjectUser(baseId=${baseId},user=${user})`);
     await api.auth.baseUserAdd(baseId, user as ProjectUserReqType)
+	logger.debug(`<<< Exiting createProjectUser(baseId=${baseId},user=${user})`);
   }
 
   const updateProjectUser = async (baseId: string, user: User) => {
+	logger.debug(`>>> Entering updateProjectUser(baseId=${baseId},user=${user})`);
     await api.auth.baseUserUpdate(baseId, user.id, user as ProjectUserReqType)
 
     // reload roles if updating roles of current user
     if (user.id === currentUser.value?.id) {
       loadRoles(baseId).catch(() => {
+		logger.debug(`<<< Exiting updateProjectUser(baseId=${baseId},user=${user})`);
         // ignore
       })
     }
+	logger.error(`Exception in updateProjectUser(baseId=${baseId},user=${user}): (no error binding)`);
   }
 
   const removeProjectUser = async (baseId: string, user: User) => {
+	logger.debug(`>>> Entering removeProjectUser(baseId=${baseId},user=${user})`);
     await api.auth.baseUserRemove(baseId, user.id)
+	logger.debug(`<<< Exiting removeProjectUser(baseId=${baseId},user=${user})`);
   }
 
   const loadProjects = async (page: 'recent' | 'shared' | 'starred' | 'workspace' = 'recent', _?: string) => {
+	logger.debug(`>>> Entering loadProjects(page=${page},_=${_})`);
     // if shared base then get the shared base and create a list
     if (route.value.params.typeOrId === 'base' && route.value.params.baseId) {
       try {
@@ -150,6 +163,7 @@ export const useBases = defineStore('basesStore', () => {
 
         return
       } catch (e: any) {
+		logger.error(`Exception in loadProjects(page=${page},_=${_}): ${(e as Error).message}`, e);
         if (e?.response?.status === 404) {
           return router.push('/error/404')
         }
@@ -195,37 +209,50 @@ export const useBases = defineStore('basesStore', () => {
     } finally {
       isProjectsLoading.value = false
       isProjectsLoaded.value = true
+	logger.debug('>>> Entering updateIfBaseOrderIsNullOrDuplicate()');
+	logger.error('Exception in updateIfBaseOrderIsNullOrDuplicate():', (e as Error).message, e);
+	logger.debug('<<< Exiting updateIfBaseOrderIsNullOrDuplicate()');
     }
+	logger.debug(`<<< Exiting loadProjects(page=${page},_=${_})`);
   }
 
   function isProjectEmpty(baseId: string) {
+	logger.debug(`>>> Entering isProjectEmpty(baseId=${baseId})`);
     if (!isProjectPopulated(baseId)) return true
 
     const base = bases.value.get(baseId)
     if (!base) return false
+	logger.debug(`isProjectEmpty(baseId=${baseId}): base → ${base}`);
 
+	logger.debug(`<<< Exiting isProjectEmpty(baseId=${baseId})`);
     return tableStore.baseTables.get(baseId)!.length === 0
   }
 
   function isProjectPopulated(baseId: string) {
+	logger.debug(`>>> Entering isProjectPopulated(baseId=${baseId})`);
     const base = bases.value.get(baseId)
     if (!base) return false
+	logger.debug(`isProjectPopulated(baseId=${baseId}): base → ${base}`);
 
+	logger.debug(`<<< Exiting isProjectPopulated(baseId=${baseId})`);
     return !!(base.sources?.length && tableStore.baseTables.get(baseId))
   }
 
   function setProjectsLoaded() {
+	logger.debug('>>> Entering setProjectsLoaded()');
     isProjectsLoading.value = false
     isProjectsLoaded.value = true
   }
 
   // actions
   const loadProject = async (baseId: string, force = false) => {
+	logger.debug(`>>> Entering loadProject(baseId=${baseId},force=${force})`);
     try {
       if (!force && isProjectPopulated(baseId)) return bases.value.get(baseId)
 
       const _project = await api.base.read(baseId)
 
+	logger.debug(`loadProject(baseId=${baseId},force=${force}): _project → ${_project}`);
       if (!_project) {
         await navigateTo(`/`)
         return
@@ -235,6 +262,7 @@ export const useBases = defineStore('basesStore', () => {
 
       const existingProject = bases.value.get(baseId) ?? ({} as any)
 
+	logger.debug(`loadProject(baseId=${baseId},force=${force}): existingProject → ${existingProject}`);
       const base = {
         ...existingProject,
         ..._project,
@@ -246,15 +274,18 @@ export const useBases = defineStore('basesStore', () => {
 
       bases.value.set(baseId, base)
     } catch (e: any) {
+	logger.error(`Exception in loadProject(baseId=${baseId},force=${force}): ${(e as Error).message}`, e);
       await message.error(await extractSdkResponseErrorMsg(e))
     }
   }
 
   const getSqlUi = async (baseId: string, sourceId: string) => {
+	logger.debug(`>>> Entering getSqlUi(baseId=${baseId},sourceId=${sourceId})`);
     if (!bases.value.get(baseId)) await loadProject(baseId)
 
     let sqlUi = null
     const base = bases.value.get(baseId)!
+	logger.debug(`getSqlUi(baseId=${baseId},sourceId=${sourceId}): base → ${base}`);
 
     for (const source of base.sources ?? []) {
       if (source.id === sourceId) {
@@ -262,12 +293,15 @@ export const useBases = defineStore('basesStore', () => {
         break
       }
     }
+	logger.debug(`<<< Exiting getSqlUi(baseId=${baseId},sourceId=${sourceId})`);
     return sqlUi
   }
 
   const updateProject = async (baseId: string, baseUpdatePayload: BaseType) => {
+	logger.debug(`>>> Entering updateProject(baseId=${baseId},baseUpdatePayload=${baseUpdatePayload})`);
     const existingProject = bases.value.get(baseId) ?? ({} as any)
 
+	logger.debug(`updateProject(baseId=${baseId},baseUpdatePayload=${baseUpdatePayload}): existingProject → ${existingProject}`);
     const base = {
       ...existingProject,
       ...baseUpdatePayload,
@@ -278,6 +312,7 @@ export const useBases = defineStore('basesStore', () => {
     await api.base.update(baseId, baseUpdatePayload)
 
     await loadProject(baseId, true)
+	logger.debug(`<<< Exiting updateProject(baseId=${baseId},baseUpdatePayload=${baseUpdatePayload})`);
   }
 
   const createProject = async (basePayload: {
@@ -286,6 +321,7 @@ export const useBases = defineStore('basesStore', () => {
     linkedDbProjectIds?: string[]
     meta?: Record<string, unknown>
   }) => {
+	logger.debug(`>>> Entering createProject(basePayload=${basePayload})`);
     const result = await api.base.create(
       {
         title: basePayload.title,
@@ -299,20 +335,24 @@ export const useBases = defineStore('basesStore', () => {
       },
     )
 
+	logger.debug(`createProject(basePayload=${basePayload}): result → ${result}`);
     await loadProjects()
 
     return result
   }
 
   const deleteProject = async (baseId: string) => {
+	logger.debug(`>>> Entering deleteProject(baseId=${baseId})`);
     await api.base.delete(baseId)
     bases.value.delete(baseId)
     tableStore.baseTables.delete(baseId)
     extensionUserPrefsManager.deleteBase(baseId)
     await loadProjects()
+	logger.debug(`<<< Exiting deleteProject(baseId=${baseId})`);
   }
 
   const getProjectMeta = (baseId: string) => {
+	logger.debug(`>>> Entering getProjectMeta(baseId=${baseId})`);
     const base = bases.value.get(baseId)
     if (!base) throw new Error('Base not found')
 
@@ -322,27 +362,37 @@ export const useBases = defineStore('basesStore', () => {
     try {
       meta = (isString(base.meta) ? JSON.parse(base.meta) : base.meta) ?? meta
     } catch {}
+	logger.error(`Exception in getProjectMeta(baseId=${baseId}): (no error binding)`);
 
+	logger.debug(`<<< Exiting getProjectMeta(baseId=${baseId})`);
     return meta
   }
 
   async function getProjectMetaInfo(baseId: string) {
+	logger.debug(`>>> Entering getProjectMetaInfo(baseId=${baseId})`);
+	logger.debug(`<<< Exiting getProjectMetaInfo(baseId=${baseId})`);
     return await api.base.metaGet(baseId!, {})
   }
 
   async function setProject(baseId: string, base: NcProject) {
+	logger.debug(`>>> Entering setProject(baseId=${baseId},base=${base})`);
     bases.value.set(baseId, base)
+	logger.debug(`<<< Exiting setProject(baseId=${baseId},base=${base})`);
   }
 
   async function clearBases() {
+	logger.debug('>>> Entering clearBases()');
     bases.value.clear()
+	logger.debug('<<< Exiting clearBases()');
   }
 
   const navigateToProject = async ({ baseId, page, query }: { baseId: string; page?: 'collaborators'; query?: any }) => {
+	logger.debug(`>>> Entering navigateToProject(baseId=${baseId},page=${page},query=${query})`);
     if (!baseId) return
 
     const base = bases.value.get(baseId)
     if (!base) return
+	logger.debug(`navigateToProject(baseId=${baseId},page=${page},query=${query}): base → ${base}`);
 
     return await navigateTo({
       path: `/nc/${baseId}`,
@@ -351,6 +401,7 @@ export const useBases = defineStore('basesStore', () => {
         ...(query || {}),
       },
     })
+	logger.debug(`<<< Exiting navigateToProject(baseId=${baseId},page=${page},query=${query})`);
   }
 
   async function updateIfBaseOrderIsNullOrDuplicate() {
@@ -358,8 +409,10 @@ export const useBases = defineStore('basesStore', () => {
 
     const basesArray = Array.from(bases.value.values())
 
+	logger.debug(`updateIfBaseOrderIsNullOrDuplicate(): basesArray → ${basesArray}`);
     const baseOrderSet = new Set()
     let hasNullOrDuplicates = false
+	logger.debug(`updateIfBaseOrderIsNullOrDuplicate(): baseOrderSet → ${baseOrderSet}`);
 
     // Check if basesArray contains null or duplicate order
     for (const base of basesArray) {
@@ -382,6 +435,7 @@ export const useBases = defineStore('basesStore', () => {
       }
     })
 
+	logger.debug(`updateIfBaseOrderIsNullOrDuplicate(): updatedBasesOrder → ${updatedBasesOrder}`);
     try {
       await Promise.all(
         updatedBasesOrder.map(async (base) => {
@@ -400,9 +454,11 @@ export const useBases = defineStore('basesStore', () => {
   })
 
   const navigateToFirstProjectOrHome = async () => {
+	logger.debug('>>> Entering navigateToFirstProjectOrHome()');
     // if active base id is deleted, navigate to first base or home page
     if (basesList.value?.length) await navigateToProject({ baseId: basesList.value[0].id! })
     else navigateTo('/')
+	logger.debug('<<< Exiting navigateToFirstProjectOrHome()');
   }
 
   const toggleStarred = async (..._args: any) => {}
@@ -419,7 +475,9 @@ export const useBases = defineStore('basesStore', () => {
   })
 
   const getBaseRoles = async (_baseId: string) => {
+	logger.debug(`>>> Entering getBaseRoles(_baseId=${_baseId})`);
     // this is a placeholder function
+	logger.debug(`<<< Exiting getBaseRoles(_baseId=${_baseId})`);
   }
 
   /**

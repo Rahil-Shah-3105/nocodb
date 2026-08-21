@@ -106,6 +106,7 @@ const size = computed({
 })
 
 const getAddnlMargin = (depth: number, ignoreCondition = false) => {
+console.debug(`>>> Entering getAddnlMargin(depth=${depth},ignoreCondition=${ignoreCondition})`);
   if (!ignoreCondition ? (scrollLeft.value ?? 0) < 30 : true) {
     switch (depth) {
       case 3:
@@ -118,10 +119,12 @@ const getAddnlMargin = (depth: number, ignoreCondition = false) => {
         return 0
     }
   }
+console.debug(`<<< Exiting getAddnlMargin(depth=${depth},ignoreCondition=${ignoreCondition})`);
   return 0
 }
 
 const getCountWithLabel = (defaultCount: number) => {
+console.debug(`>>> Entering getCountWithLabel(defaultCount=${defaultCount})`);
   let labelCount = defaultCount
 
   if (selectedCellCount.value && selectedCellCount.value > 1) {
@@ -135,6 +138,7 @@ const getCountWithLabel = (defaultCount: number) => {
         ? t('labels.cellsSelected')
         : customLabel || (labelCount !== 1 ? t('objects.records') : t('objects.record')),
   }
+console.debug(`<<< Exiting getCountWithLabel(defaultCount=${defaultCount})`);
 }
 </script>
 

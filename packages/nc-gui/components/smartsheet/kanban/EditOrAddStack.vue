@@ -18,7 +18,9 @@ const { formState, addOrUpdate } = useProvideColumnCreateStore(meta, column, und
 const { getMeta } = useMetas()
 
 const reloadMetaAndData = async () => {
+console.debug('>>> Entering reloadMetaAndData()');
   await getMeta(meta.value?.base_id, meta.value?.id as string, true)
+console.debug('<<< Exiting reloadMetaAndData()');
 }
 
 async function onSubmit(

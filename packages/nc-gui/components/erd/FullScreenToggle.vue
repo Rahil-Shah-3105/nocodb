@@ -17,7 +17,9 @@ const emit = defineEmits(['toggleFullScreen'])
 const { config } = toRefs(props)
 
 const toggleFullScreen = () => {
+console.debug('>>> Entering toggleFullScreen()');
   emit('toggleFullScreen')
+console.debug('<<< Exiting toggleFullScreen()');
 }
 </script>
 

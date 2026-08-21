@@ -24,6 +24,7 @@ const { tabs, as, contentClassName } = toRefs(props)
 const { aiIntegrationAvailable, aiLoading } = useNocoAi()
 
 const handleChangeTab = (tab: string) => {
+console.debug(`>>> Entering handleChangeTab(tab=${tab})`);
   if (aiLoading.value) return
   activeTab.value = tab
 }

@@ -10,6 +10,7 @@ import {
 } from '@nestjs/common';
 import { ViewTypes } from 'nocodb-sdk';
 import type { DataExportJobData } from '~/interface/Jobs';
+const logger = new Logger('CacheMgr');
 import { BasesService } from '~/services/bases.service';
 import { PublicDatasService } from '~/services/public-datas.service';
 import { View } from '~/models';
@@ -39,8 +40,10 @@ export class PublicDataExportController {
     @Param('exportAs') exportAs: 'csv' | 'json' | 'excel' | 'ics',
     @Body() options: DataExportJobData['options'],
   ) {
+	logger.debug(`>>> Entering exportModelData(context=${context},req=${req},publicDataUuid=${publicDataUuid},exportAs=${exportAs},options=${options})`);
     const view = await View.getByUUID(context, publicDataUuid);
 
+	logger.debug(`exportModelData(context=${context},req=${req},publicDataUuid=${publicDataUuid},exportAs=${exportAs},options=${options}): view → ${view}`);
     if (!view) NcError.viewNotFound(publicDataUuid);
     if (view.type === ViewTypes.FORM) NcError.notFound('Not found');
 
@@ -90,5 +93,6 @@ export class PublicDataExportController {
     return {
       id: job.id,
     };
+	logger.debug(`<<< Exiting exportModelData(context=${context},req=${req},publicDataUuid=${publicDataUuid},exportAs=${exportAs},options=${options})`);
   }
 }

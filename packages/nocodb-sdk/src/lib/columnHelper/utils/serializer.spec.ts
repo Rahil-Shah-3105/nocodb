@@ -1,8 +1,11 @@
 import { serializeDecimalValue, serializeExcelDateValue } from './serializer';
 import { SeparatorType } from './common';
 import UITypes from '~/lib/UITypes';
+import logger from "../../../utils/logger.js";
 
 function makeParams(separator: SeparatorType) {
+logger.debug(`>>> Entering makeParams(separator=${separator})`);
+logger.debug(`<<< Exiting makeParams(separator=${separator})`);
   return {
     col: {
       meta: JSON.stringify({ separator }),

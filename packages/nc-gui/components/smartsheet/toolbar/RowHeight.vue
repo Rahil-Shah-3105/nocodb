@@ -56,6 +56,7 @@ const currentRowHeight = computed(() => {
 })
 
 const updateRowHeight = async (rh: number) => {
+console.debug(`>>> Entering updateRowHeight(rh=${rh})`);
   if (isLocked.value) return
 
   if (view.value?.id) {
@@ -75,9 +76,11 @@ const updateRowHeight = async (rh: number) => {
 
       open.value = false
     } catch (e: any) {
+	console.error(`Exception in updateRowHeight(rh=${rh}): ${(e as Error).message}`, e);
       message.error((await extractSdkResponseErrorMsg(e)) || t('msg.error.errorWhileUpdatingView'))
     }
   }
+console.debug(`<<< Exiting updateRowHeight(rh=${rh})`);
 }
 
 const _wrapHeaders = computed({

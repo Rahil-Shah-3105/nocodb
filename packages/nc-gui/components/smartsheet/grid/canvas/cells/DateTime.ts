@@ -1,5 +1,6 @@
 import dayjs from 'dayjs'
 import utc from 'dayjs/plugin/utc'
+const logger = NcDebug.initLogger()
 import { type TimeZone } from '@vvo/tzdb'
 import { isCreatedOrLastModifiedTimeCol } from 'nocodb-sdk'
 import { defaultOffscreen2DContext, isBoxHovered, truncateText } from '../utils/canvas'
@@ -75,22 +76,29 @@ export const DateTimeCellRenderer: CellRenderer = {
   },
 
   async handleClick(ctx) {
+	logger.debug(`>>> Entering handleClick(ctx=${ctx})`);
     const { row, column, makeCellEditable, getCellPosition, mousePosition, value, selected } = ctx
     const bound = getCellPosition(column, row.rowMeta.rowIndex)
     const padding = 8
+	logger.debug(`handleClick(ctx=${ctx}): bound → ${bound}`);
     if (!selected || column.readonly || isCreatedOrLastModifiedTimeCol(column.uidt)) return false
 
     const canvasContext = defaultOffscreen2DContext
 
     canvasContext.font = '500 13px Inter'
+	logger.debug(`handleClick(ctx=${ctx}): canvasContext.font → ${canvasContext.font}`);
 
     const columnMeta = parseProp(column?.columnObj?.meta)
     const dateFormat = columnMeta?.date_format ?? 'YYYY-MM-DD'
+	logger.debug(`handleClick(ctx=${ctx}): columnMeta → ${columnMeta}`);
+	logger.debug(`handleClick(ctx=${ctx}): dateFormat → ${dateFormat}`);
     const timeFormat = columnMeta?.time_format ?? 'HH:mm'
+	logger.debug(`handleClick(ctx=${ctx}): timeFormat → ${timeFormat}`);
     const is12hrFormat = columnMeta?.is12hrFormat
 
     const dateWidth = Math.min(bound.width * 0.6, 110)
     const timeMaxWidth = timeCellMaxWidthMap[timeFormat]?.[is12hrFormat ? 12 : 24] ?? 80
+	logger.debug(`handleClick(ctx=${ctx}): dateWidth → ${dateWidth}`);
 
     let dateText, timeText
     if (value && dayjs(value).isValid()) {
@@ -98,6 +106,7 @@ export const DateTimeCellRenderer: CellRenderer = {
       dateText = dateTimeValue.format(dateFormat)
       timeText = dateTimeValue.format(is12hrFormat ? timeFormatsObj[timeFormat] : timeFormat)
     } else {
+	logger.debug(`handleClick(ctx=${ctx}): dateTimeValue → ${dateTimeValue}`);
       dateText = dateFormat
       timeText = timeFormat
       canvasContext.font = '400 13px Inter'
@@ -130,6 +139,7 @@ export const DateTimeCellRenderer: CellRenderer = {
         return true
       }
     }
+	logger.debug(`<<< Exiting handleClick(ctx=${ctx})`);
     return false
   },
   async handleKeyDown(ctx) {

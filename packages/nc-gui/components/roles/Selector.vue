@@ -36,6 +36,7 @@ const sizeRef = toRef(props, 'size')
 const newRole = ref<null | keyof typeof RoleLabels>(null)
 
 async function onChangeRole(val: SelectValue) {
+console.debug(`>>> Entering onChangeRole(val=${val})`);
   newRole.value = val as keyof typeof RoleLabels
 
   await props.onRoleChange(val as keyof typeof RoleLabels)
@@ -54,6 +55,7 @@ onClickOutside(dropdownRef, (e) => {
 
 /** Select input will not trigger onChange event if old value is same as new value so manually we have to handle close dropdown */
 const closeOnClickOption = (optionValue: keyof typeof RoleLabels) => {
+console.debug(`>>> Entering closeOnClickOption(optionValue=${optionValue})`);
   if (!!newRole.value || optionValue !== roleRef.value) return
 
   isDropdownOpen.value = false

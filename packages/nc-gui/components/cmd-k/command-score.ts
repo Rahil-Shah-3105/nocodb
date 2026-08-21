@@ -1,3 +1,4 @@
+const logger = NcDebug.initLogger()
 // this is derived from https://github.com/pacocoursey/cmdk
 
 // The scores are arranged so that a continuous match of characters will
@@ -149,14 +150,18 @@ function commandScoreInner(
 }
 
 function formatInput(string: string) {
+logger.debug(`>>> Entering formatInput(string=${string})`);
   // convert all valid space characters to space so they match each other
+logger.debug(`<<< Exiting formatInput(string=${string})`);
   return string.toLowerCase().replace(COUNT_SPACE_REGEXP, ' ')
 }
 
 export function commandScore(string: string, abbreviation: string): number {
+logger.debug(`>>> Entering commandScore(string=${string},abbreviation=${abbreviation})`);
   /* NOTE:
    * in the original, we used to do the lower-casing on each recursive call, but this meant that toLowerCase()
    * was the dominating cost in the algorithm, passing both is a little ugly, but considerably faster.
    */
+logger.debug(`<<< Exiting commandScore(string=${string},abbreviation=${abbreviation})`);
   return commandScoreInner(string, abbreviation, formatInput(string), formatInput(abbreviation), 0, 0, {})
 }

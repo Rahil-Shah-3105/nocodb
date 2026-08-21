@@ -1,4 +1,5 @@
 import type { Knex } from 'knex';
+const logger = new Logger('CacheMgr');
 import { MetaTable } from '~/utils/globals';
 import {
   up as createDocContent,
@@ -6,6 +7,7 @@ import {
 } from '~/meta/migrations/docs-content/nc_001_init';
 
 const up = async (knex: Knex) => {
+logger.debug(`>>> Entering up(knex=${knex})`);
   await knex.schema.createTable(MetaTable.DOCS, (table) => {
     table.string('id', 20).notNullable();
     table.string('base_id', 20).notNullable();
@@ -42,9 +44,11 @@ const up = async (knex: Knex) => {
   await knex.schema.alterTable(MetaTable.FILE_REFERENCES, (table) => {
     table.string('fk_doc_id', 20).nullable();
   });
+logger.debug(`<<< Exiting up(knex=${knex})`);
 };
 
 const down = async (knex: Knex) => {
+logger.debug(`>>> Entering down(knex=${knex})`);
   // Index dropped in separate migration (nc_202603050001)
   await knex.schema.alterTable(MetaTable.FILE_REFERENCES, (table) => {
     table.dropColumn('fk_doc_id');
@@ -56,6 +60,7 @@ const down = async (knex: Knex) => {
   });
   await dropDocContent(knex);
   await knex.schema.dropTableIfExists(MetaTable.DOCS);
+logger.debug(`<<< Exiting down(knex=${knex})`);
 };
 
 export { up, down };

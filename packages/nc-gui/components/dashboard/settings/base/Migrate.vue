@@ -20,8 +20,10 @@ const migrateConfiguration = ref<{
 const migrating = ref(false)
 
 async function migrateData() {
+console.debug('>>> Entering migrateData()');
   migrating.value = true
   try {
+	const _start_migrateData = Date.now();
     const res = await $fetch(`/api/v2/meta/migrate/${baseId.value}`, {
       baseURL,
       method: 'POST',
@@ -29,14 +31,17 @@ async function migrateData() {
       body: migrateConfiguration.value,
     })
 
+	console.info(`migrateData(): API call took ${Date.now() - _start_migrateData} ms`);
     if (res?.msg) {
       message.info(res.msg)
     }
   } catch (e) {
+	console.error('Exception in migrateData():', (e as Error).message, e);
     message.error(e.message)
   } finally {
     migrating.value = false
   }
+console.debug('<<< Exiting migrateData()');
 }
 
 onMounted(async () => {

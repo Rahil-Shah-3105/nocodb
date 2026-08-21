@@ -62,10 +62,13 @@ const baseAssignmentIntegration = ref<IntegrationType | null>(null)
 // The NocoDB row is injected client-side with a placeholder id (`nc-data-reflection`) and has no
 // integration record, so the base-assignment endpoints 404 on it.
 function canManageBaseAccess(integration: IntegrationType) {
+console.debug(`>>> Entering canManageBaseAccess(integration=${integration})`);
+console.debug(`<<< Exiting canManageBaseAccess(integration=${integration})`);
   return integration.sub_type !== SyncDataType.NOCODB
 }
 
 function openBaseAssignment(integration: IntegrationType) {
+console.debug(`>>> Entering openBaseAssignment(integration=${integration})`);
   if (!canManageBaseAccess(integration)) return
 
   baseAssignmentIntegration.value = integration
@@ -73,7 +76,9 @@ function openBaseAssignment(integration: IntegrationType) {
 }
 
 function onBaseAssignmentUpdated() {
+console.debug('>>> Entering onBaseAssignmentUpdated()');
   loadIntegrations()
+console.debug('<<< Exiting onBaseAssignmentUpdated()');
 }
 
 const tableWrapper = ref<HTMLDivElement>()
@@ -150,8 +155,10 @@ async function loadConnections(
 }
 
 const handleChangePage = async (page: number) => {
+console.debug(`>>> Entering handleChangePage(page=${page})`);
   integrationPaginationData.value.page = page
   await loadConnections(undefined, undefined, false)
+console.debug(`<<< Exiting handleChangePage(page=${page})`);
 }
 
 const { onLeft, onRight, onUp, onDown } = usePaginationShortcuts({
@@ -161,10 +168,12 @@ const { onLeft, onRight, onUp, onDown } = usePaginationShortcuts({
 })
 
 const openDeleteIntegration = async (source: IntegrationType) => {
+console.debug(`>>> Entering openDeleteIntegration(source=${source})`);
   isLoadingGetLinkedSources.value = true
 
   $e('c:integration:delete')
   deleteConfirmText.value = null
+logger.debug(`openDeleteIntegration(source=${source}): deleteConfirmText.value → ${deleteConfirmText.value}`);
   isDeleteIntegrationModalOpen.value = true
   toBeDeletedIntegration.value = source
 
@@ -176,19 +185,24 @@ const openDeleteIntegration = async (source: IntegrationType) => {
   }
 
   isLoadingGetLinkedSources.value = false
+console.debug(`<<< Exiting openDeleteIntegration(source=${source})`);
 }
 
 const openEditIntegration = (integration: IntegrationType) => {
+console.debug(`>>> Entering openEditIntegration(integration=${integration})`);
   if (!isFeatureEnabled(FEATURE_FLAG.DATA_REFLECTION) && integration.sub_type === SyncDataType.NOCODB) {
     return
   }
 
   editIntegration(integration)
+console.debug(`<<< Exiting openEditIntegration(integration=${integration})`);
 }
 
 const onDeleteConfirm = async () => {
+console.debug('>>> Entering onDeleteConfirm()');
   const isDeleted = await deleteIntegration(toBeDeletedIntegration.value, true)
 
+console.debug(`onDeleteConfirm(): isDeleted → ${isDeleted}`);
   if (isDeleted) {
     for (const source of toBeDeletedIntegration.value?.sources || []) {
       if (!source.base_id || !source.id || (source.base_id && !bases.value.get(source.base_id))) {
@@ -197,6 +211,7 @@ const onDeleteConfirm = async () => {
 
       const base = bases.value.get(source.base_id)
 
+	console.debug(`onDeleteConfirm(): base → ${base}`);
       if (!Array.isArray(base?.sources)) {
         continue
       }
@@ -207,9 +222,11 @@ const onDeleteConfirm = async () => {
       })
     }
   }
+console.debug('<<< Exiting onDeleteConfirm()');
 }
 
 const loadOrgUsers = async () => {
+console.debug('>>> Entering loadOrgUsers()');
   try {
     const response: any = await $api.orgUsers.list()
 
@@ -217,8 +234,10 @@ const loadOrgUsers = async () => {
 
     localCollaborators.value = response.list as UserType[]
   } catch (e: any) {
+	console.error('Exception in loadOrgUsers():', (e as Error).message, e);
     message.error(await extractSdkResponseErrorMsg(e))
   }
+console.debug('<<< Exiting loadOrgUsers()');
 }
 
 const handleSearchConnection = useDebounceFn(() => {
@@ -226,16 +245,20 @@ const handleSearchConnection = useDebounceFn(() => {
 }, 250)
 
 const isUserDeleted = (userId?: string) => {
+console.debug(`>>> Entering isUserDeleted(userId=${userId})`);
   if (!userId) return false
 
   if (isEeUI) {
     return !!collaboratorsMap.value.get(userId)?.deleted
   } else {
+console.debug(`<<< Exiting isUserDeleted(userId=${userId})`);
     return !collaboratorsMap.value.get(userId)?.email
   }
 }
 
 const getUserNameByCreatedBy = (createdBy: string) => {
+console.debug(`>>> Entering getUserNameByCreatedBy(createdBy=${createdBy})`);
+console.debug(`<<< Exiting getUserNameByCreatedBy(createdBy=${createdBy})`);
   return (
     collaboratorsMap.value.get(createdBy)?.display_name ||
     collaboratorsMap.value.get(createdBy)?.email?.slice(0, collaboratorsMap.value.get(createdBy)?.email?.indexOf('@'))

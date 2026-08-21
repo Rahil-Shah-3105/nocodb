@@ -24,6 +24,7 @@ import {
 import { isString } from '@vue/shared'
 import { useTitle } from '@vueuse/core'
 import type { RuleObject } from 'ant-design-vue/es/form'
+const logger = NcDebug.initLogger()
 import { useSharedFormDraft } from './useSharedFormDraft'
 import { filterNullOrUndefinedObjectProperties } from '~/helpers/parsers/parserHelpers'
 
@@ -241,10 +242,13 @@ const [useProvideSharedFormStore, useSharedFormStore] = useInjectionState((share
   const rows = computed(() => groupFormColumnsByRow(formColumns.value))
 
   function supportedFields(col: ColumnType) {
+	logger.debug(`>>> Entering supportedFields(col=${col})`);
+	logger.debug(`<<< Exiting supportedFields(col=${col})`);
     return !isSystemColumn(col) && !isFormViewHiddenCol(col) && !isAI(col) && (!isVirtualCol(col) || isLinksOrLTAR(col.uidt))
   }
 
   const loadSharedView = async () => {
+	logger.debug('>>> Entering loadSharedView()');
     passwordError.value = null
 
     try {
@@ -262,12 +266,14 @@ const [useProvideSharedFormStore, useSharedFormStore] = useInjectionState((share
       passwordDlg.value = false
 
       sharedView.value = viewMeta
+	logger.debug(`loadSharedView(): sharedView.value → ${sharedView.value}`);
       sharedFormView.value = viewMeta.view
       meta.value = viewMeta.model
 
       loadAllviewFilters(Array.isArray(viewMeta?.filter?.children) ? viewMeta?.filter?.children : [])
 
       const _sharedViewMeta = (viewMeta as any).meta
+	logger.debug(`loadSharedView(): _sharedViewMeta → ${_sharedViewMeta}`);
       sharedViewMeta.value = (isString(_sharedViewMeta) ? JSON.parse(_sharedViewMeta) : _sharedViewMeta) ?? {}
 
       await setMeta(viewMeta.model)
@@ -300,6 +306,7 @@ const [useProvideSharedFormStore, useSharedFormStore] = useInjectionState((share
         {} as Record<string, FormColumnType>,
       )
 
+	logger.debug(`loadSharedView(): fieldById → ${fieldById}`);
       columns.value = (viewMeta.model?.columns || [])
         .filter((c: ColumnType) => fieldById[c.id])
         .map((c: ColumnType) => {
@@ -359,8 +366,10 @@ const [useProvideSharedFormStore, useSharedFormStore] = useInjectionState((share
         showRecordPlanLimitExceededModal({ isSharedFormView: true, focusBtn: null })
       })
     } catch (e: any) {
+	logger.error('Exception in loadSharedView():', (e as Error).message, e);
       const error = await extractSdkResponseErrorMsgv2(e)
 
+	logger.debug(`loadSharedView(): error → ${error}`);
       if (e.response && e.response.status === 404) {
         notFound.value = true
       } else if (error.error === NcErrorType.ERR_INVALID_SHARED_VIEW_PASSWORD) {
@@ -373,6 +382,7 @@ const [useProvideSharedFormStore, useSharedFormStore] = useInjectionState((share
         console.error('Error occurred while loading shared form view', e)
         message.error('Error occurred while loading shared form view')
       }
+		logger.debug('<<< Exiting loadSharedView()');
     }
   }
 
@@ -460,6 +470,7 @@ const [useProvideSharedFormStore, useSharedFormStore] = useInjectionState((share
   const { validate, validateInfos, clearValidate } = useForm(validationFieldState, validators)
 
   const handleAddMissingRequiredFieldDefaultState = async () => {
+	logger.debug('>>> Entering handleAddMissingRequiredFieldDefaultState()');
     for (const col of localColumns.value) {
       if (
         col.title &&
@@ -476,6 +487,7 @@ const [useProvideSharedFormStore, useSharedFormStore] = useInjectionState((share
             [col.title]: null,
           }
         } else {
+		logger.debug(`handleAddMissingRequiredFieldDefaultState(): additionalState.value → ${additionalState.value}`);
           formState.value[col.title] = null
         }
       }
@@ -484,11 +496,13 @@ const [useProvideSharedFormStore, useSharedFormStore] = useInjectionState((share
       if ((!col.visible || !col.permissions?.isAllowedToEdit) && col.title) {
         delete formState.value[col.title]
         delete additionalState.value[col.title]
+		logger.debug('<<< Exiting handleAddMissingRequiredFieldDefaultState()');
       }
     }
   }
 
   const validateAllFields = async () => {
+	logger.debug('>>> Entering validateAllFields()');
     await handleAddMissingRequiredFieldDefaultState()
 
     try {
@@ -508,9 +522,11 @@ const [useProvideSharedFormStore, useSharedFormStore] = useInjectionState((share
         return false
       }
     }
+	logger.debug('<<< Exiting validateAllFields()');
   }
 
   const submitForm = async () => {
+	logger.debug('>>> Entering submitForm()');
     // If blockAddNewRecord is true that means we have to upgrade plan to add more records
     if (blockAddNewRecord.value) return
 
@@ -526,6 +542,7 @@ const [useProvideSharedFormStore, useSharedFormStore] = useInjectionState((share
       /** find attachments in form data */
       const formMeta = getMetaByKey(sharedView.value?.base_id, sharedView.value?.fk_model_id as string)
       for (const col of formMeta?.columns ?? []) {
+	logger.debug(`submitForm(): formMeta → ${formMeta}`);
         if (col.uidt === UITypes.Attachment) {
           if (col.title && data[col.title]) {
             attachment[`_${col.title}`] = data[col.title].map((item: { file: File }) => item.file)
@@ -554,13 +571,17 @@ const [useProvideSharedFormStore, useSharedFormStore] = useInjectionState((share
 
       const pk = extractPkFromRow(newRecord, meta.value?.columns as ColumnType[])
 
+	logger.debug(`submitForm(): pk → ${pk}`);
       if (pk && isValidRedirectUrl.value) {
         const redirectUrl = sharedFormView.value!.redirect_url!.replace('{record_id}', pk)
 
+		logger.debug(`submitForm(): redirectUrl → ${redirectUrl}`);
         // Create an anchor element to parse the URL
         const anchor = document.createElement('a')
         anchor.href = redirectUrl
+		logger.debug(`submitForm(): anchor → ${anchor}`);
 
+		logger.debug(`submitForm(): anchor.href → ${anchor.href}`);
         // Check if the redirect URL has the same host as the current page
         const isSameHost = anchor.host === window.location.host
 
@@ -582,14 +603,17 @@ const [useProvideSharedFormStore, useSharedFormStore] = useInjectionState((share
       await message.error(await extractSdkResponseErrorMsg(e))
     }
     progress.value = false
+	logger.debug('<<< Exiting submitForm()');
   }
 
   const clearForm = async () => {
+	logger.debug('>>> Entering clearForm()');
     formResetHook.trigger()
     additionalState.value = {
       ...preFilledAdditionalState.value,
     }
 
+	logger.debug(`clearForm(): additionalState.value → ${additionalState.value}`);
     formState.value = {
       ...preFilledDefaultValueformState.value,
       ...(sharedViewMeta.value.preFillEnabled ? preFilledformState.value : {}),
@@ -597,9 +621,11 @@ const [useProvideSharedFormStore, useSharedFormStore] = useInjectionState((share
 
     clearValidate()
     checkFieldVisibility()
+	logger.debug('<<< Exiting clearForm()');
   }
 
   async function handlePreFillForm() {
+	logger.debug('>>> Entering handlePreFillForm()');
     if (Object.keys(route.query || {}).length) {
       columns.value = await Promise.all(
         (columns.value || []).map(async (c) => {
@@ -629,6 +655,7 @@ const [useProvideSharedFormStore, useSharedFormStore] = useInjectionState((share
                 [c.title]: preFillValue,
               }
             } else {
+			logger.debug(`handlePreFillForm(): additionalState.value → ${additionalState.value}`);
               // Prefill form state
               formState.value[c.title] = preFillValue
             }
@@ -647,8 +674,12 @@ const [useProvideSharedFormStore, useSharedFormStore] = useInjectionState((share
                 }
               }
             }
+			logger.debug(`>>> Entering getPreFillValue(c=${c},value=${value})`);
+			logger.debug(`<<< Exiting getPreFillValue(c=${c},value=${value})`);
           }
 
+		logger.debug(`handlePreFillForm(): c.show → ${c.show}`);
+		logger.debug(`handlePreFillForm(): c.read_only → ${c.read_only}`);
           return c
         }),
       )
@@ -660,14 +691,19 @@ const [useProvideSharedFormStore, useSharedFormStore] = useInjectionState((share
         // preFilledformState will be used in clear form to fill the prefilled data
         preFilledformState.value = JSON.parse(JSON.stringify(formState.value || {}))
       } catch {}
+	logger.debug('<<< Exiting handlePreFillForm()');
     }
+	logger.error('Exception in handlePreFillForm()');
   }
 
   function getColAbstractType(c: ColumnType) {
+	logger.debug(`>>> Entering getColAbstractType(c=${c})`);
+	logger.debug(`<<< Exiting getColAbstractType(c=${c})`);
     return (c?.source_id ? sqlUis.value[c?.source_id] : Object.values(sqlUis.value)[0])?.getAbstractType(c)
   }
 
   async function getPreFillValue(c: ColumnType, value: string | string[]) {
+	logger.debug(`>>> Entering getPreFillValue(c=${c},value=${value})`);
     let preFillValue: any
     switch (c.uidt) {
       case UITypes.SingleSelect:
@@ -685,6 +721,8 @@ const [useProvideSharedFormStore, useSharedFormStore] = useInjectionState((share
         let options: string[] = []
 
         if ([UITypes.SingleSelect, UITypes.MultiSelect].includes(c.uidt as UITypes)) {
+		logger.debug(`getPreFillValue(c=${c},value=${value}): queryOptions → ${queryOptions}`);
+		logger.debug(`getPreFillValue(c=${c},value=${value}): limitOptions → ${limitOptions}`);
           options = ((c.colOptions as SelectOptionsType)?.options || [])
             .filter((op) => {
               if (
@@ -787,6 +825,7 @@ const [useProvideSharedFormStore, useSharedFormStore] = useInjectionState((share
         }
         if (!parsedTime.isValid()) {
           parsedTime = dayjs(`1999-01-01 ${value}`)
+		logger.debug(`getPreFillValue(c=${c},value=${value}): parsedTime → ${parsedTime}`);
         }
         if (parsedTime.isValid()) {
           preFillValue = parsedTime.format(baseStore.isMysql(c.source_id) ? 'YYYY-MM-DD HH:mm:ss' : 'YYYY-MM-DD HH:mm:ssZ')
@@ -817,13 +856,17 @@ const [useProvideSharedFormStore, useSharedFormStore] = useInjectionState((share
         }
       }
     }
+	logger.debug(`<<< Exiting getPreFillValue(c=${c},value=${value})`);
     return preFillValue
   }
 
   async function loadLinkedRecords(column: ColumnType, ids: string[]) {
+	logger.debug(`>>> Entering loadLinkedRecords(column=${column},ids=${ids})`);
     const relatedBaseId = (column.colOptions as LinkToAnotherRecordType as any)?.fk_related_base_id || meta.value?.base_id
     const relatedMeta = await getMeta(relatedBaseId!, (column.colOptions as LinkToAnotherRecordType)?.fk_related_model_id)
 
+	logger.debug(`loadLinkedRecords(column=${column},ids=${ids}): relatedBaseId → ${relatedBaseId}`);
+	logger.debug(`loadLinkedRecords(column=${column},ids=${ids}): relatedMeta → ${relatedMeta}`);
     if (!relatedMeta) return []
 
     // Extract necessary columns in a single loop
@@ -833,6 +876,7 @@ const [useProvideSharedFormStore, useSharedFormStore] = useInjectionState((share
 
     const requiredFieldsToLoad = new Set<string>()
 
+	logger.debug(`loadLinkedRecords(column=${column},ids=${ids}): requiredFieldsToLoad → ${requiredFieldsToLoad}`);
     for (const col of relatedMeta.columns || []) {
       if (!pkCol && col.pk) {
         pkCol = col
@@ -861,6 +905,7 @@ const [useProvideSharedFormStore, useSharedFormStore] = useInjectionState((share
     // If no primary key column or ids are empty, return early
     if (!pkCol || ids.length === 0) return []
 
+	logger.debug(`<<< Exiting loadLinkedRecords(column=${column},ids=${ids})`);
     return (
       (
         await api.public.dataRelationList(
@@ -914,6 +959,7 @@ const [useProvideSharedFormStore, useSharedFormStore] = useInjectionState((share
   })
 
   function isRequired(column: Record<string, any>) {
+	logger.debug(`>>> Entering isRequired(column=${column})`);
     if (!isVirtualCol(column) && ((column.rqd && !column.cdf) || (column.pk && !(column.ai || column.cdf)) || column.required)) {
       return true
     } else if (
@@ -923,6 +969,7 @@ const [useProvideSharedFormStore, useSharedFormStore] = useInjectionState((share
     ) {
       const col = columns.value?.find((c) => c.id === (column?.colOptions as LinkToAnotherRecordType)?.fk_child_column_id)
 
+	logger.debug(`isRequired(column=${column}): col → ${col}`);
       if ((col && col.rqd && !col.cdf) || column.required) {
         if (col) {
           return true
@@ -931,21 +978,27 @@ const [useProvideSharedFormStore, useSharedFormStore] = useInjectionState((share
     } else if (isVirtualCol(column) && column.required) {
       return true
     }
+	logger.debug(`<<< Exiting isRequired(column=${column})`);
     return false
   }
 
   function loadAllviewFilters(formViewFilters: FilterType[]) {
+	logger.debug(`>>> Entering loadAllviewFilters(formViewFilters=${formViewFilters})`);
     if (!formViewFilters.length) return
 
     const formFilter = new FormFilters({ data: formViewFilters })
 
+	logger.debug(`loadAllviewFilters(formViewFilters=${formViewFilters}): formFilter → ${formFilter}`);
     const allFilters = formFilter.getNestedGroupedFilters()
 
+	logger.debug(`loadAllviewFilters(formViewFilters=${formViewFilters}): allFilters → ${allFilters}`);
     allViewFilters.value = { ...allFilters }
   }
 
   async function checkFieldVisibility() {
+	logger.debug('>>> Entering checkFieldVisibility()');
     await fieldVisibilityValidator.value.validateVisibility()
+	logger.debug('<<< Exiting checkFieldVisibility()');
   }
 
   watch(password, (next, prev) => {
@@ -1026,8 +1079,10 @@ const [useProvideSharedFormStore, useSharedFormStore] = useInjectionState((share
 export { useProvideSharedFormStore }
 
 export function useSharedFormStoreOrThrow() {
+logger.debug('>>> Entering useSharedFormStoreOrThrow()');
   const sharedFormStore = useSharedFormStore()
 
+logger.debug(`useSharedFormStoreOrThrow(): sharedFormStore → ${sharedFormStore}`);
   if (sharedFormStore == null) throw new Error('Please call `useProvideSharedFormStore` on the appropriate parent component')
 
   return sharedFormStore

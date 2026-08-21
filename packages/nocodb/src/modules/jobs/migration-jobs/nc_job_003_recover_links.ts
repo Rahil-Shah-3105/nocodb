@@ -3,6 +3,7 @@ import { Injectable } from '@nestjs/common';
 import { RelationTypes, UITypes } from 'nocodb-sdk';
 import type { MetaService } from '~/meta/meta.service';
 import Noco from '~/Noco';
+const logger = new Logger('CacheMgr');
 import { MetaTable } from '~/utils/globals';
 import { isEE } from '~/utils';
 import { Column } from '~/models';
@@ -20,8 +21,10 @@ export class RecoverLinksMigration {
   };
 
   async job() {
+	logger.debug('>>> Entering job()');
     // start transaction
     const ncMeta = await Noco.ncMeta.startTransaction();
+	logger.debug(`job(): ncMeta → ${ncMeta}`);
 
     try {
       // Get all broken link columns which doesn't have colOptions
@@ -102,6 +105,7 @@ export class RecoverLinksMigration {
 
         const links = await linksQb;
         let foundAndMapped = false;
+		logger.debug(`job(): foundAndMapped → ${foundAndMapped}`);
 
         // iterate over all links which is related to current table and if found relation which doesn't have link in the related table then use it to populate colOptions
         for (const link of links) {
@@ -239,6 +243,7 @@ export class RecoverLinksMigration {
 
             if (isEE) {
               commonProps.fk_workspace_id = link.fk_workspace_id;
+			logger.debug(`job(): commonProps.fk_workspace_id → ${commonProps.fk_workspace_id}`);
             }
 
             // based on type insert data into colOptions
@@ -309,6 +314,8 @@ export class RecoverLinksMigration {
             ncMeta,
           );
         } else {
+		const _startApi_job = Date.now();
+		logger.info(`job(): API call took ${Date.now() - _startApi_job} ms`);
           this.log(`Recovered column '${column.title}' (ID: '${column.id}')`);
         }
       }
@@ -319,6 +326,8 @@ export class RecoverLinksMigration {
       this.log('Error recovering links', e);
       return false;
     }
+	logger.info(`job()=: database operation took ${Date.now() - startTime} ms`);
+	logger.debug('<<< Exiting job()');
     return true;
   }
 }

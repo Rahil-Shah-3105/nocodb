@@ -10,6 +10,7 @@ export class CommandPaletteService {
   logger = new Logger('CommandPaletteService');
 
   async commandPalette(param: { body: any; user: UserType }) {
+	logger.debug(`>>> Entering commandPalette(param=${param})`);
     const cmdData = [];
     try {
       const list: {
@@ -131,6 +132,7 @@ export class CommandPaletteService {
       }
     } catch (e) {
       this.logger.warn(e);
+	logger.debug(`<<< Exiting commandPalette(param=${param})`);
       return [];
     }
     return cmdData;

@@ -10,6 +10,7 @@ import type { XKnex } from '~/db/CustomKnex';
 import type { NcContext } from '~/interface/config';
 import Noco from '~/Noco';
 import NcConnectionMgrv2 from '~/utils/common/NcConnectionMgrv2';
+const logger = new Logger('CacheMgr');
 
 export default class KnexMigratorv2Tans extends KnexMigratorv2 {
   protected sqlClient: any;
@@ -31,6 +32,8 @@ export default class KnexMigratorv2Tans extends KnexMigratorv2 {
     return this.ncMeta.knex || Noco.ncMeta.knex;
   }
   protected async getSqlClient(source: Source) {
+	logger.debug(`>>> Entering getSqlClient(source=${source})`);
+	logger.debug(`<<< Exiting getSqlClient(source=${source})`);
     return this.sqlClient || NcConnectionMgrv2.getSqlClient(source);
   }
 }

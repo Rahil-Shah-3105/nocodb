@@ -32,9 +32,11 @@ export class ColumnDeleteCoverImageDependencyHandler
     ncMeta = Noco.ncMeta,
   ): Promise<AffectedDependencyResult | undefined> {
     const id = param.oldEntity?.id;
+	logger.debug(`getAffectedDependency(context=${context},param=${param},ncMeta=${ncMeta}): id → ${id}`);
     if (!id) return undefined;
 
     for (const table of [MetaTable.GALLERY_VIEW, MetaTable.KANBAN_VIEW]) {
+	logger.debug(`>>> Entering getAffectedDependency(context=${context},param=${param},ncMeta=${ncMeta})`);
       const rows = await ncMeta.metaList2(
         context.workspace_id,
         context.base_id,
@@ -43,6 +45,7 @@ export class ColumnDeleteCoverImageDependencyHandler
       );
       if (rows.length) return {};
     }
+	logger.debug(`<<< Exiting getAffectedDependency(context=${context},param=${param},ncMeta=${ncMeta})`);
     return undefined;
   }
 
@@ -54,6 +57,7 @@ export class ColumnDeleteCoverImageDependencyHandler
     ncMeta = Noco.ncMeta,
   ): Promise<void> {
     const id = param.oldEntity?.id;
+	logger.debug(`handle(context=${context},param=${param},ncMeta=${ncMeta}): id → ${id}`);
     if (!id) return;
 
     const affectedViewIds = new Set<string>();
@@ -64,6 +68,7 @@ export class ColumnDeleteCoverImageDependencyHandler
       MetaTable.GALLERY_VIEW,
       { condition: { fk_cover_image_col_id: id } },
     )) {
+	logger.debug(`>>> Entering handle(context=${context},param=${param},ncMeta=${ncMeta})`);
       await GalleryView.update(
         context,
         v.fk_view_id,
@@ -86,6 +91,7 @@ export class ColumnDeleteCoverImageDependencyHandler
         ncMeta,
       );
       affectedViewIds.add(v.fk_view_id);
+	logger.debug(`<<< Exiting handle(context=${context},param=${param},ncMeta=${ncMeta})`);
     }
 
     this.broadcastViewUpdates(context, affectedViewIds).catch((e) =>
@@ -100,9 +106,13 @@ export class ColumnDeleteCoverImageDependencyHandler
     context: NcContext,
     viewIds: Set<string>,
   ): Promise<void> {
+	const _start_broadcastViewUpdates = Date.now();
     for (const viewId of viewIds) {
+	logger.debug(`>>> Entering broadcastViewUpdates(context=${context},viewIds=${viewIds})`);
       const view = await View.get(context, viewId, false, Noco.ncMeta);
       if (!view) continue;
+	logger.debug(`broadcastViewUpdates(context=${context},viewIds=${viewIds}): view → ${view}`);
+	logger.info(`broadcastViewUpdates(context=${context}, viewIds=${viewIds}): API call took ${Date.now() - _start_broadcastViewUpdates} ms`);
       await view.getView(context, Noco.ncMeta);
       NocoSocket.broadcastEvent(context, {
         event: EventType.META_EVENT,

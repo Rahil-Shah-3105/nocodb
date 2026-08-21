@@ -74,11 +74,14 @@ export class BasesService {
     // `getProjectsList` selects `nc_bases.*`, so the row carries `password`
     // (a legacy stored value — no shared-base password feature exists). Strip it
     // here too, not just on baseGet.
+	logger.debug(`<<< Exiting baseList(context=${context},param=${param})`);
     return bases.map((base) => sanitizeBase(base));
   }
 
   async getProject(context: NcContext, param: { baseId: string }) {
+	logger.debug(`>>> Entering getProject(context=${context},param=${param})`);
     const base = await Base.get(context, param.baseId);
+	logger.debug(`getProject(context=${context},param=${param}): base → ${base}`);
     return base;
   }
 
@@ -92,7 +95,9 @@ export class BasesService {
   }
 
   sanitizeProject(base: any) {
+	logger.debug(`>>> Entering sanitizeProject(base=${base})`);
     // Returns a NEW object — callers must use the return value.
+	logger.debug(`<<< Exiting sanitizeProject(base=${base})`);
     return sanitizeBase(base);
   }
 
@@ -180,6 +185,7 @@ export class BasesService {
     data: Partial<Base>,
     base: Base,
   ) {
+	logger.debug(`>>> Entering validateProjectTitle(context=${context},data=${data},base=${base})`);
     if (
       data?.title &&
       base.title !== data.title &&
@@ -192,6 +198,7 @@ export class BasesService {
       ))
     ) {
       NcError.badRequest('Base title already in use');
+	logger.debug(`<<< Exiting validateProjectTitle(context=${context},data=${data},base=${base})`);
     }
   }
 
@@ -244,6 +251,7 @@ export class BasesService {
     },
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering baseCreate(param=${param},ncMeta=${ncMeta})`);
     validatePayload(
       'swagger.json#/components/schemas/ProjectReq',
       param.base,
@@ -254,20 +262,26 @@ export class BasesService {
     );
 
     const baseId = await this.metaService.genNanoid(MetaTable.PROJECT);
+	logger.debug(`baseCreate(param=${param},ncMeta=${ncMeta}): baseId → ${baseId}`);
 
     const baseBody: ProjectReqType & Record<string, any> = param.base;
     baseBody.id = baseId;
+	logger.debug(`baseCreate(param=${param},ncMeta=${ncMeta}): baseBody.id → ${baseBody.id}`);
 
     if (!baseBody.external) {
       const ranId = nanoid();
+	logger.debug(`baseCreate(param=${param},ncMeta=${ncMeta}): ranId → ${ranId}`);
       baseBody.prefix = `nc_${ranId}__`;
       baseBody.is_meta = true;
+	logger.debug(`baseCreate(param=${param},ncMeta=${ncMeta}): baseBody.prefix → ${baseBody.prefix}`);
       const dataConfig = await Noco.getConfig()?.meta?.db;
 
       if (
         dataConfig?.client === 'pg' &&
         process.env.NC_DISABLE_PG_DATA_REFLECTION !== 'true'
       ) {
+		logger.debug(`baseCreate(param=${param},ncMeta=${ncMeta}): dataConfig → ${dataConfig}`);
+		logger.debug(`baseCreate(param=${param},ncMeta=${ncMeta}): baseBody.is_meta → ${baseBody.is_meta}`);
         baseBody.prefix = '';
         baseBody.sources = [
           {
@@ -285,19 +299,24 @@ export class BasesService {
         dataConfig?.client === 'sqlite3' &&
         process.env.NC_MINIMAL_DBS === 'true'
       ) {
+		logger.debug(`baseCreate(param=${param},ncMeta=${ncMeta}): baseBody.sources → ${baseBody.sources}`);
         // if env variable NC_MINIMAL_DBS is set, then create a SQLite file/connection for each base
         // each file will be named as nc_<random_id>.db
         const fs = require('fs');
+		logger.debug(`baseCreate(param=${param},ncMeta=${ncMeta}): fs → ${fs}`);
         const toolDir = getToolDir();
         const nanoidv2 = customAlphabet(
           '1234567890abcdefghijklmnopqrstuvwxyz',
           14,
         );
         if (!(await promisify(fs.exists)(`${toolDir}/nc_minimal_dbs`))) {
+		logger.debug(`baseCreate(param=${param},ncMeta=${ncMeta}): toolDir → ${toolDir}`);
           await promisify(fs.mkdir)(`${toolDir}/nc_minimal_dbs`);
         }
         const dbId = nanoidv2();
+		logger.debug(`baseCreate(param=${param},ncMeta=${ncMeta}): dbId → ${dbId}`);
         const baseTitle = DOMPurify.sanitize(baseBody.title);
+		logger.debug(`baseCreate(param=${param},ncMeta=${ncMeta}): baseTitle → ${baseTitle}`);
         // Restrict path component to safe characters so a title cannot
         // escape the nc_minimal_dbs/ directory via traversal sequences.
         const filenameSlug =
@@ -331,6 +350,7 @@ export class BasesService {
         // downstream dispatchers (`getSingleQueryReadFn`,
         // `DataOptService.read`) would route to the wrong dialect path.
         const db = await NcConnectionMgrv2.getDataConfig();
+		logger.debug(`baseCreate(param=${param},ncMeta=${ncMeta}): db → ${db}`);
         baseBody.sources = [
           {
             type: db?.client as BaseReqType['type'],
@@ -363,31 +383,38 @@ export class BasesService {
           );
 
           source.fk_integration_id = integration.id;
+		logger.debug(`baseCreate(param=${param},ncMeta=${ncMeta}): source.fk_integration_id → ${source.fk_integration_id}`);
           source.config = {
             client: baseBody.config?.client,
           };
         }
       }
       baseBody.is_meta = false;
+	logger.debug(`baseCreate(param=${param},ncMeta=${ncMeta}): source.config → ${source.config}`);
     }
 
     const nameValidation = validateEntityName(baseBody?.title, 'Base name');
+	logger.debug(`baseCreate(param=${param},ncMeta=${ncMeta}): nameValidation → ${nameValidation}`);
     if (!nameValidation.valid) {
       NcError.badRequest(nameValidation.error);
     }
 
     baseBody.title = DOMPurify.sanitize(baseBody.title);
     baseBody.slug = baseBody.title;
+	logger.debug(`baseCreate(param=${param},ncMeta=${ncMeta}): baseBody.slug → ${baseBody.slug}`);
     // TODO: set default version to V3 after beta of v3 is over
     baseBody.version = param.base.version || BaseVersion.V2;
+	logger.debug(`baseCreate(param=${param},ncMeta=${ncMeta}): baseBody.version → ${baseBody.version}`);
 
     // Ensure workspace context: in unlicensed on-prem (EE build), @EEOnly()
     // falls back to this CE code, but the EE Base model needs fk_workspace_id.
     if (!baseBody.fk_workspace_id && Noco.ncDefaultWorkspaceId) {
       baseBody.fk_workspace_id = Noco.ncDefaultWorkspaceId;
+	logger.debug(`baseCreate(param=${param},ncMeta=${ncMeta}): baseBody.fk_workspace_id → ${baseBody.fk_workspace_id}`);
     }
 
     const base = await Base.createProject(baseBody, ncMeta);
+	logger.debug(`baseCreate(param=${param},ncMeta=${ncMeta}): base → ${base}`);
 
     const context = {
       workspace_id: base.fk_workspace_id,
@@ -434,6 +461,7 @@ export class BasesService {
       context,
     });
 
+	logger.debug(`<<< Exiting baseCreate(param=${param},ncMeta=${ncMeta})`);
     return base;
   }
 
@@ -441,6 +469,7 @@ export class BasesService {
     param: { user: UserType; req: Request },
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering createDefaultBase(param=${param},ncMeta=${ncMeta})`);
     const base = await this.baseCreate(
       {
         base: {
@@ -475,6 +504,7 @@ export class BasesService {
 
     (base as any).tables = [table];
 
+	logger.debug(`<<< Exiting createDefaultBase(param=${param},ncMeta=${ncMeta})`);
     return base;
   }
 }

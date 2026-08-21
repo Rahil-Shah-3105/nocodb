@@ -1,3 +1,4 @@
+const logger = new Logger('CacheMgr');
 /**
  * Validates a shared-form "redirect on submit" URL.
  *
@@ -15,13 +16,18 @@ export function isSafeRedirectUrl(rawUrl: unknown): boolean {
   if (typeof rawUrl !== 'string') return false;
 
   const trimmed = rawUrl.trim();
+logger.debug(`isSafeRedirectUrl(rawUrl=${rawUrl}): trimmed → ${trimmed}`);
   if (!trimmed) return false;
 
   // Reject any ASCII control char (incl. tab/newline/CR, which browsers strip
   // from URL schemes — the scheme-smuggling vector this guards against).
   for (let i = 0; i < trimmed.length; i++) {
+	logger.debug(`>>> Entering isSafeRedirectUrl(rawUrl=${rawUrl})`);
     const code = trimmed.charCodeAt(i);
     if (code <= 0x1f || code === 0x7f) return false;
+	logger.error(`Exception in isSafeRedirectUrl(rawUrl=${rawUrl}): (no error binding)`);
+	logger.debug(`<<< Exiting isSafeRedirectUrl(rawUrl=${rawUrl})`);
+	logger.debug(`isSafeRedirectUrl(rawUrl=${rawUrl}): code → ${code}`);
   }
 
   // Scheme-less (relative) URLs are allowed — they stay on the current origin.

@@ -1,3 +1,4 @@
+import logger from "../utils/logger.js";
 /**
  * Checks if a value is an object (excluding null).
  *
@@ -11,6 +12,8 @@
  * ```
  */
 export function ncIsObject(value: any): value is object {
+logger.debug(`>>> Entering ncIsObject(value=${value})`);
+logger.debug(`<<< Exiting ncIsObject(value=${value})`);
   return value !== null && typeof value === 'object' && !ncIsArray(value);
 }
 
@@ -27,6 +30,8 @@ export function ncIsObject(value: any): value is object {
  * ```
  */
 export function ncIsEmptyObject(value: any): boolean {
+logger.debug(`>>> Entering ncIsEmptyObject(value=${value})`);
+logger.debug(`<<< Exiting ncIsEmptyObject(value=${value})`);
   return ncIsObject(value) && Object.keys(value).length === 0;
 }
 
@@ -117,6 +122,8 @@ export function ncHasProperties<T extends object = object>(
  * ```
  */
 export function ncIsArray(value: any): value is any[] {
+logger.debug(`>>> Entering ncIsArray(value=${value})`);
+logger.debug(`<<< Exiting ncIsArray(value=${value})`);
   return Array.isArray(value);
 }
 
@@ -136,6 +143,8 @@ export function ncIsArray(value: any): value is any[] {
  * ```
  */
 export function ncIsEmptyArray(value: any): boolean {
+logger.debug(`>>> Entering ncIsEmptyArray(value=${value})`);
+logger.debug(`<<< Exiting ncIsEmptyArray(value=${value})`);
   return ncIsArray(value) && value.length === 0;
 }
 
@@ -152,6 +161,8 @@ export function ncIsEmptyArray(value: any): boolean {
  * ```
  */
 export function ncIsString(value: any): value is string {
+logger.debug(`>>> Entering ncIsString(value=${value})`);
+logger.debug(`<<< Exiting ncIsString(value=${value})`);
   return typeof value === 'string';
 }
 
@@ -168,6 +179,8 @@ export function ncIsString(value: any): value is string {
  * ```
  */
 export function ncIsNumber(value: any): value is number {
+logger.debug(`>>> Entering ncIsNumber(value=${value})`);
+logger.debug(`<<< Exiting ncIsNumber(value=${value})`);
   return typeof value === 'number' && !Number.isNaN(value);
 }
 
@@ -186,10 +199,12 @@ export function ncIsNumber(value: any): value is number {
  * ```
  */
 export function ncIsNaN(value: any): boolean {
+logger.debug(`>>> Entering ncIsNaN(value=${value})`);
   if (ncIsNumber(value)) return false;
 
   if (!value || isNaN(Number(value))) return true;
 
+logger.debug(`<<< Exiting ncIsNaN(value=${value})`);
   return false;
 }
 
@@ -206,6 +221,8 @@ export function ncIsNaN(value: any): boolean {
  * ```
  */
 export function ncIsBoolean(value: any): value is boolean {
+logger.debug(`>>> Entering ncIsBoolean(value=${value})`);
+logger.debug(`<<< Exiting ncIsBoolean(value=${value})`);
   return typeof value === 'boolean';
 }
 
@@ -222,6 +239,8 @@ export function ncIsBoolean(value: any): value is boolean {
  * ```
  */
 export function ncIsUndefined(value: any): value is undefined {
+logger.debug(`>>> Entering ncIsUndefined(value=${value})`);
+logger.debug(`<<< Exiting ncIsUndefined(value=${value})`);
   return typeof value === 'undefined';
 }
 
@@ -238,6 +257,8 @@ export function ncIsUndefined(value: any): value is undefined {
  * ```
  */
 export function ncIsNull(value: any): value is null {
+logger.debug(`>>> Entering ncIsNull(value=${value})`);
+logger.debug(`<<< Exiting ncIsNull(value=${value})`);
   return value === null;
 }
 
@@ -254,6 +275,8 @@ export function ncIsNull(value: any): value is null {
  * ```
  */
 export function ncIsFunction(value: any): value is Function {
+logger.debug(`>>> Entering ncIsFunction(value=${value})`);
+logger.debug(`<<< Exiting ncIsFunction(value=${value})`);
   return typeof value === 'function';
 }
 
@@ -270,6 +293,8 @@ export function ncIsFunction(value: any): value is Function {
  * ```
  */
 export function ncIsPromise(value: any): boolean {
+logger.debug(`>>> Entering ncIsPromise(value=${value})`);
+logger.debug(`<<< Exiting ncIsPromise(value=${value})`);
   return value instanceof Promise;
 }
 
@@ -333,6 +358,8 @@ export function isPrimitiveValue(
  * ```
  */
 export function ncIsNullOrUndefined(value: any): value is null | undefined {
+logger.debug(`>>> Entering ncIsNullOrUndefined(value=${value})`);
+logger.debug(`<<< Exiting ncIsNullOrUndefined(value=${value})`);
   return value === null || typeof value === 'undefined';
 }
 

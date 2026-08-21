@@ -1,7 +1,9 @@
 import type { Knex } from 'knex';
+const logger = new Logger('CacheMgr');
 import { MetaTable } from '~/utils/globals';
 
 const up = async (knex: Knex) => {
+logger.debug(`>>> Entering up(knex=${knex})`);
   // OAuth Clients Table
   await knex.schema.createTable(MetaTable.OAUTH_CLIENTS, (table) => {
     table.string('client_id', 32).primary();
@@ -95,12 +97,15 @@ const up = async (knex: Knex) => {
     table.index(['fk_client_id', 'fk_user_id']);
     table.index(['is_revoked', 'access_token_expires_at']);
   });
+logger.debug(`<<< Exiting up(knex=${knex})`);
 };
 
 const down = async (knex: Knex) => {
+logger.debug(`>>> Entering down(knex=${knex})`);
   await knex.schema.dropTable(MetaTable.OAUTH_TOKENS);
   await knex.schema.dropTable(MetaTable.OAUTH_AUTHORIZATION_CODES);
   await knex.schema.dropTable(MetaTable.OAUTH_CLIENTS);
+logger.info(`down(knex)=${knex}: database operation took ${Date.now() - startTime} ms`);
 };
 
 export { up, down };

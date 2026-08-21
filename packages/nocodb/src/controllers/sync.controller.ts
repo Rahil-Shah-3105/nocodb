@@ -1,3 +1,4 @@
+const logger = new Logger('CacheMgr');
 import {
   Body,
   Controller,
@@ -34,6 +35,8 @@ export class SyncController {
     @Param('baseId') baseId: string,
     @Param('sourceId') sourceId?: string,
   ) {
+	logger.debug(`>>> Entering syncSourceList(context=${context},baseId=${baseId},sourceId=${sourceId})`);
+	logger.debug(`<<< Exiting syncSourceList(context=${context},baseId=${baseId},sourceId=${sourceId})`);
     return await this.syncService.syncSourceList(context, {
       baseId,
       sourceId,
@@ -55,6 +58,8 @@ export class SyncController {
     @Req() req: NcRequest,
     @Param('sourceId') sourceId?: string,
   ) {
+	logger.debug(`>>> Entering syncCreate(context=${context},baseId=${baseId},body=${body},req=${req},sourceId=${sourceId})`);
+	logger.debug(`<<< Exiting syncCreate(context=${context},baseId=${baseId},body=${body},req=${req},sourceId=${sourceId})`);
     return await this.syncService.syncCreate(context, {
       baseId: baseId,
       sourceId: sourceId,
@@ -71,6 +76,8 @@ export class SyncController {
     @Param('syncId') syncId: string,
     @Req() req: NcRequest,
   ) {
+	logger.debug(`>>> Entering syncDelete(context=${context},syncId=${syncId},req=${req})`);
+	logger.debug(`<<< Exiting syncDelete(context=${context},syncId=${syncId},req=${req})`);
     return await this.syncService.syncDelete(context, {
       syncId: syncId,
       req,
@@ -85,6 +92,8 @@ export class SyncController {
     @Body() body: any,
     @Req() req: NcRequest,
   ) {
+	logger.debug(`>>> Entering syncUpdate(context=${context},syncId=${syncId},body=${body},req=${req})`);
+	logger.debug(`<<< Exiting syncUpdate(context=${context},syncId=${syncId},body=${body},req=${req})`);
     return await this.syncService.syncUpdate(context, {
       syncId: syncId,
       syncPayload: body,

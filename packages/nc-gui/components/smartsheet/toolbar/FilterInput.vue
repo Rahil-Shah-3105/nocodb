@@ -81,6 +81,7 @@ const checkType = (filterType: FilterType) => {
     return false
   }
 
+console.debug(`<<< Exiting checkType(filterType=${filterType})`);
   return checkTypeFunction(column.value, abstractType.value)
 }
 
@@ -100,17 +101,21 @@ const booleanOptions = [
 ]
 
 const renderSingleSelect = (op: string) => {
+console.debug(`>>> Entering renderSingleSelect(op=${op})`);
   // use MultiSelect for SingleSelect columns for anyof / nanyof filters
   if (['anyof', 'nanyof'].includes(op)) {
     return MultiSelect
   }
+console.debug(`<<< Exiting renderSingleSelect(op=${op})`);
   return SingleSelect
 }
 
 const renderDateFilterInput = (sub_op: string) => {
+console.debug(`>>> Entering renderDateFilterInput(sub_op=${sub_op})`);
   if (['daysAgo', 'daysFromNow', 'pastNumberOfDays', 'nextNumberOfDays'].includes(sub_op)) {
     return Decimal
   }
+console.debug(`<<< Exiting renderDateFilterInput(sub_op=${sub_op})`);
   return DatePicker
 }
 

@@ -1,4 +1,5 @@
 import type { Row } from '~/lib/types'
+const logger = NcDebug.initLogger()
 
 // Resolved colours for a single calendar event, independent of which display
 // theme is active. Calendar cards never receive a preset `color` prop — the
@@ -31,6 +32,7 @@ const NEUTRAL: CalendarEventColors = {
 }
 
 export function getCalendarEventColors(record?: Row): CalendarEventColors {
+logger.debug(`>>> Entering getCalendarEventColors(record=${record})`);
   const accent = record?.rowMeta?.rowLeftBorderColor
   const tint = record?.rowMeta?.rowBgColor
   const border = record?.rowMeta?.rowBorderColor
@@ -49,4 +51,5 @@ export function getCalendarEventColors(record?: Row): CalendarEventColors {
     // tinycolor-backed util — picks readable text even for pale custom colours.
     onAccent: getOppositeColorOfBackground(resolvedAccent),
   }
+logger.debug(`<<< Exiting getCalendarEventColors(record=${record})`);
 }

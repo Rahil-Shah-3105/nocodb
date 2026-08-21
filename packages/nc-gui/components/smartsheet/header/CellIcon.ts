@@ -1,6 +1,7 @@
 // PR review fix #5: UITypes import no longer needed after removing redundant check
 import { type ColumnType } from 'nocodb-sdk'
 import type { PropType } from '@vue/runtime-core'
+const logger = NcDebug.initLogger()
 
 export const renderIcon = (column: ColumnType, abstractType: any) => {
   if (isPrimaryKey(column)) {
@@ -64,6 +65,7 @@ export const renderIcon = (column: ColumnType, abstractType: any) => {
   } else if (isString(column, abstractType)) {
     return iconMap.cellText
   } else {
+logger.debug(`<<< Exiting renderIcon(column=${column},abstractType=${abstractType})`);
     return iconMap.cellSystemText
   }
 }
@@ -85,20 +87,26 @@ export default defineComponent({
     },
   },
   setup(props) {
+	logger.debug(`>>> Entering setup(props=${props})`);
     const { columnMeta, color: defaultColor } = toRefs(props)
 
     const injectedColumn = inject(ColumnInj, columnMeta)
 
+	logger.debug(`setup(props=${props}): injectedColumn → ${injectedColumn}`);
     const column = computed(() => columnMeta.value ?? injectedColumn.value)
 
+	logger.debug(`setup(props=${props}): column → ${column}`);
     const { sqlUis } = storeToRefs(useBase())
 
     const sqlUi = computed(() =>
       column.value?.source_id ? sqlUis.value[column.value?.source_id] : Object.values(sqlUis.value)[0],
     )
 
+	logger.debug(`setup(props=${props}): sqlUi → ${sqlUi}`);
     const abstractType = computed(() => column.value && sqlUi.value?.getAbstractType(column.value))
 
+	logger.debug(`setup(props=${props}): abstractType → ${abstractType}`);
+	logger.debug(`<<< Exiting setup(props=${props})`);
     return () => {
       if (!column.value && !columnMeta.value) return null
 

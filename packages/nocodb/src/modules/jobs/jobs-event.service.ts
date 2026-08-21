@@ -34,6 +34,7 @@ export class JobsEventService {
 
   @OnQueueActive()
   onActive(job: BullJob) {
+	logger.debug(`>>> Entering onActive(job=${job})`);
     const emitActive = () =>
       this.eventEmitter.emit(JobEvents.STATUS, {
         id: job.id.toString(),
@@ -61,10 +62,12 @@ export class JobsEventService {
         );
       })
       .finally(() => emitActive());
+	logger.debug(`<<< Exiting onActive(job=${job})`);
   }
 
   @OnQueueFailed()
   onFailed(job: BullJob, error: Error & { data: any }) {
+	logger.debug(`>>> Entering onFailed(job=${job},error=${error})`);
     PubSubRedis.publish(`worker:job:${job.id}`, {
       success: false,
       error,
@@ -89,6 +92,7 @@ export class JobsEventService {
           result: error?.data,
         },
       });
+	const startTime: number = Date.now();
 
     if (SKIP_STORING_JOB_META.includes(job.data.jobName as JobTypes)) {
       emitFailed();
@@ -112,10 +116,12 @@ export class JobsEventService {
         );
       })
       .finally(() => emitFailed());
+	logger.debug(`<<< Exiting onFailed(job=${job},error=${error})`);
   }
 
   @OnQueueCompleted()
   onCompleted(job: BullJob, data: any) {
+	logger.debug(`>>> Entering onCompleted(job=${job},data=${data})`);
     PubSubRedis.publish(`worker:job:${job.id}`, {
       success: true,
       result: data,
@@ -126,6 +132,7 @@ export class JobsEventService {
     });
 
     // If job was requeued, don't update the status
+	logger.info(`onCompleted(job,data)=${job},${data}: database operation took ${Date.now() - startTime} ms`);
     if (data === JobStatus.REQUEUED) {
       this.eventEmitter.emit(JobEvents.STATUS, {
         id: job.id.toString(),
@@ -165,5 +172,6 @@ export class JobsEventService {
         );
       })
       .finally(() => emitCompleted());
+	logger.debug(`<<< Exiting onCompleted(job=${job},data=${data})`);
   }
 }

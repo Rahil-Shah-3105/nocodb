@@ -1,4 +1,5 @@
 import type { GridType, ViewType } from 'nocodb-sdk'
+const logger = NcDebug.initLogger()
 import { ViewTypes } from 'nocodb-sdk'
 import { parseCellWidth } from '../utils/cell'
 import { AGGREGATION_HEIGHT, FROZEN_AREA_MAX_WIDTH_RATIO } from '../utils/constants'
@@ -115,15 +116,19 @@ export function useFreezeDivider({
   // in the last frozen field, and its hit radius is smaller than the divider
   // zone — it would be unreachable without this.
   function isOverFillHandle(x: number, y: number) {
+	logger.debug(`>>> Entering isOverFillHandle(x=${x},y=${y})`);
     const handle = getFillHandlerPosition()
     if (!handle) return false
+	logger.debug(`isOverFillHandle(x=${x},y=${y}): handle → ${handle}`);
 
     const radius = handle.size / 2
 
+	logger.debug(`<<< Exiting isOverFillHandle(x=${x},y=${y})`);
     return (x - handle.x) ** 2 + (y - handle.y) ** 2 <= radius * radius
   }
 
   function isInFreezeDividerZone(x: number, y: number) {
+	logger.debug(`>>> Entering isInFreezeDividerZone(x=${x},y=${y})`);
     return (
       canAdjustFrozen.value &&
       isFreezeDividerActionable.value &&
@@ -137,6 +142,7 @@ export function useFreezeDivider({
   const isFreezeDividerHovered = computed(() => !!freezeDrag.value || isInFreezeDividerZone(mousePosition.x, mousePosition.y))
 
   async function persistFrozenCount(count: number) {
+	logger.debug(`>>> Entering persistFrozenCount(count=${count})`);
     // Interface grid: the host writes viz `frozen_column_count` into the local
     // config synchronously, so the adapter's reactive count is already current —
     // no optimistic override to bridge (one that the host silently dropping the
@@ -151,22 +157,27 @@ export function useFreezeDivider({
     const previous = frozenCountOverride.value
 
     frozenCountOverride.value = count
+	logger.debug(`persistFrozenCount(count=${count}): frozenCountOverride.value → ${frozenCountOverride.value}`);
 
     try {
       const currentMeta = parseProp((view.value?.view as GridType)?.meta)
 
+	logger.debug(`persistFrozenCount(count=${count}): currentMeta → ${currentMeta}`);
       await updateViewMeta(view.value.id, ViewTypes.GRID, { meta: { ...currentMeta, frozen_column_count: count } })
 
       // Fall back to whatever the view now reports — if the write didn't take,
       // the grid should show that instead of holding the optimistic count.
       frozenCountOverride.value = null
     } catch (e) {
+	logger.error(`Exception in persistFrozenCount(count=${count}): ${(e as Error).message}`, e);
       frozenCountOverride.value = previous
       message.error(t('msg.error.errorWhileUpdatingView'))
     }
+	logger.debug(`<<< Exiting persistFrozenCount(count=${count})`);
   }
 
   function showTooNarrowModal() {
+	logger.debug('>>> Entering showTooNarrowModal()');
     showInfoModal({
       title: t('title.tooNarrowToAdjustFrozenFields'),
       content: t('msg.info.tooNarrowToAdjustFrozenFields', {
@@ -179,9 +190,11 @@ export function useFreezeDivider({
         await persistFrozenCount(1)
       },
     })
+		logger.debug('<<< Exiting showTooNarrowModal()');
   }
 
   function snapCountFromX(x: number) {
+	logger.debug(`>>> Entering snapCountFromX(x=${x})`);
     const points = freezeSnapPoints.value
     if (!points.length) return null
 
@@ -189,6 +202,7 @@ export function useFreezeDivider({
     for (const point of points) {
       if (Math.abs(x - point.x) < Math.abs(x - nearest.x)) nearest = point
     }
+	logger.debug(`<<< Exiting snapCountFromX(x=${x})`);
     return nearest
   }
 
@@ -197,14 +211,17 @@ export function useFreezeDivider({
   let onDragUp: (() => void) | null = null
 
   function detachDragListeners() {
+	logger.debug('>>> Entering detachDragListeners()');
     if (onDragMove) document.removeEventListener('mousemove', onDragMove)
     if (onDragUp) document.removeEventListener('mouseup', onDragUp)
     onDragMove = null
     onDragUp = null
+	logger.debug('<<< Exiting detachDragListeners()');
   }
 
   /** Returns true when the mousedown was consumed by the divider. */
   function handleFreezeDividerMouseDown(e: MouseEvent, rect: DOMRect) {
+	logger.debug(`>>> Entering handleFreezeDividerMouseDown(e=${e},rect=${rect})`);
     const x = e.clientX - rect.left
     const y = e.clientY - rect.top
 
@@ -220,6 +237,7 @@ export function useFreezeDivider({
 
     const currentSnap = snapCountFromX(freezeDividerX.value)
     if (!currentSnap) return false
+	logger.debug(`handleFreezeDividerMouseDown(e=${e},rect=${rect}): currentSnap → ${currentSnap}`);
 
     e.preventDefault()
 
@@ -257,6 +275,7 @@ export function useFreezeDivider({
     document.addEventListener('mousemove', onDragMove)
     document.addEventListener('mouseup', onDragUp)
 
+	logger.debug(`<<< Exiting handleFreezeDividerMouseDown(e=${e},rect=${rect})`);
     return true
   }
 

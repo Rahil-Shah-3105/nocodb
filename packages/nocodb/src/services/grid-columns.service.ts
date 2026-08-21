@@ -21,6 +21,7 @@ import { Column, GridViewColumn, View } from '~/models';
 import { extractProps } from '~/helpers/extractProps';
 import Noco from '~/Noco';
 import NocoSocket from '~/socket/NocoSocket';
+const logger = new Logger('CacheMgr');
 
 @Injectable()
 export class GridColumnsService {
@@ -31,6 +32,8 @@ export class GridColumnsService {
     param: { gridViewId: string },
     ncMeta?: MetaService,
   ) {
+	logger.debug(`>>> Entering columnList(context=${context},param=${param},ncMeta=${ncMeta})`);
+	logger.debug(`<<< Exiting columnList(context=${context},param=${param},ncMeta=${ncMeta})`);
     return await GridViewColumn.list(context, param.gridViewId, ncMeta);
   }
 
@@ -45,10 +48,12 @@ export class GridColumnsService {
     },
     ncMeta?: MetaService,
   ) {
+	logger.debug(`>>> Entering gridColumnUpdate(context=${context},param=${param},ncMeta=${ncMeta})`);
     validatePayload(
       'swagger.json#/components/schemas/GridColumnReq',
       param.grid,
     );
+	const _start_gridColumnUpdate = Date.now();
 
     const oldGridViewColumn = await GridViewColumn.get(
       context,
@@ -138,6 +143,8 @@ export class GridColumnsService {
       (await viewWebhookManager.withNewViewId(view.id)).emit();
     }
 
+	logger.info(`gridColumnUpdate(context=${context}, param=${param}, ncMeta=${ncMeta}): API call took ${Date.now() - _start_gridColumnUpdate} ms`);
+	logger.debug(`<<< Exiting gridColumnUpdate(context=${context},param=${param},ncMeta=${ncMeta})`);
     return res;
   }
 
@@ -146,6 +153,7 @@ export class GridColumnsService {
     param: { viewId: string; viewWebhookManager?: ViewWebhookManager },
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering gridColumnClearGroupBy(context=${context},param=${param},ncMeta=${ncMeta})`);
     const qb = ncMeta
       .knex(MetaTable.GRID_VIEW_COLUMNS)
       .where('base_id', '=', context.base_id)
@@ -157,6 +165,7 @@ export class GridColumnsService {
         group_by_enabled: null,
         aggregation: 'none',
       });
+	const startTime: number = Date.now();
     if (context.workspace_id) {
       qb.andWhere('fk_workspace_id', '=', context.workspace_id);
     }
@@ -164,6 +173,8 @@ export class GridColumnsService {
     let viewWebhookManager: ViewWebhookManager;
     if (!param.viewWebhookManager) {
       const view = await View.get(context, param.viewId, false, ncMeta);
+	const _startApi_gridColumnClearGroupBy = Date.now();
+	logger.info(`gridColumnClearGroupBy(context=${context}, param=${param}, ncMeta=${ncMeta}): API call took ${Date.now() - _startApi_gridColumnClearGroupBy} ms`);
       viewWebhookManager =
         param.viewWebhookManager ??
         (
@@ -173,6 +184,7 @@ export class GridColumnsService {
             )
           ).withViewId(view.id)
         ).forUpdate();
+		logger.debug(`gridColumnClearGroupBy(context=${context},param=${param},ncMeta=${ncMeta}): view → ${view}`);
     }
 
     await NocoCache.deepDel(
@@ -186,6 +198,7 @@ export class GridColumnsService {
         await viewWebhookManager.withNewViewId(viewWebhookManager.getViewId())
       ).emit();
     }
+	logger.debug(`gridColumnClearGroupBy(context=${context},param=${param},ncMeta=${ncMeta}): result → ${result}`);
     return result;
   }
 }

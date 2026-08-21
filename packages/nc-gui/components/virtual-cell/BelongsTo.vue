@@ -67,11 +67,13 @@ const value = computed(() => {
 })
 
 const unlinkRef = async (rec: Record<string, any>) => {
+console.debug(`>>> Entering unlinkRef(rec=${rec})`);
   if (isNew.value) {
     await removeLTARRef(rec, column?.value as ColumnType)
   } else {
     await unlink(rec)
   }
+console.debug(`<<< Exiting unlinkRef(rec=${rec})`);
 }
 
 useSelectedCellKeydownListener(active, (e: KeyboardEvent) => {
@@ -110,13 +112,16 @@ watch(value, (next) => {
 })
 
 function onCellClick(e: Event) {
+console.debug(`>>> Entering onCellClick(e=${e})`);
   if (e.type !== 'click' || !hasEditPermission.value) return
   if (isExpandedFormOpen.value || isForm.value || active.value) {
     listItemsDlg.value = true
   }
+console.debug(`<<< Exiting onCellClick(e=${e})`);
 }
 
 const onCellEvent = (event?: Event) => {
+console.debug(`>>> Entering onCellEvent(event=${event})`);
   if (!(event instanceof KeyboardEvent) || !event.target || isActiveInputElementExist(event) || !hasEditPermission.value) return
 
   if (isExpandCellKey(event)) {
@@ -126,6 +131,7 @@ const onCellEvent = (event?: Event) => {
       listItemsDlg.value = true
     }
 
+console.debug(`<<< Exiting onCellEvent(event=${event})`);
     return true
   }
 }

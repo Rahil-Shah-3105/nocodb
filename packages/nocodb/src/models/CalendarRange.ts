@@ -2,6 +2,7 @@ import type { CalendarRangeType } from 'nocodb-sdk';
 import type { NcContext } from '~/interface/config';
 import Noco from '~/Noco';
 import NocoCache from '~/cache/NocoCache';
+const logger = new Logger('CacheMgr');
 import { extractProps } from '~/helpers/extractProps';
 import { CacheDelDirection, CacheScope, MetaTable } from '~/utils/globals';
 
@@ -13,7 +14,9 @@ export default class CalendarRange implements CalendarRangeType {
   fk_view_id?: string;
 
   constructor(data: Partial<CalendarRange>) {
+	logger.debug(`>>> Entering constructor(data=${data})`);
     Object.assign(this, data);
+	logger.debug(`<<< Exiting constructor(data=${data})`);
   }
 
   public static async bulkInsert(
@@ -61,6 +64,7 @@ export default class CalendarRange implements CalendarRangeType {
       `${CacheScope.CALENDAR_VIEW_RANGE}:${insertData.id}`,
     );
 
+	logger.debug(`<<< Exiting bulkInsert(context=${context},data=${data},ncMeta=${ncMeta})`);
     return true;
   }
 
@@ -69,6 +73,7 @@ export default class CalendarRange implements CalendarRangeType {
     fk_view_id: string,
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering read(context=${context},fk_view_id=${fk_view_id},ncMeta=${ncMeta})`);
     const cachedList = await NocoCache.getList(
       context,
       CacheScope.CALENDAR_VIEW_RANGE,
@@ -105,6 +110,7 @@ export default class CalendarRange implements CalendarRangeType {
     context: NcContext,
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering delete(rangeId=${rangeId},context=${context},ncMeta=${ncMeta})`);
     const range = await ncMeta.metaGet2(
       context.workspace_id,
       context.base_id,
@@ -134,6 +140,7 @@ export default class CalendarRange implements CalendarRangeType {
       `${CacheScope.CALENDAR_VIEW_RANGE}:${rangeId}`,
     );
 
+	logger.debug(`<<< Exiting delete(rangeId=${rangeId},context=${context},ncMeta=${ncMeta})`);
     return true;
   }
 
@@ -142,6 +149,7 @@ export default class CalendarRange implements CalendarRangeType {
     fk_view_id: string,
     ncMeta = Noco.ncMeta,
   ): Promise<CalendarRange> {
+	logger.debug(`>>> Entering find(context=${context},fk_view_id=${fk_view_id},ncMeta=${ncMeta})`);
     const data = await ncMeta.metaGet2(
       context.workspace_id,
       context.base_id,
@@ -151,6 +159,8 @@ export default class CalendarRange implements CalendarRangeType {
       },
     );
 
+	logger.debug(`find(context=${context},fk_view_id=${fk_view_id},ncMeta=${ncMeta}): data → ${data}`);
+	logger.debug(`<<< Exiting find(context=${context},fk_view_id=${fk_view_id},ncMeta=${ncMeta})`);
     return data && new CalendarRange(data);
   }
 
@@ -159,6 +169,7 @@ export default class CalendarRange implements CalendarRangeType {
     columnId: string,
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering IsColumnBeingUsedAsRange(context=${context},columnId=${columnId},ncMeta=${ncMeta})`);
     return await ncMeta.metaList2(
       context.workspace_id,
       context.base_id,
@@ -175,5 +186,6 @@ export default class CalendarRange implements CalendarRangeType {
         },
       },
     );
+	logger.debug(`<<< Exiting IsColumnBeingUsedAsRange(context=${context},columnId=${columnId},ncMeta=${ncMeta})`);
   }
 }

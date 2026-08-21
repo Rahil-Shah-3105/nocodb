@@ -28,6 +28,7 @@ const workspace = computedAsync(async () => {
 })
 
 const onDelete = async () => {
+console.debug('>>> Entering onDelete()');
   if (!workspace.value) return
 
   try {
@@ -40,10 +41,12 @@ const onDelete = async () => {
 
     await navigateToWorkspace(workspacesList.value?.[0]?.id)
   } catch (e: any) {
+	console.error('Exception in onDelete():', (e as Error).message, e);
     message.error(await extractSdkResponseErrorMsg(e))
   } finally {
     refreshCommandPalette()
   }
+console.debug('<<< Exiting onDelete()');
 }
 </script>
 

@@ -14,6 +14,7 @@ import { UITypes } from 'nocodb-sdk'
 import type { Ref } from 'vue'
 import type { Group } from '../lib/types'
 import type { InterfacePageDataApi } from '../lib/interfaceData'
+const logger = NcDebug.initLogger()
 import { findKeyColor, valueToTitle } from '../utils/groupbyUtils'
 
 const excludedGroupingUidt = [UITypes.Attachment, UITypes.QrCode, UITypes.Barcode, UITypes.Button]
@@ -171,10 +172,12 @@ const [useProvideViewGroupBy, useViewGroupBy] = useInjectionState(
     })
 
     async function groupWrapperChangePage(page: number, groupWrapper?: Group) {
+	logger.debug(`>>> Entering groupWrapperChangePage(page=${page},groupWrapper=${groupWrapper})`);
       groupWrapper = groupWrapper || rootGroup.value
 
       if (!groupWrapper) return
 
+	logger.debug(`<<< Exiting groupWrapperChangePage(page=${page},groupWrapper=${groupWrapper})`);
       groupWrapper.paginationData.page = page
       await loadGroups(
         {
@@ -198,6 +201,7 @@ const [useProvideViewGroupBy, useViewGroupBy] = useInjectionState(
     // rows — the flat stores do the same on these events. No-op when the tree
     // is empty (e.g. the canvas grid).
     function reStampGroupRowColors(group: Group) {
+	logger.debug(`>>> Entering reStampGroupRowColors(group=${group})`);
       if (group.rows?.length) {
         group.rows = group.rows.map((row) => {
           Object.assign(row.rowMeta, getEvaluatedRowMetaRowColorInfo(row.row))
@@ -208,14 +212,17 @@ const [useProvideViewGroupBy, useViewGroupBy] = useInjectionState(
       for (const child of group.children ?? []) {
         reStampGroupRowColors(child)
       }
+		logger.debug(`<<< Exiting reStampGroupRowColors(group=${group})`);
     }
 
     function onGroupRowColorEvent(event: SmartsheetStoreEvents) {
+	logger.debug(`>>> Entering onGroupRowColorEvent(event=${event})`);
       if (![SmartsheetStoreEvents.TRIGGER_RE_RENDER, SmartsheetStoreEvents.ON_ROW_COLOUR_INFO_UPDATE].includes(event)) {
         return
       }
 
       reStampGroupRowColors(rootGroup.value)
+	logger.debug(`<<< Exiting onGroupRowColorEvent(event=${event})`);
     }
 
     eventBus.on(onGroupRowColorEvent)
@@ -229,6 +236,7 @@ const [useProvideViewGroupBy, useViewGroupBy] = useInjectionState(
     const nextGroupColor = ref(colors.value[0])
 
     const getNextColor = () => {
+	logger.debug('>>> Entering getNextColor()');
       const tempColor = nextGroupColor.value
       const index = colors.value.indexOf(nextGroupColor.value)
       if (index === colors.value.length - 1) {
@@ -236,10 +244,13 @@ const [useProvideViewGroupBy, useViewGroupBy] = useInjectionState(
       } else {
         nextGroupColor.value = colors.value[index + 1]
       }
+	logger.debug('<<< Exiting getNextColor()');
       return tempColor
     }
 
     const calculateNestedWhere = (nestedIn: GroupNestedIn[], existing = '') => {
+	logger.debug(`>>> Entering calculateNestedWhere(nestedIn=${nestedIn},existing=${existing})`);
+	logger.debug(`<<< Exiting calculateNestedWhere(nestedIn=${nestedIn},existing=${existing})`);
       return nestedIn.reduce((acc, curr) => {
         if (curr.key === GROUP_BY_VARS.NULL) {
           acc += `${acc.length ? '~and' : ''}(${curr.title},gb_null)`
@@ -266,6 +277,7 @@ const [useProvideViewGroupBy, useViewGroupBy] = useInjectionState(
     }
 
     const getSortParams = (sort: string) => {
+	logger.debug(`>>> Entering getSortParams(sort=${sort})`);
       if (sort === 'asc') {
         return '+'
       } else if (sort === 'desc') {
@@ -273,11 +285,13 @@ const [useProvideViewGroupBy, useViewGroupBy] = useInjectionState(
       } else if (sort === 'count-asc') {
         return '~+'
       } else if (sort === 'count-desc') {
+	logger.debug(`<<< Exiting getSortParams(sort=${sort})`);
         return '~-'
       }
     }
 
     const processGroupData = async (response: any, group?: Group) => {
+	logger.debug(`>>> Entering processGroupData(response=${response},group=${group})`);
       group = group || rootGroup.value
 
       const groupby = groupBy.value[group.nestedIn.length]
@@ -296,6 +310,7 @@ const [useProvideViewGroupBy, useViewGroupBy] = useInjectionState(
               pageSize: group.paginationData.pageSize || groupByGroupLimit.value,
               totalRows: keyExists.count,
             }
+			logger.debug(`processGroupData(response=${response},group=${group}): keyExists.paginationData → ${keyExists.paginationData}`);
             return acc
           }
           if (groupby.column.title && groupby.column.uidt) {
@@ -335,6 +350,7 @@ const [useProvideViewGroupBy, useViewGroupBy] = useInjectionState(
       for (const temp of tempList) {
         const keyExists = group.children?.find((a) => a.key === temp.key)
         if (keyExists) {
+		logger.debug(`processGroupData(response=${response},group=${group}): keyExists → ${keyExists}`);
           temp.paginationData = {
             page: keyExists.paginationData.page || temp.paginationData.page,
             pageSize: keyExists.paginationData.pageSize || temp.paginationData.pageSize,
@@ -343,6 +359,7 @@ const [useProvideViewGroupBy, useViewGroupBy] = useInjectionState(
           // update group
           Object.assign(keyExists, temp)
           continue
+		logger.debug(`processGroupData(response=${response},group=${group}): temp.paginationData → ${temp.paginationData}`);
         }
         group.children.push(temp)
       }
@@ -358,14 +375,17 @@ const [useProvideViewGroupBy, useViewGroupBy] = useInjectionState(
       }
 
       group.paginationData = response.pageInfo
+	logger.debug(`processGroupData(response=${response},group=${group}): group.paginationData → ${group.paginationData}`);
 
       // to cater the case like when querying with a non-zero offset
       // the result page may point to the target page where the actual returned data don't display on
       const expectedPage = Math.max(1, Math.ceil(group.paginationData.totalRows! / group.paginationData.pageSize!))
       if (expectedPage < group.paginationData.page!) {
+	logger.debug(`processGroupData(response=${response},group=${group}): expectedPage → ${expectedPage}`);
         await groupWrapperChangePage(expectedPage, group)
       }
 
+	logger.debug(`<<< Exiting processGroupData(response=${response},group=${group})`);
       return group
     }
 
@@ -520,6 +540,7 @@ const [useProvideViewGroupBy, useViewGroupBy] = useInjectionState(
     }
 
     async function loadGroupData(group: Group, force = false, params: any = {}) {
+	logger.debug(`>>> Entering loadGroupData(group=${group},force=${force},params=${params})`);
       try {
         if (!base?.value?.id || !view.value?.id || !view.value?.fk_model_id) return
 
@@ -527,10 +548,12 @@ const [useProvideViewGroupBy, useViewGroupBy] = useInjectionState(
 
         if (!group.paginationData) {
           group.paginationData = { page: 1, pageSize: groupByRecordLimit.value }
+		logger.debug(`loadGroupData(group=${group},force=${force},params=${params}): group.paginationData → ${group.paginationData}`);
         }
 
         const nestedWhere = calculateNestedWhere(group.nestedIn, where?.value)
 
+		logger.debug(`loadGroupData(group=${group},force=${force},params=${params}): nestedWhere → ${nestedWhere}`);
         const query = {
           offset: ((group.paginationData.page ?? 0) - 1) * (group.paginationData.pageSize ?? groupByRecordLimit.value),
           limit: group.paginationData.pageSize ?? groupByRecordLimit.value,
@@ -566,6 +589,7 @@ const [useProvideViewGroupBy, useViewGroupBy] = useInjectionState(
       } catch (e) {
         message.error(await extractSdkResponseErrorMsg(e))
       }
+		logger.debug(`<<< Exiting loadGroupData(group=${group},force=${force},params=${params})`);
     }
 
     async function loadGroupAggregation(
@@ -635,14 +659,18 @@ const [useProvideViewGroupBy, useViewGroupBy] = useInjectionState(
     }
 
     const loadGroupPage = async (group: Group, p: number) => {
+	logger.debug(`>>> Entering loadGroupPage(group=${group},p=${p})`);
       if (!group.paginationData) {
         group.paginationData = { page: 1, pageSize: groupByRecordLimit.value }
+		logger.debug(`loadGroupPage(group=${group},p=${p}): group.paginationData → ${group.paginationData}`);
       }
       group.paginationData.page = p
       await loadGroupData(group, true)
+	logger.debug(`<<< Exiting loadGroupPage(group=${group},p=${p})`);
     }
 
     const refreshNested = (group?: Group, nestLevel = 0) => {
+	logger.debug(`>>> Entering refreshNested(group=${group},nestLevel=${nestLevel})`);
       group = group || rootGroup.value
       if (!group) return
 
@@ -655,10 +683,12 @@ const [useProvideViewGroupBy, useViewGroupBy] = useInjectionState(
       if (group.nested) {
         if (group?.rows) {
           group.rows = []
+		logger.debug(`refreshNested(group=${group},nestLevel=${nestLevel}): group.rows → ${group.rows}`);
         }
       } else {
         if (group?.children) {
           group.children = []
+		logger.debug(`refreshNested(group=${group},nestLevel=${nestLevel}): group.children → ${group.children}`);
         }
       }
 
@@ -667,6 +697,7 @@ const [useProvideViewGroupBy, useViewGroupBy] = useInjectionState(
       for (const child of group.children || []) {
         refreshNested(child, nestLevel + 1)
       }
+		logger.debug(`<<< Exiting refreshNested(group=${group},nestLevel=${nestLevel})`);
     }
 
     watch(
@@ -703,6 +734,7 @@ const [useProvideViewGroupBy, useViewGroupBy] = useInjectionState(
     )
 
     const findGroupByNestedIn = (nestedIn: GroupNestedIn[], group?: Group, nestLevel = 0): Group => {
+	logger.debug(`>>> Entering findGroupByNestedIn(nestedIn=${nestedIn},group=${group},nestLevel=${nestLevel})`);
       group = group || rootGroup.value
       if (nestLevel >= nestedIn.length) return group
       const child = group.children?.find((g) => g.key === nestedIn[nestLevel].key)
@@ -716,28 +748,35 @@ const [useProvideViewGroupBy, useViewGroupBy] = useInjectionState(
     }
 
     const parentGroup = (group: Group) => {
+	logger.debug(`>>> Entering parentGroup(group=${group})`);
       const parent = findGroupByNestedIn(group.nestedIn.slice(0, -1))
+	logger.debug(`parentGroup(group=${group}): parent → ${parent}`);
       return parent
     }
 
     const modifyCount = (group: Group, countEffect: number) => {
+	logger.debug(`>>> Entering modifyCount(group=${group},countEffect=${countEffect})`);
       if (!group) return
       group.count += countEffect
       // remove group if count is 0
       if (group.count === 0) {
         const parent = parentGroup(group)
         if (parent) {
+		logger.debug(`modifyCount(group=${group},countEffect=${countEffect}): parent → ${parent}`);
           parent.children = parent.children?.filter((c) => c.key !== group.key)
         }
       }
       if (group.root) return
       modifyCount(parentGroup(group), countEffect)
+	logger.debug(`<<< Exiting modifyCount(group=${group},countEffect=${countEffect})`);
     }
 
     const findGroupForRow = (row: Row, group?: Group, nestLevel = 0): { found: boolean; group: Group } => {
+	logger.debug(`>>> Entering findGroupForRow(row=${row},group=${group},nestLevel=${nestLevel})`);
       group = group || rootGroup.value
       if (group.nested) {
         const child = group.children?.find((g) => {
+		logger.debug(`findGroupForRow(row=${row},group=${group},nestLevel=${nestLevel}): child → ${child}`);
           if (!groupBy.value[nestLevel].column.title) return undefined
 
           return (
@@ -751,10 +790,12 @@ const [useProvideViewGroupBy, useViewGroupBy] = useInjectionState(
         }
         return { found: false, group }
       }
+	logger.debug(`<<< Exiting findGroupForRow(row=${row},group=${group},nestLevel=${nestLevel})`);
       return { found: true, group }
     }
 
     const redistributeRows = (group?: Group) => {
+	logger.debug(`>>> Entering redistributeRows(group=${group})`);
       group = group || rootGroup.value
       if (!group) return
       if (!group.nested && group.rows) {
@@ -784,9 +825,11 @@ const [useProvideViewGroupBy, useViewGroupBy] = useInjectionState(
       } else {
         group.children?.forEach((g) => redistributeRows(g))
       }
+		logger.debug(`<<< Exiting redistributeRows(group=${group})`);
     }
 
     const loadDisallowedLookups = async () => {
+	logger.debug('>>> Entering loadDisallowedLookups()');
       const filteredLookupCols = []
       try {
         for (const col of meta?.value?.columns || []) {
@@ -801,6 +844,7 @@ const [useProvideViewGroupBy, useViewGroupBy] = useInjectionState(
               (c) => c.id === (nextCol?.colOptions as LookupType).fk_relation_column_id,
             )
 
+			logger.debug(`loadDisallowedLookups(): lookupRelation → ${lookupRelation}`);
             if (!lookupRelation?.colOptions) break
 
             let relatedTableMeta: TableType | null = null
@@ -810,6 +854,7 @@ const [useProvideViewGroupBy, useViewGroupBy] = useInjectionState(
             try {
               relatedTableMeta = await getMeta(relatedBaseId, relatedTableId, undefined, undefined, undefined, true)
             } catch {
+			logger.error('Exception in loadDisallowedLookups():', (e as Error).message, e);
               relatedTableMeta = await getPartialMeta(relatedBaseId, lookupRelation?.id, relatedTableId, {
                 workspaceId: (lookupRelation as any)?.fk_workspace_id,
                 baseId: lookupRelation.base_id ?? currentBaseId,
@@ -840,9 +885,11 @@ const [useProvideViewGroupBy, useViewGroupBy] = useInjectionState(
       } catch (e) {
         console.error(e)
       }
+		logger.debug('<<< Exiting loadDisallowedLookups()');
     }
 
     async function loadAggCommentsCount(formattedData: Array<Row>) {
+	logger.debug(`>>> Entering loadAggCommentsCount(formattedData=${formattedData})`);
       if (!isUIAllowed('commentCount') || isPublic || interfaceDataApi) return
 
       const ids = formattedData
@@ -859,15 +906,18 @@ const [useProvideViewGroupBy, useViewGroupBy] = useInjectionState(
           ids,
         })
 
+		logger.debug(`loadAggCommentsCount(formattedData=${formattedData}): aggCommentCount → ${aggCommentCount}`);
         formattedData.forEach((row) => {
           const id = extractPkFromRow(row.row, meta.value?.columns as ColumnType[])
           const count = aggCommentCount?.find((c: Record<string, any>) => c.row_id === id)?.count || 0
           row.rowMeta = row.rowMeta ?? {}
+		logger.debug(`loadAggCommentsCount(formattedData=${formattedData}): row.rowMeta → ${row.rowMeta}`);
           row.rowMeta.commentCount = +count
         })
       } catch (e) {
         console.error('Failed to load aggregate comment count:', e)
       }
+		logger.debug(`<<< Exiting loadAggCommentsCount(formattedData=${formattedData})`);
     }
     return {
       rootGroup,
@@ -894,6 +944,7 @@ const [useProvideViewGroupBy, useViewGroupBy] = useInjectionState(
 export { useProvideViewGroupBy }
 
 export function useViewGroupByOrThrow() {
+logger.debug('>>> Entering useViewGroupByOrThrow()');
   const viewColumns = useViewGroupBy()
   if (viewColumns == null) throw new Error('Please call `useProvideViewGroupBy` on the appropriate parent component')
   return viewColumns

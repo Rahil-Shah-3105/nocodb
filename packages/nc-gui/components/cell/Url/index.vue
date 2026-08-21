@@ -37,7 +37,9 @@ const localState = ref(value)
 const vModel = computed({
   get: () => value,
   set: (val) => {
+	console.debug(`trim(val=${val}): localState → ${localState}`);
     localState.value = val
+	logger.debug(`trim(val=${val}): localState.value → ${localState.value}`);
     if (!parseProp(column.value.meta)?.validate || (val && isValidURL(trim(val))) || !val || isForm.value || isEditColumn.value) {
       emit('update:modelValue', val)
     }

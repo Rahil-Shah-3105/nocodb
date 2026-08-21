@@ -1,5 +1,6 @@
 import * as Sentry from '@sentry/vue'
 import type { Api } from 'nocodb-sdk'
+const logger = NcDebug.initLogger()
 
 class ErrorReporting {
   errors: Error[] = []
@@ -31,15 +32,18 @@ class ErrorReporting {
 
   // collect error to report later
   collect(error: Error) {
+	logger.debug(`>>> Entering collect(error=${error})`);
     this.errors.push(error)
     // report errors after 3 seconds
     this.report()
+	logger.debug(`<<< Exiting collect(error=${error})`);
   }
 }
 
 export default defineNuxtPlugin((nuxtApp) => {
   if (isEeUI) {
     nuxtApp.provide('report', function (error: Error) {
+	logger.debug('>>> Entering provide()');
       try {
         Sentry.captureException(error)
       } catch {
@@ -74,6 +78,7 @@ export default defineNuxtPlugin((nuxtApp) => {
   )
 
   function report(error: Error) {
+	logger.debug(`>>> Entering report(error=${error})`);
     if (config.public.env === 'CI') {
       return
     }
@@ -87,6 +92,7 @@ export default defineNuxtPlugin((nuxtApp) => {
     } else if (isErrorReportingEnabled) {
       errorReporting?.collect(error)
     }
+	logger.debug(`<<< Exiting report(error=${error})`);
   }
 
   nuxtApp.provide('report', report)

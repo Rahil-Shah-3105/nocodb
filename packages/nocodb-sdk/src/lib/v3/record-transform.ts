@@ -1,5 +1,6 @@
 import UITypes, { isArrayShapeLtar } from '~/lib/UITypes';
 import type { ColumnType } from '~/lib/Api';
+import logger from "../../utils/logger.js";
 
 const DEFAULT_MAX_DEPTH = 3;
 
@@ -151,7 +152,9 @@ export function recordV2ToV3(
   const pkTitles = primaryKeys.map(getKey);
 
   const shouldIncludeField = (fieldKey: string): boolean => {
+	logger.debug(`>>> Entering shouldIncludeField(fieldKey=${fieldKey})`);
     // PK fields are never in `fields` — they go to root `id`
+	logger.debug(`getKey(col=${col}): pkTitles → ${pkTitles}`);
     if (pkTitles.includes(fieldKey)) return false;
     if (!requestedFields) return true;
     if (requestedFields.includes(fieldKey)) return true;
@@ -166,10 +169,13 @@ export function recordV2ToV3(
         );
       }
     }
+	logger.debug(`<<< Exiting shouldIncludeField(fieldKey=${fieldKey})`);
     return false;
   };
 
   const isLtarColumn = (col: RecordColumnMeta): boolean => {
+	logger.debug(`>>> Entering isLtarColumn(col=${col})`);
+	logger.debug(`<<< Exiting isLtarColumn(col=${col})`);
     return (
       col.uidt === UITypes.LinkToAnotherRecord ||
       (col.uidt === UITypes.Links && linksAsLtar)
@@ -312,6 +318,7 @@ export function recordV3ToV2(
     if (primaryKeys.length > 1 && typeof record.id === 'string') {
       // Composite PK — split by ___ separator
       const parts = record.id.split('___').map((p) => p.replaceAll('\\_', '_'));
+	logger.debug(`getKey(col=${col}): parts → ${parts}`);
       primaryKeys.forEach((pk, i) => {
         result[getKey(pk)] = parts[i];
       });

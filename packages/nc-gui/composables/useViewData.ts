@@ -2,6 +2,7 @@ import { PermissionEntity, PermissionKey, ViewTypes } from 'nocodb-sdk'
 import axios from 'axios'
 import type { Api, ColumnType, FormColumnType, FormType, GalleryType, PaginatedType, TableType, ViewType } from 'nocodb-sdk'
 import type { ComputedRef, Ref } from 'vue'
+const logger = NcDebug.initLogger()
 import { NavigateDir } from '#imports'
 
 const formatData = (list: Record<string, any>[]) =>
@@ -111,6 +112,7 @@ export function useViewData(
   }))
 
   async function syncCount() {
+	logger.debug('>>> Entering syncCount()');
     const { count } = await $api.dbViewRow.count(
       NOCO,
       meta?.value?.base_id ?? (base?.value?.id as string),
@@ -118,11 +120,14 @@ export function useViewData(
       viewMeta?.value?.id as string,
     )
     paginationData.value.totalRows = count
+	logger.debug('<<< Exiting syncCount()');
   }
 
   async function syncPagination() {
+	logger.debug('>>> Entering syncPagination()');
     // total records in the current table
     const count = paginationData.value?.totalRows ?? Infinity
+	logger.debug(`syncPagination(): count → ${count}`);
     // the number of rows in a page
     const size = paginationData.value.pageSize ?? appInfoDefaultLimit
     // the current page number
@@ -130,14 +135,17 @@ export function useViewData(
     // the maximum possible page given the current count and the size
     const mxPage = Math.ceil(count / size)
     // calculate targetPage where 1 <= targetPage <= mxPage
+	logger.debug(`syncPagination(): mxPage → ${mxPage}`);
     const targetPage = Math.max(1, Math.min(mxPage, currentPage))
     // if the current page is greater than targetPage,
+	logger.debug(`syncPagination(): targetPage → ${targetPage}`);
     // then the page should be changed instead of showing an empty page
     // e.g. deleting all records in the last page N should return N - 1 page
     if (currentPage > targetPage) {
       // change to target page and load data of that page
       changePage?.(targetPage)
     } else {
+	logger.debug('<<< Exiting syncPagination()');
       // the current page is same as target page
       // reload it to avoid empty row in this page
       await loadData({
@@ -149,6 +157,7 @@ export function useViewData(
 
   /** load row comments count */
   async function loadAggCommentsCount() {
+	logger.debug('>>> Entering loadAggCommentsCount()');
     if (!isUIAllowed('commentCount')) return
 
     if (isPublic.value) return
@@ -175,11 +184,13 @@ export function useViewData(
     } catch (e) {
       console.error(e)
     }
+	logger.debug('<<< Exiting loadAggCommentsCount()');
   }
 
   const syncViewCountController = ref()
 
   async function syncViewSearchCount(params: Parameters<Api<any>['dbViewRow']['list']>[4] = {}) {
+	logger.debug(`>>> Entering syncViewSearchCount(params=${params})`);
     /**
      * No need to sync view search count if fetchTotalRowsWithSearchQuery is false
      */
@@ -230,6 +241,7 @@ export function useViewData(
             where: whereQueryFromUrl.value as string,
           })
 
+		logger.debug(`syncViewSearchCount(params=${params}): response → ${response}`);
       totalRowsWithoutSearchQuery.value = response.pageInfo?.totalRows ?? 0
     } catch (e: any) {
       // if the request is canceled, then do nothing
@@ -239,11 +251,13 @@ export function useViewData(
       // No need to show error message here
       console.error(e)
     }
+	logger.debug(`<<< Exiting syncViewSearchCount(params=${params})`);
   }
 
   const controller = ref()
 
   async function loadData(params: Parameters<Api<any>['dbViewRow']['list']>[4] = {}, shouldShowLoading = true) {
+	logger.debug(`>>> Entering loadData(params=${params},shouldShowLoading=${shouldShowLoading})`);
     if ((!base?.value?.id || !metaId.value || !viewMeta.value?.id) && !isPublic.value) return
 
     if (controller.value) {
@@ -305,18 +319,23 @@ export function useViewData(
       }
 
       console.error(error)
+	logger.debug(`<<< Exiting loadData(params=${params},shouldShowLoading=${shouldShowLoading})`);
       return message.error(await extractSdkResponseErrorMsg(error))
     }
     formattedData.value = formatData(response.list)
     paginationData.value = response.pageInfo || paginationData.value || {}
+	logger.error(`Exception in loadData(params=${params},shouldShowLoading=${shouldShowLoading}): ${(error as Error).message}`, error);
 
     totalRowsWithSearchQuery.value = paginationData.value.totalRows ?? 0
+	logger.debug(`loadData(params=${params},shouldShowLoading=${shouldShowLoading}): totalRowsWithSearchQuery.value → ${totalRowsWithSearchQuery.value}`);
 
     // if public then update sharedPaginationData
     if (isPublic.value) {
       sharedPaginationData.value = paginationData.value
     }
 
+	logger.debug(`loadData(params=${params},shouldShowLoading=${shouldShowLoading}): sharedPaginationData.value → ${sharedPaginationData.value}`);
+	logger.debug(`loadData(params=${params},shouldShowLoading=${shouldShowLoading}): isPaginationLoading.value → ${isPaginationLoading.value}`);
     excludePageInfo.value = !response.pageInfo
     isPaginationLoading.value = false
 
@@ -334,6 +353,7 @@ export function useViewData(
   }
 
   async function changePage(page: number) {
+	logger.debug(`>>> Entering changePage(page=${page})`);
     paginationData.value.page = page
     await loadData(
       {
@@ -342,6 +362,7 @@ export function useViewData(
       } as any,
       true,
     )
+	logger.debug(`<<< Exiting changePage(page=${page})`);
   }
 
   const {
@@ -371,6 +392,7 @@ export function useViewData(
   })
 
   async function loadFormView() {
+	logger.debug('>>> Entering loadFormView()');
     if (!viewMeta?.value?.id) return
     try {
       const { columns, ...view } = await internalGet(base.value!.fk_workspace_id!, base.value!.id!, {
@@ -388,6 +410,7 @@ export function useViewData(
         }
       }, {} as Record<string, FormColumnType>)
 
+	logger.debug(`loadFormView(): fieldById → ${fieldById}`);
       formViewData.value = view
 
       formColumnData.value = meta?.value?.columns
@@ -416,11 +439,13 @@ export function useViewData(
         }))
         .sort((a: Record<string, any>, b: Record<string, any>) => a.order - b.order) as Record<string, any>[]
     } catch (e: any) {
+	logger.debug('<<< Exiting loadFormView()');
       return message.error(`${t('msg.error.setFormDataFailed')}: ${await extractSdkResponseErrorMsg(e)}`)
     }
   }
 
   async function updateFormView(view: FormType | undefined) {
+	logger.debug(`>>> Entering updateFormView(view=${view})`);
     if (!viewMeta?.value?.id || !view || !isUIAllowed('viewFieldEdit')) return
 
     try {
@@ -443,23 +468,29 @@ export function useViewData(
       // overwriting another's. See nocodb/nocodb#14153.
       await updateViewMeta(fkViewId ?? viewMeta.value.id, ViewTypes.FORM, body)
     } catch (e: any) {
+	logger.debug(`<<< Exiting updateFormView(view=${view})`);
       return message.error(`${t('msg.error.formViewUpdateFailed')}: ${await extractSdkResponseErrorMsg(e)}`)
     }
   }
 
   // get current expanded row index
   function getExpandedRowIndex() {
+	logger.debug('>>> Entering getExpandedRowIndex()');
+	logger.debug('<<< Exiting getExpandedRowIndex()');
     return formattedData.value.findIndex(
       (row: Row) => routeQuery.value.rowId === extractPkFromRow(row.row, meta.value?.columns as ColumnType[]),
     )
   }
 
   const navigateToSiblingRow = async (dir: NavigateDir) => {
+	logger.debug(`>>> Entering navigateToSiblingRow(dir=${dir})`);
     const expandedRowIndex = getExpandedRowIndex()
 
+	logger.debug(`navigateToSiblingRow(dir=${dir}): expandedRowIndex → ${expandedRowIndex}`);
     // calculate next row index based on direction
     let siblingRowIndex = expandedRowIndex + (dir === NavigateDir.NEXT ? 1 : -1)
 
+	logger.debug(`navigateToSiblingRow(dir=${dir}): siblingRowIndex → ${siblingRowIndex}`);
     // if unsaved row skip it
     while (formattedData.value[siblingRowIndex]?.rowMeta?.new) {
       siblingRowIndex = siblingRowIndex + (dir === NavigateDir.NEXT ? 1 : -1)

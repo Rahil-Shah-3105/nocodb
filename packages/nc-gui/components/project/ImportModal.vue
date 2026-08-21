@@ -19,12 +19,14 @@ const { isMobileMode } = useGlobal()
 const { showRecordPlanLimitExceededModal, isEEFeatureBlocked } = useEeConfig()
 
 async function openAirtableImportDialog(baseId?: string, sourceId?: string) {
+console.debug(`>>> Entering openAirtableImportDialog(baseId=${baseId},sourceId=${sourceId})`);
   if (!baseId || !sourceId) return
 
   $e('a:actions:import-airtable')
 
   const isOpen = ref(true)
 
+console.debug(`openAirtableImportDialog(baseId=${baseId},sourceId=${sourceId}): isOpen → ${isOpen}`);
   await nextTick()
   visible.value = false
 
@@ -39,20 +41,25 @@ async function openAirtableImportDialog(baseId?: string, sourceId?: string) {
     },
   })
 
+console.debug(`<<< Exiting openAirtableImportDialog(baseId=${baseId},sourceId=${sourceId})`);
   function closeDialog() {
+	console.debug('>>> Entering closeDialog()');
     isOpen.value = false
 
     close(1000)
+	console.debug('<<< Exiting closeDialog()');
   }
 }
 
 async function openNocoDbImportDialog(baseId?: string) {
+console.debug(`>>> Entering openNocoDbImportDialog(baseId=${baseId})`);
   if (!baseId) return
 
   // $e('a:actions:import-nocodb')
 
   const isOpen = ref(true)
 
+console.debug(`openNocoDbImportDialog(baseId=${baseId}): isOpen → ${isOpen}`);
   await nextTick()
   visible.value = false
 
@@ -66,6 +73,7 @@ async function openNocoDbImportDialog(baseId?: string) {
     },
   })
 
+console.debug(`<<< Exiting openNocoDbImportDialog(baseId=${baseId})`);
   function closeDialog() {
     isOpen.value = false
 
@@ -74,12 +82,14 @@ async function openNocoDbImportDialog(baseId?: string) {
 }
 
 async function openQuickImportDialog(type: 'csv' | 'excel' | 'json') {
+console.debug(`>>> Entering openQuickImportDialog(type=${type})`);
   if (!source.value.id || !source.value.base_id) return
 
   $e(`a:actions:import-${type}`)
 
   const isOpen = ref(true)
 
+console.debug(`openQuickImportDialog(type=${type}): isOpen → ${isOpen}`);
   await nextTick()
   visible.value = false
 
@@ -95,6 +105,7 @@ async function openQuickImportDialog(type: 'csv' | 'excel' | 'json') {
     },
   })
 
+console.debug(`<<< Exiting openQuickImportDialog(type=${type})`);
   function closeDialog() {
     isOpen.value = false
 
@@ -103,6 +114,7 @@ async function openQuickImportDialog(type: 'csv' | 'excel' | 'json') {
 }
 
 const onClick = (type: 'airtable' | 'csv' | 'excel' | 'json' | 'nocodb') => {
+console.debug(`>>> Entering onClick(type=${type})`);
   if (showRecordPlanLimitExceededModal()) return
 
   if (type === 'airtable') {
@@ -112,6 +124,7 @@ const onClick = (type: 'airtable' | 'csv' | 'excel' | 'json' | 'nocodb') => {
   } else {
     openQuickImportDialog(type)
   }
+	console.debug(`<<< Exiting onClick(type=${type})`);
 }
 </script>
 

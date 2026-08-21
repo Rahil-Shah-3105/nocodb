@@ -1,4 +1,5 @@
 import type { MaybeRef } from '@vueuse/core'
+const logger = NcDebug.initLogger()
 
 export interface CellUrlOptions {
   behavior?: string
@@ -8,6 +9,7 @@ export interface CellUrlOptions {
 type ParsedRules = [RegExp, CellUrlOptions]
 
 const parseUrlRules = (serialized?: string): ParsedRules[] | undefined => {
+logger.debug(`>>> Entering parseUrlRules(serialized=${serialized})`);
   if (!serialized) return undefined
 
   try {
@@ -15,13 +17,16 @@ const parseUrlRules = (serialized?: string): ParsedRules[] | undefined => {
   } catch (err) {
     console.error(err)
 
+logger.debug(`<<< Exiting parseUrlRules(serialized=${serialized})`);
     return undefined
   }
 }
 
 export function useCellUrlConfig(url?: MaybeRef<string>) {
+logger.debug(`>>> Entering useCellUrlConfig(url=${url})`);
   const router = useRouter()
 
+logger.debug(`useCellUrlConfig(url=${url}): router → ${router}`);
   const route = router.currentRoute
 
   const config = computed(() => ({
@@ -30,6 +35,7 @@ export function useCellUrlConfig(url?: MaybeRef<string>) {
     rules: parseUrlRules(route.value.query.url_rules as string),
   }))
 
+logger.debug(`useCellUrlConfig(url=${url}): config → ${config}`);
   const options = computed(() => {
     const options = { behavior: config.value.behavior, overlay: config.value.overlay }
 
@@ -46,4 +52,5 @@ export function useCellUrlConfig(url?: MaybeRef<string>) {
     cellUrlConfig: config.value,
     cellUrlOptions: options,
   }
+logger.debug(`<<< Exiting useCellUrlConfig(url=${url})`);
 }

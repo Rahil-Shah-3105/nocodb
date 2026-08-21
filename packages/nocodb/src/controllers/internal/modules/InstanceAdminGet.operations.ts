@@ -6,6 +6,7 @@ import type {
   InternalGETResponseType,
 } from '~/utils/internal-type';
 import Noco from '~/Noco';
+const logger = new Logger('CacheMgr');
 import { MetaTable } from '~/utils/globals';
 import { User, Workspace } from '~/models';
 import { calculateInstanceEditorCount } from '~/helpers/instanceAdminHelpers';
@@ -33,17 +34,20 @@ export class InstanceAdminGetOperations
       req: NcRequest;
     },
   ): InternalGETResponseType {
+	logger.debug(`>>> Entering handle(_context=${_context})`);
     switch (operation) {
       case 'instanceAdminStats':
         return this.getStats();
       case 'instanceAdminWorkspaces':
         return this.getWorkspaces();
       case 'instanceAdminBases':
+		logger.debug(`<<< Exiting handle(_context=${_context})`);
         return this.getBases();
     }
   }
 
   private async getStats() {
+	logger.debug('>>> Entering getStats()');
     const ncMeta = Noco.ncMeta;
 
     const [totalWorkspaces, totalUsers, editorCount, baseCountResult] =
@@ -54,9 +58,11 @@ export class InstanceAdminGetOperations
         ncMeta
           .knexConnection(MetaTable.PROJECT)
           .where(function () {
+			logger.debug('>>> Entering where()');
             this.where('deleted', false).orWhereNull('deleted');
           })
           .andWhere(function () {
+			logger.debug('>>> Entering andWhere()');
             this.where('is_snapshot', false).orWhereNull('is_snapshot');
           })
           .count('id as count')
@@ -69,9 +75,11 @@ export class InstanceAdminGetOperations
       totalUsers,
       editorCount,
     };
+	logger.debug('<<< Exiting getStats()');
   }
 
   private async getWorkspaces() {
+	logger.debug('>>> Entering getWorkspaces()');
     const ncMeta = Noco.ncMeta;
 
     const workspaces = await ncMeta.knexConnection
@@ -119,6 +127,7 @@ export class InstanceAdminGetOperations
       })
       .orderBy(`${MetaTable.WORKSPACE}.title`, 'asc');
 
+	logger.debug('<<< Exiting getWorkspaces()');
     return workspaces.map((ws: any) => ({
       ...ws,
       memberCount: Number(ws.memberCount),
@@ -127,6 +136,7 @@ export class InstanceAdminGetOperations
   }
 
   private async getBases() {
+	logger.debug('>>> Entering getBases()');
     const ncMeta = Noco.ncMeta;
 
     const bases = await ncMeta.knexConnection
@@ -167,6 +177,7 @@ export class InstanceAdminGetOperations
       })
       .orderBy(`${MetaTable.PROJECT}.title`, 'asc');
 
+	logger.debug('<<< Exiting getBases()');
     return bases.map((base: any) => ({
       ...base,
       memberCount: Number(base.memberCount),

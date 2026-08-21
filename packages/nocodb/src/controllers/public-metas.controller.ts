@@ -1,3 +1,4 @@
+const logger = new Logger('CacheMgr');
 import { Controller, Get, Param, Req, UseGuards } from '@nestjs/common';
 import { PublicMetasService } from '~/services/public-metas.service';
 import { PublicApiLimiterGuard } from '~/guards/public-api-limiter.guard';
@@ -18,6 +19,8 @@ export class PublicMetasController {
     @Req() req: NcRequest,
     @Param('sharedViewUuid') sharedViewUuid: string,
   ) {
+	logger.debug(`>>> Entering viewMetaGet(context=${context},req=${req},sharedViewUuid=${sharedViewUuid})`);
+	logger.debug(`<<< Exiting viewMetaGet(context=${context},req=${req},sharedViewUuid=${sharedViewUuid})`);
     return await this.publicMetasService.viewMetaGet(context, {
       password: req.headers?.['xc-password'] as string,
       sharedViewUuid: sharedViewUuid,
@@ -32,6 +35,8 @@ export class PublicMetasController {
     @TenantContext() context: NcContext,
     @Param('sharedBaseUuid') sharedBaseUuid: string,
   ): Promise<any> {
+	logger.debug(`>>> Entering publicSharedBaseGet(context=${context},sharedBaseUuid=${sharedBaseUuid})`);
+	logger.debug(`<<< Exiting publicSharedBaseGet(context=${context},sharedBaseUuid=${sharedBaseUuid})`);
     return await this.publicMetasService.publicSharedBaseGet(context, {
       sharedBaseUuid,
     });

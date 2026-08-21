@@ -1,4 +1,5 @@
 import type { Knex } from 'knex';
+const logger = new Logger('CacheMgr');
 import { MetaTable } from '~/utils/globals';
 
 /**
@@ -13,24 +14,34 @@ import { MetaTable } from '~/utils/globals';
  * mapping tables.
  */
 const up = async (knex: Knex) => {
+logger.debug(`>>> Entering up(knex=${knex})`);
   await detachSuspendedMappings(knex);
   await detachSuspendedTableSyncMappings(knex);
+const startTime: number = Date.now();
 
   await knex.schema.alterTable(MetaTable.SYNC_MAPPINGS, (table) => {
+	logger.info(`up(knex)=${knex}: database operation took ${Date.now() - startTime} ms`);
     table.dropColumn('status');
   });
   await knex.schema.alterTable(MetaTable.TABLE_SYNC_MAPPINGS, (table) => {
     table.dropColumn('status');
   });
+logger.debug(`<<< Exiting up(knex=${knex})`);
+logger.debug(`>>> Entering detachSuspendedTableSyncMappings(knex=${knex})`);
+logger.info(`detachSuspendedTableSyncMappings(knex)=${knex}: database operation took ${Date.now() - startTime} ms`);
+logger.debug(`<<< Exiting detachSuspendedTableSyncMappings(knex=${knex})`);
 };
 
 async function detachSuspendedMappings(knex: Knex) {
+logger.debug(`>>> Entering detachSuspendedMappings(knex=${knex})`);
   const suspended = await knex(MetaTable.SYNC_MAPPINGS)
     .select('id', 'fk_model_id')
     .where('status', 'suspended');
+	const startTime: number = Date.now();
 
   if (!suspended.length) return;
 
+logger.debug(`detachSuspendedMappings(knex=${knex}): suspended → ${suspended}`);
   const modelIds = [
     ...new Set(suspended.map((m) => m.fk_model_id).filter(Boolean)),
   ];
@@ -46,6 +57,7 @@ async function detachSuspendedMappings(knex: Knex) {
       .update({ readonly: false });
   }
 
+logger.debug(`<<< Exiting detachSuspendedMappings(knex=${knex})`);
   await knex(MetaTable.SYNC_MAPPINGS)
     .whereIn(
       'id',
@@ -66,6 +78,7 @@ async function detachSuspendedTableSyncMappings(knex: Knex) {
 
   if (!suspended.length) return;
 
+logger.debug(`detachSuspendedTableSyncMappings(knex=${knex}): suspended → ${suspended}`);
   // A sync whose MAIN mapping was suspended would survive the sweep mainless
   // and error on its next run — purge it wholesale: detach ALL its dest
   // tables (shadows included) and remove the sync + every mapping row.
@@ -119,6 +132,7 @@ async function detachSuspendedTableSyncMappings(knex: Knex) {
 }
 
 const down = async (knex: Knex) => {
+logger.debug(`>>> Entering down(knex=${knex})`);
   // The data sweep is not reversible — only the column drops are undone.
   await knex.schema.alterTable(MetaTable.SYNC_MAPPINGS, (table) => {
     table.string('status', 20).defaultTo('active');
@@ -126,6 +140,7 @@ const down = async (knex: Knex) => {
   await knex.schema.alterTable(MetaTable.TABLE_SYNC_MAPPINGS, (table) => {
     table.string('status', 20).defaultTo('active');
   });
+logger.debug(`<<< Exiting down(knex=${knex})`);
 };
 
 export { up, down };

@@ -1,3 +1,4 @@
+const logger = NcDebug.initLogger()
 import { barcodeCache } from '../components/smartsheet/grid/canvas/utils/canvas'
 import { isSharedViewRoute } from '~/utils/routeUtils'
 
@@ -41,6 +42,7 @@ export const useTheme = createSharedComposable(() => {
   })
 
   const applyTheme = (dark: boolean) => {
+	logger.debug(`>>> Entering applyTheme(dark=${dark})`);
     if (typeof document !== 'undefined') {
       document.documentElement.classList.add('theme-transition-off')
 
@@ -73,17 +75,22 @@ export const useTheme = createSharedComposable(() => {
         document.documentElement.classList.remove('theme-transition-off')
       })
     }
+	logger.debug(`<<< Exiting applyTheme(dark=${dark})`);
   }
 
   const setTheme = (theme: ThemeMode) => {
+	logger.debug(`>>> Entering setTheme(theme=${theme})`);
     selectedTheme.value = theme
 
+	logger.debug(`setTheme(theme=${theme}): selectedTheme.value → ${selectedTheme.value}`);
     if (typeof localStorage !== 'undefined') {
       localStorage.setItem('nc-theme', theme)
     }
+	logger.debug(`<<< Exiting setTheme(theme=${theme})`);
   }
 
   const toggleTheme = () => {
+	logger.debug('>>> Entering toggleTheme()');
     const nextTheme = {
       system: 'light',
       light: 'dark',
@@ -91,6 +98,7 @@ export const useTheme = createSharedComposable(() => {
     }
 
     setTheme((nextTheme[selectedTheme.value] as ThemeMode) ?? 'light')
+	logger.debug('<<< Exiting toggleTheme()');
   }
 
   /**
@@ -105,6 +113,7 @@ export const useTheme = createSharedComposable(() => {
    * @returns Color in rgba format
    */
   const convertToRgba = (color: string, opacity: number): string => {
+	logger.debug(`>>> Entering convertToRgba(color=${color},opacity=${opacity})`);
     // If already rgba, extract rgb values and apply new opacity
     if (color.startsWith('rgba')) {
       const rgbaMatch = color.match(/rgba?\(([^)]+)\)/)
@@ -152,6 +161,7 @@ export const useTheme = createSharedComposable(() => {
 
     // Fallback for unrecognized formats
     console.warn(`Unrecognized color format: ${color}`)
+	logger.debug(`<<< Exiting convertToRgba(color=${color},opacity=${opacity})`);
     return `rgba(0, 0, 0, ${opacity})`
   }
 
@@ -162,6 +172,7 @@ export const useTheme = createSharedComposable(() => {
    * @returns The actual color value (hex, rgb, or rgba)
    */
   const getColor: GetColorType = (cssVariableValue, darkCssVariableValue, opacity, options = {}) => {
+	logger.debug(`>>> Entering getColor(cssVariableValue=${cssVariableValue},darkCssVariableValue=${darkCssVariableValue},opacity=${opacity},options=${options})`);
     // In some case we want different dark mode color which does not have mapping in css variable.
     if (isDark.value) {
       cssVariableValue = darkCssVariableValue ?? cssVariableValue
@@ -212,6 +223,7 @@ export const useTheme = createSharedComposable(() => {
         baseColor = `rgba(${computedValue}, ${clampedOpacity})`
 
         colorCache.set(cacheKey, baseColor)
+	logger.debug(`<<< Exiting getColor(cssVariableValue=${cssVariableValue},darkCssVariableValue=${darkCssVariableValue},opacity=${opacity},options=${options})`);
         return baseColor
       }
     }
@@ -233,16 +245,20 @@ export const useTheme = createSharedComposable(() => {
   }
 
   const clearColorCache = () => {
+	logger.debug('>>> Entering clearColorCache()');
     colorCache.clear()
+	logger.debug('<<< Exiting clearColorCache()');
   }
 
   let initialized = false
 
   const init = () => {
+	logger.debug('>>> Entering init()');
     if (initialized || typeof window === 'undefined') return
     initialized = true
 
     const saved = localStorage.getItem('nc-theme') as ThemeMode
+	logger.debug(`init(): saved → ${saved}`);
     if (saved && ['system', 'light', 'dark'].includes(saved)) {
       selectedTheme.value = saved
     }
@@ -250,6 +266,7 @@ export const useTheme = createSharedComposable(() => {
     // Check for theme query parameter on shared views (without persisting to localStorage)
     // Use 'nc-theme' to avoid conflicts with user form fields named 'theme'
     const themeParam = route.value.query?.['nc-theme'] || route.value.query?.theme
+	logger.debug(`init(): themeParam → ${themeParam}`);
     if (isSharedViewRoute(route.value) && themeParam) {
       const queryTheme = themeParam as string
       if (['light', 'dark', 'system'].includes(queryTheme)) {
@@ -259,14 +276,17 @@ export const useTheme = createSharedComposable(() => {
 
     const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)')
     systemPreference.value = mediaQuery.matches ? 'dark' : 'light'
+	logger.debug(`init(): mediaQuery → ${mediaQuery}`);
 
     mediaQuery.addEventListener('change', (e) => {
       systemPreference.value = e.matches ? 'dark' : 'light'
     })
+	logger.debug('<<< Exiting init()');
   }
 
   // Update selectedTheme when nc-theme is changed in another tab
   const handleStorageChange = (event: StorageEvent) => {
+	logger.debug(`>>> Entering handleStorageChange(event=${event})`);
     if (event.key === 'nc-theme' && event.newValue) {
       const newTheme = event.newValue as ThemeMode
       if (['system', 'light', 'dark'].includes(newTheme) && newTheme !== selectedTheme.value) {

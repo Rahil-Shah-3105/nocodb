@@ -1,3 +1,4 @@
+const logger = NcDebug.initLogger()
 /**
  * Generic type that represents a primitive value or an object with nested properties
  * of the same type.
@@ -65,6 +66,7 @@ export function searchLike<T extends NestedObject>(array: T[], pattern: string):
   function searchRecursive(obj: NestedValue): boolean {
     // Handle null or undefined
     if (obj === null || obj === undefined) {
+	logger.debug(`>>> Entering searchRecursive(obj=${obj})`);
       return false
     }
 
@@ -84,6 +86,7 @@ export function searchLike<T extends NestedObject>(array: T[], pattern: string):
     }
 
     // Handle objects
+	logger.debug(`<<< Exiting searchRecursive(obj=${obj})`);
     return Object.values(obj).some((value) => searchRecursive(value))
   }
 

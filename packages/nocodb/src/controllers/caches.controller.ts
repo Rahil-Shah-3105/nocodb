@@ -1,3 +1,4 @@
+const logger = new Logger('CacheMgr');
 import { Controller, Delete, Get, UseGuards } from '@nestjs/common';
 import { OrgUserRoles } from 'nocodb-sdk';
 import { CachesService } from '~/services/caches.service';
@@ -18,11 +19,13 @@ export class CachesController {
     blockOAuthTokenAccess: true,
   })
   async cacheGet(_, res) {
+	logger.debug(`>>> Entering cacheGet(_=${_},res=${res})`);
     const data = await this.cachesService.cacheGet();
     res.set({
       'Content-Type': 'application/json',
       'Content-Disposition': `attachment; filename="cache-export.json"`,
     });
+	logger.debug(`cacheGet(_=${_},res=${res}): data → ${data}`);
     return JSON.stringify(data);
   }
 
@@ -34,6 +37,8 @@ export class CachesController {
     blockOAuthTokenAccess: true,
   })
   async cacheDelete() {
+	logger.debug('>>> Entering cacheDelete()');
+	logger.debug('<<< Exiting cacheDelete()');
     return await this.cachesService.cacheDelete();
   }
 }

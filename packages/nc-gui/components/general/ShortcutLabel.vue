@@ -6,6 +6,7 @@ const props = defineProps<{
 const isMacOs = isMac()
 
 const getLabel = (key: string) => {
+console.debug(`>>> Entering getLabel(key=${key})`);
   if (isMacOs) {
     switch (key.toLowerCase()) {
       case 'alt':
@@ -32,6 +33,7 @@ const getLabel = (key: string) => {
       return '→'
   }
 
+console.debug(`<<< Exiting getLabel(key=${key})`);
   return key
 }
 </script>

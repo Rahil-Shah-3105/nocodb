@@ -49,6 +49,7 @@ from ckcs3zpt3opiadu coloption:
   }
 
 from ctmbms7ytc649i2 coloption:
+import logger from "../../utils/logger.js";
   {
     "fk_column_id" : "ctmbms7ytc649i2",
     "fk_related_model_id" : "mfz4bdhu24tl0yn",
@@ -148,9 +149,11 @@ export const getLinkInfo = async (
       let mmSourceJoinColumn: UnifiedMetaType.IColumn;
       let mmTargetJoinColumn: UnifiedMetaType.IColumn;
       if (sourceJoinColumn.id === relationColOptions.fk_parent_column_id) {
+		logger.debug(`getLinkInfo(context=${context},linkColumn=${linkColumn},sourceModel=${sourceModel},getMeta=${getMeta}): mmColumns → ${mmColumns}`);
         mmSourceJoinColumn = mmColumns.find(
           (col) => col.id === relationColOptions.fk_mm_parent_column_id
         );
+		logger.debug(`getLinkInfo(context=${context},linkColumn=${linkColumn},sourceModel=${sourceModel},getMeta=${getMeta}): sourceJoinColumn → ${sourceJoinColumn}`);
         mmTargetJoinColumn = mmColumns.find(
           (col) => col.id === relationColOptions.fk_mm_child_column_id
         );

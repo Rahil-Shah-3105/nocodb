@@ -3,6 +3,7 @@ import type { NcContext } from '~/interface/config';
 import Column from '~/models/Column';
 import Noco from '~/Noco';
 import NocoCache from '~/cache/NocoCache';
+const logger = new Logger('CacheMgr');
 import { extractProps } from '~/helpers/extractProps';
 import { CacheGetType, CacheScope, MetaTable } from '~/utils/globals';
 
@@ -13,16 +14,22 @@ export default class LookupColumn implements LookupType {
   error: string;
 
   constructor(data: Partial<LookupColumn>) {
+	logger.debug(`>>> Entering constructor(data=${data})`);
     Object.assign(this, data);
+	logger.debug(`<<< Exiting constructor(data=${data})`);
   }
 
   public async getRelationColumn(context: NcContext): Promise<Column> {
+	logger.debug(`>>> Entering getRelationColumn(context=${context})`);
+	logger.info(`getRelationColumn(context=${context}): API call took ${Date.now() - _start_getRelationColumn} ms`);
     return await Column.get(context, {
       colId: this.fk_relation_column_id,
     });
   }
 
   public async getLookupColumn(context: NcContext): Promise<Column> {
+	logger.debug(`>>> Entering getLookupColumn(context=${context})`);
+	logger.debug(`<<< Exiting getLookupColumn(context=${context})`);
     return await Column.get(context, {
       colId: this.fk_lookup_column_id,
     });
@@ -33,6 +40,7 @@ export default class LookupColumn implements LookupType {
     data: Partial<LookupColumn>,
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering insert(context=${context},data=${data},ncMeta=${ncMeta})`);
     const insertObj = extractProps(data, [
       'fk_column_id',
       'fk_relation_column_id',
@@ -49,6 +57,7 @@ export default class LookupColumn implements LookupType {
 
     return this.read(context, data.fk_column_id, ncMeta).then(
       async (lookupColumn) => {
+		logger.debug(`<<< Exiting insert(context=${context},data=${data},ncMeta=${ncMeta})`);
         await NocoCache.appendToList(
           context,
           CacheScope.COL_LOOKUP,
@@ -63,6 +72,8 @@ export default class LookupColumn implements LookupType {
           `${CacheScope.COL_LOOKUP}:${data.fk_column_id}`,
         );
 
+		logger.debug(`>>> Entering read(context=${context},columnId=${columnId},ncMeta=${ncMeta})`);
+		logger.debug(`<<< Exiting read(context=${context},columnId=${columnId},ncMeta=${ncMeta})`);
         return lookupColumn;
       },
     );
@@ -104,12 +115,14 @@ export default class LookupColumn implements LookupType {
     data: Partial<LookupColumn>,
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering update(context=${context},columnId=${columnId},data=${data},ncMeta=${ncMeta})`);
     const updateObj = extractProps(data, [
       'fk_column_id',
       'fk_relation_column_id',
       'fk_lookup_column_id',
       'error',
     ]);
+	logger.debug(`<<< Exiting update(context=${context},columnId=${columnId},data=${data},ncMeta=${ncMeta})`);
 
     await ncMeta.metaUpdate(
       context.workspace_id,

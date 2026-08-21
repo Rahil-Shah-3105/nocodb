@@ -1,3 +1,4 @@
+const logger = NcDebug.initLogger()
 import {
   ClientType,
   ColumnHelper,
@@ -24,8 +25,10 @@ export interface ValidSearchQueryForColumnReturnType {
 }
 
 export function useFieldQuery() {
+logger.debug('>>> Entering useFieldQuery()');
   const baseStore = useBase()
 
+logger.debug(`useFieldQuery(): baseStore → ${baseStore}`);
   const { isMysql, isPg } = baseStore
 
   const { sqlUis } = storeToRefs(baseStore)
@@ -42,14 +45,17 @@ export function useFieldQuery() {
   // mapping view id (key) to corresponding emptyFieldQueryObj (value)
   const searchMap = useState<Record<string, FieldQueryType>>('field-query-search-map', () => ({}))
 
+logger.debug(`useFieldQuery(): searchMap → ${searchMap}`);
   // the fieldQueryObj under the current view
   const search = useState<FieldQueryType>('field-query-search', () => ({
     ...emptyFieldQueryObj,
   }))
 
+logger.debug(`useFieldQuery(): search → ${search}`);
   // retrieve the fieldQueryObj of the given view id
   // if it is not found in `searchMap`, init with emptyFieldQueryObj
   const loadFieldQuery = (id?: string, reset = false) => {
+	logger.debug(`>>> Entering loadFieldQuery(id=${id},reset=${reset})`);
     if (!id) return
 
     if (reset || !(id in searchMap.value)) {
@@ -57,8 +63,10 @@ export function useFieldQuery() {
     }
 
     search.value = searchMap.value[id]!
+	logger.debug(`<<< Exiting loadFieldQuery(id=${id},reset=${reset})`);
   }
 
+logger.debug(`useFieldQuery(): search.value → ${search.value}`);
   /**
    * @param col
    * @param query - search query
@@ -72,6 +80,7 @@ export function useFieldQuery() {
     tableMeta?: TableType,
     params: { getWhereQueryAs?: 'string' | 'object'; serializeLinkRecordSearchQuery?: boolean } = {},
   ): string | ValidSearchQueryForColumnReturnType => {
+	logger.debug(`>>> Entering getValidSearchQueryForColumn(col=${col},query=${query},tableMeta=${tableMeta},params=${params})`);
     if (!isValidValue(query)) return ''
 
     let searchQuery = query
@@ -155,8 +164,10 @@ export function useFieldQuery() {
       }
     }
 
+	logger.debug(`<<< Exiting getValidSearchQueryForColumn(col=${col},query=${query},tableMeta=${tableMeta},params=${params})`);
     return `(${col.title},eq,${searchQuery})`
   }
 
+logger.debug('<<< Exiting useFieldQuery()');
   return { search, loadFieldQuery, getValidSearchQueryForColumn }
 }

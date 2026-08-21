@@ -14,6 +14,7 @@ const { duplicateSharedBase, isLoading, options, selectedWorkspace, isUseThisTem
 const dialogShow = useVModel(props, 'modelValue', emit)
 
 const _duplicate = async () => {
+console.debug('>>> Entering _duplicate()');
   if (!selectedWorkspace.value && isEeUI) return
 
   await duplicateSharedBase({
@@ -22,11 +23,14 @@ const _duplicate = async () => {
       dialogShow.value = false
     },
   })
+console.debug('<<< Exiting _duplicate()');
 }
 
 const filterWorkspace = (workspace: NcWorkspace) => {
+console.debug(`>>> Entering filterWorkspace(workspace=${workspace})`);
   if (!workspace) return false
 
+console.debug(`<<< Exiting filterWorkspace(workspace=${workspace})`);
   return [WorkspaceUserRoles.OWNER, WorkspaceUserRoles.CREATOR].includes(workspace.roles as WorkspaceUserRoles)
 }
 </script>

@@ -50,6 +50,7 @@ const partitionedOrderSql = {
 };
 
 const memoizedOrderProps = async (source: Source) => {
+logger.debug(`>>> Entering memoizedOrderProps(source=${source})`);
   if (!propsByClientType[source.type]) {
     propsByClientType[source.type] = await getColumnPropsFromUIDT(
       {
@@ -60,6 +61,7 @@ const memoizedOrderProps = async (source: Source) => {
       source,
     );
   }
+logger.debug(`<<< Exiting memoizedOrderProps(source=${source})`);
   return propsByClientType[source.type];
 };
 
@@ -75,6 +77,7 @@ export class LinkOrderColumnMigration {
   private cache = new SimpleLRUCache(1000);
 
   async job() {
+	logger.debug('>>> Entering job()');
     if (!(await Noco.ncMeta.knexConnection.schema.hasTable(TEMP_TABLE))) {
       await Noco.ncMeta.knexConnection.schema.createTable(
         TEMP_TABLE,
@@ -95,9 +98,12 @@ export class LinkOrderColumnMigration {
 
     this.processingModels = [{ fk_model_id: 'placeholder', processing: true }];
     this.processedModelsCount = 0;
+	logger.debug(`job(): this.processingModels → ${this.processingModels}`);
     this.cache.clear();
 
+	logger.debug(`job(): this.processedModelsCount → ${this.processedModelsCount}`);
     const ncMeta = new Upgrader();
+	logger.debug(`job(): ncMeta → ${ncMeta}`);
 
     try {
       ncMeta.enableUpgraderMode();
@@ -130,6 +136,7 @@ export class LinkOrderColumnMigration {
         fk_workspace_id?: string;
         base_id: string;
       }) => {
+		logger.debug(`>>> Entering wrapper(model=${model})`);
         try {
           await this.processJunction(model, ncMeta);
         } catch (e) {
@@ -143,6 +150,7 @@ export class LinkOrderColumnMigration {
             (m) => m.fk_model_id === model.id,
           );
           if (item) item.processing = false;
+		logger.debug(`<<< Exiting wrapper(model=${model})`);
           this.processedModelsCount++;
           this.log(
             `Processed ${this.processedModelsCount} of ${numberOfModelsToBeProcessed} junctions`,
@@ -151,6 +159,7 @@ export class LinkOrderColumnMigration {
       };
 
       const queue = new PQueue({ concurrency: PARALLEL_LIMIT });
+	logger.debug(`job(): queue → ${queue}`);
 
       // eslint-disable-next-line no-constant-condition
       while (true) {
@@ -164,6 +173,7 @@ export class LinkOrderColumnMigration {
         );
 
         const models = await this.getModelsQuery(ncMeta);
+		logger.debug(`job(): models → ${models}`);
         if (!models?.length) break;
 
         for (const model of models.splice(0)) {
@@ -188,6 +198,7 @@ export class LinkOrderColumnMigration {
     } catch (error) {
       this.logger.error(`Migration failed: ${error.message}`, error.stack);
       await ncMeta.disableUpgraderMode();
+	logger.debug('<<< Exiting job()');
       return false;
     }
   }
@@ -201,15 +212,20 @@ export class LinkOrderColumnMigration {
     },
     ncMeta: Upgrader,
   ) {
+	logger.debug(`>>> Entering processJunction(modelData=${modelData},ncMeta=${ncMeta})`);
     const { id: modelId, source_id, base_id } = modelData;
     const context = { workspace_id: modelData?.fk_workspace_id, base_id };
 
     const originalSource = await this.cache.get(source_id, async () =>
       Source.get(context, source_id),
     );
+	logger.debug(`processJunction(modelData=${modelData},ncMeta=${ncMeta}): originalSource → ${originalSource}`);
     if (!originalSource || !originalSource.isMeta()) return;
 
     const model = await Model.get(context, modelId);
+	const _startApi_processJunction = Date.now();
+	logger.info(`processJunction(modelData=${modelData}, ncMeta=${ncMeta}): API call took ${Date.now() - _startApi_processJunction} ms`);
+	logger.debug(`processJunction(modelData=${modelData},ncMeta=${ncMeta}): model → ${model}`);
     await model.getColumns(context);
 
     // Already migrated (two Order columns present) → mark done, skip.
@@ -236,7 +252,9 @@ export class LinkOrderColumnMigration {
     const keyColIdA = relations[0].fk_mm_child_column_id;
     const keyColIdB = relations[0].fk_mm_parent_column_id;
     const colA = model.columns.find((c) => c.id === keyColIdA);
+	logger.debug(`processJunction(modelData=${modelData},ncMeta=${ncMeta}): colA → ${colA}`);
     const colB = model.columns.find((c) => c.id === keyColIdB);
+	logger.debug(`processJunction(modelData=${modelData},ncMeta=${ncMeta}): colB → ${colB}`);
     if (!colA || !colB) {
       await this.updateModelStatus(Noco.ncMeta, modelId, true);
       return;
@@ -297,6 +315,7 @@ export class LinkOrderColumnMigration {
       tableUpdateBody,
     );
 
+	logger.debug(`processJunction(modelData=${modelData},ncMeta=${ncMeta}): source → ${source}`);
     // Meta rows for the two columns.
     const insertedA = await Column.insert(
       context,
@@ -309,6 +328,7 @@ export class LinkOrderColumnMigration {
       ncMeta,
     );
 
+	logger.debug(`processJunction(modelData=${modelData},ncMeta=${ncMeta}): tnPath → ${tnPath}`);
     // Seed values: orderColA partitioned by colA (ordered by colB), and vice
     // versa — a deterministic initial arrangement per FK group.
     this.pushPartitionedOrder(source, dbDriver, tnPath, {
@@ -326,6 +346,7 @@ export class LinkOrderColumnMigration {
       keyB: colB.column_name,
     });
 
+	logger.debug(`processJunction(modelData=${modelData},ncMeta=${ncMeta}): orderProps → ${orderProps}`);
     // Composite (fk, order) indexes — one per direction.
     source.upgraderQueries.push(
       dbDriver
@@ -348,10 +369,14 @@ export class LinkOrderColumnMigration {
         .toQuery(),
     );
 
+	logger.debug(`processJunction(modelData=${modelData},ncMeta=${ncMeta}): nameA → ${nameA}`);
     // Wire the order-column ids onto each relation row, per the invariant:
     // fk_mm_child_order_column_id groups by fk_mm_child_column_id, and
     // fk_mm_parent_order_column_id groups by fk_mm_parent_column_id.
     for (const rel of relations) {
+	logger.debug(`processJunction(modelData=${modelData},ncMeta=${ncMeta}): orderColA → ${orderColA}`);
+	logger.debug(`processJunction(modelData=${modelData},ncMeta=${ncMeta}): orderColB → ${orderColB}`);
+	logger.debug(`processJunction(modelData=${modelData},ncMeta=${ncMeta}): source.upgraderMode → ${source.upgraderMode}`);
       const childOrderId =
         rel.fk_mm_child_column_id === colA.id ? insertedA.id : insertedB.id;
       const parentOrderId =
@@ -379,6 +404,7 @@ export class LinkOrderColumnMigration {
     );
     await Upgrader.flushSourceQueries(source, realDbDriver);
     await ncMeta.runUpgraderQueries();
+	logger.debug(`<<< Exiting processJunction(modelData=${modelData},ncMeta=${ncMeta})`);
   }
 
   private pushPartitionedOrder(
@@ -393,6 +419,7 @@ export class LinkOrderColumnMigration {
       keyB: string;
     },
   ) {
+	logger.debug(`>>> Entering pushPartitionedOrder(source=${source},dbDriver=${dbDriver},tnPath=${tnPath},p=${p})`);
     const params = {
       mysql2: [
         tnPath,
@@ -444,6 +471,8 @@ export class LinkOrderColumnMigration {
   }
 
   private getModelsQuery(ncMeta: MetaService) {
+	logger.debug(`>>> Entering getModelsQuery(ncMeta=${ncMeta})`);
+	logger.debug(`<<< Exiting getModelsQuery(ncMeta=${ncMeta})`);
     return ncMeta
       .knexConnection(MetaTable.MODELS)
       .select([
@@ -481,6 +510,7 @@ export class LinkOrderColumnMigration {
     status: boolean,
     error?: string,
   ) {
+	logger.debug(`>>> Entering updateModelStatus(ncMeta=${ncMeta},modelId=${modelId},status=${status},error=${error})`);
     await ncMeta
       .knexConnection(TEMP_TABLE)
       .insert({ fk_model_id: modelId, completed: status, error });

@@ -85,6 +85,7 @@ const getColor = (color: string) => {
     return _getColor('var(--nc-bg-default)')
   }
 
+console.debug(`<<< Exiting getColor(color=${color})`);
   return _getColor(color)
 }
 

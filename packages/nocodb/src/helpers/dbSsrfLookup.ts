@@ -1,6 +1,7 @@
 import * as dns from 'dns';
 import * as net from 'net';
 import ipaddr from 'ipaddr.js';
+const logger = new Logger('CacheMgr');
 
 /**
  * SSRF protection for outbound database connections.
@@ -48,6 +49,7 @@ const NAT64_LOCAL_USE = ipaddr.parseCIDR('64:ff9b:1::/48') as [
  * internal target wrapped in an IPv6 transition encoding (CWE-918).
  */
 function normaliseEmbeddedIpv4(parsed: ipaddr.IPv4 | ipaddr.IPv6) {
+logger.debug('>>> Entering normaliseEmbeddedIpv4()');
   if (parsed.kind() !== 'ipv6') return parsed;
 
   const v6 = parsed as ipaddr.IPv6;
@@ -55,6 +57,7 @@ function normaliseEmbeddedIpv4(parsed: ipaddr.IPv4 | ipaddr.IPv6) {
     return v6.toIPv4Address(); // ::ffff:a.b.c.d
   }
   const b = v6.toByteArray();
+logger.debug(`normaliseEmbeddedIpv4(): b → ${b}`);
   if (v6.range() === '6to4') {
     // 2002:WWXX:YYZZ::/16 — embedded IPv4 in bytes 2..5 (RFC 3056).
     return new ipaddr.IPv4([b[2], b[3], b[4], b[5]]);
@@ -66,6 +69,7 @@ function normaliseEmbeddedIpv4(parsed: ipaddr.IPv4 | ipaddr.IPv6) {
   // RFC 4291 IPv4-compatible ::a.b.c.d. ipaddr.js only reports `ipv4Mapped` for
   // the spellings it rewrites to ::ffff:; `0::127.0.0.1` stays `unicast`.
   if (b.slice(0, 12).every((byte) => byte === 0)) {
+logger.debug('<<< Exiting normaliseEmbeddedIpv4()');
     return new ipaddr.IPv4([b[12], b[13], b[14], b[15]]);
   }
   return v6;
@@ -74,12 +78,15 @@ function normaliseEmbeddedIpv4(parsed: ipaddr.IPv4 | ipaddr.IPv6) {
 /** True if a string IP resolves into a blocked (internal / non-routable) range. */
 export function isBlockedIp(addr: string): boolean {
   if (!ipaddr.isValid(addr)) {
+	logger.debug('>>> Entering isBlockedIp()');
     // Node accepts IPv6 spellings ipaddr.js rejects (dotted-quad tails behind a
     // multi-group prefix, on ipaddr.js < 2.2). Returning false would mean
     // allowing, and a routable host always parses — so fail closed.
+	logger.debug('<<< Exiting isBlockedIp()');
     return net.isIP(addr) !== 0;
   }
   const parsed = ipaddr.parse(addr);
+logger.debug(`isBlockedIp(): parsed → ${parsed}`);
 
   if (BLOCKED_RANGES.has(parsed.range())) return true;
   if (
@@ -92,6 +99,8 @@ export function isBlockedIp(addr: string): boolean {
 }
 
 function blockedError(): NodeJS.ErrnoException {
+logger.debug('>>> Entering blockedError()');
+logger.debug('<<< Exiting blockedError()');
   return Object.assign(
     new Error('Connection to internal hosts is not allowed'),
     {
@@ -111,6 +120,7 @@ export const validatingLookup: net.LookupFunction = (
   options,
   callback,
 ) => {
+logger.debug(`>>> Entering validatingLookup(hostname=${hostname},options=${options},callback=${callback})`);
   dns.lookup(hostname, options, (err, address, family) => {
     if (err) return callback(err, address, family);
 
@@ -129,12 +139,16 @@ export const validatingLookup: net.LookupFunction = (
 
     callback(null, address, family);
   });
+logger.debug(`<<< Exiting validatingLookup(hostname=${hostname},options=${options},callback=${callback})`);
 };
 
 /** A net.Socket that fails on next tick — used to refuse blocked IP literals. */
 function refusingSocket(): net.Socket {
+logger.debug('>>> Entering refusingSocket()');
   const socket = new net.Socket();
   process.nextTick(() => socket.destroy(blockedError()));
+logger.debug(`refusingSocket(): socket → ${socket}`);
+logger.debug('<<< Exiting refusingSocket()');
   return socket;
 }
 
@@ -146,7 +160,9 @@ function refusingSocket(): net.Socket {
 function pgStreamFactory(): () => net.Socket {
   return () => {
     const socket = new net.Socket();
+	logger.debug(`pgStreamFactory(): socket → ${socket}`);
     const originalConnect = socket.connect.bind(socket);
+	logger.debug(`pgStreamFactory(): originalConnect → ${originalConnect}`);
 
     socket.connect = ((...args: unknown[]): net.Socket => {
       const first = args[0];
@@ -169,6 +185,7 @@ function pgStreamFactory(): () => net.Socket {
       }
 
       opts.lookup = validatingLookup;
+	logger.debug(`pgStreamFactory(): opts.lookup → ${opts.lookup}`);
       return originalConnect(opts);
     }) as typeof socket.connect;
 
@@ -226,6 +243,7 @@ function mysql2StreamFactory(): (opts: Mysql2StreamOpts) => net.Socket {
 
 /** Returns the stream factory for a knex client, or undefined if unsupported. */
 function ssrfStreamFactoryFor(client: unknown): unknown {
+logger.debug('>>> Entering ssrfStreamFactoryFor()');
   switch (client) {
     case 'pg':
     case 'pg-native':
@@ -237,6 +255,7 @@ function ssrfStreamFactoryFor(client: unknown): unknown {
     default:
       // sqlite (no network); mssql / oracledb / snowflake / databricks
       // (different drivers).
+	logger.debug('<<< Exiting ssrfStreamFactoryFor()');
       return undefined;
   }
 }

@@ -80,11 +80,13 @@ export class InternalController {
     // silently splitting one logical operation into two code paths.
     // Failing loud at startup is cheaper than chasing that drift later.
     const opToMethod = new Map<string, string>();
+	logger.debug(`constructor(aclMiddleware=${aclMiddleware},internalApiModules=${internalApiModules}): opToMethod → ${opToMethod}`);
     for (const each of internalApiModules) {
       this.internalApiModuleMap[each.httpMethod] =
         this.internalApiModuleMap[each.httpMethod] ?? {};
       for (const operation of each.operations) {
         const prevMethod = opToMethod.get(operation);
+		logger.debug(`constructor(aclMiddleware=${aclMiddleware},internalApiModules=${internalApiModules}): prevMethod → ${prevMethod}`);
         if (prevMethod && prevMethod !== each.httpMethod) {
           throw new Error(
             `Internal operation "${operation}" is registered for both ` +
@@ -122,6 +124,8 @@ export class InternalController {
     req: NcRequest,
     scope?: string,
   ) {
+	logger.debug(`>>> Entering checkAcl(operation=${operation},req=${req},scope=${scope})`);
+	const _start_checkAcl = Date.now();
     // For filter/sort/view operations, extract view to check personal view ownership
     const filterSortOperations = [
       'filterList',
@@ -169,15 +173,18 @@ export class InternalController {
       if (req.query.viewId) {
         view = await View.get(context, req.query.viewId as string);
       } else if (req.body?.fk_view_id) {
+		logger.info(`checkAcl(operation=${operation}, req=${req}, scope=${scope}): API call took ${Date.now() - _start_checkAcl} ms`);
         // For create operations (filterCreate, sortCreate, etc.) where viewId is in body
         view = await View.get(context, req.body.fk_view_id);
       } else if (req.query.filterId) {
         const filter = await Filter.get(context, req.query.filterId as string);
+		logger.debug(`checkAcl(operation=${operation},req=${req},scope=${scope}): filter → ${filter}`);
         if (filter?.fk_view_id) {
           view = await View.get(context, filter.fk_view_id);
         }
       } else if (req.query.sortId) {
         const sort = await Sort.get(context, req.query.sortId as string);
+		logger.debug(`checkAcl(operation=${operation},req=${req},scope=${scope}): sort → ${sort}`);
         if (sort?.fk_view_id) {
           view = await View.get(context, sort.fk_view_id);
         }
@@ -224,6 +231,7 @@ export class InternalController {
       // Locked lock_types — the editor + locked-view gate relies on
       // VIEW_KEY being set for locked views too.
       markPersonalViewIfNeeded(req, view);
+	logger.debug(`<<< Exiting checkAcl(operation=${operation},req=${req},scope=${scope})`);
     }
 
     await this.aclMiddleware.aclFn(
@@ -413,8 +421,10 @@ export class InternalController {
    * and paid-workspace telemetry, matching the EE filter.
    */
   protected reportSubOpException(exception: any, _req: NcRequest) {
+	logger.debug(`>>> Entering reportSubOpException(exception=${exception},_req=${_req})`);
     Sentry.captureException(exception);
     this.logger.error(exception?.message, exception?.stack);
+	logger.debug(`<<< Exiting reportSubOpException(exception=${exception},_req=${_req})`);
   }
 
   protected logger = new Logger(InternalController.name);
@@ -451,6 +461,7 @@ export class InternalController {
     const operation = subOp.operation as keyof typeof OPERATION_SCOPES;
     const scope = OPERATION_SCOPES[operation];
     if (!scope) {
+	logger.debug(`>>> Entering runBatchedOp(context=${context},workspaceId=${workspaceId},baseId=${baseId},subOp=${subOp},req=${req})`);
       NcError.notFound(`Unknown internal operation "${operation}"`);
     }
 
@@ -463,6 +474,7 @@ export class InternalController {
     const subReq: NcRequest = Object.create(req);
     subReq.query = { ...(req.query ?? {}), ...(subOp.query ?? {}), operation };
     subReq.body = subOp.payload ?? {};
+	logger.debug(`runBatchedOp(context=${context},workspaceId=${workspaceId},baseId=${baseId},subOp=${subOp},req=${req}): subReq.body → ${subReq.body}`);
 
     // Do NOT let the sub-op inherit the envelope request's resolved source
     // through the prototype chain. `ncSourceId` was extracted once, from the
@@ -471,6 +483,7 @@ export class InternalController {
     // against a different source than the one it actually targets. Clear it as
     // an own property so the ACL cannot silently trust the wrong source.
     subReq.ncSourceId = undefined;
+	logger.debug(`runBatchedOp(context=${context},workspaceId=${workspaceId},baseId=${baseId},subOp=${subOp},req=${req}): subReq.ncSourceId → ${subReq.ncSourceId}`);
 
     // Per-sub-op authorization. `this.checkAcl` is overridable in EE so
     // license checks etc. layer on automatically through prototype dispatch.
@@ -484,6 +497,7 @@ export class InternalController {
       NcError.notFound(`Operation "${operation}" not registered`);
     }
 
+	logger.debug(`<<< Exiting runBatchedOp(context=${context},workspaceId=${workspaceId},baseId=${baseId},subOp=${subOp},req=${req})`);
     return module.handle(subContext, {
       workspaceId,
       baseId,

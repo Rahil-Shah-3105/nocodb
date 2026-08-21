@@ -1,6 +1,7 @@
 import { ColumnType, FilterType } from './Api';
 import { extractFilterFromXwhere } from './filterHelpers_old';
 import UITypes from './UITypes';
+import logger from "../utils/logger.js";
 
 export const testExtractFilterFromXwhere = (
   title: string,
@@ -10,6 +11,7 @@ export const testExtractFilterFromXwhere = (
     throwErrorIfInvalid?: boolean
   ) => { filters?: FilterType[]; errors?: any }
 ) => {
+logger.debug(`>>> Entering testExtractFilterFromXwhere(title=${title},extractFilterFromXwhere=${extractFilterFromXwhere})`);
   describe(title, () => {
     describe('extractFilterFromXwhere', () => {
       it('will parse simple query', async () => {
@@ -255,6 +257,7 @@ export const testExtractFilterFromXwhere = (
       });
 
       describe('json', () => {
+		logger.debug(`<<< Exiting testExtractFilterFromXwhere(title=${title},extractFilterFromXwhere=${extractFilterFromXwhere})`);
         // JSON cannot have filter atm
       });
     });

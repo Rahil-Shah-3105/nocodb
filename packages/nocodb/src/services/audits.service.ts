@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { UITypes } from 'nocodb-sdk';
 import type { NcContext } from '~/interface/config';
+const logger = new Logger('CacheMgr');
 import { AppHooksListenerService } from '~/services/app-hooks-listener.service';
 import { Audit, PresignedUrl } from '~/models';
 import { AppHooksService } from '~/services/app-hooks/app-hooks.service';
@@ -22,11 +23,14 @@ export class AuditsService {
       retentionLimit?: number;
     },
   ) {
+	logger.debug(`>>> Entering recordAuditList(context=${context},param=${param})`);
     const audits = await Audit.recordAuditList(context, param);
 
+	logger.debug(`recordAuditList(context=${context},param=${param}): audits → ${audits}`);
     for (const audit of audits.list) {
       try {
         const details = JSON.parse(audit.details || '{}');
+		logger.debug(`recordAuditList(context=${context},param=${param}): details → ${details}`);
         const { column_meta, data, old_data } = details as {
           column_meta: Record<
             string,
@@ -50,6 +54,7 @@ export class AuditsService {
                       filename: item.title,
                     });
                   } catch (e) {}
+				logger.error(`Exception in recordAuditList(context=${context},param=${param}): ${(e as Error).message}`, e);
                 },
                 15,
               );
@@ -76,6 +81,7 @@ export class AuditsService {
       } catch (e) {}
     }
 
+	logger.debug(`<<< Exiting recordAuditList(context=${context},param=${param})`);
     return audits;
   }
 }

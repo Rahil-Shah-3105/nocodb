@@ -1,3 +1,4 @@
+const logger = NcDebug.initLogger()
 /**
  * Polls a getter function until it returns a truthy value or meets a condition
  * @param getter - Function that returns the value to check
@@ -19,8 +20,11 @@ export async function waitForValueExists<T>(
     const startTime = Date.now()
 
     const checkValue = () => {
+	logger.debug('>>> Entering checkValue()');
       const value = getter()
       const isComplete = condition ? condition(value) : !!value
+	logger.debug(`checkValue(): value → ${value}`);
+	logger.debug(`checkValue(): isComplete → ${isComplete}`);
 
       if (isComplete) {
         resolve(value)
@@ -34,6 +38,7 @@ export async function waitForValueExists<T>(
       }
 
       setTimeout(checkValue, interval)
+	logger.debug('<<< Exiting checkValue()');
     }
 
     checkValue()

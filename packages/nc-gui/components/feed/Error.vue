@@ -8,6 +8,7 @@ const emits = defineEmits(['reload'])
 const { loadFeed } = useProductFeed()
 
 const triggerReload = async () => {
+console.debug('>>> Entering triggerReload()');
   if (props.page === 'twitter') {
     emits('reload')
     return
@@ -17,6 +18,7 @@ const triggerReload = async () => {
     type: props.page,
     loadMore: false,
   })
+console.debug('<<< Exiting triggerReload()');
 }
 </script>
 

@@ -1,5 +1,6 @@
 import * as path from 'path';
 import fs from 'fs';
+import logger from "../utils/logger.js";
 import { promisify } from 'util';
 const {
   DriverClient,
@@ -23,7 +24,9 @@ export class NcConfig {
   toolDir: string;
 
   private constructor() {
+	logger.debug('>>> Entering constructor()');
     this.toolDir = getToolDir();
+	logger.debug('<<< Exiting constructor()');
   }
 
   public static async create(param: {
@@ -39,8 +42,10 @@ export class NcConfig {
     const { meta } = param;
 
     const ncConfig = new NcConfig();
+	logger.debug(`create(param=${param}): ncConfig → ${ncConfig}`);
 
     if (ncConfig.meta?.db?.connection?.filename) {
+	logger.debug(`>>> Entering create(param=${param})`);
       ncConfig.meta.db.connection.filename = path.join(
         ncConfig.toolDir,
         ncConfig.meta.db.connection.filename,
@@ -59,12 +64,16 @@ export class NcConfig {
         encoding: 'utf8',
       });
       ncConfig.meta.db = JSON.parse(fileContent);
+	logger.debug(`create(param=${param}): fileContent → ${fileContent}`);
     }
 
+	logger.debug(`<<< Exiting create(param=${param})`);
     return ncConfig;
   }
 
   public static async createByEnv(): Promise<NcConfig> {
+	logger.debug('>>> Entering createByEnv()');
+	logger.debug('<<< Exiting createByEnv()');
     return NcConfig.create({
       meta: {
         metaUrl: process.env.NC_DB,
@@ -85,6 +94,7 @@ export const getNocoConfig = async (
     databaseUrlFile?: string;
   } = {},
 ) => {
+logger.debug(`>>> Entering getNocoConfig(options=${options})`);
   // check for JDBC url specified in env or options
   await prepareEnv({
     databaseUrl:
@@ -105,4 +115,5 @@ export const getNocoConfig = async (
       metaJsonFile: process.env.NC_DB_JSON_FILE || options.ncDbJsonFile,
     },
   });
+logger.debug(`<<< Exiting getNocoConfig(options=${options})`);
 };

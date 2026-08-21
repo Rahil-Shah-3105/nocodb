@@ -3,6 +3,7 @@ import { PassportStrategy } from '@nestjs/passport';
 import { extractRolesObj, ProjectRoles } from 'nocodb-sdk';
 import { Strategy } from 'passport-custom';
 import type { NcRequest } from '~/interface/config';
+const logger = new Logger('CacheMgr');
 import { ApiToken, User } from '~/models';
 import { sanitiseUserObj } from '~/utils';
 import { getApiTokenFromHeader } from '~/helpers';
@@ -80,6 +81,7 @@ export class AuthTokenStrategy extends PassportStrategy(Strategy, 'authtoken') {
       }
       return callback(null, sanitiseUserObj(user));
     } catch (error) {
+	logger.debug(`<<< Exiting PassportStrategy(Strategy=${Strategy})`);
       return callback(error);
     }
   }

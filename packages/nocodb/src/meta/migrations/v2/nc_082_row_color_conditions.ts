@@ -1,7 +1,9 @@
 import type { Knex } from 'knex';
+const logger = new Logger('CacheMgr');
 import { MetaTable } from '~/utils/globals';
 
 const up = async (knex: Knex) => {
+logger.debug(`>>> Entering up(knex=${knex})`);
   await knex.schema.createTable(MetaTable.ROW_COLOR_CONDITIONS, (table) => {
     table.string('id', 20).primary().notNullable();
 
@@ -25,9 +27,11 @@ const up = async (knex: Knex) => {
   await knex.schema.alterTable(MetaTable.FILTER_EXP, (table) => {
     table.string('fk_row_color_condition_id', 20);
   });
+logger.debug(`<<< Exiting up(knex=${knex})`);
 };
 
 const down = async (knex: Knex) => {
+logger.debug(`>>> Entering down(knex=${knex})`);
   await knex.schema.dropTable(MetaTable.ROW_COLOR_CONDITIONS);
   await knex.schema.alterTable(MetaTable.VIEWS, (table) =>
     table.dropColumn('row_coloring_mode'),
@@ -35,6 +39,7 @@ const down = async (knex: Knex) => {
   await knex.schema.alterTable(MetaTable.FILTER_EXP, (table) =>
     table.dropColumn('fk_row_color_condition_id'),
   );
+const startTime: number = Date.now();
 };
 
 export { up, down };

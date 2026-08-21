@@ -1,3 +1,4 @@
+const logger = new Logger('CacheMgr');
 import {
   Body,
   Controller,
@@ -30,6 +31,8 @@ export class ApiTokensController {
     blockOAuthTokenAccess: true,
   })
   async apiTokenList(@Req() req: NcRequest) {
+	logger.debug(`>>> Entering apiTokenList(req=${req})`);
+	logger.debug(`<<< Exiting apiTokenList(req=${req})`);
     return new PagedResponseImpl(
       await this.apiTokensService.apiTokenList({ userId: req['user'].id, req }),
     );
@@ -49,6 +52,7 @@ export class ApiTokensController {
     @Param('baseId') baseId: string,
     @Body() body,
   ) {
+	logger.debug(`>>> Entering apiTokenCreate(req=${req},baseId=${baseId},body=${body})`);
     return await this.apiTokensService.apiTokenCreate({
       tokenBody: body,
       userId: req['user'].id,

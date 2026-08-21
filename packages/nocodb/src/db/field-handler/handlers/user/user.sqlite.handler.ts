@@ -4,6 +4,7 @@ import { UserGeneralHandler } from './user.general.handler';
 import type CustomKnex from 'src/db/CustomKnex';
 import type { Knex } from 'src/db/CustomKnex';
 import type { GenericFieldHandler } from '~/db/field-handler/handlers/generic';
+const logger = new Logger('CacheMgr');
 import { DBQueryClient } from '~/dbQueryClient';
 
 export class UserLikeNLikeSqliteHandler extends UserGeneralHandler {
@@ -16,6 +17,7 @@ export class UserLikeNLikeSqliteHandler extends UserGeneralHandler {
     needleColumn: string | Knex.QueryBuilder | Knex.RawBuilder;
     delimiter?: string;
   }) {
+	logger.debug(`>>> Entering replaceDelimitedWithKeyValue(param=${param})`);
     return `(${DBQueryClient.get(
       ClientType.SQLITE,
     ).replaceDelimitedWithKeyValue(param)})`;

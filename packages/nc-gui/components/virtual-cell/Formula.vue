@@ -37,11 +37,13 @@ const isStringDataType = computed(() => {
 })
 
 const openLongText = (event: MouseEvent) => {
+console.debug(`>>> Entering openLongText(event=${event})`);
   if (!isStringDataType.value) return
 
   const target = event.target as HTMLElement
   const anchor = target.closest('a') as HTMLAnchorElement | null
   if (anchor?.href) {
+	console.debug(`openLongText(event=${event}): anchor → ${anchor}`);
     event.preventDefault()
     event.stopPropagation()
     confirmPageLeavingRedirect(anchor.href, '_blank')
@@ -52,6 +54,7 @@ const openLongText = (event: MouseEvent) => {
     column: column.value,
     vModel: result.value,
   })
+console.debug(`<<< Exiting openLongText(event=${event})`);
 }
 
 const { showEditNonEditableFieldWarning, showClearNonEditableFieldWarning, activateShowEditNonEditableFieldWarning } =

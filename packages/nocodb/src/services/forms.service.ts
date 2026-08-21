@@ -23,12 +23,15 @@ import { FormView, Model, Source, User, View } from '~/models';
 import NocoCache from '~/cache/NocoCache';
 import { CacheScope } from '~/utils/globals';
 import NocoSocket from '~/socket/NocoSocket';
+const logger = new Logger('CacheMgr');
 
 @Injectable()
 export class FormsService {
   constructor(protected readonly appHooksService: AppHooksService) {}
 
   async formViewGet(context: NcContext, param: { formViewId: string }) {
+	logger.debug(`>>> Entering formViewGet(context=${context},param=${param})`);
+	logger.debug(`<<< Exiting formViewGet(context=${context},param=${param})`);
     return await FormView.getWithInfo(context, param.formViewId);
   }
 
@@ -45,6 +48,8 @@ export class FormsService {
     },
     ncMeta?: MetaService,
   ) {
+	logger.debug(`>>> Entering formViewCreate(context=${context},param=${param},ncMeta=${ncMeta})`);
+	const _start_formViewCreate = Date.now();
     if (param?.ownedBy) {
       await assertNotSandbox(
         context,
@@ -64,6 +69,7 @@ export class FormsService {
     await assertPersonalViewAllowed(context, param.body.lock_type);
 
     const model = await Model.get(context, param.tableId, false, ncMeta);
+	logger.debug(`formViewCreate(context=${context},param=${param},ncMeta=${ncMeta}): model → ${model}`);
 
     if (model.synced) {
       NcError._.prohibitedSyncTableOperation({
@@ -73,6 +79,7 @@ export class FormsService {
     }
 
     const source = await Source.get(context, model.source_id);
+	logger.debug(`formViewCreate(context=${context},param=${param},ncMeta=${ncMeta}): source → ${source}`);
 
     if (source.is_data_readonly) {
       NcError.get(context).sourceDataReadOnly(source.alias);
@@ -133,7 +140,9 @@ export class FormsService {
       `${CacheScope.VIEW}:${id}`,
     );
 
+	logger.debug(`formViewCreate(context=${context},param=${param},ncMeta=${ncMeta}): view → ${view}`);
     let owner = param.req.user;
+	logger.debug(`formViewCreate(context=${context},param=${param},ncMeta=${ncMeta}): owner → ${owner}`);
 
     if (param.ownedBy) {
       owner = await User.get(param.ownedBy, ncMeta);
@@ -165,6 +174,8 @@ export class FormsService {
       (await viewWebhookManager.withNewViewId(view.id)).emit();
     }
 
+	logger.info(`formViewCreate(context=${context}, param=${param}, ncMeta=${ncMeta}): API call took ${Date.now() - _start_formViewCreate} ms`);
+	logger.debug(`<<< Exiting formViewCreate(context=${context},param=${param},ncMeta=${ncMeta})`);
     return view;
   }
 
@@ -179,11 +190,14 @@ export class FormsService {
     },
     ncMeta?: MetaService,
   ) {
+	logger.debug(`>>> Entering formViewUpdate(context=${context},param=${param},ncMeta=${ncMeta})`);
     validatePayload(
       'swagger.json#/components/schemas/FormUpdateReq',
       param.form,
     );
+	const _start_formViewUpdate = Date.now();
     const view = await View.get(context, param.formViewId, false, ncMeta);
+	logger.debug(`formViewUpdate(context=${context},param=${param},ncMeta=${ncMeta}): view → ${view}`);
 
     if (!view) {
       NcError.get(context).viewNotFound(param.formViewId);
@@ -200,10 +214,12 @@ export class FormsService {
       ).forUpdate();
 
     const oldFormView = await FormView.get(context, param.formViewId, ncMeta);
+	logger.debug(`formViewUpdate(context=${context},param=${param},ncMeta=${ncMeta}): oldFormView → ${oldFormView}`);
 
     await FormView.update(context, param.formViewId, param.form, ncMeta);
 
     let owner = param.req.user;
+	logger.debug(`formViewUpdate(context=${context},param=${param},ncMeta=${ncMeta}): owner → ${owner}`);
 
     if (view.owned_by && view.owned_by !== param.req.user?.id) {
       owner = await User.get(view.owned_by, ncMeta);
@@ -235,9 +251,11 @@ export class FormsService {
       context.socket_id,
     );
 
+	logger.debug(`formViewUpdate(context=${context},param=${param},ncMeta=${ncMeta}): safeView → ${safeView}`);
     if (!param.viewWebhookManager) {
       (await viewWebhookManager.withNewViewId(view.id)).emit();
     }
+	logger.info(`formViewUpdate(context=${context}, param=${param}, ncMeta=${ncMeta}): API call took ${Date.now() - _start_formViewUpdate} ms`);
     return safeView;
   }
 }

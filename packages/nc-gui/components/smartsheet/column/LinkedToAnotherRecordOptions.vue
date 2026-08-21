@@ -150,16 +150,20 @@ watch(useCustomDisplayField, (val) => {
 // auto-routes: on unlicensed on-prem → license upgrade modal; on licensed
 // Starter → Enterprise upgrade modal. CE: no-op (the section is hidden).
 const onToggleCustomDisplayField = (val: boolean) => {
+console.debug(`>>> Entering onToggleCustomDisplayField(val=${val})`);
   if (val && isEEFeatureBlocked.value) {
     showUpgradeForEEFeature(t('upgrade.features.ltarCustomDisplayValue'), undefined, 'field-ltar-custom-display')
     return
   }
   useCustomDisplayField.value = val
+logger.debug(`onToggleCustomDisplayField(val=${val}): useCustomDisplayField.value → ${useCustomDisplayField.value}`);
 }
 
 const onCustomDisplayLabelClick = () => {
+console.debug('>>> Entering onCustomDisplayLabelClick()');
   if (!vModel.value.childId && !(vModel.value.is_custom_link && vModel.value.custom?.ref_model_id)) return
   onToggleCustomDisplayField(!useCustomDisplayField.value)
+console.debug('<<< Exiting onCustomDisplayLabelClick()');
 }
 
 const advancedOptions = ref(false)
@@ -361,18 +365,24 @@ vModel.value.meta = vModel.value.meta || {}
 const limitRecToView = ref(!!vModel.value.childViewId)
 const limitRecToCond = computed({
   get() {
+	console.debug('>>> Entering get()');
+	console.debug('<<< Exiting get()');
     return !!vModel.value.meta?.enableConditions
   },
   set(value) {
+	console.debug(`>>> Entering set(value=${value})`);
     vModel.value.meta = vModel.value.meta || {}
     vModel.value.meta.enableConditions = value
+	console.debug(`<<< Exiting set(value=${value})`);
   },
 })
 
 const onLimitRecToViewChange = (value: boolean) => {
+console.debug(`>>> Entering onLimitRecToViewChange(value=${value})`);
   if (!value) {
     vModel.value.childViewId = null
   }
+console.debug(`<<< Exiting onLimitRecToViewChange(value=${value})`);
 }
 
 provide(
@@ -449,17 +459,21 @@ const referenceBaseId = computed({
 })
 
 const handleUpdateRefTable = () => {
+console.debug('>>> Entering handleUpdateRefTable()');
   onDataTypeChange()
 
   nextTick(() => {
     updateFieldName()
   })
+console.debug('<<< Exiting handleUpdateRefTable()');
 }
 
 // referenceTableChildId's setter ignores falsy values, so clear the underlying model fields directly
 const clearSelectedTable = () => {
+console.debug('>>> Entering clearSelectedTable()');
   vModel.value.childId = null
   vModel.value.childTableTitle = undefined
+console.debug('<<< Exiting clearSelectedTable()');
 }
 
 const onBaseChange = async (baseId: string) => {
@@ -470,6 +484,7 @@ const onBaseChange = async (baseId: string) => {
   if (baseId !== meta.value?.base_id) {
     clearSelectedTable()
   }
+console.debug(`<<< Exiting onBaseChange(baseId=${baseId})`);
 }
 
 const cusValidators = {
@@ -485,6 +500,7 @@ const cusJuncTableValidations = {
 }
 
 const onCustomSwitchToggle = () => {
+console.debug('>>> Entering onCustomSwitchToggle()');
   if (vModel.value?.is_custom_link) {
     setAdditionalValidations({
       childId: [],
@@ -497,23 +513,29 @@ const onCustomSwitchToggle = () => {
     setAdditionalValidations({
       childId: [{ required: true, message: t('general.required') }],
     })
+	console.debug('<<< Exiting onCustomSwitchToggle()');
 }
 
 const onCustomSwitchLabelClick = () => {
+console.debug('>>> Entering onCustomSwitchLabelClick()');
   if (isEdit.value) return
 
   vModel.value.is_custom_link = !vModel.value.is_custom_link
   onCustomSwitchToggle()
+console.debug('<<< Exiting onCustomSwitchLabelClick()');
 }
 
 const onViewLabelClick = () => {
+console.debug('>>> Entering onViewLabelClick()');
   if (isSyncedField.value) return
   if (!vModel.value.childId && !(vModel.value.is_custom_link && vModel.value.custom?.ref_model_id)) return
 
   limitRecToView.value = !limitRecToView.value
+console.debug('<<< Exiting onViewLabelClick()');
   return onLimitRecToViewChange()
 }
 const onFilterLabelClick = () => {
+console.debug('>>> Entering onFilterLabelClick()');
   if (isSyncedField.value) return
   if (!vModel.value.childId && !(vModel.value.is_custom_link && vModel.value.custom?.ref_model_id)) return
 
@@ -527,15 +549,19 @@ const onFilterLabelClick = () => {
     const tableId = vModel.value?.is_custom_link ? vModel.value?.custom?.ref_model_id : vModel.value?.childId
     const relatedBaseId = (vModel.value?.colOptions as LinkToAnotherRecordType)?.fk_related_base_id || vModel.value?.ref_base_id
 
+	console.debug(`onFilterLabelClick(): relatedBaseId → ${relatedBaseId}`);
     if (tableId && relatedBaseId) {
       getMeta(relatedBaseId, tableId, true).catch(() => {
+		console.error('Exception in onFilterLabelClick()');
         // ignore
       })
     }
   }
+console.debug('<<< Exiting onFilterLabelClick()');
 }
 
 const onCrossBaseToggle = () => {
+console.debug('>>> Entering onCrossBaseToggle()');
   const currentBaseId = meta.value?.base_id
 
   // base the selected table currently belongs to — capture before resetting referenceBaseId
@@ -549,21 +575,26 @@ const onCrossBaseToggle = () => {
   if (selectedBaseId !== currentBaseId) {
     clearSelectedTable()
   }
+console.debug('<<< Exiting onCrossBaseToggle()');
 }
 
 const toggleCrossBase = () => {
+console.debug('>>> Entering toggleCrossBase()');
   if (isEdit.value) return
 
   crossBase.value = !crossBase.value
   onCrossBaseToggle()
+console.debug('<<< Exiting toggleCrossBase()');
 }
 
 const handleScrollIntoView = () => {
+console.debug('>>> Entering handleScrollIntoView()');
   filterRef.value?.$el?.scrollIntoView({
     behavior: 'smooth',
     block: 'start',
     inline: 'nearest',
   })
+console.debug('<<< Exiting handleScrollIntoView()');
 }
 </script>
 

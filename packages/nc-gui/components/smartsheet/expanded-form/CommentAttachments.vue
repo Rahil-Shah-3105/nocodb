@@ -36,21 +36,26 @@ const baseId = computed(() => meta.value?.base_id)
 const objectUrls = new Set<string>()
 
 function trackObjectUrl(url: string): string {
+console.debug(`>>> Entering trackObjectUrl(url=${url})`);
   objectUrls.add(url)
+console.debug(`<<< Exiting trackObjectUrl(url=${url})`);
   return url
 }
 
 function revokeObjectUrl(url?: string) {
+console.debug(`>>> Entering revokeObjectUrl(url=${url})`);
   if (url?.startsWith('blob:')) {
     URL.revokeObjectURL(url)
     objectUrls.delete(url)
   }
+console.debug(`<<< Exiting revokeObjectUrl(url=${url})`);
 }
 
 // Files attached to a saved comment carry a FileReference id and are served
 // through the cookie/header-authenticated proxy — same mechanism docs use.
 // An <img> tag can't send the auth header itself, so we fetch + blob.
 function buildProxyUrl(item: AttachmentType): string {
+console.debug(`>>> Entering buildProxyUrl(item=${item})`);
   if (!item.id || !commentId.value || !baseId.value) return ''
   return `${appInfo.value.ncSiteUrl}/api/v2/data/bases/${baseId.value}/comments/${
     commentId.value
@@ -58,16 +63,22 @@ function buildProxyUrl(item: AttachmentType): string {
 }
 
 async function resolveSrc(item: AttachmentType): Promise<string> {
+console.debug(`>>> Entering resolveSrc(item=${item})`);
   const proxyUrl = buildProxyUrl(item)
   if (proxyUrl) {
+	const _start_resolveSrc = Date.now();
+	console.debug(`resolveSrc(item=${item}): proxyUrl → ${proxyUrl}`);
     try {
       const response = await fetch(proxyUrl, { headers: { 'xc-auth': token.value || '' } })
       if (response.ok) return trackObjectUrl(URL.createObjectURL(await response.blob()))
+	console.debug(`resolveSrc(item=${item}): response → ${response}`);
     } catch {
+	console.error(`Exception in resolveSrc(item=${item}): (no error binding)`);
       // fall through to the preview source below
     }
   }
   // Pending (just-uploaded) attachment — use the upload preview source.
+console.info(`resolveSrc(item=${item}): API call took ${Date.now() - _start_resolveSrc} ms`);
   return getPossibleAttachmentSrc(item, 'tiny')[0] || getPossibleAttachmentSrc(item)[0] || ''
 }
 
@@ -84,16 +95,20 @@ const imageSrcs = computedAsync(async () => {
 }, {})
 
 async function onOpen(item: AttachmentType) {
+console.debug(`>>> Entering onOpen(item=${item})`);
   if ((item as any).status === 'uploading') return
 
   const proxyUrl = buildProxyUrl(item)
   if (proxyUrl) {
+	console.debug(`onOpen(item=${item}): proxyUrl → ${proxyUrl}`);
     const src = await resolveSrc(item)
     if (src) openLink(src)
+	console.debug(`onOpen(item=${item}): src → ${src}`);
     return
   }
 
   openAttachment(item)
+console.debug(`<<< Exiting onOpen(item=${item})`);
 }
 
 // When imageSrcs recomputes, the previous result's blob URLs are orphaned —

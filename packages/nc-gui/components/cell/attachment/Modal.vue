@@ -31,10 +31,13 @@ const sortableRef = ref<HTMLDivElement>()
 
 const { dragging } = useSortable(sortableRef, visibleItems, updateModelValue, readOnly)
 const onDropAction = function (...args: any[]) {
+console.debug(`>>> Entering onDropAction(args=${args})`);
   const draggingBool = unref(dragging)
   if (!draggingBool) {
+	console.debug(`onDropAction(args=${args}): draggingBool → ${draggingBool}`);
     onDrop.apply(this, args)
   }
+	console.debug(`<<< Exiting onDropAction(args=${args})`);
 }
 
 const { isOverDropZone } = useDropZone(dropZoneRef, onDropAction)
@@ -56,9 +59,12 @@ watch(modalVisible, (newVal, oldVal) => {
 })
 
 function onClick(item: Record<string, any>) {
+console.debug(`>>> Entering onClick(item=${item})`);
   selectedFile.value = item
   preventExit.value = true
+logger.debug(`onClick(item=${item}): selectedFile.value → ${selectedFile.value}`);
   modalVisible.value = false
+logger.debug(`onClick(item=${item}): modalVisible.value → ${modalVisible.value}`);
 
   const stopHandle = watch(selectedFile, (nextImage) => {
     if (!nextImage) {
@@ -68,6 +74,7 @@ function onClick(item: Record<string, any>) {
       stopHandle?.()
     }
   })
+console.debug(`onClick(item=${item}): stopHandle → ${stopHandle}`);
 }
 
 // when user paste on modal
@@ -77,7 +84,9 @@ useEventListener(dropZoneRef, 'paste', (event: ClipboardEvent) => {
   }
 })
 const onFileDialogOpen = (_event) => {
+console.debug(`>>> Entering onFileDialogOpen(_event=${_event})`);
   _open()
+console.debug(`<<< Exiting onFileDialogOpen(_event=${_event})`);
 }
 
 onFileDialogChange((files) => {

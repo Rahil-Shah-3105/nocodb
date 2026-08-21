@@ -1,6 +1,7 @@
 import type { NcContext } from '~/interface/config';
 import Noco from '~/Noco';
 import LongTextColumn from '~/models/LongTextColumn';
+const logger = new Logger('CacheMgr');
 
 export default class AIColumn extends LongTextColumn {
   id: string;
@@ -12,6 +13,8 @@ export default class AIColumn extends LongTextColumn {
   error?: string;
 
   public static castType(data: AIColumn): AIColumn {
+	logger.debug(`>>> Entering castType(data=${data})`);
+	logger.debug(`<<< Exiting castType(data=${data})`);
     return data && new AIColumn(data);
   }
 
@@ -23,6 +26,8 @@ export default class AIColumn extends LongTextColumn {
     },
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering insert(context=${context},aiColumn=${aiColumn},ncMeta=${ncMeta})`);
+	logger.debug(`<<< Exiting insert(context=${context},aiColumn=${aiColumn},ncMeta=${ncMeta})`);
     return this._insert(
       context,
       aiColumn,
@@ -37,6 +42,8 @@ export default class AIColumn extends LongTextColumn {
     aiColumn: Partial<AIColumn>,
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering update(context=${context},columnId=${columnId},aiColumn=${aiColumn},ncMeta=${ncMeta})`);
+	logger.debug(`<<< Exiting update(context=${context},columnId=${columnId},aiColumn=${aiColumn},ncMeta=${ncMeta})`);
     return this._update(
       context,
       columnId,

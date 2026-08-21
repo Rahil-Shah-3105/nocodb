@@ -1,3 +1,4 @@
+const logger = new Logger('CacheMgr');
 import {
   Body,
   Controller,
@@ -33,11 +34,14 @@ export class GridsController {
     @Body() body: ViewCreateReqType,
     @Req() req: NcRequest,
   ) {
+	logger.debug(`>>> Entering gridViewCreate(context=${context},tableId=${tableId},body=${body},req=${req})`);
     const view = await this.gridsService.gridViewCreate(context, {
       grid: body,
       tableId,
       req,
     });
+	logger.debug(`gridViewCreate(context=${context},tableId=${tableId},body=${body},req=${req}): view → ${view}`);
+	logger.debug(`<<< Exiting gridViewCreate(context=${context},tableId=${tableId},body=${body},req=${req})`);
     return view;
   }
   @Patch(['/api/v1/db/meta/grids/:viewId', '/api/v2/meta/grids/:viewId'])
@@ -48,6 +52,8 @@ export class GridsController {
     @Body() body,
     @Req() req: NcRequest,
   ) {
+	logger.debug(`>>> Entering gridViewUpdate(context=${context},viewId=${viewId},body=${body},req=${req})`);
+	logger.debug(`<<< Exiting gridViewUpdate(context=${context},viewId=${viewId},body=${body},req=${req})`);
     return await this.gridsService.gridViewUpdate(context, {
       viewId,
       grid: body,

@@ -7,6 +7,7 @@ import Noco from '~/Noco';
 import { dataWrapper } from '~/helpers/dbHelpers';
 import { type Column, FileReference } from '~/models';
 import NcPluginMgrv2 from '~/helpers/NcPluginMgrv2';
+const logger = new Logger('CacheMgr');
 import {
   constructFilePath,
   getFileNameFromUrl,
@@ -26,6 +27,7 @@ export class AttachmentUrlUploadPreparator {
       req?: NcRequest;
     },
   ) {
+	logger.debug(`>>> Entering prepareAttachmentUrlUpload(baseModel=${baseModel})`);
     const postInsertOps: ((
       rowId: any,
       trx?: Knex | Knex.Transaction,
@@ -53,6 +55,7 @@ export class AttachmentUrlUploadPreparator {
           continue;
         }
       } catch {
+		logger.error(`Exception in prepareAttachmentUrlUpload(baseModel=${baseModel}): (no error binding)`);
         continue;
       }
       // filter out malformed temp attachments (temp_ id without url)
@@ -66,6 +69,7 @@ export class AttachmentUrlUploadPreparator {
         attachmentData = await Promise.all(
           attachmentData.map(async (attr) => {
             if (attr.id?.startsWith('temp_')) {
+			logger.debug(`prepareAttachmentUrlUpload(baseModel=${baseModel}): storageAdapter → ${storageAdapter}`);
               const filePaths = constructFilePath(baseModel.context, {
                 columnId: col.id,
                 modelId: baseModel.model.id,
@@ -94,6 +98,7 @@ export class AttachmentUrlUploadPreparator {
                 deleted: true,
               });
 
+			logger.debug(`prepareAttachmentUrlUpload(baseModel=${baseModel}): id → ${id}`);
               // Use the second (workspace-aware) FileReference ID as attachment value
               return {
                 id,
@@ -123,6 +128,7 @@ export class AttachmentUrlUploadPreparator {
           return '';
         });
         const columnKeyName = dataWrapper(data).getColumnKeyName(col);
+		logger.debug(`prepareAttachmentUrlUpload(baseModel=${baseModel}): columnKeyName → ${columnKeyName}`);
         // remove temp_ ids so it doesn't get recorded in audit
         data[columnKeyName] = JSON.stringify(
           attachmentData.map((attr) => {
@@ -134,6 +140,7 @@ export class AttachmentUrlUploadPreparator {
         );
       }
     }
+	logger.debug(`<<< Exiting prepareAttachmentUrlUpload(baseModel=${baseModel})`);
     return { postInsertOps, preInsertOps, postInsertAuditOps };
   }
 }

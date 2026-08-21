@@ -1,4 +1,5 @@
 import UITypes from '../UITypes';
+import logger from "../../utils/logger.js";
 import { abstractTypeToMetaUIType } from './metaUiDataType';
 import { ColumnType } from '~/lib/Api';
 import { IDType } from './index';
@@ -50,6 +51,8 @@ const dbTypes = [
 export class MysqlUi implements SqlUi {
   //#region statics
   static getNewTableColumns(): readonly any[] {
+	logger.debug('>>> Entering getNewTableColumns()');
+	logger.debug('<<< Exiting getNewTableColumns()');
     return [
       {
         column_name: 'id',
@@ -242,6 +245,8 @@ export class MysqlUi implements SqlUi {
   }
 
   static getNewColumn(suffix) {
+	logger.debug(`>>> Entering getNewColumn(suffix=${suffix})`);
+	logger.debug(`<<< Exiting getNewColumn(suffix=${suffix})`);
     return {
       column_name: 'title' + suffix,
       dt: 'TEXT',
@@ -267,6 +272,7 @@ export class MysqlUi implements SqlUi {
   }
 
   static getDefaultLengthForDatatype(type): any {
+	logger.debug(`>>> Entering getDefaultLengthForDatatype(type=${type})`);
     switch (type) {
       case 'int':
         return 11;
@@ -374,11 +380,13 @@ export class MysqlUi implements SqlUi {
       case 'multipolygon':
         return '';
       case 'json':
+		logger.debug(`<<< Exiting getDefaultLengthForDatatype(type=${type})`);
         return '';
     }
   }
 
   static getDefaultLengthIsDisabled(type): any {
+	logger.debug(`>>> Entering getDefaultLengthIsDisabled(type=${type})`);
     switch (type) {
       case 'int':
       case 'tinyint':
@@ -421,11 +429,13 @@ export class MysqlUi implements SqlUi {
       case 'tinyblob':
       case 'mediumblob':
       case 'longblob':
+		logger.debug(`<<< Exiting getDefaultLengthIsDisabled(type=${type})`);
         return true;
     }
   }
 
   static getDefaultValueForDatatype(type): any {
+	logger.debug(`>>> Entering getDefaultValueForDatatype(type=${type})`);
     switch (type) {
       case 'int':
         return 'eg : ' + 10;
@@ -548,11 +558,13 @@ export class MysqlUi implements SqlUi {
         return "multipolygon can't have default value";
 
       case 'json':
+		logger.debug(`<<< Exiting getDefaultValueForDatatype(type=${type})`);
         return "JSON can't have default value";
     }
   }
 
   static getDefaultScaleForDatatype(type): any {
+	logger.debug(`>>> Entering getDefaultScaleForDatatype(type=${type})`);
     switch (type) {
       case 'int':
         return ' ';
@@ -658,11 +670,13 @@ export class MysqlUi implements SqlUi {
       case 'multipolygon':
         return ' ';
       case 'json':
+		logger.debug(`<<< Exiting getDefaultScaleForDatatype(type=${type})`);
         return ' ';
     }
   }
 
   static colPropAIDisabled(col, columns) {
+	logger.debug(`>>> Entering colPropAIDisabled(col=${col},columns=${columns})`);
     // console.log(col);
     if (
       col.dt === 'int' ||
@@ -677,12 +691,15 @@ export class MysqlUi implements SqlUi {
       }
       return false;
     } else {
+	logger.debug(`<<< Exiting colPropAIDisabled(col=${col},columns=${columns})`);
       return true;
     }
   }
 
   static colPropUNDisabled(col) {
+	logger.debug(`>>> Entering colPropUNDisabled(col=${col})`);
     // console.log(col);
+	logger.debug(`<<< Exiting colPropUNDisabled(col=${col})`);
     return !(
       col.dt === 'int' ||
       col.dt === 'tinyint' ||
@@ -693,6 +710,7 @@ export class MysqlUi implements SqlUi {
   }
 
   static onCheckboxChangeAI(col) {
+	logger.debug(`>>> Entering onCheckboxChangeAI(col=${col})`);
     if (
       col.dt === 'int' ||
       col.dt === 'bigint' ||
@@ -700,8 +718,10 @@ export class MysqlUi implements SqlUi {
       col.dt === 'tinyint'
     ) {
       col.altered = col.altered || 2;
+	logger.debug(`onCheckboxChangeAI(col=${col}): col.altered → ${col.altered}`);
     }
 
+	logger.debug(`<<< Exiting onCheckboxChangeAI(col=${col})`);
     // if (!col.ai) {
     //   col.dtx = 'specificType'
     // } else {
@@ -710,11 +730,14 @@ export class MysqlUi implements SqlUi {
   }
 
   static onCheckboxChangeAU(col) {
+	logger.debug(`>>> Entering onCheckboxChangeAU(col=${col})`);
     console.log(col);
     // if (1) {
     col.altered = col.altered || 2;
+	logger.debug(`onCheckboxChangeAU(col=${col}): col.altered → ${col.altered}`);
     // }
 
+	logger.debug(`<<< Exiting onCheckboxChangeAU(col=${col})`);
     // if (!col.ai) {
     //   col.dtx = 'specificType'
     // } else {
@@ -723,6 +746,8 @@ export class MysqlUi implements SqlUi {
   }
 
   static showScale(columnObj) {
+	logger.debug(`>>> Entering showScale(columnObj=${columnObj})`);
+	logger.debug(`<<< Exiting showScale(columnObj=${columnObj})`);
     return (
       columnObj.dt === 'float' ||
       columnObj.dt === 'decimal' ||
@@ -732,6 +757,7 @@ export class MysqlUi implements SqlUi {
   }
 
   static removeUnsigned(columns) {
+	logger.debug(`>>> Entering removeUnsigned(columns=${columns})`);
     for (let i = 0; i < columns.length; ++i) {
       if (
         columns[i].altered === 1 &&
@@ -747,29 +773,37 @@ export class MysqlUi implements SqlUi {
         console.log('>> resetting unsigned value', columns[i].cn);
       }
       console.log(columns[i].cn);
+	logger.debug(`<<< Exiting removeUnsigned(columns=${columns})`);
     }
   }
 
   static columnEditable(colObj) {
+	logger.debug(`>>> Entering columnEditable(colObj=${colObj})`);
+	logger.debug(`<<< Exiting columnEditable(colObj=${colObj})`);
     return colObj.tn !== '_evolutions' || colObj.tn !== 'nc_evolutions';
   }
   /*
 
   static extractFunctionName(query) {
+	logger.debug(`>>> Entering extractFunctionName(query=${query})`);
     const reg =
       /^\s*CREATE\s+.*?(?:OR\s+REPLACE\s*)?\s*FUNCTION\s+(?:`?[\w\d_]+`?\.)?`?([\w_\d]+)`?/i;
     const match = query.match(reg);
+	logger.debug(`extractFunctionName(query=${query}): match → ${match}`);
     return match && match[1];
   }
 
   static extractProcedureName(query) {
+	logger.debug(`>>> Entering extractProcedureName(query=${query})`);
     const reg =
       /^\s*CREATE.*?\s+(?:OR\s+REPLACE\s*)?\s*PROCEDURE\s+(?:[\w\d_]+\.)?([\w_\d]+)/i;
     const match = query.match(reg);
+	logger.debug(`extractProcedureName(query=${query}): match → ${match}`);
     return match && match[1];
   }
 
   static handleRawOutput(result, headers) {
+	logger.debug(`>>> Entering handleRawOutput(result=${result},headers=${headers})`);
     result = result[0] ? result[0] : [];
     if (Array.isArray(result) && result[0]) {
       const keys = Object.keys(result[0]);
@@ -780,6 +814,7 @@ export class MysqlUi implements SqlUi {
       }
     } else {
       const keys = Object.keys(result);
+	logger.debug(`handleRawOutput(result=${result},headers=${headers}): keys → ${keys}`);
       for (let i = 0; i < keys.length; i++) {
         const text = keys[i];
         if (typeof text !== 'function') {
@@ -788,6 +823,7 @@ export class MysqlUi implements SqlUi {
       }
       result = [result];
     }
+	logger.debug(`handleRawOutput(result=${result},headers=${headers}): result → ${result}`);
     return result;
   }
 
@@ -796,6 +832,7 @@ export class MysqlUi implements SqlUi {
      * we are splitting based on semicolon
      * there are mechanism to escape semicolon within single/double quotes(string)
      *!/
+	logger.debug(`<<< Exiting splitQueries(query=${query})`);
     return query.match(/\b("[^"]*;[^"]*"|'[^']*;[^']*'|[^;])*;/g);
   }
 
@@ -805,8 +842,10 @@ export class MysqlUi implements SqlUi {
    * @returns {string|*}
    *!/
   static sanitiseQuery(args) {
+	logger.debug(`>>> Entering sanitiseQuery(args=${args})`);
     let q = args.query.trim().split(';');
 
+	logger.debug(`sanitiseQuery(args=${args}): q → ${q}`);
     if (q[0].startsWith('Select')) {
       q = q[0] + ` LIMIT 0,${args.limit ? args.limit : 100};`;
     } else if (q[0].startsWith('select')) {
@@ -814,6 +853,7 @@ export class MysqlUi implements SqlUi {
     } else if (q[0].startsWith('SELECT')) {
       q = q[0] + ` LIMIT 0,${args.limit ? args.limit : 100};`;
     } else {
+	logger.debug(`<<< Exiting sanitiseQuery(args=${args})`);
       return args.query;
     }
 
@@ -821,11 +861,13 @@ export class MysqlUi implements SqlUi {
   }
 
   static getColumnsFromJson(json, tn) {
+	logger.debug(`>>> Entering getColumnsFromJson(json=${json},tn=${tn})`);
     const columns = [];
 
     try {
       if (typeof json === 'object' && !Array.isArray(json)) {
         const keys = Object.keys(json);
+		logger.debug(`getColumnsFromJson(json=${json},tn=${tn}): keys → ${keys}`);
         for (let i = 0; i < keys.length; ++i) {
           const column = {
             dp: null,
@@ -918,6 +960,7 @@ export class MysqlUi implements SqlUi {
       console.log('Error in getColumnsFromJson', e);
     }
 
+	logger.debug(`<<< Exiting getColumnsFromJson(json=${json},tn=${tn})`);
     return columns;
   }
 
@@ -934,6 +977,8 @@ export class MysqlUi implements SqlUi {
 */
 
   static colPropAuDisabled(_col) {
+	logger.debug(`>>> Entering colPropAuDisabled(_col=${_col})`);
+	logger.debug(`<<< Exiting colPropAuDisabled(_col=${_col})`);
     return true;
   }
 
@@ -941,10 +986,13 @@ export class MysqlUi implements SqlUi {
   // ModelXcMetaMysql.getUIDataType (+ its getAbstractType). Distinct from
   // getUIType (column-creation default). See metaUiDataType.ts.
   static getMetaUIDataType(col): any {
+	logger.debug(`>>> Entering getMetaUIDataType(col=${col})`);
+	logger.debug(`<<< Exiting getMetaUIDataType(col=${col})`);
     return abstractTypeToMetaUIType(this.getMetaAbstractType(col));
   }
 
   static getMetaAbstractType(col): any {
+	logger.debug(`>>> Entering getMetaAbstractType(col=${col})`);
     switch ((col.dt || col.dt).toLowerCase()) {
       case 'int':
       case 'smallint':
@@ -1013,11 +1061,13 @@ export class MysqlUi implements SqlUi {
         return 'geometry';
 
       case 'json':
+		logger.debug(`<<< Exiting getMetaAbstractType(col=${col})`);
         return 'json';
     }
   }
 
   static getUIType(col): any {
+	logger.debug(`>>> Entering getUIType(col=${col})`);
     switch (this.getAbstractType(col)) {
       case 'integer':
         return 'Number';
@@ -1044,11 +1094,13 @@ export class MysqlUi implements SqlUi {
       case 'set':
         return 'MultiSelect';
       case 'json':
+		logger.debug(`<<< Exiting getUIType(col=${col})`);
         return 'LongText';
     }
   }
 
   static getAbstractType(col): any {
+	logger.debug(`>>> Entering getAbstractType(col=${col})`);
     switch (col.dt?.toLowerCase()) {
       case 'int':
       case 'smallint':
@@ -1117,6 +1169,7 @@ export class MysqlUi implements SqlUi {
         return 'string';
 
       case 'json':
+	logger.debug(`<<< Exiting getAbstractType(col=${col})`);
         return 'json';
     }
     return 'string';
@@ -1126,6 +1179,7 @@ export class MysqlUi implements SqlUi {
     col: { uidt: UITypes; dtxp?: string; colOptions?: any },
     idType?: IDType
   ) {
+	logger.debug(`>>> Entering getDataTypeForUiType(col=${col},idType=${idType})`);
     const colProp: any = {};
     switch (col.uidt) {
       case 'ID':
@@ -1141,15 +1195,21 @@ export class MysqlUi implements SqlUi {
         }
         break;
       case 'ForeignKey':
+		logger.debug(`getDataTypeForUiType(col=${col},idType=${idType}): colProp.rqd → ${colProp.rqd}`);
         colProp.dt = 'varchar';
         break;
       case 'SingleLineText':
+		logger.debug(`getDataTypeForUiType(col=${col},idType=${idType}): colProp.un → ${colProp.un}`);
         colProp.dt = 'text';
+		logger.debug(`getDataTypeForUiType(col=${col},idType=${idType}): colProp.dt → ${colProp.dt}`);
         break;
       case 'LongText':
+		logger.debug(`getDataTypeForUiType(col=${col},idType=${idType}): colProp.ai → ${colProp.ai}`);
+		logger.debug(`getDataTypeForUiType(col=${col},idType=${idType}): colProp.pk → ${colProp.pk}`);
         colProp.dt = 'text';
         break;
       case 'Attachment':
+		logger.debug(`getDataTypeForUiType(col=${col},idType=${idType}): colProp.meta → ${colProp.meta}`);
         colProp.dt = 'text';
         break;
       case 'GeoData':
@@ -1158,7 +1218,9 @@ export class MysqlUi implements SqlUi {
       case 'Checkbox':
         colProp.dt = 'tinyint';
         colProp.dtxp = 1;
+		logger.debug(`getDataTypeForUiType(col=${col},idType=${idType}): colProp.dtxp → ${colProp.dtxp}`);
         colProp.cdf = '0';
+		logger.debug(`getDataTypeForUiType(col=${col},idType=${idType}): colProp.cdf → ${colProp.cdf}`);
         break;
       case 'MultiSelect':
         colProp.dt = 'set';
@@ -1194,6 +1256,7 @@ export class MysqlUi implements SqlUi {
         };
         break;
       case 'Email':
+		logger.debug(`getDataTypeForUiType(col=${col},idType=${idType}): colProp.validate → ${colProp.validate}`);
         colProp.dt = 'varchar';
         colProp.validate = {
           func: ['isEmail'],
@@ -1277,10 +1340,12 @@ export class MysqlUi implements SqlUi {
         colProp.dt = 'varchar';
         break;
     }
+	logger.debug(`<<< Exiting getDataTypeForUiType(col=${col},idType=${idType})`);
     return colProp;
   }
 
   static getDataTypeListForUiType(col, idType?: IDType) {
+	logger.debug(`>>> Entering getDataTypeListForUiType(col=${col},idType=${idType})`);
     switch (col.uidt) {
       case 'ID':
         if (idType === 'AG') {
@@ -1471,11 +1536,14 @@ export class MysqlUi implements SqlUi {
         return ['tinyint', 'boolean'];
 
       default:
+		logger.debug(`<<< Exiting getDataTypeListForUiType(col=${col},idType=${idType})`);
         return dbTypes;
     }
   }
 
   static getUnsupportedFnList() {
+	logger.debug('>>> Entering getUnsupportedFnList()');
+	logger.debug('<<< Exiting getUnsupportedFnList()');
     return [
       'COUNTA',
       'COUNT',
@@ -1488,6 +1556,7 @@ export class MysqlUi implements SqlUi {
   }
 
   static getCurrentDateDefault(col: Partial<ColumnType>) {
+	logger.debug(`>>> Entering getCurrentDateDefault(col=${col})`);
     // if database datatype timestamp or datetime then return CURRENT_TIMESTAMP
     if (
       col.dt &&
@@ -1506,9 +1575,11 @@ export class MysqlUi implements SqlUi {
   }
 
   static isEqual(dataType1: string, dataType2: string) {
+	logger.debug(`>>> Entering isEqual(dataType1=${dataType1},dataType2=${dataType2})`);
     if (dataType1 === dataType2) return true;
 
     const abstractType1 = this.getAbstractType({ dt: dataType1 });
+	logger.debug(`isEqual(dataType1=${dataType1},dataType2=${dataType2}): abstractType1 → ${abstractType1}`);
     const abstractType2 = this.getAbstractType({ dt: dataType2 });
 
     if (
@@ -1611,12 +1682,14 @@ export class MysqlUi implements SqlUi {
     return MysqlUi.isEqual(dataType1, dataType2);
   }
   adjustLengthAndScale(newColumn: Partial<ColumnType>, oldColumn?: ColumnType) {
+	logger.debug(`>>> Entering adjustLengthAndScale(newColumn=${newColumn},oldColumn=${oldColumn})`);
     if (newColumn.dt === 'decimal') {
       // get old column length and default length
       const defaultDtxp: number = numberize(
         this.getDefaultLengthForDatatype(newColumn.dt)
       );
       let lastDtxp = defaultDtxp;
+	logger.debug(`adjustLengthAndScale(newColumn=${newColumn},oldColumn=${oldColumn}): lastDtxp → ${lastDtxp}`);
       if (oldColumn) {
         lastDtxp = numberize(oldColumn.dtxp) ?? lastDtxp;
       }
@@ -1625,6 +1698,7 @@ export class MysqlUi implements SqlUi {
         this.getDefaultScaleForDatatype(newColumn.dt)
       );
       const newDtxs = numberize(newColumn.dtxs) ?? defaultDtxs;
+	logger.debug(`adjustLengthAndScale(newColumn=${newColumn},oldColumn=${oldColumn}): newDtxs → ${newDtxs}`);
 
       // get new column length based on scale and old length
       // get whichever is the highest, old column length,
@@ -1635,10 +1709,14 @@ export class MysqlUi implements SqlUi {
         defaultDtxp + Math.max(newDtxs - defaultDtxs, 0)
       );
       newColumn.dtxp = newDtxp;
+	logger.debug(`adjustLengthAndScale(newColumn=${newColumn},oldColumn=${oldColumn}): newColumn.dtxp → ${newColumn.dtxp}`);
       newColumn.dtxs = newDtxs;
+	logger.debug(`adjustLengthAndScale(newColumn=${newColumn},oldColumn=${oldColumn}): newColumn.dtxs → ${newColumn.dtxs}`);
     }
   }
   isParsedJsonReturnType(col: ColumnType): boolean {
+	logger.debug(`>>> Entering isParsedJsonReturnType(col=${col})`);
+	logger.debug(`<<< Exiting isParsedJsonReturnType(col=${col})`);
     return ['json'].includes(col.dt?.toLowerCase());
   }
   get tableNameLengthLimit(): number {

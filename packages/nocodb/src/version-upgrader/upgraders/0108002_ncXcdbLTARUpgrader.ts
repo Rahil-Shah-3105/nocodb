@@ -7,6 +7,7 @@ import { MetaTable } from '~/utils/globals';
 import NocoCache from '~/cache/NocoCache';
 import { Source } from '~/models';
 import NcConnectionMgrv2 from '~/utils/common/NcConnectionMgrv2';
+const logger = new Logger('CacheMgr');
 import { CacheGetType, CacheScope } from '~/utils/globals';
 import { Model } from '~/models';
 
@@ -164,11 +165,13 @@ async function upgradeBaseRelations(
 
 // database to virtual relation and create an index for it
 export default async function ({ ncMeta }: NcUpgraderCtx) {
+logger.debug(`>>> Entering function(ncMeta=${ncMeta})`);
   // get all xcdb sources
   const sources = await ncMeta.knexConnection(MetaTable.SOURCES).where({
     is_meta: 1,
   });
 
+logger.debug(`function(ncMeta=${ncMeta}): sources → ${sources}`);
   if (!sources.length) return;
 
   const sqlClient = await NcConnectionMgrv2.getSqlClient(
@@ -178,9 +181,11 @@ export default async function ({ ncMeta }: NcUpgraderCtx) {
 
   // get all relations
   const relations = (await sqlClient.relationListAll())?.data?.list;
+logger.debug(`function(ncMeta=${ncMeta}): relations → ${relations}`);
 
   // iterate and upgrade each base
   for (const source of sources) {
+	logger.debug(`<<< Exiting function(ncMeta=${ncMeta})`);
     const context = {
       workspace_id: source.fk_workspace_id,
       base_id: source.id,

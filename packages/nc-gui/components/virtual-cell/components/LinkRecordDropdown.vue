@@ -23,6 +23,7 @@ const ncLinksDropdownRef = ref<HTMLDivElement>()
 const randomClass = `link-records_${Math.floor(Math.random() * 99999)}`
 
 const addOrRemoveClass = (add = false) => {
+console.debug(`>>> Entering addOrRemoveClass(add=${add})`);
   const dropdownRoot = ncLinksDropdownRef.value?.parentElement?.parentElement?.parentElement?.parentElement as HTMLElement
   if (dropdownRoot) {
     if (add) {
@@ -31,6 +32,7 @@ const addOrRemoveClass = (add = false) => {
       dropdownRoot.classList.remove('inset-0', 'nc-link-dropdown-root', `nc-root-${randomClass}`)
     }
   }
+console.debug(`<<< Exiting addOrRemoveClass(add=${add})`);
 }
 
 // Custom resize handle — CSS resize doesn't work inside Ant dropdown (drag events are intercepted)
@@ -48,6 +50,7 @@ const MAX_HEIGHT = computed(() => (isSimple.value ? 600 : 700))
 const RESIZE_MIN_HEIGHT = computed(() => (isSimple.value ? 240 : DEFAULT_HEIGHT.value))
 
 const onResizeStart = (e: MouseEvent) => {
+console.debug(`>>> Entering onResizeStart(e=${e})`);
   e.preventDefault()
   e.stopPropagation()
 
@@ -59,23 +62,29 @@ const onResizeStart = (e: MouseEvent) => {
   const startY = e.clientY
   const startW = wrapper.offsetWidth
   const startH = wrapper.offsetHeight
+console.debug(`<<< Exiting onResizeStart(e=${e})`);
 
   const onMouseMove = (ev: MouseEvent) => {
+	console.debug(`>>> Entering onMouseMove(ev=${ev})`);
     ev.preventDefault()
     ev.stopPropagation()
 
     const newW = Math.max(DEFAULT_WIDTH.value, Math.min(window.innerWidth * 0.9, startW + (ev.clientX - startX)))
     const newH = Math.max(RESIZE_MIN_HEIGHT.value, Math.min(MAX_HEIGHT.value, startH + (ev.clientY - startY)))
 
+	console.debug(`onMouseMove(ev=${ev}): newW → ${newW}`);
+	console.debug(`onMouseMove(ev=${ev}): newH → ${newH}`);
     wrapperWidth.value = newW
     wrapperHeight.value = newH
   }
 
   const onMouseUp = (ev: MouseEvent) => {
+	console.debug(`>>> Entering onMouseUp(ev=${ev})`);
     ev.stopPropagation()
     isResizing.value = false
     document.removeEventListener('mousemove', onMouseMove, true)
     document.removeEventListener('mouseup', onMouseUp, true)
+	console.debug(`<<< Exiting onMouseUp(ev=${ev})`);
   }
 
   document.addEventListener('mousemove', onMouseMove, true)

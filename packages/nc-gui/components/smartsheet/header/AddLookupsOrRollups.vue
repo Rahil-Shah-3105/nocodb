@@ -63,14 +63,19 @@ const relatedBaseId = computed(() => (column.value.colOptions as any)?.fk_relate
 const relatedModel = ref<TableType | null>()
 
 const clearAll = () => {
+console.debug('>>> Entering clearAll()');
   Object.keys(selectedFields.value).forEach((k) => (selectedFields.value[k] = false))
+console.debug('<<< Exiting clearAll()');
 }
 
 const selectAll = () => {
+console.debug('>>> Entering selectAll()');
   filteredColumns.value.forEach((c) => (selectedFields.value[c.id] = true))
+console.debug('<<< Exiting selectAll()');
 }
 
 const getLookupColPayload = (selectedColumn: ColumnType) => {
+console.debug(`>>> Entering getLookupColPayload(selectedColumn=${selectedColumn})`);
   return {
     fk_lookup_column_id: selectedColumn.id,
     lookupTableTitle: relatedModel.value?.title,
@@ -78,6 +83,7 @@ const getLookupColPayload = (selectedColumn: ColumnType) => {
     title: `${selectedColumn?.title} from ${relatedModel.value?.title}`,
     column_name: `${selectedColumn?.title} from (${relatedModel.value?.title})`,
   }
+console.debug(`<<< Exiting getLookupColPayload(selectedColumn=${selectedColumn})`);
 }
 
 const availableRollupPerColumn = computed(() => {
@@ -100,6 +106,7 @@ const availableRollupPerColumn = computed(() => {
 })
 
 const getRollupColPayload = (selectedColumn: ColumnType) => {
+console.debug(`>>> Entering getRollupColPayload(selectedColumn=${selectedColumn})`);
   const aggFunctionsList = availableRollupPerColumn.value[selectedColumn?.id as string] || []
 
   return {
@@ -118,9 +125,11 @@ const getRollupColPayload = (selectedColumn: ColumnType) => {
         }
       : {}),
   }
+console.debug(`<<< Exiting getRollupColPayload(selectedColumn=${selectedColumn})`);
 }
 
 const createLookupsOrRollup = async () => {
+console.debug('>>> Entering createLookupsOrRollup()');
   try {
     isLoading.value = true
 
@@ -135,6 +144,7 @@ const createLookupsOrRollup = async () => {
       const selectedColumn = getMetaByKey(relatedBaseId.value, relatedModel.value?.id)?.columns.find((c) => c.id === k)
       const index = filteredColumns.value.findIndex((c) => c.id === k)
       const tempCol = {
+	console.debug(`createLookupsOrRollup(): selectedColumn → ${selectedColumn}`);
         uidt: props.type,
         fk_relation_column_id: column.value.id,
         table_name: meta.value?.table_name,
@@ -176,12 +186,14 @@ const createLookupsOrRollup = async () => {
     await getMeta(meta?.value?.base_id as string, meta?.value?.id as string, true)
 
     value.value = false
+	logger.debug(`createLookupsOrRollup(): value.value → ${value.value}`);
   } catch (e) {
     console.error(e)
     message.error(t('msg.error.lookupColumnCreateFailed'))
   } finally {
     isLoading.value = false
   }
+console.debug('<<< Exiting createLookupsOrRollup()');
 }
 
 watch(

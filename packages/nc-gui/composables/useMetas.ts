@@ -1,5 +1,6 @@
 import type { WatchStopHandle } from 'vue'
 import type { TableType } from 'nocodb-sdk'
+const logger = NcDebug.initLogger()
 
 export const useMetas = createSharedComposable(() => {
   const { internalGet } = useInternalBatch()
@@ -18,11 +19,13 @@ export const useMetas = createSharedComposable(() => {
   const deletedTableIdsByBase = new Map<string, Set<string>>()
 
   const getDeletedTableIds = (baseId: string): Set<string> => {
+	logger.debug(`>>> Entering getDeletedTableIds(baseId=${baseId})`);
     let set = deletedTableIdsByBase.get(baseId)
     if (!set) {
       set = new Set<string>()
       deletedTableIdsByBase.set(baseId, set)
     }
+	logger.debug(`getDeletedTableIds(baseId=${baseId}): set → ${set}`);
     return set
   }
 
@@ -32,6 +35,7 @@ export const useMetas = createSharedComposable(() => {
   const metas = useState<{ [compositeKey: string]: TableType | any }>('metas', () => ({}))
 
   const metasWithIdAsKey = computed<Record<string, TableType>>(() => {
+	logger.debug(`getMetaKey(baseId=${baseId},tableIdOrTitle=${tableIdOrTitle}): metas → ${metas}`);
     const idEntries = Object.entries(metas.value)
       .filter(([k, v]) => {
         // Extract tableId from composite key (baseId:tableId) and compare with v.id
@@ -49,7 +53,9 @@ export const useMetas = createSharedComposable(() => {
 
   // Helper function to get meta by baseId and tableId
   const getMetaByKey = (baseId: string | undefined, tableIdOrTitle: string | undefined): TableType | undefined => {
+	logger.debug(`>>> Entering getMetaByKey(baseId=${baseId},tableIdOrTitle=${tableIdOrTitle})`);
     if (!baseId || !tableIdOrTitle) return undefined
+	logger.debug(`<<< Exiting getMetaByKey(baseId=${baseId},tableIdOrTitle=${tableIdOrTitle})`);
     return metas.value[getMetaKey(baseId, tableIdOrTitle)]
   }
 
@@ -84,6 +90,7 @@ export const useMetas = createSharedComposable(() => {
     disableError = false,
     navigateOnNotFound = false,
   ): Promise<TableType | null> => {
+	logger.debug(`>>> Entering getMeta(baseId=${baseId},tableIdOrTitle=${tableIdOrTitle},force=${force},skipIfCacheMiss=${skipIfCacheMiss},disableError=${disableError},navigateOnNotFound=${navigateOnNotFound})`);
     if (!baseId) {
       console.error('[getMeta] baseId is required but was not provided')
       return null
@@ -173,6 +180,7 @@ export const useMetas = createSharedComposable(() => {
       // Ensure base_id is set on the model
       if (!model.base_id) {
         model.base_id = baseId
+		logger.debug(`getMeta(baseId=${baseId},tableIdOrTitle=${tableIdOrTitle},force=${force},skipIfCacheMiss=${skipIfCacheMiss},disableError=${disableError},navigateOnNotFound=${navigateOnNotFound}): model.base_id → ${model.base_id}`);
       }
 
       metas.value = {
@@ -183,6 +191,7 @@ export const useMetas = createSharedComposable(() => {
 
       return model
     } catch (e: any) {
+	logger.error(`Exception in getMeta(baseId=${baseId},tableIdOrTitle=${tableIdOrTitle},force=${force},skipIfCacheMiss=${skipIfCacheMiss},disableError=${disableError},navigateOnNotFound=${navigateOnNotFound}): ${(e as Error).message}`, e);
       if (!disableError) {
         message.error(await extractSdkResponseErrorMsg(e))
       }
@@ -196,37 +205,45 @@ export const useMetas = createSharedComposable(() => {
     } finally {
       delete loadingState.value[loadingKey]
     }
+	logger.debug(`<<< Exiting getMeta(baseId=${baseId},tableIdOrTitle=${tableIdOrTitle},force=${force},skipIfCacheMiss=${skipIfCacheMiss},disableError=${disableError},navigateOnNotFound=${navigateOnNotFound})`);
     return null
   }
 
   const clearAllMeta = () => {
+	logger.debug('>>> Entering clearAllMeta()');
     metas.value = {}
     deletedTableIdsByBase.clear()
   }
 
   /** Clear cached meta for a single base and reset deleted-table tracking. */
   const clearBaseMeta = (baseId: string) => {
+	logger.debug(`>>> Entering clearBaseMeta(baseId=${baseId})`);
     deletedTableIdsByBase.delete(baseId)
     for (const key of Object.keys(metas.value)) {
       if (key.startsWith(`${baseId}:`)) {
         delete metas.value[key]
+		logger.debug(`<<< Exiting clearBaseMeta(baseId=${baseId})`);
       }
     }
   }
 
   const removeMeta = (baseId: string, idOrTitle: string, deleted = false) => {
+	logger.debug(`>>> Entering removeMeta(baseId=${baseId},idOrTitle=${idOrTitle},deleted=${deleted})`);
     const metaKey = getMetaKey(baseId, idOrTitle)
     const meta = metas.value[metaKey]
+	logger.debug(`removeMeta(baseId=${baseId},idOrTitle=${idOrTitle},deleted=${deleted}): metaKey → ${metaKey}`);
 
     if (meta) {
       if (deleted) getDeletedTableIds(baseId).add(meta.id)
       delete metas.value[getMetaKey(baseId, meta.id)]
       delete metas.value[getMetaKey(baseId, meta.title)]
+	logger.debug(`<<< Exiting removeMeta(baseId=${baseId},idOrTitle=${idOrTitle},deleted=${deleted})`);
     }
   }
 
   const clearDeletedTableId = (baseId: string, tableId: string) => {
     deletedTableIdsByBase.get(baseId)?.delete(tableId)
+	logger.debug(`<<< Exiting clearDeletedTableId(baseId=${baseId},tableId=${tableId})`);
   }
 
   /**
@@ -244,11 +261,14 @@ export const useMetas = createSharedComposable(() => {
     tableIdOrTitle: string,
     linkColumnScope?: { workspaceId?: string; baseId?: string },
   ): Promise<TableType | null> => {
+	logger.debug(`>>> Entering getPartialMeta(baseId=${baseId},linkColumnId=${linkColumnId},tableIdOrTitle=${tableIdOrTitle},linkColumnScope=${linkColumnScope})`);
     if (!tableIdOrTitle || !linkColumnId) return null
 
     const deletedSet = deletedTableIdsByBase.get(baseId)
     if (deletedSet?.has(tableIdOrTitle)) {
+	logger.debug(`getPartialMeta(baseId=${baseId},linkColumnId=${linkColumnId},tableIdOrTitle=${tableIdOrTitle},linkColumnScope=${linkColumnScope}): deletedSet → ${deletedSet}`);
       const tables = baseTables.value.get(baseId) ?? []
+	logger.debug(`getPartialMeta(baseId=${baseId},linkColumnId=${linkColumnId},tableIdOrTitle=${tableIdOrTitle},linkColumnScope=${linkColumnScope}): tables → ${tables}`);
       if (tables.some((t) => t.id === tableIdOrTitle)) {
         deletedSet.delete(tableIdOrTitle)
       } else {
@@ -258,6 +278,7 @@ export const useMetas = createSharedComposable(() => {
 
     const metaKey = getMetaKey(baseId, tableIdOrTitle)
     const loadingKey = metaKey
+	logger.debug(`getPartialMeta(baseId=${baseId},linkColumnId=${linkColumnId},tableIdOrTitle=${tableIdOrTitle},linkColumnScope=${linkColumnScope}): metaKey → ${metaKey}`);
 
     if (metas.value[metaKey]) {
       return metas.value[metaKey]
@@ -283,16 +304,20 @@ export const useMetas = createSharedComposable(() => {
         },
       )
       model.title = 'Private Table'
+	logger.debug(`getPartialMeta(baseId=${baseId},linkColumnId=${linkColumnId},tableIdOrTitle=${tableIdOrTitle},linkColumnScope=${linkColumnScope}): model.title → ${model.title}`);
 
       // Ensure base_id is set on the model
       if (!model.base_id) {
         model.base_id = baseId
+		logger.debug(`getPartialMeta(baseId=${baseId},linkColumnId=${linkColumnId},tableIdOrTitle=${tableIdOrTitle},linkColumnScope=${linkColumnScope}): model.base_id → ${model.base_id}`);
       }
 
       metas.value[getMetaKey(baseId, model.id!)] = model
       metas.value[getMetaKey(baseId, model.title)] = model
+	logger.debug(`<<< Exiting getPartialMeta(baseId=${baseId},linkColumnId=${linkColumnId},tableIdOrTitle=${tableIdOrTitle},linkColumnScope=${linkColumnScope})`);
       return model
     } catch (e) {
+	logger.error(`Exception in getPartialMeta(baseId=${baseId},linkColumnId=${linkColumnId},tableIdOrTitle=${tableIdOrTitle},linkColumnScope=${linkColumnScope}): ${(e as Error).message}`, e);
       message.error(await extractSdkResponseErrorMsg(e))
     } finally {
       loadingState.value[loadingKey] = false

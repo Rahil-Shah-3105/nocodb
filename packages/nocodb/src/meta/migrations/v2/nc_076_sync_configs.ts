@@ -1,7 +1,9 @@
 import type { Knex } from 'knex';
+const logger = new Logger('CacheMgr');
 import { MetaTable } from '~/utils/globals';
 
 const up = async (knex: Knex) => {
+logger.debug(`>>> Entering up(knex=${knex})`);
   await knex.schema.createTable(MetaTable.SYNC_CONFIGS, (table) => {
     table.string('id', 20).primary().notNullable();
 
@@ -37,9 +39,11 @@ const up = async (knex: Knex) => {
   await knex.schema.alterTable(MetaTable.COLUMNS, (table) => {
     table.boolean('readonly').defaultTo(false);
   });
+logger.debug(`<<< Exiting up(knex=${knex})`);
 };
 
 const down = async (knex: Knex) => {
+logger.debug(`>>> Entering down(knex=${knex})`);
   await knex.schema.dropTable(MetaTable.SYNC_CONFIGS);
 
   await knex.schema.alterTable(MetaTable.MODELS, (table) => {
@@ -49,6 +53,7 @@ const down = async (knex: Knex) => {
   await knex.schema.alterTable(MetaTable.COLUMNS, (table) => {
     table.dropColumn('readonly');
   });
+logger.debug(`<<< Exiting down(knex=${knex})`);
 };
 
 export { up, down };

@@ -24,22 +24,26 @@ const { regenerateClientSecret } = useOAuthClients()
 const isRegenerating = ref(false)
 
 async function onRegenerate() {
+console.debug('>>> Entering onRegenerate()');
   if (!oauthClient.client_id) return
 
   try {
     isRegenerating.value = true
     const updated = await regenerateClientSecret(oauthClient.client_id)
 
+	console.debug(`onRegenerate(): updated → ${updated}`);
     if (updated) {
       message.success('Client secret regenerated successfully! Make sure to copy it now.')
       vModel.value = false
       emits('regenerated')
     }
   } catch (e: any) {
+	console.error('Exception in onRegenerate():', (e as Error).message, e);
     message.error(await extractSdkResponseErrorMsg(e))
   } finally {
     isRegenerating.value = false
   }
+console.debug('<<< Exiting onRegenerate()');
 }
 </script>
 

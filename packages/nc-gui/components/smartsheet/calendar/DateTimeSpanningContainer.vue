@@ -70,6 +70,7 @@ const isWeekendHidden = computed(() => !isDayAnchoredMode.value && maxVisibleDay
 // It takes the recordsInDay object, the start day index and the span of the record in days
 // It returns the first suitable row for the entire span of the record
 const findFirstSuitableRow = (recordsInDay: any, startDayIndex: number, spanDays: number) => {
+console.debug(`>>> Entering findFirstSuitableRow(recordsInDay=${recordsInDay},startDayIndex=${startDayIndex},spanDays=${spanDays})`);
   let row = 0
   while (true) {
     let isRowSuitable = true
@@ -91,6 +92,7 @@ const findFirstSuitableRow = (recordsInDay: any, startDayIndex: number, spanDays
     }
     row++
   }
+console.debug(`<<< Exiting findFirstSuitableRow(recordsInDay=${recordsInDay},startDayIndex=${startDayIndex},spanDays=${spanDays})`);
 }
 
 const viewStartDate = computed(() => {
@@ -102,6 +104,7 @@ const viewStartDate = computed(() => {
 })
 
 const isInRange = (date: dayjs.Dayjs) => {
+console.debug(`>>> Entering isInRange(date=${date})`);
   if (activeCalendarView.value === 'day') {
     return date.isSame(selectedDate.value, 'day')
   } else {
@@ -109,6 +112,7 @@ const isInRange = (date: dayjs.Dayjs) => {
       ? timezoneDayjs.dayjsTz(selectedDateRange.value.end).subtract(2, 'day')
       : timezoneDayjs.dayjsTz(selectedDateRange.value.end)
 
+	console.debug(`<<< Exiting isInRange(date=${date})`);
     return (
       date &&
       date.isBetween(
@@ -208,6 +212,7 @@ const isExpanded = ref(false)
 
 // This method is used to calculate the new start and end date of a record when dragging and dropping
 const calculateNewRow = (event: MouseEvent, updateSideBarData?: boolean) => {
+console.debug(`>>> Entering calculateNewRow(event=${event},updateSideBarData=${updateSideBarData})`);
   if (!container.value || !dragRecord.value) return { updatedProperty: [], newRow: null }
   const { width, left } = container.value.getBoundingClientRect()
 
@@ -223,6 +228,7 @@ const calculateNewRow = (event: MouseEvent, updateSideBarData?: boolean) => {
 
   const percentX = Math.max(0, Math.min(1, relativeX / width))
 
+console.debug(`calculateNewRow(event=${event},updateSideBarData=${updateSideBarData}): percentX → ${percentX}`);
   const fromCol = dragRecord.value.rowMeta.range?.fk_from_col
   const toCol = dragRecord.value.rowMeta.range?.fk_to_col
 
@@ -232,9 +238,11 @@ const calculateNewRow = (event: MouseEvent, updateSideBarData?: boolean) => {
   // The day index is a number between 0 and 6
   const day = Math.floor(percentX * maxVisibleDays.value)
 
+console.debug(`calculateNewRow(event=${event},updateSideBarData=${updateSideBarData}): day → ${day}`);
   // Calculate the new start date based on the day index by adding the day index to the start date of the selected date range
   const newStartDate = timezoneDayjs.dayjsTz(selectedDateRange.value.start).add(day, 'day')
   if (!newStartDate) return { updatedProperty: [], newRow: null }
+console.debug(`calculateNewRow(event=${event},updateSideBarData=${updateSideBarData}): newStartDate → ${newStartDate}`);
 
   let endDate
 
@@ -251,6 +259,8 @@ const calculateNewRow = (event: MouseEvent, updateSideBarData?: boolean) => {
   if (toCol) {
     const fromDate = dragRecord.value.row[fromCol.title!] ? timezoneDayjs.timezonize(dragRecord.value.row[fromCol.title!]) : null
     const toDate = dragRecord.value.row[toCol.title!] ? timezoneDayjs.timezonize(dragRecord.value.row[toCol.title!]) : null
+	console.debug(`calculateNewRow(event=${event},updateSideBarData=${updateSideBarData}): fromDate → ${fromDate}`);
+	console.debug(`calculateNewRow(event=${event},updateSideBarData=${updateSideBarData}): toDate → ${toDate}`);
 
     // Calculate the new end date based on the day index by adding the day index to the start date of the selected date range
     // If the record has an end date, we need to calculate the new end date based on the difference between the start and end date
@@ -260,6 +270,7 @@ const calculateNewRow = (event: MouseEvent, updateSideBarData?: boolean) => {
       endDate = timezoneDayjs.dayjsTz(newStartDate).add(toDate.diff(fromDate, 'day'), 'day')
     } else if (fromDate && !toDate) {
       endDate = timezoneDayjs.dayjsTz(newStartDate).endOf('day')
+	logger.debug(`calculateNewRow(event=${event},updateSideBarData=${updateSideBarData}): endDate → ${endDate}`);
     } else if (!fromDate && toDate) {
       endDate = timezoneDayjs.dayjsTz(newStartDate).endOf('day')
     } else {
@@ -272,9 +283,11 @@ const calculateNewRow = (event: MouseEvent, updateSideBarData?: boolean) => {
 
   const newPk = extractPkFromRow(newRow.row, meta.value!.columns!)
   if (updateSideBarData) {
+	console.debug(`calculateNewRow(event=${event},updateSideBarData=${updateSideBarData}): newPk → ${newPk}`);
     // If the record is being dragged from the sidebar, we need to remove the record from the sidebar data
     // and add the new record to the calendar data
     formattedData.value = [...formattedData.value, newRow]
+	logger.debug(`calculateNewRow(event=${event},updateSideBarData=${updateSideBarData}): formattedData.value → ${formattedData.value}`);
     formattedSideBarData.value = formattedSideBarData.value.filter((r) => {
       const pk = extractPkFromRow(r.row, meta.value!.columns!)
       return pk !== newPk
@@ -287,6 +300,7 @@ const calculateNewRow = (event: MouseEvent, updateSideBarData?: boolean) => {
     })
   }
 
+console.debug(`<<< Exiting calculateNewRow(event=${event},updateSideBarData=${updateSideBarData})`);
   return { updateProperty, newRow }
 }
 
@@ -296,6 +310,7 @@ const useDebouncedRowUpdate = useDebounceFn((row: Row, updateProperty: string[],
 
 // This function is used to calculate the new start and end date of a record when resizing
 const onResize = (event: MouseEvent) => {
+console.debug(`>>> Entering onResize(event=${event})`);
   if (!canEditCalendarData.value || !container.value || !resizeRecord.value) return
 
   const { width, left } = container.value.getBoundingClientRect()
@@ -303,6 +318,7 @@ const onResize = (event: MouseEvent) => {
   // Calculate the percentage of the width based on the mouse position
   const percentX = (event.clientX - left - window.scrollX) / width
 
+console.debug(`onResize(event=${event}): percentX → ${percentX}`);
   const fromCol = resizeRecord.value.rowMeta.range?.fk_from_col
   const toCol = resizeRecord.value.rowMeta.range?.fk_to_col
   if (!fromCol || !toCol) return
@@ -310,8 +326,11 @@ const onResize = (event: MouseEvent) => {
   const ogEndDate = timezoneDayjs.timezonize(resizeRecord.value.row[toCol.title!])
   const ogStartDate = timezoneDayjs.timezonize(resizeRecord.value.row[fromCol.title!])
 
+console.debug(`onResize(event=${event}): ogEndDate → ${ogEndDate}`);
+console.debug(`onResize(event=${event}): ogStartDate → ${ogStartDate}`);
   const day = Math.floor(percentX * maxVisibleDays.value)
 
+console.debug(`onResize(event=${event}): day → ${day}`);
   let updateProperty: string[] = []
   let updateRecord: Row
 
@@ -320,7 +339,10 @@ const onResize = (event: MouseEvent) => {
     let newEndDate = timezoneDayjs.dayjsTz(selectedDateRange.value.start).add(day, 'day')
     let newStartDate = ogStartDate.clone()
 
+	console.debug(`onResize(event=${event}): newEndDate → ${newEndDate}`);
+	console.debug(`onResize(event=${event}): newStartDate → ${newStartDate}`);
     updateProperty = [toCol.title!]
+	logger.debug(`onResize(event=${event}): updateProperty → ${updateProperty}`);
 
     // If the new end date is before the start date, we need to adjust the end date to the start date
     if (newEndDate.isSameOrBefore(ogStartDate, 'day')) {
@@ -339,6 +361,7 @@ const onResize = (event: MouseEvent) => {
         [fromCol.title!]: newStartDate.format(updateFormat.value),
       },
     }
+	logger.debug(`onResize(event=${event}): updateRecord → ${updateRecord}`);
   } else if (resizeDirection.value === 'left') {
     // Calculate the new start date based on the day index by adding the day index to the start date of the selected date range
     let newStartDate = timezoneDayjs.dayjsTz(selectedDateRange.value.start).add(day, 'day')
@@ -366,22 +389,27 @@ const onResize = (event: MouseEvent) => {
   // Update the record in the store
   const newPk = extractPkFromRow(updateRecord.row, meta.value!.columns!)
   formattedData.value = formattedData.value.map((r) => {
+	console.debug(`onResize(event=${event}): newPk → ${newPk}`);
     const pk = extractPkFromRow(r.row, meta.value!.columns!)
 
     return pk === newPk ? updateRecord : r
   })
   useDebouncedRowUpdate(updateRecord, updateProperty, false)
+console.debug(`<<< Exiting onResize(event=${event})`);
 }
 
 const onResizeEnd = () => {
+console.debug('>>> Entering onResizeEnd()');
   resizeInProgress.value = false
   resizeDirection.value = null
   resizeRecord.value = null
   document.removeEventListener('mousemove', onResize)
   document.removeEventListener('mouseup', onResizeEnd)
+console.debug('<<< Exiting onResizeEnd()');
 }
 
 const onResizeStart = (direction: 'right' | 'left', event: MouseEvent, record: Row) => {
+console.debug(`>>> Entering onResizeStart(direction=${direction},event=${event},record=${record})`);
   if (event.button !== 0) return
   if (!canEditCalendarData.value) return
   resizeInProgress.value = true
@@ -389,15 +417,19 @@ const onResizeStart = (direction: 'right' | 'left', event: MouseEvent, record: R
   resizeRecord.value = record
   document.addEventListener('mousemove', onResize)
   document.addEventListener('mouseup', onResizeEnd)
+console.debug(`<<< Exiting onResizeStart(direction=${direction},event=${event},record=${record})`);
 }
 
 const onDrag = (event: MouseEvent) => {
+console.debug(`>>> Entering onDrag(event=${event})`);
   if (!canEditCalendarData.value) return
   if (!container.value || !dragRecord.value) return
   calculateNewRow(event, false)
+console.debug(`<<< Exiting onDrag(event=${event})`);
 }
 
 const stopDrag = (event: MouseEvent) => {
+console.debug(`>>> Entering stopDrag(event=${event})`);
   event.preventDefault()
   clearTimeout(dragTimeout.value!)
 
@@ -411,6 +443,7 @@ const stopDrag = (event: MouseEvent) => {
   // Open drop the record, we reset the opacity of the other records
   const allRecords = document.querySelectorAll('.draggable-record')
   allRecords.forEach((el) => {
+	console.debug(`stopDrag(event=${event}): allRecords → ${allRecords}`);
     el.style.visibility = ''
     el.style.opacity = '100%'
   })
@@ -425,9 +458,11 @@ const stopDrag = (event: MouseEvent) => {
 
   document.removeEventListener('mousemove', onDrag)
   document.removeEventListener('mouseup', stopDrag)
+console.debug(`<<< Exiting stopDrag(event=${event})`);
 }
 
 const dragStart = (event: MouseEvent, record: Row) => {
+console.debug(`>>> Entering dragStart(event=${event},record=${record})`);
   // Right/middle-click never drags — it opens the record context menu (or the browser's).
   if (event.button !== 0) return
   if (resizeInProgress.value) return
@@ -469,14 +504,17 @@ const dragStart = (event: MouseEvent, record: Row) => {
   }, 200)
 
   const onMouseUp = () => {
+	console.debug('>>> Entering onMouseUp()');
     clearTimeout(dragTimeout.value!)
     document.removeEventListener('mouseup', onMouseUp)
     if (!isDragging.value) {
       emit('expandRecord', record)
     }
+	console.debug('<<< Exiting onMouseUp()');
   }
 
   document.addEventListener('mouseup', onMouseUp)
+console.debug(`<<< Exiting dragStart(event=${event},record=${record})`);
 }
 
 const isSpanningRecordExpanded = () => isExpanded.value

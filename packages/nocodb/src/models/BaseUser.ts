@@ -36,10 +36,14 @@ export default class BaseUser {
   hidden?: boolean;
 
   constructor(data: BaseUser) {
+	logger.debug(`>>> Entering constructor(data=${data})`);
     Object.assign(this, data);
+	logger.debug(`<<< Exiting constructor(data=${data})`);
   }
 
   protected static castType(baseUser: BaseUser): BaseUser {
+	logger.debug(`>>> Entering castType(baseUser=${baseUser})`);
+	logger.debug(`<<< Exiting castType(baseUser=${baseUser})`);
     return baseUser && new BaseUser(baseUser);
   }
 
@@ -48,10 +52,12 @@ export default class BaseUser {
     baseUsers: Partial<BaseUser>[],
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering bulkInsert(context=${context},baseUsers=${baseUsers},ncMeta=${ncMeta})`);
     const insertObj = baseUsers.map((baseUser) =>
       extractProps(baseUser, ['fk_user_id', 'base_id', 'roles', 'invited_by']),
     );
 
+	logger.debug(`bulkInsert(context=${context},baseUsers=${baseUsers},ncMeta=${ncMeta}): insertObj → ${insertObj}`);
     if (!insertObj.length) {
       return;
     }
@@ -93,6 +99,7 @@ export default class BaseUser {
       cleanCommandPaletteCacheForUser(d.fk_user_id).catch(() => {
         logger.error('Error cleaning command palette cache');
       });
+	logger.debug(`<<< Exiting bulkInsert(context=${context},baseUsers=${baseUsers},ncMeta=${ncMeta})`);
     }
   }
 
@@ -138,6 +145,9 @@ export default class BaseUser {
           [base_id],
           `${CacheScope.BASE_USER}:${base_id}:${fk_user_id}`,
         );
+		logger.debug(`>>> Entering get(context=${context},baseId=${baseId},userId=${userId},ncMeta=${ncMeta})`);
+		logger.debug(`<<< Exiting get(context=${context},baseId=${baseId},userId=${userId},ncMeta=${ncMeta})`);
+	logger.debug(`<<< Exiting insert(context=${context},baseUser=${baseUser},ncMeta=${ncMeta})`);
         return baseUser;
       },
     );
@@ -160,6 +170,7 @@ export default class BaseUser {
         `${CacheScope.BASE_USER}:${baseId}:${userId}`,
         CacheGetType.TYPE_OBJECT,
       ));
+	logger.debug(`>>> Entering update(id=${id},user=${user},ncMeta=${ncMeta})`);
     if (!baseUser || !baseUser.roles) {
       const queryBuilder = ncMeta
         .knex(MetaTable.USERS)
@@ -175,9 +186,11 @@ export default class BaseUser {
           `${MetaTable.PROJECT_USERS}.roles as roles`,
           `${MetaTable.WORKSPACE_USER}.roles as workspace_roles`,
         );
+		const startTime: number = Date.now();
 
       if (context.workspace_id) {
         queryBuilder.innerJoin(MetaTable.WORKSPACE_USER, function () {
+		logger.debug('>>> Entering innerJoin()');
           this.on(
             `${MetaTable.WORKSPACE_USER}.fk_user_id`,
             '=',
@@ -189,8 +202,10 @@ export default class BaseUser {
           );
         });
       }
+	logger.info(`update(id,user,ncMeta)=${id},${user},${ncMeta}: database operation took ${Date.now() - startTime} ms`);
 
       queryBuilder.leftJoin(MetaTable.PROJECT_USERS, function () {
+		logger.debug('>>> Entering leftJoin()');
         this.on(
           `${MetaTable.PROJECT_USERS}.fk_user_id`,
           '=',
@@ -223,6 +238,7 @@ export default class BaseUser {
       baseUser.is_mapped = !!baseUser.base_id;
     }
 
+	logger.debug(`<<< Exiting update(id=${id},user=${user},ncMeta=${ncMeta})`);
     return this.castType(baseUser);
   }
 
@@ -251,11 +267,14 @@ export default class BaseUser {
       base_id,
     ]);
     let { list: baseUsers } = cachedList;
+	logger.debug(`getUsersList(context=${context},ncMeta=${ncMeta}): baseUsers → ${baseUsers}`);
     const { isNoneList } = cachedList;
 
     const fullVersionCols = ['invite_token'];
+	logger.debug(`getUsersList(context=${context},ncMeta=${ncMeta}): fullVersionCols → ${fullVersionCols}`);
 
     if (strict_in_record || (!isNoneList && !baseUsers.length)) {
+	logger.debug(`>>> Entering getUsersList(context=${context},ncMeta=${ncMeta})`);
       const queryBuilder = ncMeta
         .knex(MetaTable.USERS)
         .select(
@@ -285,6 +304,7 @@ export default class BaseUser {
           );
         })
         [joinClause](MetaTable.PROJECT_USERS, function () {
+		logger.debug('>>> Entering function()');
           this.on(
             `${MetaTable.PROJECT_USERS}.fk_user_id`,
             '=',
@@ -303,6 +323,7 @@ export default class BaseUser {
 
       baseUsers = await queryBuilder;
 
+	logger.debug(`getUsersList(context=${context},ncMeta=${ncMeta}): joinClause → ${joinClause}`);
       baseUsers = baseUsers.map((baseUser) => {
         if (baseUser) {
           baseUser.base_id = base_id;
@@ -359,6 +380,7 @@ export default class BaseUser {
       }
     }
 
+	logger.debug(`<<< Exiting getUsersList(context=${context},ncMeta=${ncMeta})`);
     return baseUsers;
   }
 
@@ -374,9 +396,11 @@ export default class BaseUser {
     ncMeta = Noco.ncMeta,
   ): Promise<number> {
     const queryBuilder = ncMeta.knex(MetaTable.USERS);
+	logger.debug(`getUsersCount(context=${context},ncMeta=${ncMeta}): queryBuilder → ${queryBuilder}`);
 
     if (query) {
       queryBuilder.where('email', 'like', `%${query.toLowerCase?.()}%`);
+	logger.debug(`>>> Entering getUsersCount(context=${context},ncMeta=${ncMeta})`);
     }
 
     queryBuilder.leftJoin(MetaTable.PROJECT_USERS, function () {
@@ -391,6 +415,7 @@ export default class BaseUser {
       );
     });
 
+	logger.debug(`<<< Exiting getUsersCount(context=${context},ncMeta=${ncMeta})`);
     return (await queryBuilder.count('id', { as: 'count' }).first()).count;
   }
 
@@ -401,6 +426,7 @@ export default class BaseUser {
     roles: string,
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering updateRoles(context=${context},baseId=${baseId},userId=${userId},roles=${roles},ncMeta=${ncMeta})`);
     // set meta
     const res = await ncMeta.metaUpdate(
       context.workspace_id,
@@ -427,6 +453,7 @@ export default class BaseUser {
       logger.error('Error cleaning command palette cache');
     });
 
+	logger.debug(`<<< Exiting updateRoles(context=${context},baseId=${baseId},userId=${userId},roles=${roles},ncMeta=${ncMeta})`);
     return res;
   }
 
@@ -437,6 +464,7 @@ export default class BaseUser {
     baseUser: Partial<BaseUser>,
     ncMeta = Noco.ncMeta,
   ) {
+	const _start_update = Date.now();
     const updateObj = extractProps(baseUser, ['starred', 'hidden', 'order']);
 
     // set meta
@@ -466,6 +494,7 @@ export default class BaseUser {
     userId: string,
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering delete(context=${context},baseId=${baseId},userId=${userId},ncMeta=${ncMeta})`);
     // delete meta
     const response = await ncMeta.metaDelete(
       context.workspace_id,
@@ -477,6 +506,7 @@ export default class BaseUser {
       },
     );
 
+	logger.debug(`delete(context=${context},baseId=${baseId},userId=${userId},ncMeta=${ncMeta}): response → ${response}`);
     // delete individual cache and remove from parent list
     await NocoCache.deepDel(
       context,
@@ -489,6 +519,7 @@ export default class BaseUser {
     });
 
     await MCPToken.bulkDelete({ fk_user_id: userId }, ncMeta);
+	logger.debug(`<<< Exiting delete(context=${context},baseId=${baseId},userId=${userId},ncMeta=${ncMeta})`);
     return response;
   }
 
@@ -496,8 +527,10 @@ export default class BaseUser {
     userId: string,
     ncMeta = Noco.ncMeta,
   ): Promise<BaseUser[]> {
+	logger.debug(`>>> Entering getProjectsIdList(userId=${userId},ncMeta=${ncMeta})`);
     if (!userId) NcError.badRequest('User Id is required');
 
+	logger.debug(`<<< Exiting getProjectsIdList(userId=${userId},ncMeta=${ncMeta})`);
     return await ncMeta.knex(MetaTable.PROJECT_USERS).where({
       fk_user_id: userId,
     });
@@ -523,9 +556,12 @@ export default class BaseUser {
       .select(`${MetaTable.PROJECT_USERS}.starred`)
       .select(`${MetaTable.PROJECT_USERS}.roles as project_role`)
       .select(`${MetaTable.PROJECT_USERS}.updated_at as last_accessed`);
+	const startTime: number = Date.now();
 
     // If workspaceId is provided, also select workspace_role for inheritance
+	logger.info(`getProjectsList(userId,params,ncMeta)=${userId},${params},${ncMeta}: database operation took ${Date.now() - startTime} ms`);
     if (workspaceId) {
+	logger.debug(`>>> Entering getProjectsList(userId=${userId},params=${params},ncMeta=${ncMeta})`);
       qb.select(`${MetaTable.WORKSPACE_USER}.roles as workspace_role`).leftJoin(
         MetaTable.WORKSPACE_USER,
         function () {
@@ -548,6 +584,7 @@ export default class BaseUser {
       );
     })
       .where(function () {
+		logger.debug('>>> Entering where()');
         this.where(`${MetaTable.PROJECT}.deleted`, false).orWhereNull(
           `${MetaTable.PROJECT}.deleted`,
         );
@@ -644,6 +681,7 @@ export default class BaseUser {
         )
         .map((p) => {
           const base = Base.castType(p);
+		logger.debug(`getProjectsList(userId=${userId},params=${params},ncMeta=${ncMeta}): base → ${base}`);
           base.meta = parseMetaProp(base);
           promises.push(base.getSources(false, ncMeta));
           return base;
@@ -653,6 +691,7 @@ export default class BaseUser {
 
       return castedProjectList;
     } else {
+	logger.debug(`<<< Exiting getProjectsList(userId=${userId},params=${params},ncMeta=${ncMeta})`);
       return [];
     }
   }
@@ -664,11 +703,13 @@ export default class BaseUser {
     baseUser: Partial<BaseUser>,
     ncMeta = Noco.ncMeta,
   ) {
+	const _start_updateOrInsert = Date.now();
     const existingProjectUser = await this.get(context, baseId, userId, ncMeta);
 
     if (existingProjectUser) {
       return await this.update(context, baseId, userId, baseUser, ncMeta);
     } else {
+	logger.debug(`<<< Exiting updateOrInsert(context=${context},baseId=${baseId},userId=${userId},baseUser=${baseUser},ncMeta=${ncMeta})`);
       return await this.insert(context, {
         base_id: baseId,
         fk_user_id: userId,

@@ -1,17 +1,21 @@
 import { BaseVersion } from 'nocodb-sdk';
 import type { Knex } from 'knex';
+const logger = new Logger('CacheMgr');
 import { MetaTable } from '~/utils/globals';
 
 const up = async (knex: Knex) => {
+logger.debug(`>>> Entering up(knex=${knex})`);
   const migrationStart = Date.now();
   console.log(
     '[nc_092_composite_pk] Starting composite primary key migration...',
   );
 
+logger.debug(`up(knex=${knex}): migrationStart → ${migrationStart}`);
   const versionStart = Date.now();
   console.log(
     '[nc_092_composite_pk] Adding version column to PROJECT table...',
   );
+const startTime: number = Date.now();
   await knex.schema.alterTable(MetaTable.PROJECT, (t) => {
     t.smallint('version').unsigned().defaultTo(BaseVersion.V2);
   });
@@ -31,6 +35,7 @@ const up = async (knex: Knex) => {
       Date.now() - updateStart
     }ms`,
   );
+logger.debug(`up(knex=${knex}): versionStart → ${versionStart}`);
 
   // List of tables and their new composite PKs
   const compositePkTables: Record<string, string[]> = {
@@ -183,10 +188,12 @@ const up = async (knex: Knex) => {
       Date.now() - migrationStart
     }ms`,
   );
+logger.debug(`<<< Exiting up(knex=${knex})`);
 };
 
 const down = async (knex: Knex) => {
   const rollbackStart = Date.now();
+logger.debug(`>>> Entering down(knex=${knex})`);
   console.log('[nc_092_composite_pk] Starting rollback migration...');
 
   const versionDropStart = Date.now();
@@ -201,6 +208,7 @@ const down = async (knex: Knex) => {
       Date.now() - versionDropStart
     }ms`,
   );
+logger.debug(`down(knex=${knex}): versionDropStart → ${versionDropStart}`);
 
   // List of tables and their old PKs
   const oldPkTables: Record<string, string[]> = {
@@ -253,6 +261,7 @@ const down = async (knex: Knex) => {
     [MetaTable.VIEWS]: ['id'],
     [MetaTable.WIDGETS]: ['id'],
   };
+	logger.debug(`<<< Exiting down(knex=${knex})`);
 
   const customPkTitles = {
     [MetaTable.SOURCES]: 'nc_bases_v2_pkey',

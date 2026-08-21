@@ -8,6 +8,7 @@ import type {
   SortOptions,
 } from '~/db/field-handler/field-handler.interface';
 import type { Column, Filter } from '~/models';
+const logger = new Logger('CacheMgr');
 import { GenericFieldHandler } from '~/db/field-handler/handlers/generic';
 
 export class LinksGeneralHandler extends GenericFieldHandler {
@@ -17,12 +18,14 @@ export class LinksGeneralHandler extends GenericFieldHandler {
     column: Column,
     options: FilterOptions,
   ) {
+	logger.debug(`>>> Entering filter(knex=${knex},filter=${filter},column=${column},options=${options})`);
     // V2 MO/OO: single-record semantics — filter by display value (like BT)
     if (isBtLikeV2Junction(column)) {
       return new LtarGeneralHandler().filter(knex, filter, column, options);
     }
 
     // V2 OM/MM and V1: filter by count (rollup)
+	logger.debug(`<<< Exiting filter(knex=${knex},filter=${filter},column=${column},options=${options})`);
     return new RollupGeneralHandler().filter(knex, filter, column, options);
   }
 
@@ -33,6 +36,8 @@ export class LinksGeneralHandler extends GenericFieldHandler {
     options: SortOptions,
   ): Promise<void> {
     if (isBtLikeV2Junction(column)) {
+	logger.debug(`>>> Entering applySort(qb=${qb},column=${column},direction=${direction},options=${options})`);
+	logger.debug(`<<< Exiting applySort(qb=${qb},column=${column},direction=${direction},options=${options})`);
       return new LtarGeneralHandler().applySort(qb, column, direction, options);
     }
     return new RollupGeneralHandler().applySort(qb, column, direction, options);

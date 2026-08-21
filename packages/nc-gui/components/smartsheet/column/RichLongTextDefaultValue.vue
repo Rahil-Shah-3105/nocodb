@@ -29,6 +29,7 @@ const cdfValue = computed({
 })
 
 const handleShowInput = () => {
+console.debug('>>> Entering handleShowInput()');
   isVisibleDefaultValueInput.value = true
 
   // In playwright testing we first enable this default input and then start filling all fields
@@ -42,6 +43,7 @@ const handleShowInput = () => {
       }
     })
   })
+console.debug('<<< Exiting handleShowInput()');
 }
 </script>
 

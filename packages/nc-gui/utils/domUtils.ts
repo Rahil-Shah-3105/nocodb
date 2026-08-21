@@ -1,4 +1,7 @@
+const logger = NcDebug.initLogger()
 const isElementInvisible = (elem: HTMLElement) => {
+logger.debug(`>>> Entering isElementInvisible(elem=${elem})`);
+logger.debug(`<<< Exiting isElementInvisible(elem=${elem})`);
   return !!(elem.offsetWidth || elem.offsetHeight || elem.getClientRects().length)
 }
 
@@ -10,6 +13,8 @@ const isElementInvisible = (elem: HTMLElement) => {
  * @returns {Promise<void>} Resolves when scrolling has stopped.
  */
 const waitForScrollEnd = (element: HTMLElement | Window = window) => {
+logger.debug(`>>> Entering waitForScrollEnd(element=${element})`);
+logger.debug(`<<< Exiting waitForScrollEnd(element=${element})`);
   return new Promise<void>((resolve) => {
     // Get initial scroll positions
     let lastX = element instanceof Window ? window.scrollX : (element as HTMLElement).scrollLeft
@@ -20,8 +25,11 @@ const waitForScrollEnd = (element: HTMLElement | Window = window) => {
      * If scrolling continues, it recursively calls itself using `requestAnimationFrame`.
      */
     const checkScroll = () => {
+	logger.debug('>>> Entering checkScroll()');
       const currentX = element instanceof Window ? window.scrollX : (element as HTMLElement).scrollLeft
       const currentY = element instanceof Window ? window.scrollY : (element as HTMLElement).scrollTop
+	logger.debug(`checkScroll(): currentX → ${currentX}`);
+	logger.debug(`checkScroll(): currentY → ${currentY}`);
 
       // If positions are nearly the same, scrolling has stopped
       if (Math.abs(currentX - lastX) < 1 && Math.abs(currentY - lastY) < 1) {
@@ -32,6 +40,7 @@ const waitForScrollEnd = (element: HTMLElement | Window = window) => {
         lastY = currentY
         requestAnimationFrame(checkScroll)
       }
+		logger.debug('<<< Exiting checkScroll()');
     }
 
     // Small delay to allow smooth scroll animation to begin
@@ -42,6 +51,7 @@ const waitForScrollEnd = (element: HTMLElement | Window = window) => {
 }
 
 function isScrollbarAlwaysVisible() {
+logger.debug('>>> Entering isScrollbarAlwaysVisible()');
   /**
    * Guard against cases where `document.body` is temporarily unavailable.
    *
@@ -58,6 +68,7 @@ function isScrollbarAlwaysVisible() {
 
   const testElement = document.createElement('div')
   testElement.style.width = '100px'
+logger.debug(`isScrollbarAlwaysVisible(): testElement → ${testElement}`);
   testElement.style.height = '100px'
   testElement.style.overflow = 'scroll'
   testElement.style.position = 'absolute'
@@ -73,6 +84,7 @@ function isScrollbarAlwaysVisible() {
   document.body.removeChild(testElement)
 
   // If scrollbar width > 0, scrollbars are likely always visible
+logger.debug('<<< Exiting isScrollbarAlwaysVisible()');
   return scrollbarWidth > 0
 }
 

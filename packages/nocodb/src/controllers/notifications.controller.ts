@@ -14,6 +14,7 @@ import {
 import { customAlphabet } from 'nanoid';
 import type { OnModuleDestroy } from '@nestjs/common';
 import type { Response } from 'express';
+const logger = new Logger('CacheMgr');
 import { NotificationsService } from '~/services/notifications/notifications.service';
 import { GlobalGuard } from '~/guards/global/global.guard';
 import { extractProps } from '~/helpers/extractProps';
@@ -31,9 +32,11 @@ export class NotificationsController implements OnModuleDestroy {
   constructor(private readonly notificationsService: NotificationsService) {}
 
   onModuleDestroy() {
+	logger.debug('>>> Entering onModuleDestroy()');
     for (const [_, res] of this.notificationsService.connections) {
       res.forEach((r) => {
         if (!r.headersSent) {
+		logger.debug('<<< Exiting onModuleDestroy()');
           r.send({
             status: 'refresh',
           });
@@ -92,6 +95,8 @@ export class NotificationsController implements OnModuleDestroy {
     scope: 'org',
   })
   async notificationList(@Req() req: NcRequest) {
+	logger.debug(`>>> Entering notificationList(req=${req})`);
+	logger.debug(`<<< Exiting notificationList(req=${req})`);
     return this.notificationsService.notificationList({
       user: req.user,
       is_deleted: false,
@@ -109,6 +114,8 @@ export class NotificationsController implements OnModuleDestroy {
     @Body() body,
     @Req() req: NcRequest,
   ) {
+	logger.debug(`>>> Entering notificationUpdate(notificationId=${notificationId},body=${body},req=${req})`);
+	logger.debug(`<<< Exiting notificationUpdate(notificationId=${notificationId},body=${body},req=${req})`);
     return this.notificationsService.notificationUpdate({
       notificationId,
       body: extractProps(body, ['is_read']),
@@ -124,6 +131,8 @@ export class NotificationsController implements OnModuleDestroy {
     @Param('notificationId') notificationId,
     @Req() req: NcRequest,
   ) {
+	logger.debug(`>>> Entering notificationDelete(notificationId=${notificationId},req=${req})`);
+	logger.debug(`<<< Exiting notificationDelete(notificationId=${notificationId},req=${req})`);
     return this.notificationsService.notificationDelete({
       notificationId,
       user: req.user,
@@ -136,6 +145,8 @@ export class NotificationsController implements OnModuleDestroy {
   })
   @HttpCode(200)
   async markAllRead(@Req() req: NcRequest) {
+	logger.debug(`>>> Entering markAllRead(req=${req})`);
+	logger.debug(`<<< Exiting markAllRead(req=${req})`);
     return this.notificationsService.markAllRead({
       user: req.user,
     });

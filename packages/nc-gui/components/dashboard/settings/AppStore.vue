@@ -12,9 +12,11 @@ const showPluginInstallModal = ref(false)
 const pluginApp = ref<any>(null)
 
 const fetchPluginApps = async () => {
+console.debug('>>> Entering fetchPluginApps()');
   try {
     const plugins = (await $api.plugin.list()).list ?? []
 
+	console.debug(`fetchPluginApps(): plugins → ${plugins}`);
     // filter out email and storage plugins
     apps.value = plugins
       .filter((p) => {
@@ -26,11 +28,14 @@ const fetchPluginApps = async () => {
         parsedInput: p.input && JSON.parse(p.input as string),
       }))
   } catch (e: any) {
+	console.error('Exception in fetchPluginApps():', (e as Error).message, e);
     message.error(await extractSdkResponseErrorMsg(e))
   }
+console.debug('<<< Exiting fetchPluginApps()');
 }
 
 const resetPlugin = async () => {
+console.debug('>>> Entering resetPlugin()');
   try {
     await $api.plugin.update(pluginApp.value.id, {
       input: null,
@@ -41,26 +46,33 @@ const resetPlugin = async () => {
     showPluginUninstallModal.value = false
     await fetchPluginApps()
   } catch (e: any) {
+	console.error('Exception in resetPlugin():', (e as Error).message, e);
     message.error(await extractSdkResponseErrorMsg(e))
   }
 
   $e('a:appstore:reset', { app: pluginApp.value.title })
+console.debug('<<< Exiting resetPlugin()');
 }
 
 const saved = async () => {
+console.debug('>>> Entering saved()');
   showPluginInstallModal.value = false
   await fetchPluginApps()
   $e('a:appstore:install', { app: pluginApp.value.title })
+console.debug('<<< Exiting saved()');
 }
 
 const showInstallPluginModal = async (app: any) => {
+console.debug(`>>> Entering showInstallPluginModal(app=${app})`);
   showPluginInstallModal.value = true
   pluginApp.value = app
 
   $e('c:appstore:install', { app: app.title })
+console.debug(`<<< Exiting showInstallPluginModal(app=${app})`);
 }
 
 const showResetPluginModal = async (app: any) => {
+console.debug(`>>> Entering showResetPluginModal(app=${app})`);
   showPluginUninstallModal.value = true
   pluginApp.value = app
 }

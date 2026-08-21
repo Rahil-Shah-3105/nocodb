@@ -9,6 +9,7 @@ import {
   MetaTable,
 } from '~/utils/globals';
 import NocoCache from '~/cache/NocoCache';
+const logger = new Logger('CacheMgr');
 import { extractProps } from '~/helpers/extractProps';
 
 export default class ModelRoleVisibility implements ModelRoleVisibilityType {
@@ -22,7 +23,9 @@ export default class ModelRoleVisibility implements ModelRoleVisibilityType {
   disabled?: boolean;
 
   constructor(body: Partial<ModelRoleVisibilityType>) {
+	logger.debug(`>>> Entering constructor(body=${body})`);
     Object.assign(this, body);
+	logger.debug(`<<< Exiting constructor(body=${body})`);
   }
 
   static async list(
@@ -37,6 +40,7 @@ export default class ModelRoleVisibility implements ModelRoleVisibilityType {
     let { list: data } = cachedList;
     const { isNoneList } = cachedList;
     if (!isNoneList && !data.length) {
+	logger.debug(`>>> Entering list(context=${context},baseId=${baseId})`);
       data = await Noco.ncMeta.metaList2(
         context.workspace_id,
         context.base_id,
@@ -50,6 +54,7 @@ export default class ModelRoleVisibility implements ModelRoleVisibilityType {
         ['fk_view_id', 'role'],
       );
     }
+	logger.debug(`<<< Exiting list(context=${context},baseId=${baseId})`);
     return data?.map((baseData) => new ModelRoleVisibility(baseData));
   }
 
@@ -58,6 +63,7 @@ export default class ModelRoleVisibility implements ModelRoleVisibilityType {
     args: { role: string; fk_view_id: any },
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering get(context=${context},args=${args},ncMeta=${ncMeta})`);
     let data =
       args.fk_view_id &&
       args.role &&
@@ -88,6 +94,7 @@ export default class ModelRoleVisibility implements ModelRoleVisibilityType {
         data,
       );
     }
+	logger.debug(`<<< Exiting get(context=${context},args=${args},ncMeta=${ncMeta})`);
     return data && new ModelRoleVisibility(data);
   }
 
@@ -98,6 +105,7 @@ export default class ModelRoleVisibility implements ModelRoleVisibilityType {
     body: { disabled: any },
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering update(context=${context},fk_view_id=${fk_view_id},role=${role},body=${body},ncMeta=${ncMeta})`);
     // set meta
     const res = await ncMeta.metaUpdate(
       context.workspace_id,
@@ -120,10 +128,12 @@ export default class ModelRoleVisibility implements ModelRoleVisibilityType {
       },
     );
 
+	logger.debug(`<<< Exiting update(context=${context},fk_view_id=${fk_view_id},role=${role},body=${body},ncMeta=${ncMeta})`);
     return res;
   }
 
   async delete(context: NcContext, ncMeta = Noco.ncMeta) {
+	logger.debug(`>>> Entering delete(context=${context},ncMeta=${ncMeta})`);
     return await ModelRoleVisibility.delete(
       context,
       this.fk_view_id,
@@ -159,6 +169,7 @@ export default class ModelRoleVisibility implements ModelRoleVisibilityType {
     baseId: string,
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering deleteByBaseId(context=${context},baseId=${baseId},ncMeta=${ncMeta})`);
     const rows = await ncMeta.metaList2(
       context.workspace_id,
       context.base_id,
@@ -170,7 +181,9 @@ export default class ModelRoleVisibility implements ModelRoleVisibilityType {
 
     // reuse the per-row delete so the per-(view,role) cache is evicted
     for (const row of rows) {
+	const _start_deleteByBaseId = Date.now();
       await this.delete(context, row.fk_view_id, row.role, ncMeta);
+	logger.debug(`<<< Exiting deleteByBaseId(context=${context},baseId=${baseId},ncMeta=${ncMeta})`);
     }
   }
 
@@ -179,6 +192,7 @@ export default class ModelRoleVisibility implements ModelRoleVisibilityType {
     body: Partial<ModelRoleVisibilityType>,
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering insert(context=${context},body=${body},ncMeta=${ncMeta})`);
     const insertObj = extractProps(body, [
       'role',
       'disabled',
@@ -187,10 +201,13 @@ export default class ModelRoleVisibility implements ModelRoleVisibilityType {
       'source_id',
     ]);
 
+	const _start_insert = Date.now();
     const view = await View.get(context, body.fk_view_id, false, ncMeta);
 
+	logger.debug(`insert(context=${context},body=${body},ncMeta=${ncMeta}): view → ${view}`);
     if (!insertObj.source_id) {
       insertObj.source_id = view.source_id;
+	logger.debug(`insert(context=${context},body=${body},ncMeta=${ncMeta}): insertObj.source_id → ${insertObj.source_id}`);
     }
 
     const result = await ncMeta.metaInsert2(
@@ -200,7 +217,9 @@ export default class ModelRoleVisibility implements ModelRoleVisibilityType {
       insertObj,
     );
 
+	logger.debug(`insert(context=${context},body=${body},ncMeta=${ncMeta}): result → ${result}`);
     insertObj.id = result.id;
+	logger.debug(`insert(context=${context},body=${body},ncMeta=${ncMeta}): insertObj.id → ${insertObj.id}`);
 
     return this.get(
       context,
@@ -210,6 +229,7 @@ export default class ModelRoleVisibility implements ModelRoleVisibilityType {
       },
       ncMeta,
     ).then(async (modelRoleVisibility) => {
+	logger.debug(`<<< Exiting insert(context=${context},body=${body},ncMeta=${ncMeta})`);
       const key = `${CacheScope.MODEL_ROLE_VISIBILITY}:${body.fk_view_id}:${body.role}`;
       await NocoCache.appendToList(
         context,

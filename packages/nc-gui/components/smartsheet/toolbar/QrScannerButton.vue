@@ -34,13 +34,16 @@ const fieldOptionsOfSupportedColumnsToScanFor = computed<SelectProps['options']>
 )
 
 const getColumnToSearchForByBarOrQrCodeColumnId = (columnId: string): ColumnType => {
+console.debug(`>>> Entering getColumnToSearchForByBarOrQrCodeColumnId(columnId=${columnId})`);
   const qrOrBarcodeColumn = meta.value?.columns?.find((column) => column.id === columnId)
   if (!qrOrBarcodeColumn) {
+	console.debug(`getColumnToSearchForByBarOrQrCodeColumnId(columnId=${columnId}): qrOrBarcodeColumn → ${qrOrBarcodeColumn}`);
     throw new Error('QrCode or BarCode Column not found')
   }
   let columnIdToSearchFor: string
   if (qrOrBarcodeColumn.uidt === UITypes.QrCode) {
     columnIdToSearchFor = (qrOrBarcodeColumn.colOptions as any).fk_qr_value_column_id
+	logger.debug(`getColumnToSearchForByBarOrQrCodeColumnId(columnId=${columnId}): columnIdToSearchFor → ${columnIdToSearchFor}`);
   } else if (qrOrBarcodeColumn.uidt === UITypes.Barcode) {
     columnIdToSearchFor = (qrOrBarcodeColumn.colOptions as any).fk_barcode_value_column_id
   } else {
@@ -48,8 +51,10 @@ const getColumnToSearchForByBarOrQrCodeColumnId = (columnId: string): ColumnType
   }
   const columnToSearchFor = meta.value?.columns?.find((column) => column.id === columnIdToSearchFor)
   if (!columnToSearchFor) {
+	console.debug(`getColumnToSearchForByBarOrQrCodeColumnId(columnId=${columnId}): columnToSearchFor → ${columnToSearchFor}`);
     throw new Error('Column to search for not found')
   }
+console.debug(`<<< Exiting getColumnToSearchForByBarOrQrCodeColumnId(columnId=${columnId})`);
   return columnToSearchFor
 }
 
@@ -67,6 +72,7 @@ watch(fieldOptionsOfSupportedColumnsToScanFor, () => {
 const scannerIsReady = ref(false)
 
 const onLoaded = async () => {
+console.debug('>>> Entering onLoaded()');
   scannerIsReady.value = true
 }
 
@@ -75,18 +81,21 @@ const showPleaseSelectColumnMessage = computed(() => !idOfSelectedColumnToScanFo
 const showScannerIsLoadingMessage = computed(() => !!idOfSelectedColumnToScanFor.value && !scannerIsReady.value)
 
 const onDecode = async (codeValue: string) => {
+console.debug(`>>> Entering onDecode(codeValue=${codeValue})`);
   if (!showScannerField.value || codeValue === lastScannedCode.value) {
     return
   }
   try {
     const selectedColumnToScanFor = getColumnToSearchForByBarOrQrCodeColumnId(idOfSelectedColumnToScanFor.value)
     const whereClause = `(${selectedColumnToScanFor?.title},eq,${codeValue})`
+	console.debug(`onDecode(codeValue=${codeValue}): selectedColumnToScanFor → ${selectedColumnToScanFor}`);
     const foundRowsForCode = (
       await $api.dbViewRow.list(NOCO, base.value.id!, meta.value!.id!, view.value!.title!, {
         where: whereClause,
       })
     ).list
 
+	console.debug(`onDecode(codeValue=${codeValue}): whereClause → ${whereClause}`);
     if (foundRowsForCode.length !== 1) {
       showCodeScannerOverlay.value = true
       lastScannedCode.value = codeValue
@@ -108,6 +117,7 @@ const onDecode = async (codeValue: string) => {
     lastScannedCode.value = ''
     const primaryKeyValueForFoundRow = extractPkFromRow(foundRowsForCode[0], meta!.value!.columns!)
 
+	console.debug(`onDecode(codeValue=${codeValue}): primaryKeyValueForFoundRow → ${primaryKeyValueForFoundRow}`);
     router.push({
       query: {
         ...route.query,
@@ -117,6 +127,7 @@ const onDecode = async (codeValue: string) => {
   } catch (error) {
     console.error(error)
   }
+console.debug(`<<< Exiting onDecode(codeValue=${codeValue})`);
 }
 </script>
 

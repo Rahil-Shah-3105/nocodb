@@ -1,3 +1,4 @@
+const logger = new Logger('CacheMgr');
 import {
   Body,
   Controller,
@@ -34,6 +35,7 @@ export class SharedBasesController {
     @Body() body: any,
     @Param('baseId') baseId: string,
   ): Promise<any> {
+	logger.debug(`>>> Entering createSharedBaseLink(context=${context},req=${req},body=${body},baseId=${baseId})`);
     const sharedBase = await this.sharedBasesService.createSharedBaseLink(
       context,
       {
@@ -44,6 +46,8 @@ export class SharedBasesController {
       },
     );
 
+	logger.debug(`createSharedBaseLink(context=${context},req=${req},body=${body},baseId=${baseId}): sharedBase → ${sharedBase}`);
+	logger.debug(`<<< Exiting createSharedBaseLink(context=${context},req=${req},body=${body},baseId=${baseId})`);
     return sharedBase;
   }
 
@@ -58,6 +62,7 @@ export class SharedBasesController {
     @Body() body: any,
     @Param('baseId') baseId: string,
   ): Promise<any> {
+	logger.debug(`>>> Entering updateSharedBaseLink(context=${context},req=${req},body=${body},baseId=${baseId})`);
     const sharedBase = await this.sharedBasesService.updateSharedBaseLink(
       context,
       {
@@ -69,6 +74,8 @@ export class SharedBasesController {
       },
     );
 
+	logger.debug(`updateSharedBaseLink(context=${context},req=${req},body=${body},baseId=${baseId}): sharedBase → ${sharedBase}`);
+	logger.debug(`<<< Exiting updateSharedBaseLink(context=${context},req=${req},body=${body},baseId=${baseId})`);
     return sharedBase;
   }
 
@@ -82,6 +89,7 @@ export class SharedBasesController {
     @Param('baseId') baseId: string,
     @Req() req: NcRequest,
   ): Promise<any> {
+	logger.debug(`>>> Entering disableSharedBaseLink(context=${context},baseId=${baseId},req=${req})`);
     const sharedBase = await this.sharedBasesService.disableSharedBaseLink(
       context,
       {
@@ -90,6 +98,8 @@ export class SharedBasesController {
       },
     );
 
+	logger.debug(`disableSharedBaseLink(context=${context},baseId=${baseId},req=${req}): sharedBase → ${sharedBase}`);
+	logger.debug(`<<< Exiting disableSharedBaseLink(context=${context},baseId=${baseId},req=${req})`);
     return sharedBase;
   }
 
@@ -103,6 +113,7 @@ export class SharedBasesController {
     @Req() req: NcRequest,
     @Param('baseId') baseId: string,
   ): Promise<any> {
+	logger.debug(`>>> Entering getSharedBaseLink(context=${context},req=${req},baseId=${baseId})`);
     const sharedBase = await this.sharedBasesService.getSharedBaseLink(
       context,
       {
@@ -111,6 +122,8 @@ export class SharedBasesController {
       },
     );
 
+	logger.debug(`getSharedBaseLink(context=${context},req=${req},baseId=${baseId}): sharedBase → ${sharedBase}`);
+	logger.debug(`<<< Exiting getSharedBaseLink(context=${context},req=${req},baseId=${baseId})`);
     return sharedBase;
   }
 }

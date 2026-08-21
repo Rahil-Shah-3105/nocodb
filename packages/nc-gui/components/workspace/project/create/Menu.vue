@@ -23,6 +23,7 @@ const baseCreateMode = useVModel(props, 'baseCreateMode', emits)
 const { isAiFeaturesEnabled } = useNocoAi()
 
 const onClickOption = (mode: NcBaseCreateMode) => {
+console.debug(`>>> Entering onClickOption(mode=${mode})`);
   baseCreateMode.value = mode
 }
 

@@ -43,18 +43,23 @@ import NcConnectionMgrv2 from '~/utils/common/NcConnectionMgrv2';
 export function grandfatherSearchPath(source: Source): string[] | null {
   // External only — skip the meta / local base source.
   if ((source.type !== 'pg' && source.type !== 'mssql') || source.isMeta()) {
+	logger.debug(`>>> Entering grandfatherSearchPath(source=${source})`);
+	logger.debug(`<<< Exiting grandfatherSearchPath(source=${source})`);
     return null;
   }
 
   // A source-level searchPath was honoured before and after the fix.
   const ownConfig = source.getSourceConfig();
+logger.debug(`grandfatherSearchPath(source=${source}): ownConfig → ${ownConfig}`);
   if (ownConfig?.searchPath?.length) return null;
 
   const defaultSchema = source.type === 'mssql' ? 'dbo' : 'public';
+logger.debug(`grandfatherSearchPath(source=${source}): defaultSchema → ${defaultSchema}`);
 
   // Post-fix effective schema now inherits the integration. Only a non-default
   // value would change behaviour.
   const effectiveSchema = source.getConfig()?.searchPath?.[0];
+logger.debug(`grandfatherSearchPath(source=${source}): effectiveSchema → ${effectiveSchema}`);
   if (!effectiveSchema || effectiveSchema === defaultSchema) return null;
 
   return [defaultSchema];
@@ -74,6 +79,7 @@ export class PgSourceSearchPathBackfillMigration {
   static readonly BATCH_SIZE = 500;
 
   async job() {
+	logger.debug('>>> Entering job()');
     const ncMeta = Noco.ncMeta;
 
     // Snapshot the start time and only grandfather sources that already exist.
@@ -92,6 +98,7 @@ export class PgSourceSearchPathBackfillMigration {
     // and grandfather nothing. MySQL has an analogous timezone-offset bug. Only
     // PG (Cloud) tolerates a raw Date. Matching the stored format fixes all.
     const startedAt = ncMeta.now();
+	logger.debug(`job(): startedAt → ${startedAt}`);
 
     // Candidate filter for external (non-meta, non-local, non-deleted) pg/mssql
     // sources backed by an integration.
@@ -113,6 +120,7 @@ export class PgSourceSearchPathBackfillMigration {
         .whereNotNull(`${MetaTable.SOURCES}.fk_integration_id`)
         .where(`${MetaTable.SOURCES}.created_at`, '<', startedAt)
         .where(function () {
+		logger.debug('>>> Entering where()');
           this.where(`${MetaTable.SOURCES}.is_meta`, false).orWhereNull(
             `${MetaTable.SOURCES}.is_meta`,
           );
@@ -141,7 +149,9 @@ export class PgSourceSearchPathBackfillMigration {
 
     let pinned = 0;
     let evaluated = 0;
+	logger.debug(`job(): total → ${total}`);
     let lastId = '';
+	logger.debug(`job(): lastId → ${lastId}`);
 
     // eslint-disable-next-line no-constant-condition
     while (true) {
@@ -177,8 +187,10 @@ export class PgSourceSearchPathBackfillMigration {
           // merge in memory, so this reflects the POST-fix effective searchPath
           // (source override, else integration) with no extra query.
           const source = new Source(row);
+		logger.debug(`job(): source → ${source}`);
 
           const searchPath = grandfatherSearchPath(source);
+		logger.debug(`job(): searchPath → ${searchPath}`);
           if (!searchPath) continue;
 
           const context = {
@@ -229,6 +241,7 @@ export class PgSourceSearchPathBackfillMigration {
       `Pinned ${pinned} external pg/mssql source(s) to their default schema to preserve pre-fix behaviour`,
     );
 
+	logger.debug('<<< Exiting job()');
     return true;
   }
 }

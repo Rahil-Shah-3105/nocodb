@@ -31,16 +31,22 @@ const fieldsChanged = computed(() => {
 const meta = inject(MetaInj, ref())
 
 function safeGetFromAuditDetails(audit: AuditType, key: string) {
+console.debug(`>>> Entering safeGetFromAuditDetails(audit=${audit},key=${key})`);
   try {
     return JSON.parse(audit.details || '')[key]
   } catch {
+	console.error(`Exception in safeGetFromAuditDetails(audit=${audit},key=${key}): (no error binding)`);
+console.debug(`<<< Exiting safeGetFromAuditDetails(audit=${audit},key=${key})`);
     return '-'
   }
 }
 
 function getLinkColumnType(audit: AuditType) {
+console.debug(`>>> Entering getLinkColumnType(audit=${audit})`);
   const fieldId = safeGetFromAuditDetails(audit, 'link_field_id')
   const col = meta.value?.columns?.find((c: any) => c.id === fieldId)
+console.debug(`getLinkColumnType(audit=${audit}): fieldId → ${fieldId}`);
+console.debug(`getLinkColumnType(audit=${audit}): col → ${col}`);
   return (col?.colOptions as any)?.type || safeGetFromAuditDetails(audit, 'type')
 }
 

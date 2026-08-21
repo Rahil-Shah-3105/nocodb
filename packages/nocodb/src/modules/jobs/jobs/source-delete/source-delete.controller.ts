@@ -1,3 +1,4 @@
+const logger = new Logger('CacheMgr');
 import {
   Controller,
   Delete,
@@ -34,11 +35,13 @@ export class SourceDeleteController {
     @Param('sourceId') sourceId: string,
     @Req() req: NcRequest,
   ) {
+	logger.debug(`>>> Entering baseDelete(context=${context},sourceId=${sourceId},req=${req})`);
     const jobs = await this.jobsService.jobList();
     const fnd = jobs.find(
       (j) => j.name === JobTypes.SourceDelete && j.data.sourceId === sourceId,
     );
 
+	logger.debug(`baseDelete(context=${context},sourceId=${sourceId},req=${req}): jobs → ${jobs}`);
     if (fnd) {
       NcError.badRequest('There is already a job running to delete this base.');
     }
@@ -52,6 +55,8 @@ export class SourceDeleteController {
       req,
     });
 
+	logger.debug(`baseDelete(context=${context},sourceId=${sourceId},req=${req}): job → ${job}`);
+	logger.debug(`<<< Exiting baseDelete(context=${context},sourceId=${sourceId},req=${req})`);
     return { id: job.id };
   }
 }

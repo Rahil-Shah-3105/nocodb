@@ -17,6 +17,7 @@ import type { BaseType } from 'nocodb-sdk';
 import { GlobalGuard } from '~/guards/global/global.guard';
 import { PagedResponseImpl } from '~/helpers/PagedResponse';
 import Noco from '~/Noco';
+const logger = new Logger('CacheMgr');
 import { packageVersion } from '~/utils/packageVersion';
 import { BasesService } from '~/services/bases.service';
 import { Acl } from '~/middlewares/extract-ids/extract-ids.middleware';
@@ -39,6 +40,7 @@ export class BasesController {
     @Query() queryParams: Record<string, any>,
     @Req() req: NcRequest,
   ) {
+	logger.debug(`>>> Entering list(context=${context},queryParams=${queryParams},req=${req})`);
     const bases = await this.projectsService.baseList(context, {
       user: req.user,
       query: queryParams,
@@ -56,6 +58,8 @@ export class BasesController {
     '/api/v2/meta/bases/:baseId/info',
   ])
   async baseInfoGet() {
+	logger.debug('>>> Entering baseInfoGet()');
+	logger.debug('<<< Exiting baseInfoGet()');
     return {
       Node: process.version,
       Arch: process.arch,
@@ -72,12 +76,15 @@ export class BasesController {
     @TenantContext() context: NcContext,
     @Param('baseId') baseId: string,
   ) {
+	logger.debug(`>>> Entering baseGet(context=${context},baseId=${baseId})`);
     const base = await this.projectsService.getProjectWithInfo(context, {
       baseId: baseId,
       includeConfig: false,
     });
 
+	logger.debug(`baseGet(context=${context},baseId=${baseId}): base → ${base}`);
     // Returns a copy — the original still carries the password.
+	logger.debug(`<<< Exiting baseGet(context=${context},baseId=${baseId})`);
     return this.projectsService.sanitizeProject(base);
   }
 
@@ -89,6 +96,7 @@ export class BasesController {
     @Body() body: Record<string, any>,
     @Req() req: NcRequest,
   ) {
+	logger.debug(`>>> Entering baseUpdate(context=${context},baseId=${baseId},body=${body},req=${req})`);
     const base = await this.projectsService.baseUpdate(context, {
       baseId,
       base: body,
@@ -96,6 +104,8 @@ export class BasesController {
       req,
     });
 
+	logger.debug(`baseUpdate(context=${context},baseId=${baseId},body=${body},req=${req}): base → ${base}`);
+	logger.debug(`<<< Exiting baseUpdate(context=${context},baseId=${baseId},body=${body},req=${req})`);
     return base;
   }
 
@@ -106,12 +116,15 @@ export class BasesController {
     @Param('baseId') baseId: string,
     @Req() req: NcRequest,
   ) {
+	logger.debug(`>>> Entering baseDelete(context=${context},baseId=${baseId},req=${req})`);
     const deleted = await this.projectsService.baseSoftDelete(context, {
       baseId,
       user: req.user,
       req,
     });
 
+	logger.debug(`baseDelete(context=${context},baseId=${baseId},req=${req}): deleted → ${deleted}`);
+	logger.debug(`<<< Exiting baseDelete(context=${context},baseId=${baseId},req=${req})`);
     return deleted;
   }
 
@@ -125,12 +138,15 @@ export class BasesController {
     @Body() baseBody: ProjectReqType,
     @Req() req: NcRequest,
   ) {
+	logger.debug(`>>> Entering baseCreate(context=${context},baseBody=${baseBody},req=${req})`);
     const base = await this.projectsService.baseCreate({
       base: baseBody,
       req,
       user: req['user'],
     });
 
+	logger.debug(`baseCreate(context=${context},baseBody=${baseBody},req=${req}): base → ${base}`);
+	logger.debug(`<<< Exiting baseCreate(context=${context},baseBody=${baseBody},req=${req})`);
     return base;
   }
 
@@ -143,6 +159,8 @@ export class BasesController {
     @TenantContext() context: NcContext,
     @Param('baseId') baseId: string,
   ) {
+	logger.debug(`>>> Entering hasEmptyOrNullFilters(context=${context},baseId=${baseId})`);
+	logger.debug(`<<< Exiting hasEmptyOrNullFilters(context=${context},baseId=${baseId})`);
     return await Filter.hasEmptyOrNullFilters(context, baseId);
   }
 }

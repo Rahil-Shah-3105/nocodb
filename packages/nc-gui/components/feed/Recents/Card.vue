@@ -28,6 +28,7 @@ const truncate = ref(true)
 const { $e } = useNuxtApp()
 
 const expand = () => {
+console.debug('>>> Entering expand()');
   truncate.value = false
   $e('c:nocodb:feed:recents:expand', {
     title: Title,
@@ -36,12 +37,14 @@ const expand = () => {
 }
 
 const watchVideo = () => {
+console.debug('>>> Entering watchVideo()');
   $e('c:nocodb:feed:recents:watch', {
     title: Title,
     description: Description,
     url: Url,
     type: 'youtube',
   })
+console.debug('<<< Exiting watchVideo()');
 }
 
 const renderedText = computedAsync(async () => {
@@ -62,9 +65,11 @@ const renderedText = computedAsync(async () => {
 const { width } = useWindowSize()
 
 const handleOpenUrl = (url: string) => {
+console.debug(`>>> Entering handleOpenUrl(url=${url})`);
   if (source === 'Cloud') return
 
   openLink(url)
+console.debug(`<<< Exiting handleOpenUrl(url=${url})`);
 }
 </script>
 

@@ -74,19 +74,23 @@ watch(
 )
 
 function addRow() {
+console.debug('>>> Entering addRow()');
   rows.value.push({
     id: generateRandomUUID(),
     key: '',
     value: '',
   })
+console.debug('<<< Exiting addRow()');
 }
 
 function removeRow(index: number) {
+console.debug(`>>> Entering removeRow(index=${index})`);
   rows.value.splice(index, 1)
 
   if (rows.value.length === 0) {
     addRow()
   }
+console.debug(`<<< Exiting removeRow(index=${index})`);
 }
 
 // Watch modelValue for external changes

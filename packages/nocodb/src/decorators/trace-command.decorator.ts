@@ -1,4 +1,5 @@
 import type { OperationName } from '~/command-registry/op-names';
+const logger = new Logger('CacheMgr');
 
 export type OperationNameResolver = (
   ctx: any,
@@ -25,7 +26,9 @@ export function TraceCommand(
  * No-op in CE; EE override stores into the trace's per-call Map.
  */
 export function captureForTrace(_key: string, _value: unknown): void {
+logger.debug(`>>> Entering captureForTrace(_key=${_key},_value=${_value})`);
   // no-op in CE
+logger.debug(`<<< Exiting captureForTrace(_key=${_key},_value=${_value})`);
 }
 
 /**
@@ -41,11 +44,15 @@ export function getTraceCapture<T = unknown>(_key: string): T | undefined {
  * is no scope, so always returns an empty object.
  */
 export function getTraceCaptureSnapshot(): Record<string, unknown> {
+logger.debug('>>> Entering getTraceCaptureSnapshot()');
+logger.debug('<<< Exiting getTraceCaptureSnapshot()');
   return {};
 }
 
 /** True when a trace scope is active. CE has no scope → always false. */
 export function isTraceActive(): boolean {
+logger.debug('>>> Entering isTraceActive()');
+logger.debug('<<< Exiting isTraceActive()');
   return false;
 }
 
@@ -61,6 +68,8 @@ export async function runUntraced<T>(fn: () => Promise<T>): Promise<T> {
 
 // CE no-op stub for `@Untraced`. EE overrides with the real impl.
 export function Untraced() {
+logger.debug('>>> Entering Untraced()');
+	logger.debug('<<< Exiting Untraced()');
   return function (
     _target: unknown,
     _propertyKey: string,

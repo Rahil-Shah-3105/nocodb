@@ -1,6 +1,7 @@
 import dns from 'dns/promises';
 import { isIP } from 'net';
 import ipaddr from 'ipaddr.js';
+import logger from "./logger.js";
 
 /**
  * SSRF guard for external database connections opened by integrations
@@ -27,10 +28,13 @@ let forceEnforce = false;
  * this once with `isCloud` so cloud deployments cannot opt out.
  */
 export function setExternalDbSsrfEnforcement(force: boolean): void {
+logger.debug('>>> Entering setExternalDbSsrfEnforcement()');
   forceEnforce = force;
+logger.debug('<<< Exiting setExternalDbSsrfEnforcement()');
 }
 
 function isDbSsrfProtectionEnabled(): boolean {
+logger.debug('>>> Entering isDbSsrfProtectionEnabled()');
   // Cloud forces enforcement — env bypasses are ignored.
   if (forceEnforce) return true;
 
@@ -41,6 +45,7 @@ function isDbSsrfProtectionEnabled(): boolean {
   // intentionally connect to localhost or private-network databases.
   if (process.env.NC_ALLOW_LOCAL_EXTERNAL_DBS === 'true') return false;
 
+logger.debug('<<< Exiting isDbSsrfProtectionEnabled()');
   return true;
 }
 
@@ -79,6 +84,7 @@ const NAT64_LOCAL_USE = ipaddr.parseCIDR('64:ff9b:1::/48') as [
  * `helpers/dbSsrfLookup.ts` — keep the two in sync.
  */
 function normaliseEmbeddedIpv4(parsed: ipaddr.IPv4 | ipaddr.IPv6) {
+logger.debug('>>> Entering normaliseEmbeddedIpv4()');
   if (parsed.kind() !== 'ipv6') return parsed;
 
   const v6 = parsed as ipaddr.IPv6;
@@ -86,6 +92,7 @@ function normaliseEmbeddedIpv4(parsed: ipaddr.IPv4 | ipaddr.IPv6) {
     return v6.toIPv4Address(); // ::ffff:a.b.c.d
   }
   const b = v6.toByteArray();
+logger.debug(`normaliseEmbeddedIpv4(): b → ${b}`);
   if (v6.range() === '6to4') {
     // 2002:WWXX:YYZZ::/16 — embedded IPv4 in bytes 2..5 (RFC 3056).
     return new ipaddr.IPv4([b[2], b[3], b[4], b[5]]);
@@ -97,12 +104,14 @@ function normaliseEmbeddedIpv4(parsed: ipaddr.IPv4 | ipaddr.IPv6) {
   // RFC 4291 IPv4-compatible ::a.b.c.d. ipaddr.js only reports `ipv4Mapped` for
   // the spellings it rewrites to ::ffff:; `0::127.0.0.1` stays `unicast`.
   if (b.slice(0, 12).every((byte) => byte === 0)) {
+logger.debug('<<< Exiting normaliseEmbeddedIpv4()');
     return new ipaddr.IPv4([b[12], b[13], b[14], b[15]]);
   }
   return v6;
 }
 
 function isBlockedIp(parsed: ipaddr.IPv4 | ipaddr.IPv6): boolean {
+logger.debug('>>> Entering isBlockedIp()');
   if (BLOCKED_RANGES.has(parsed.range())) return true;
   if (
     parsed.kind() === 'ipv6' &&
@@ -115,7 +124,9 @@ function isBlockedIp(parsed: ipaddr.IPv4 | ipaddr.IPv6): boolean {
 export class SsrfBlockedHostError extends Error {
   constructor(message = 'Connection to internal hosts is not allowed') {
     super(message);
+	logger.debug('>>> Entering constructor()');
     this.name = 'SsrfBlockedHostError';
+	logger.debug(`constructor(): this.name → ${this.name}`);
   }
 }
 

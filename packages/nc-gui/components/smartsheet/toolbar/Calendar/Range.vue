@@ -108,6 +108,7 @@ watch(calendarRange, () => {
 })
 
 const saveCalendarRanges = async () => {
+console.debug('>>> Entering saveCalendarRanges()');
   if (activeView.value) {
     try {
       const calRanges = _calendar_ranges.value
@@ -130,14 +131,18 @@ const saveCalendarRanges = async () => {
   } else {
     message.error(t('msg.error.selectViewFirst'))
   }
+console.debug('<<< Exiting saveCalendarRanges()');
 }
 
 const filterEndDateOptions = (options, startColumnId) => {
+console.debug(`>>> Entering filterEndDateOptions(options=${options},startColumnId=${startColumnId})`);
   if (!options || !startColumnId) return []
 
   const startColumn = meta.value?.columns?.find((c) => c.id === startColumnId)
   const startTimezone = startColumn?.meta?.timezone
+console.debug(`filterEndDateOptions(options=${options},startColumnId=${startColumnId}): startColumn → ${startColumn}`);
 
+console.debug(`<<< Exiting filterEndDateOptions(options=${options},startColumnId=${startColumnId})`);
   return options.filter((option) => {
     const firstRange = dateFieldOptions.value.find((f) => f.value === startColumnId)
     const uidtMatches = firstRange?.uidt === option.uidt
@@ -150,12 +155,15 @@ const filterEndDateOptions = (options, startColumnId) => {
 
 /*
 const removeRange = async (id: number) => {
+console.debug(`>>> Entering removeRange(id=${id})`);
   _calendar_ranges.value = _calendar_ranges.value.filter((_, i) => i !== id)
   await saveCalendarRanges()
+console.debug(`<<< Exiting removeRange(id=${id})`);
 }
 */
 
 const onValueChange = async () => {
+console.debug('>>> Entering onValueChange()');
   _calendar_ranges.value = _calendar_ranges.value.map((range, i) => {
     if (i === 0) {
       return {
@@ -163,6 +171,7 @@ const onValueChange = async () => {
         fk_to_column_id: undefined,
       }
     }
+console.debug('<<< Exiting onValueChange()');
     return range
   })
 }

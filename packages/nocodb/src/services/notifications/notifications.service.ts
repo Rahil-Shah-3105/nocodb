@@ -67,27 +67,34 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
 
   sendToConnections(key: string, payload: string): void {
     const connections = this.connections.get(String(key));
+	Logger.debug(`sendToConnections(key=${key},payload=${payload}): connections → ${connections}`);
 
     for (const res of connections ?? []) {
+	Logger.debug(`>>> Entering sendToConnections(key=${key},payload=${payload})`);
       res.send({
         status: 'success',
         data: payload,
       });
     }
     this.removeConnectionByUserId(key);
+	Logger.debug(`<<< Exiting sendToConnections(key=${key},payload=${payload})`);
   }
 
   removeConnectionByUserId(userId: string) {
+	Logger.debug(`>>> Entering removeConnectionByUserId(userId=${userId})`);
     this.connections.delete(userId);
+	Logger.debug(`<<< Exiting removeConnectionByUserId(userId=${userId})`);
   }
 
   protected async insertNotification(
     insertData: Partial<Notification>,
     _req: NcRequest,
   ) {
+	Logger.debug(`>>> Entering insertNotification(insertData=${insertData},_req=${_req})`);
     await Notification.insert(insertData);
 
     if (PubSubRedis.available) {
+	Logger.debug(`<<< Exiting insertNotification(insertData=${insertData},_req=${_req})`);
       await PubSubRedis.publish(
         `notification:${insertData.fk_user_id}`,
         JSON.stringify(insertData, getCircularReplacer()),
@@ -98,6 +105,7 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
       insertData.fk_user_id,
       JSON.stringify(insertData, getCircularReplacer()),
     );
+	const startTime: number = Date.now();
   }
 
   async notificationList(param: {
@@ -107,6 +115,7 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
     is_read?: boolean;
     is_deleted?: boolean;
   }) {
+	Logger.debug(`>>> Entering notificationList(param=${param})`);
     try {
       const { limit = 10, offset = 0, is_read } = param;
 
@@ -129,6 +138,8 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
         is_read: false,
       });
 
+	Logger.debug(`notificationList(param=${param}): count → ${count}`);
+	Logger.debug(`<<< Exiting notificationList(param=${param})`);
       return new PagedResponseImpl(
         list,
         {
@@ -148,27 +159,35 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
     body;
     user: UserType;
   }) {
+	Logger.debug(`>>> Entering notificationUpdate(param=${param})`);
     const notification = await Notification.get({
       id: param.notificationId,
       fk_user_id: param.user.id,
     });
 
+	const _start_notificationUpdate = Date.now();
     if (!notification) {
       NcError.unauthorized('Unauthorized to update notification');
     }
     await Notification.update(param.notificationId, param.body);
 
+	Logger.info(`notificationUpdate(param=${param}): API call took ${Date.now() - _start_notificationUpdate} ms`);
+	Logger.debug(`<<< Exiting notificationUpdate(param=${param})`);
     return true;
   }
 
   async notificationDelete(param: { notificationId: string; user: UserType }) {
+	Logger.debug(`>>> Entering notificationDelete(param=${param})`);
     const notification = await Notification.get({
       id: param.notificationId,
       fk_user_id: param.user.id,
     });
 
+	const _start_notificationDelete = Date.now();
+	Logger.info(`notificationDelete(param=${param}): API call took ${Date.now() - _start_notificationDelete} ms`);
     if (!notification) {
       NcError.unauthorized('Unauthorized to delete notification');
+	Logger.debug(`<<< Exiting notificationDelete(param=${param})`);
     }
 
     await Notification.update(param.notificationId, {
@@ -177,10 +196,12 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
   }
 
   async markAllRead(param: { user: UserType }) {
+	Logger.debug(`>>> Entering markAllRead(param=${param})`);
     if (!param.user?.id) {
       NcError.badRequest('User id is required');
     }
     await Notification.markAllAsRead(param.user.id);
+	Logger.debug(`<<< Exiting markAllRead(param=${param})`);
     return true;
   }
 
@@ -191,6 +212,7 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
     event: AppEvents;
     data: ProjectInviteEvent | WelcomeEvent;
   }) {
+	Logger.debug('>>> Entering hookHandler()');
     const { req } = data;
     switch (event) {
       case AppEvents.PROJECT_INVITE:
@@ -232,6 +254,7 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
             req,
           );
         }
+		Logger.debug('<<< Exiting hookHandler()');
         break;
     }
   }
@@ -239,13 +262,16 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
   protected listenerUnsubs: (() => void)[] = [];
 
   onModuleDestroy() {
+	Logger.debug('>>> Entering onModuleDestroy()');
     for (const unsub of this.listenerUnsubs) {
       unsub();
     }
     this.listenerUnsubs = [];
+	Logger.debug(`onModuleDestroy(): this.listenerUnsubs → ${this.listenerUnsubs}`);
   }
 
   onModuleInit() {
+	Logger.debug('>>> Entering onModuleInit()');
     this.listenerUnsubs.push(
       this.appHooks.on(AppEvents.PROJECT_INVITE, (data) =>
         this.hookHandler({ event: AppEvents.PROJECT_INVITE, data }),
@@ -256,5 +282,6 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
         this.hookHandler({ event: AppEvents.WELCOME, data }),
       ),
     );
+	Logger.debug('<<< Exiting onModuleInit()');
   }
 }

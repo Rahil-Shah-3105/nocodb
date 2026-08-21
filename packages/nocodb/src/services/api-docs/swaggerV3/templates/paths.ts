@@ -14,6 +14,7 @@ import {
 } from './params';
 import type { SwaggerColumn } from '../getSwaggerColumnMetasV3';
 import type { SwaggerView } from '~/services/api-docs/shared/swaggerUtils';
+const logger = new Logger('CacheMgr');
 import { isRelationExist } from '~/services/api-docs/swagger/templates/paths';
 import { swaggerSanitizeSchemaName } from '~/helpers/stringHelpers';
 
@@ -589,6 +590,8 @@ export const getModelPaths = async (
 });
 
 function getPaginatedResponseTypeV3(type: string) {
+logger.debug(`>>> Entering getPaginatedResponseTypeV3(type=${type})`);
+logger.debug(`<<< Exiting getPaginatedResponseTypeV3(type=${type})`);
   return {
     type: 'object',
     properties: {

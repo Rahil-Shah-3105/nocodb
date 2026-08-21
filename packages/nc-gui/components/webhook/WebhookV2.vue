@@ -296,6 +296,7 @@ const validators = computed(() => {
 const { validateInfos } = useForm(hookRef, validators)
 
 const getChannelsArray = (val: unknown) => {
+console.debug(`>>> Entering getChannelsArray(val=${val})`);
   if (val) {
     if (Array.isArray(val)) {
       return val
@@ -303,16 +304,19 @@ const getChannelsArray = (val: unknown) => {
       return [val]
     }
   }
+console.debug(`<<< Exiting getChannelsArray(val=${val})`);
   return []
 }
 
 function onNotificationTypeChange(reset = false) {
+console.debug(`>>> Entering onNotificationTypeChange(reset=${reset})`);
   if (reset) {
     hookRef.notification.payload = {} as Record<string, any>
     if (['Slack', 'Microsoft Teams', 'Discord', 'Mattermost'].includes(hookRef.notification.type)) {
       hookRef.notification.payload.channels = []
       hookRef.notification.payload.body = ''
     }
+	console.debug(`<<< Exiting onNotificationTypeChange(reset=${reset})`);
   }
 
   if (hookRef.notification.type === 'Slack') {
@@ -342,6 +346,7 @@ function onNotificationTypeChange(reset = false) {
 }
 
 function setHook(newHook: HookType) {
+console.debug(`>>> Entering setHook(newHook=${newHook})`);
   const notification = newHook.notification as Record<string, any>
   Object.assign(hookRef, {
     ...newHook,
@@ -351,9 +356,11 @@ function setHook(newHook: HookType) {
       payload: notification.payload,
     },
   })
+console.debug(`<<< Exiting setHook(newHook=${newHook})`);
 }
 
 function onEventChange() {
+console.debug('>>> Entering onEventChange()');
   const { notification: { payload = {}, type = {} } = {} } = hookRef
 
   Object.assign(hookRef, {
@@ -371,6 +378,7 @@ function onEventChange() {
   switch (hookRef.notification.type) {
     case 'Slack':
       channels.value = slackChannels.value
+	logger.debug(`onEventChange(): channels.value → ${channels.value}`);
       break
     case 'Microsoft Teams':
       channels.value = teamsChannels.value
@@ -397,9 +405,11 @@ function onEventChange() {
     hookRef.notification.payload.headers = hookRef.notification.payload.headers || [{}]
     hookRef.notification.payload.method = hookRef.notification.payload.method || 'POST'
   }
+console.debug('<<< Exiting onEventChange()');
 }
 
 async function loadPluginList() {
+console.debug('>>> Entering loadPluginList()');
   if (isEeUI) return
   try {
     const plugins = (
@@ -424,8 +434,10 @@ async function loadPluginList() {
       return o
     }, {} as Record<string, any>)
   } catch (e: any) {
+	console.error('Exception in loadPluginList():', (e as Error).message, e);
     message.error(await extractSdkResponseErrorMsg(e))
   }
+console.debug('<<< Exiting loadPluginList()');
 }
 
 const isConditionSupport = computed(() => {
@@ -433,7 +445,9 @@ const isConditionSupport = computed(() => {
 })
 
 const closeModal = () => {
+console.debug('>>> Entering closeModal()');
   emits('close', hookRef)
+console.debug('<<< Exiting closeModal()');
 }
 
 const sampleData = ref()
@@ -445,12 +459,14 @@ const activeTab = ref<HookTab>(HookTab.Configuration)
 const [isVisible, toggleVisibility] = useToggle()
 
 const toggleSamplePayload = () => {
+console.debug('>>> Entering toggleSamplePayload()');
   toggleVisibility()
   nextTick(() => {
     if (isVisible.value) {
       containerElem.value.scrollTop = containerElem.value.scrollHeight
     }
   })
+console.debug('<<< Exiting toggleSamplePayload()');
 }
 
 const supportedDocs: SupportedDocsType[] = [
@@ -480,6 +496,7 @@ watch(
 )
 
 async function loadSampleData() {
+console.debug('>>> Entering loadSampleData()');
   sampleData.value = await $api.internal.getOperation(base.value!.fk_workspace_id!, base.value!.id!, {
     operation: 'hookSamplePayload',
     tableId: meta?.value?.id as string,
@@ -487,13 +504,17 @@ async function loadSampleData() {
     version: hookRef.version!,
     includeUser: (!!hookRef.notification?.include_user).toString(),
   })
+console.debug('<<< Exiting loadSampleData()');
 }
 
 const getDefaultHookName = (hooks: HookType[]) => {
+console.debug(`>>> Entering getDefaultHookName(hooks=${hooks})`);
+console.debug(`<<< Exiting getDefaultHookName(hooks=${hooks})`);
   return extractNextDefaultName([...hooks.map((el) => el?.title || '')], defaultHookName)
 }
 
 const getNotificationIconName = (type: string): keyof typeof iconMap => {
+console.debug(`>>> Entering getNotificationIconName(type=${type})`);
   switch (type) {
     case 'URL':
       return 'link2'
@@ -510,6 +531,7 @@ const getNotificationIconName = (type: string): keyof typeof iconMap => {
     case 'Twilio':
       return 'twilio'
     case 'Whatsapp Twilio':
+console.debug(`<<< Exiting getNotificationIconName(type=${type})`);
       return 'whatsapp'
   }
 }
@@ -568,8 +590,10 @@ onMounted(async () => {
 })
 
 const toggleIncludeUser = async () => {
+console.debug('>>> Entering toggleIncludeUser()');
   hookRef.notification.include_user = !hookRef.notification.include_user
   await loadSampleData()
+console.debug('<<< Exiting toggleIncludeUser()');
 }
 </script>
 

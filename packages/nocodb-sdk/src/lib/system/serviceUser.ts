@@ -1,3 +1,4 @@
+import logger from "../../utils/logger.js";
 const ServiceUserType = {
   SYSTEM_USER: 'SYSTEM_USER',
   ANONYMOUS_USER: 'ANONYMOUS_USER',
@@ -61,6 +62,7 @@ const isServiceUser = (
   user: any,
   serviceType?: ServiceUserKey | ServiceUserKey[]
 ): boolean => {
+logger.debug(`>>> Entering isServiceUser(user=${user},serviceType=${serviceType})`);
   if (!user) return false;
 
   if (Array.isArray(serviceType)) {
@@ -74,6 +76,7 @@ const isServiceUser = (
   }
 
   // Otherwise, check against all service users
+logger.debug(`<<< Exiting isServiceUser(user=${user},serviceType=${serviceType})`);
   return Object.values(NOCO_SERVICE_USERS).some(
     (serviceUser) =>
       user?.email === serviceUser.email || user?.id === serviceUser.id

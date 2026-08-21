@@ -13,6 +13,7 @@ import type { Row } from '../../lib/types'
 import type { Cell } from './cellRange'
 import { CellRange } from './cellRange'
 import convertCellData from './convertCellData'
+const logger = NcDebug.initLogger()
 
 const MAIN_MOUSE_PRESSED = 0
 
@@ -147,6 +148,7 @@ export function useMultiSelect(
     const limitedEnd = { ...end }
     const totalRows = Math.abs(end.row - anchor.row) + 1
     if (totalRows > maxRowSelection) {
+	logger.debug(`>>> Entering limitSelection(anchor=${anchor},end=${end})`);
       const direction = end.row > anchor.row ? 1 : -1
       limitedEnd.row = anchor.row + (maxRowSelection - 1) * direction
     }
@@ -154,6 +156,7 @@ export function useMultiSelect(
   }
 
   function makeActive(row: number, col: number) {
+	logger.debug(`>>> Entering makeActive(row=${row},col=${col})`);
     if (activeCell.row === row && activeCell.col === col) {
       return
     }
@@ -197,10 +200,12 @@ export function useMultiSelect(
 
     setCellClipboardDataItem(clipboardItem)
 
+	logger.debug(`<<< Exiting copyTable(rows=${rows},cols=${cols})`);
     return res
   }
 
   async function copyValue(ctx?: Cell) {
+	logger.debug(`>>> Entering copyValue(ctx=${ctx})`);
     try {
       if (selectedRange.start !== null && selectedRange.end !== null && !selectedRange.isSingleCell()) {
         let cprows
@@ -210,8 +215,11 @@ export function useMultiSelect(
           const startChunkId = Math.floor(selectedRange.start.row / CHUNK_SIZE)
           const endChunkId = Math.floor(selectedRange.end.row / CHUNK_SIZE)
 
+		logger.debug(`copyValue(ctx=${ctx}): startChunkId → ${startChunkId}`);
+		logger.debug(`copyValue(ctx=${ctx}): endChunkId → ${endChunkId}`);
           const chunksToFetch = new Set()
           for (let chunkId = startChunkId; chunkId <= endChunkId; chunkId++) {
+		logger.debug(`copyValue(ctx=${ctx}): chunksToFetch → ${chunksToFetch}`);
             chunksToFetch.add(chunkId)
           }
 
@@ -220,6 +228,7 @@ export function useMultiSelect(
           cprows = await getRows(selectedRange.start.row, selectedRange.end.row)
         }
         const cpcols = unref(fields).slice(selectedRange.start.col, selectedRange.end.col + 1) // slice the selected cols for copy
+		logger.debug(`copyValue(ctx=${ctx}): cpcols → ${cpcols}`);
 
         await copyTable(cprows, cpcols)
         message.toast(
@@ -236,6 +245,7 @@ export function useMultiSelect(
         if (cpRow != null && cpCol != null) {
           const rowObj = isArrayStructure ? unref(data as Row[])[cpRow] : unref(data as Map<number, Row>).get(cpRow)
           if (!rowObj) return
+		logger.debug(`copyValue(ctx=${ctx}): rowObj → ${rowObj}`);
           const columnObj = unref(fields)[cpCol]
 
           const { textToCopy, cellValue, clipboardColumn, rowId, clipboardContent } = valueToCopy(
@@ -250,7 +260,9 @@ export function useMultiSelect(
             { enrichClipboard: true, includeHtml: true },
           )
 
+		logger.debug(`copyValue(ctx=${ctx}): columnObj → ${columnObj}`);
           const plainTextValue = isValidValue(textToCopy) ? textToCopy : ''
+		logger.debug(`copyValue(ctx=${ctx}): plainTextValue → ${plainTextValue}`);
 
           await copyMimes({ 'text/plain': plainTextValue, ...clipboardContent })
 
@@ -273,8 +285,10 @@ export function useMultiSelect(
         }
       }
     } catch {
+	logger.error(`Exception in copyValue(ctx=${ctx}): (no error binding)`);
       message.error(t('msg.error.copyToClipboardError'))
     }
+	logger.debug(`<<< Exiting copyValue(ctx=${ctx})`);
   }
 
   const fillRangeMap = computed(() => {
@@ -320,9 +334,11 @@ export function useMultiSelect(
   })
 
   function handleMouseOver(event: MouseEvent, row: number, col: number) {
+	logger.debug(`>>> Entering handleMouseOver(event=${event},row=${row},col=${col})`);
     if (isFillMode.value) {
       const rw = isArrayStructure ? (unref(data) as Row[])[row] : (unref(data) as Map<number, Row>).get(row)
 
+	logger.debug(`handleMouseOver(event=${event},row=${row},col=${col}): rw → ${rw}`);
       if (!rw) return
 
       if (!selectedRange._start || !selectedRange._end) return
@@ -332,12 +348,14 @@ export function useMultiSelect(
 
       const endRow = Math.min(selectedRange._start.row + 100, row)
       const endCol = aiMode.value ? Math.min(selectedRange._start.col + 100, col) : selectedRange._end.col
+	logger.debug(`handleMouseOver(event=${event},row=${row},col=${col}): endRow → ${endRow}`);
 
       fillRange.endRange({
         row: endRow,
         col: endCol,
       })
 
+	logger.debug(`handleMouseOver(event=${event},row=${row},col=${col}): endCol → ${endCol}`);
       scrollToCell?.(endRow, col)
       return
     }
@@ -350,11 +368,14 @@ export function useMultiSelect(
     selectedRange.endRange(limitedEnd)
     scrollToCell?.(limitedEnd.row, limitedEnd.col)
 
+	logger.debug(`handleMouseOver(event=${event},row=${row},col=${col}): limitedEnd → ${limitedEnd}`);
     // avoid selecting text
     event.preventDefault()
+	logger.debug(`<<< Exiting handleMouseOver(event=${event},row=${row},col=${col})`);
   }
 
   function handleMouseDown(event: MouseEvent, row: number, col: number) {
+	logger.debug(`>>> Entering handleMouseDown(event=${event},row=${row},col=${col})`);
     // if there was a right click on selected range, don't restart the selection
     if (
       (event?.button !== MAIN_MOUSE_PRESSED || (event?.button === MAIN_MOUSE_PRESSED && event.ctrlKey)) &&
@@ -367,6 +388,7 @@ export function useMultiSelect(
     if (!editEnabled.value) isMouseDown.value = true
 
     contextMenu.value = false
+	logger.debug(`handleMouseDown(event=${event},row=${row},col=${col}): contextMenu.value → ${contextMenu.value}`);
 
     // avoid text selection
     event.preventDefault()
@@ -393,15 +415,18 @@ export function useMultiSelect(
   }
 
   const handleCellClick = (event: MouseEvent, row: number, col: number) => {
+	logger.debug(`>>> Entering handleCellClick(event=${event},row=${row},col=${col})`);
     // if shift key is pressed, don't change the active cell (unless there is no active cell)
     if (!event.shiftKey || activeCell.col === null || activeCell.row === null) {
       makeActive(row, col)
     }
 
     scrollToCell?.(row, col)
+	logger.debug(`<<< Exiting handleCellClick(event=${event},row=${row},col=${col})`);
   }
 
   function isPasteable(row?: Row, col?: ColumnType, showInfo = false) {
+	logger.debug(`>>> Entering isPasteable(row=${row},col=${col},showInfo=${showInfo})`);
     if (!row || !col) {
       if (showInfo) {
         message.toast('Please select a cell to paste')
@@ -433,6 +458,7 @@ export function useMultiSelect(
       return false
     }
 
+	logger.debug(`<<< Exiting isPasteable(row=${row},col=${col},showInfo=${showInfo})`);
     return true
   }
 
@@ -516,13 +542,16 @@ export function useMultiSelect(
       rowsToPaste,
       cpCols.map((k) => k.title!),
     )
+	logger.debug(`<<< Exiting v2HandleFillValue(rawMatrix=${rawMatrix},cpCols=${cpCols},rowToPaste=${rowToPaste},data=${data})`);
   }
 
   const handleMouseUp = (_event: MouseEvent) => {
+	logger.debug(`>>> Entering handleMouseUp(_event=${_event})`);
     if (isFillMode.value) {
       try {
         const localAiMode = Boolean(aiMode.value)
 
+		logger.debug(`handleMouseUp(_event=${_event}): localAiMode → ${localAiMode}`);
         isFillMode.value = false
         aiMode.value = false
         // We can use this if we want to avoid same info multiple times per column
@@ -581,6 +610,7 @@ export function useMultiSelect(
                 end: fillDirection === 1 ? startRangeBottomMost : startRangeTopMost,
               },
             }).then(() => {
+			logger.debug(`handleMouseUp(_event=${_event}): cpcols → ${cpcols}`);
               if (fillRange._start === null || fillRange._end === null) return
               selectedRange.startRange(tempActiveCell)
               selectedRange.endRange(fillRange._end)
@@ -603,6 +633,7 @@ export function useMultiSelect(
           ) {
             const rowObj = isArrayStructure ? (unref(data) as Row[])[row] : (unref(data) as Map<number, Row>).get(row)
 
+			logger.debug(`handleMouseUp(_event=${_event}): rowObj → ${rowObj}`);
             if (!rowObj) {
               continue
             }
@@ -615,6 +646,7 @@ export function useMultiSelect(
 
             for (let col = fillRange.start.col; col <= fillRange.end.col; col++) {
               const colObj = unref(fields)[col]
+			logger.debug(`handleMouseUp(_event=${_event}): colObj → ${colObj}`);
 
               if (!isPasteable(rowObj, colObj)) {
                 pasteIndex++
@@ -655,6 +687,7 @@ export function useMultiSelect(
                     true,
                   )
                 } catch (ex) {
+				logger.error(`Exception in handleMouseUp(_event=${_event}): ${(ex as Error).message}`, ex);
                   if (ex instanceof ComputedTypePasteError) {
                     throw ex
                   }
@@ -706,6 +739,7 @@ export function useMultiSelect(
                 sampleRow[prop] = 'FILL'
               }
 
+			logger.debug(`handleMouseUp(_event=${_event}): sampleRows → ${sampleRows}`);
               return sampleRow
             })
 
@@ -724,6 +758,7 @@ export function useMultiSelect(
                 baseId: meta.value!.base_id!,
               },
             ).then((r?: Record<string, any>[]) => {
+			logger.debug(`handleMouseUp(_event=${_event}): generateIds → ${generateIds}`);
               if (!r) return
               if (fillRange._start === null || fillRange._end === null) return
               // update cells with the generated data
@@ -786,11 +821,14 @@ export function useMultiSelect(
         }
       }, 0)
     }
+	logger.debug(`<<< Exiting handleMouseUp(_event=${_event})`);
   }
 
   const handleKeyDownAction = async (e: KeyboardEvent) => {
+	logger.debug(`>>> Entering handleKeyDownAction(e=${e})`);
     const cmdOrCtrl = isMac() ? e.metaKey : e.ctrlKey
 
+	logger.debug(`handleKeyDownAction(e=${e}): cmdOrCtrl → ${cmdOrCtrl}`);
     if (activeCell.row === null || activeCell.col === null) return
     switch (e.key) {
       case 'Tab':
@@ -922,6 +960,7 @@ export function useMultiSelect(
 
           const limitedEnd = limitSelection(anchor, newEnd)
           editEnabled.value = false
+		logger.debug(`handleKeyDownAction(e=${e}): limitedEnd → ${limitedEnd}`);
           selectedRange.endRange(limitedEnd)
           scrollToCell?.(limitedEnd.row, limitedEnd.col, 'instant')
         } else {
@@ -966,6 +1005,7 @@ export function useMultiSelect(
         }
         break
     }
+	logger.debug(`<<< Exiting handleKeyDownAction(e=${e})`);
   }
 
   const handleThrottledKeyDownAction = useThrottleFn(handleKeyDownAction, 60)
@@ -1061,7 +1101,9 @@ export function useMultiSelect(
   const clearSelectedRange = selectedRange.clear.bind(selectedRange)
 
   const handlePaste = async (e: ClipboardEvent) => {
+	logger.debug(`>>> Entering handlePaste(e=${e})`);
     if (isDataReadOnly.value || isSqlView.value) {
+	logger.debug(`resetSelectedRange(): clearSelectedRange → ${clearSelectedRange}`);
       return
     }
 
@@ -1305,7 +1347,9 @@ export function useMultiSelect(
                 )
                 validateColumnValue(column, pasteValue)
               } catch (ex) {
+				logger.error('Exception in resetSelectedRange():', (ex as Error).message, ex);
                 if (ex instanceof ComputedTypePasteError) {
+				logger.error(`Exception in handlePaste(e=${e}): ${(ex as Error).message}`, ex);
                   throw ex
                 } else if (ex instanceof SelectTypeConversionError) {
                   // Backend `typecast=true` (default on data save APIs) creates
@@ -1649,6 +1693,9 @@ export function useMultiSelect(
                   } else if (ex instanceof TypeConversionError) {
                     pasteValue = null
                   } else throw ex
+				logger.debug(`>>> Entering handleFileUploadAndGetCellValue(files=${files},columnId=${columnId},oldValue=${oldValue})`);
+				logger.error(`Exception in handleFileUploadAndGetCellValue(files=${files},columnId=${columnId},oldValue=${oldValue}): ${(e as Error).message}`, e);
+				logger.debug(`<<< Exiting handleFileUploadAndGetCellValue(files=${files},columnId=${columnId},oldValue=${oldValue})`);
                 }
               }
 
@@ -1679,6 +1726,7 @@ export function useMultiSelect(
   }
 
   function fillHandleMouseDown(event: MouseEvent) {
+	logger.debug(`>>> Entering fillHandleMouseDown(event=${event})`);
     if (event?.button !== MAIN_MOUSE_PRESSED) {
       return
     }
@@ -1694,14 +1742,17 @@ export function useMultiSelect(
     }
 
     event.preventDefault()
+	logger.debug(`<<< Exiting fillHandleMouseDown(event=${event})`);
   }
 
   async function handleFileUploadAndGetCellValue(files: File[], columnId: string, oldValue: AttachmentType[]) {
+	logger.debug(`>>> Entering handleFileUploadAndGetCellValue(files=${files},columnId=${columnId},oldValue=${oldValue})`);
     const newAttachments: AttachmentType[] = []
 
     try {
       const data = await batchUploadFiles(files, [NOCO, base.value.id, meta.value?.id, columnId].join('/'))
 
+	logger.debug(`handleFileUploadAndGetCellValue(files=${files},columnId=${columnId},oldValue=${oldValue}): data → ${data}`);
       // add suffix in duplicate file title
       for (const uploadedFile of data) {
         newAttachments.push({
@@ -1715,6 +1766,7 @@ export function useMultiSelect(
       }
       return newAttachments
     } catch (e: any) {
+	logger.error(`Exception in handleFileUploadAndGetCellValue(files=${files},columnId=${columnId},oldValue=${oldValue}): ${(e as Error).message}`, e);
       message.error((await extractSdkResponseErrorMsg(e)) || t('msg.error.internalError'))
     }
   }

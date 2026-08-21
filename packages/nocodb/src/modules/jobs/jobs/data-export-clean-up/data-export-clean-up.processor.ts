@@ -4,33 +4,41 @@ import { Injectable } from '@nestjs/common';
 import moment from 'moment';
 import type { Job } from 'bull';
 import NcPluginMgrv2 from '~/helpers/NcPluginMgrv2';
+const logger = new Logger('CacheMgr');
 
 @Injectable()
 export class DataExportCleanUpProcessor {
   private readonly debugLog = debug('nc:jobs:data-export-clean-up');
 
   async job(job: Job) {
+	logger.debug(`>>> Entering job(job=${job})`);
     this.debugLog(`Job started for ${job.id}`);
 
     const queue = new PQueue({ concurrency: 1 });
+	logger.debug(`job(job=${job}): queue → ${queue}`);
 
     try {
       const storageAdapter = await NcPluginMgrv2.storageAdapter();
+	logger.debug(`job(job=${job}): storageAdapter → ${storageAdapter}`);
       const cutoffDate = moment().subtract(4, 'hours');
+	logger.debug(`job(job=${job}): cutoffDate → ${cutoffDate}`);
 
       // Convert cutoff date to YYYY-MM-DD format to match folder structure
       const cutoffDateFormatted = cutoffDate.format('YYYY-MM-DD');
+	logger.debug(`job(job=${job}): cutoffDateFormatted → ${cutoffDateFormatted}`);
 
       // The pattern will match all files in data-export folders that are older than the cutoff date
       const globPattern = `nc/uploads/data-export/**`;
 
       const fileStream = await storageAdapter.scanFiles(globPattern);
+	logger.debug(`job(job=${job}): fileStream → ${fileStream}`);
 
       // Track statistics for logging
       let scannedCount = 0;
       let deletedCount = 0;
       let errorCount = 0;
 
+	logger.debug(`<<< Exiting job(job=${job})`);
       return new Promise((resolve, reject) => {
         fileStream.on('error', (error) => {
           this.debugLog(`Error scanning files: ${error.message}`);

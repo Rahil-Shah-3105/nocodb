@@ -1,4 +1,5 @@
 import NocoCache from '~/cache/NocoCache';
+const logger = new Logger('CacheMgr');
 import { NcError } from '~/helpers/catchError';
 import { normalizeEmail } from '~/utils/emailUtils';
 
@@ -37,6 +38,7 @@ export async function withSignupClaim<T>(
     CLAIM_TTL_SECONDS,
   );
 
+logger.warn(`claimKey(email=${email}): key → ${key}`);
   // Held only while another signup for this address is mid-insert, so by the
   // time this response lands the address really is taken.
   if (!claimed) {
@@ -54,5 +56,6 @@ export async function withSignupClaim<T>(
     // account with a 500, and the retry would hit "User already exist". The TTL
     // releases the claim anyway.
     await NocoCache.del('root', key).catch(() => {});
+	logger.error(`Exception in claimKey(email=${email}): (no error binding)`);
   }
 }

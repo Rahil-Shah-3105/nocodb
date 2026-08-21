@@ -6,6 +6,7 @@ import { AppHooksService } from '~/services/app-hooks/app-hooks.service';
 import { validatePayload } from '~/helpers';
 import { Extension } from '~/models';
 import NocoSocket from '~/socket/NocoSocket';
+const logger = new Logger('CacheMgr');
 import { NcError } from '~/helpers/ncError';
 
 @Injectable()
@@ -13,6 +14,8 @@ export class ExtensionsService {
   constructor(protected readonly appHooksService: AppHooksService) {}
 
   async extensionList(context: NcContext, param: { baseId: string }) {
+	logger.debug(`>>> Entering extensionList(context=${context},param=${param})`);
+	logger.debug(`<<< Exiting extensionList(context=${context},param=${param})`);
     return await Extension.list(context, param.baseId);
   }
 
@@ -21,17 +24,21 @@ export class ExtensionsService {
     param: { extensionId: string },
     ncMeta?: MetaService,
   ) {
+	logger.debug(`>>> Entering extensionRead(context=${context},param=${param},ncMeta=${ncMeta})`);
     const extension = await Extension.get(
       context,
       param.extensionId,
       false,
       ncMeta,
     );
+	const _start_extensionRead = Date.now();
 
     if (!extension) {
       NcError.get(context).extensionNotFound(param.extensionId);
     }
 
+	logger.info(`extensionRead(context=${context}, param=${param}, ncMeta=${ncMeta}): API call took ${Date.now() - _start_extensionRead} ms`);
+	logger.debug(`<<< Exiting extensionRead(context=${context},param=${param},ncMeta=${ncMeta})`);
     return extension;
   }
 
@@ -42,6 +49,7 @@ export class ExtensionsService {
       req: NcRequest;
     },
   ) {
+	logger.debug(`>>> Entering extensionCreate(context=${context},param=${param})`);
     validatePayload(
       'swagger.json#/components/schemas/ExtensionReq',
       param.extension,
@@ -70,6 +78,7 @@ export class ExtensionsService {
       context.socket_id,
     );
 
+	logger.debug(`<<< Exiting extensionCreate(context=${context},param=${param})`);
     return res;
   }
 
@@ -81,6 +90,7 @@ export class ExtensionsService {
       req: NcRequest;
     },
   ) {
+	logger.debug(`>>> Entering extensionUpdate(context=${context},param=${param})`);
     validatePayload(
       'swagger.json#/components/schemas/ExtensionReq',
       param.extension,
@@ -112,6 +122,7 @@ export class ExtensionsService {
       context.socket_id,
     );
 
+	logger.debug(`<<< Exiting extensionUpdate(context=${context},param=${param})`);
     return res;
   }
 
@@ -124,8 +135,11 @@ export class ExtensionsService {
     },
     ncMeta?: MetaService,
   ): Promise<boolean | void> {
+	logger.debug(`>>> Entering extensionDelete(context=${context},param=${param},ncMeta=${ncMeta})`);
+	const _start_extensionDelete = Date.now();
     const extension = await this.extensionRead(context, param, ncMeta);
 
+	logger.debug(`extensionDelete(context=${context},param=${param},ncMeta=${ncMeta}): extension → ${extension}`);
     const res = await Extension.delete(context, param.extensionId, ncMeta);
 
     this.appHooksService.emit(AppEvents.EXTENSION_DELETE, {
@@ -145,6 +159,8 @@ export class ExtensionsService {
       context.socket_id,
     );
 
+	logger.info(`extensionDelete(context=${context}, param=${param}, ncMeta=${ncMeta}): API call took ${Date.now() - _start_extensionDelete} ms`);
+	logger.debug(`<<< Exiting extensionDelete(context=${context},param=${param},ncMeta=${ncMeta})`);
     return res;
   }
 }

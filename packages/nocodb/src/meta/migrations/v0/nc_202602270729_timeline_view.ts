@@ -1,7 +1,9 @@
 import type { Knex } from 'knex';
+const logger = new Logger('CacheMgr');
 import { MetaTable } from '~/utils/globals';
 
 const up = async (knex: Knex) => {
+logger.debug(`>>> Entering up(knex=${knex})`);
   await knex.schema.createTable(MetaTable.TIMELINE_VIEW, (table) => {
     table.string('fk_view_id', 20).notNullable();
     table.string('base_id', 20);
@@ -63,12 +65,15 @@ const up = async (knex: Knex) => {
     );
     table.index(['id'], 'nc_timeline_view_range_v2_oldpk_idx');
   });
+logger.debug(`<<< Exiting up(knex=${knex})`);
 };
 
 const down = async (knex: Knex) => {
+logger.debug(`>>> Entering down(knex=${knex})`);
   await knex.schema.dropTableIfExists(MetaTable.TIMELINE_VIEW_RANGE);
   await knex.schema.dropTableIfExists(MetaTable.TIMELINE_VIEW_COLUMNS);
   await knex.schema.dropTableIfExists(MetaTable.TIMELINE_VIEW);
+logger.info(`down(knex)=${knex}: database operation took ${Date.now() - startTime} ms`);
 };
 
 export { up, down };

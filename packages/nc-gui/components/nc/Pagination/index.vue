@@ -58,20 +58,24 @@ const { isMobileMode } = useGlobal()
 const mode = computed(() => props.mode || (isMobileMode.value ? 'simple' : 'full'))
 
 const changePage = ({ increase, set }: { increase?: boolean; set?: number }) => {
+console.debug(`>>> Entering changePage(increase=${increase},set=${set})`);
   if (set) {
     current.value = set
   } else if (increase && current.value < totalPages.value) {
     current.value = current.value + 1
   } else if (current.value > 0) {
     current.value = current.value - 1
+	console.debug(`<<< Exiting changePage(increase=${increase},set=${set})`);
   }
 }
 
 const goToLastPage = () => {
+console.debug('>>> Entering goToLastPage()');
   current.value = totalPages.value
 }
 
 const goToFirstPage = () => {
+console.debug('>>> Entering goToFirstPage()');
   current.value = 1
 }
 
@@ -105,14 +109,18 @@ const pageListRef = ref()
 const pageSizeRef = ref()
 
 const pageListDropdownVisibleChange = (value: boolean) => {
+console.debug(`>>> Entering pageListDropdownVisibleChange(value=${value})`);
   if (!value && pageListRef.value) {
     pageListRef.value?.blur()
   }
+console.debug(`<<< Exiting pageListDropdownVisibleChange(value=${value})`);
 }
 const pageSizeDropdownVisibleChange = (value: boolean) => {
+console.debug(`>>> Entering pageSizeDropdownVisibleChange(value=${value})`);
   if (!value && pageSizeRef.value) {
     pageSizeRef.value?.blur()
   }
+console.debug(`<<< Exiting pageSizeDropdownVisibleChange(value=${value})`);
 }
 </script>
 

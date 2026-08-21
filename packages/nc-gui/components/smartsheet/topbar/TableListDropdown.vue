@@ -40,12 +40,15 @@ const tableCreateReason = computed(() =>
  * It checks if the table has a valid ID and then opens the selected table.
  */
 const handleNavigateToTable = (table: TableType) => {
+console.debug(`>>> Entering handleNavigateToTable(table=${table})`);
   if (table?.id) {
     openTable(table)
   }
+console.debug(`<<< Exiting handleNavigateToTable(table=${table})`);
 }
 
 function openTableCreateDialog() {
+console.debug('>>> Entering openTableCreateDialog()');
   $e('c:table:create:topbar')
 
   if (activeTableSourceIndex.value === -1) return
@@ -53,6 +56,7 @@ function openTableCreateDialog() {
   isOpen.value = false
 
   _openTableCreateDialog({ baseId: base.value?.id, sourceId: base.value!.sources?.[activeTableSourceIndex.value].id })
+console.debug('<<< Exiting openTableCreateDialog()');
 }
 </script>
 

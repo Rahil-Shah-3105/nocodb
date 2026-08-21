@@ -125,9 +125,11 @@ const selected = reactive<{
 }>({})
 
 const toggleSelectAll = (value: boolean) => {
+console.debug(`>>> Entering toggleSelectAll(value=${value})`);
   filterCollaborators.value.forEach((_, i) => {
     selected[i] = value
   })
+console.debug(`<<< Exiting toggleSelectAll(value=${value})`);
 }
 
 const sortedCollaborators = computed(() => {
@@ -164,6 +166,7 @@ const selectAll = computed({
 })
 
 const updateCollaborator = async (collab: any, roles: WorkspaceUserRoles, overrideBaseRole: boolean = false) => {
+console.debug(`>>> Entering updateCollaborator(collab=${collab},roles=${roles},overrideBaseRole=${overrideBaseRole})`);
   if (!currentWorkspace.value || !currentWorkspace.value.id) return
 
   try {
@@ -179,6 +182,7 @@ const updateCollaborator = async (collab: any, roles: WorkspaceUserRoles, overri
         workspace_role: roles,
       })
 
+	console.debug(`updateCollaborator(collab=${collab},roles=${roles},overrideBaseRole=${overrideBaseRole}): res → ${res}`);
       if (!res) return
 
       message.success(t('msg.info.teamRoleUpdated'))
@@ -190,12 +194,15 @@ const updateCollaborator = async (collab: any, roles: WorkspaceUserRoles, overri
       collaborators.value?.forEach((collaborator) => {
         if (collaborator.id === collab.id) {
           collaborator.roles = roles
+		logger.debug(`updateCollaborator(collab=${collab},roles=${roles},overrideBaseRole=${overrideBaseRole}): collaborator.roles → ${collaborator.roles}`);
         }
       })
     }
   } catch (e: any) {
+	console.error(`Exception in updateCollaborator(collab=${collab},roles=${roles},overrideBaseRole=${overrideBaseRole}): ${(e as Error).message}`, e);
     const errorInfo = await extractSdkResponseErrorMsgv2(e)
 
+	console.debug(`updateCollaborator(collab=${collab},roles=${roles},overrideBaseRole=${overrideBaseRole}): errorInfo → ${errorInfo}`);
     if (isPaymentEnabled.value && errorInfo.error === NcErrorType.ERR_PLAN_LIMIT_EXCEEDED) {
       const details = errorInfo.details as PlanLimitExceededDetailsType
 
@@ -208,6 +215,7 @@ const updateCollaborator = async (collab: any, roles: WorkspaceUserRoles, overri
       })
     }
   }
+console.debug(`<<< Exiting updateCollaborator(collab=${collab},roles=${roles},overrideBaseRole=${overrideBaseRole})`);
 }
 
 // Todo: Enable this after we add support for overriding base role in backend
@@ -243,17 +251,22 @@ const showRoleChangeConfirmationModal = async (collab: any, roles: WorkspaceUser
   } catch (e: any) {
     console.error(e)
   }
+console.debug(`<<< Exiting showRoleChangeConfirmationModal(collab=${collab},roles=${roles})`);
 }
 
 const onCancelRoleChangeConfirmationModal = () => {
+console.debug('>>> Entering onCancelRoleChangeConfirmationModal()');
   userRoleUpdateInfo.value.showConfirmationModal = false
   userRoleUpdateInfo.value.overrideBaseRole = false
+console.debug('<<< Exiting onCancelRoleChangeConfirmationModal()');
 }
 
 const onConfirmRoleChangeConfirmationModal = () => {
+console.debug('>>> Entering onConfirmRoleChangeConfirmationModal()');
   userRoleUpdateInfo.value.showConfirmationModal = false
 
   updateCollaborator(userRoleUpdateInfo.value.collab, userRoleUpdateInfo.value.roles!, userRoleUpdateInfo.value.overrideBaseRole)
+console.debug('<<< Exiting onConfirmRoleChangeConfirmationModal()');
 }
 
 const isSuperAdmin = computed(() => orgRoles.value?.[OrgUserRoles.SUPER_ADMIN])
@@ -272,6 +285,7 @@ const seatDetailUser = ref<WorkspaceUserType | null>(null)
 const isSeatDetailModalOpen = ref(false)
 
 function openSeatDetail(record: any) {
+console.debug(`>>> Entering openSeatDetail(record=${record})`);
   if (!canOpenSeatDetail.value || record?.isTeam) return
 
   seatDetailUser.value = record
@@ -305,6 +319,7 @@ const accessibleRoles = computed<WorkspaceUserRoles[]>(() => {
 const getTeamCompatibleAccessibleRoles = (roles: WorkspaceUserRoles[], record: any) => {
   if (!record?.isTeam || !isEeUI) return roles.filter((r) => r !== WorkspaceUserRoles.INHERIT || isTeamsEnabled.value)
 
+console.debug(`<<< Exiting getTeamCompatibleAccessibleRoles(roles=${roles},record=${record})`);
   return roles.filter((r) => r !== WorkspaceUserRoles.OWNER && r !== WorkspaceUserRoles.INHERIT)
 }
 
@@ -389,11 +404,15 @@ const customRow = (_record: Record<string, any>, recordIndex: number) => ({
 const isScimManaged = (record: any) => !!record?.scim_managed
 
 const isRoleUpdateAllowed = (user) => {
+console.debug(`>>> Entering isRoleUpdateAllowed(user=${user})`);
+console.debug(`<<< Exiting isRoleUpdateAllowed(user=${user})`);
   return !(isOnlyOneOwner.value && user.roles === WorkspaceUserRoles.OWNER)
 }
 
 const isDeleteAllowed = (user) => {
+console.debug(`>>> Entering isDeleteAllowed(user=${user})`);
   if (isScimManaged(user)) return false
+console.debug(`<<< Exiting isDeleteAllowed(user=${user})`);
   return !(isOnlyOneOwner.value && user.roles === WorkspaceUserRoles.OWNER)
 }
 
@@ -406,12 +425,14 @@ const tableHeight = computed(() => {
 })
 
 const handleScroll = (e) => {
+console.debug(`>>> Entering handleScroll(e=${e})`);
   if (!isTopBannerVisible.value) return
 
   topScroll.value = e.target?.scrollTop
 }
 
 const removeCollaborator = (userId: string, workspaceId: string, record: any) => {
+console.debug(`>>> Entering removeCollaborator(userId=${userId},workspaceId=${workspaceId},record=${record})`);
   if (record?.isTeam) {
     $e('c:workspace:team-remove')
 
@@ -444,9 +465,11 @@ const removeCollaborator = (userId: string, workspaceId: string, record: any) =>
       },
     })
   }
+console.debug(`<<< Exiting removeCollaborator(userId=${userId},workspaceId=${workspaceId},record=${record})`);
 }
 
 const handleEditTeam = (team: any) => {
+console.debug(`>>> Entering handleEditTeam(team=${team})`);
   if (!team?.team_id) return
 
   router.push({ query: { ...route.value.query, teamId: team.team_id } })

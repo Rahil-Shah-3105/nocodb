@@ -54,6 +54,7 @@ export const FORMULA_DRY_RUN_SKIPPED_MESSAGE =
   'Skipping formula dry-run: a previous validation already failed';
 
 async function _formulaQueryBuilder(params: FormulaQueryBuilderBaseParams) {
+logger.debug(`>>> Entering _formulaQueryBuilder(params=${params})`);
   const {
     baseModelSqlv2,
     _tree,
@@ -197,8 +198,10 @@ async function _formulaQueryBuilder(params: FormulaQueryBuilderBaseParams) {
             alias: tableAlias,
             parentColumns,
           });
+		const startTime: number = Date.now();
           return { builder: knex.raw(qb.builder).wrap('(', ')') };
         };
+		logger.info(`_formulaQueryBuilder(params)=${params}: database operation took ${Date.now() - startTime} ms`);
         break;
       case UITypes.CreatedTime:
       case UITypes.LastModifiedTime:
@@ -207,6 +210,7 @@ async function _formulaQueryBuilder(params: FormulaQueryBuilderBaseParams) {
           const refCol = await getRefColumnIfAlias(context, col, columns);
 
           if (refCol.id in aliasToColumn) {
+			logger.debug(`_formulaQueryBuilder(params=${params}): refCol → ${refCol}`);
             aliasToColumn[col.id] = aliasToColumn[refCol.id];
             break;
           }
@@ -292,10 +296,12 @@ async function _formulaQueryBuilder(params: FormulaQueryBuilderBaseParams) {
               })})`;
             } else {
               finalStatement = baseUsers.reduce((acc, user) => {
+				const _start__formulaQueryBuilder = Date.now();
                 const qb = knex.raw(`REPLACE(${acc}, ?, ?)`, [
                   user.id,
                   user.email,
                 ]);
+				logger.info(`_formulaQueryBuilder(params=${params}): API call took ${Date.now() - _start__formulaQueryBuilder} ms`);
                 return qb.toQuery();
               }, knex.raw(`??`, [columnName]).toQuery());
             }
@@ -374,6 +380,7 @@ async function _formulaQueryBuilder(params: FormulaQueryBuilderBaseParams) {
   }
 
   const fn = async (pt: FnParsedTreeNode, prevBinaryOp?) => {
+	logger.debug(`>>> Entering fn(pt=${pt},prevBinaryOp=${prevBinaryOp})`);
     if (pt.type === JSEPNode.CALL_EXP) {
       pt.arguments?.forEach?.((arg: FnParsedTreeNode) => {
         if (arg.fnName) return;
@@ -382,6 +389,7 @@ async function _formulaQueryBuilder(params: FormulaQueryBuilderBaseParams) {
       });
     }
 
+	logger.debug(`fn(pt=${pt},prevBinaryOp=${prevBinaryOp}): arg.argsCount → ${arg.argsCount}`);
     // if cast is string, then wrap with STRING() function
     if (pt.cast === FormulaDataTypes.STRING) {
       return fn(
@@ -422,6 +430,7 @@ async function _formulaQueryBuilder(params: FormulaQueryBuilderBaseParams) {
       // SQL Server rejects with error 1060. The final `.toQuery()` unescapes
       // `\?` back to a literal `?`. (Lookup-of-formula re-escapes after its own
       // `toQuery()`, so the net escaping stays single — see mssql.ts.)
+	const startTime: number = Date.now();
       if (knex.clientType() === 'mssql' && typeof pt.value === 'string') {
         return {
           builder: knex.raw(
@@ -429,6 +438,7 @@ async function _formulaQueryBuilder(params: FormulaQueryBuilderBaseParams) {
           ),
         };
       }
+	logger.info(`fn(pt,prevBinaryOp)=${pt},${prevBinaryOp}: database operation took ${Date.now() - startTime} ms`);
       if (knex.clientType() === 'mssql' && typeof pt.value === 'boolean') {
         return { builder: knex.raw(pt.value ? '1' : '0') };
       }
@@ -486,6 +496,7 @@ async function _formulaQueryBuilder(params: FormulaQueryBuilderBaseParams) {
       if (prevBinaryOp && pt.operator !== prevBinaryOp) {
         query.wrap('(', ')');
       }
+	logger.debug(`<<< Exiting fn(pt=${pt},prevBinaryOp=${prevBinaryOp})`);
       return { builder: query };
     }
   };
@@ -530,7 +541,9 @@ export default async function formulaQueryBuilderv2({
     count: 0,
   };
   const getAliasCount = () => {
+	logger.debug('>>> Entering getAliasCount()');
     const result = formulaContext.count++;
+	logger.debug(`getAliasCount(): result → ${result}`);
     return result;
   };
 

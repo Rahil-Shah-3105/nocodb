@@ -12,6 +12,7 @@ import {
 } from '@nestjs/common';
 import { ColumnReqType } from 'nocodb-sdk';
 import type { Column } from '~/models';
+const logger = new Logger('CacheMgr');
 import { GlobalGuard } from '~/guards/global/global.guard';
 import { ColumnsService } from '~/services/columns.service';
 import { Acl } from '~/middlewares/extract-ids/extract-ids.middleware';
@@ -36,6 +37,8 @@ export class ColumnsController {
     @Body() body: ColumnReqType,
     @Req() req: NcRequest,
   ) {
+	logger.debug(`>>> Entering columnAdd(context=${context},tableId=${tableId},body=${body},req=${req})`);
+	logger.debug(`<<< Exiting columnAdd(context=${context},tableId=${tableId},body=${body},req=${req})`);
     return await this.columnsService.columnAdd(context, {
       tableId,
       column: body,
@@ -55,6 +58,8 @@ export class ColumnsController {
     @Body() body: ColumnReqType,
     @Req() req: NcRequest,
   ) {
+	logger.debug(`>>> Entering columnUpdate(context=${context},columnId=${columnId},body=${body},req=${req})`);
+	logger.debug(`<<< Exiting columnUpdate(context=${context},columnId=${columnId},body=${body},req=${req})`);
     return await this.columnsService.columnUpdate(context, {
       columnId: columnId,
       column: body,
@@ -73,6 +78,8 @@ export class ColumnsController {
     @Param('columnId') columnId: string,
     @Req() req: NcRequest,
   ) {
+	logger.debug(`>>> Entering columnDelete(context=${context},columnId=${columnId},req=${req})`);
+	logger.debug(`<<< Exiting columnDelete(context=${context},columnId=${columnId},req=${req})`);
     return await this.columnsService.columnDelete(context, {
       columnId,
       req,
@@ -85,6 +92,8 @@ export class ColumnsController {
     @TenantContext() context: NcContext,
     @Param('columnId') columnId: string,
   ) {
+	logger.debug(`>>> Entering columnGet(context=${context},columnId=${columnId})`);
+	logger.debug(`<<< Exiting columnGet(context=${context},columnId=${columnId})`);
     return await this.columnsService.columnGet(context, { columnId });
   }
 
@@ -99,6 +108,8 @@ export class ColumnsController {
     @Param('columnId') columnId: string,
     @Req() req: NcRequest,
   ) {
+	logger.debug(`>>> Entering columnSetAsPrimary(context=${context},columnId=${columnId},req=${req})`);
+	logger.debug(`<<< Exiting columnSetAsPrimary(context=${context},columnId=${columnId},req=${req})`);
     return await this.columnsService.columnSetAsPrimary(context, {
       columnId,
       req,
@@ -114,6 +125,8 @@ export class ColumnsController {
     @TenantContext() context: NcContext,
     @Param('tableId') tableId: string,
   ) {
+	logger.debug(`>>> Entering columnsHash(context=${context},tableId=${tableId})`);
+	logger.debug(`<<< Exiting columnsHash(context=${context},tableId=${tableId})`);
     return await this.columnsService.columnsHash(context, tableId);
   }
 

@@ -86,18 +86,22 @@ const isPvColumn = computed(() => {
 })
 
 const loadViewData = async () => {
+console.debug('>>> Entering loadViewData()');
   if (!formattedData.value.length) {
     await loadData(undefined, false)
   }
+console.debug('<<< Exiting loadViewData()');
 }
 
 const generate = async () => {
+console.debug('>>> Entering generate()');
   generatingPreview.value = true
 
   await loadViewData()
 
   const pk = formattedData.value.length ? extractPkFromRow(unref(formattedData.value[0].row), meta.value?.columns || []) : ''
 
+console.debug(`generate(): pk → ${pk}`);
   if (!formattedData.value.length || !pk) {
     message.error(t('msg.error.includeSampleRecordToGenerate'))
     generatingPreview.value = false
@@ -129,6 +133,7 @@ const generate = async () => {
   }
 
   generatingPreview.value = false
+console.debug('<<< Exiting generate()');
 }
 
 const isPromptEnabled = computed(() => {
@@ -217,11 +222,13 @@ const smartTextDisableReason = computed(() => {
 const isSmartTextDisabled = computed(() => !!smartTextDisableReason.value)
 
 const handleDisableSubmitBtn = () => {
+console.debug('>>> Entering handleDisableSubmitBtn()');
   updateFieldName()
 
   if (!isEnabledGenerateText.value) {
     if (disableSubmitBtn.value) {
       disableSubmitBtn.value = false
+	logger.debug(`handleDisableSubmitBtn(): disableSubmitBtn.value → ${disableSubmitBtn.value}`);
     }
 
     return
@@ -232,6 +239,7 @@ const handleDisableSubmitBtn = () => {
   } else {
     disableSubmitBtn.value = true
   }
+console.debug('<<< Exiting handleDisableSubmitBtn()');
 }
 
 watch(richMode, () => {

@@ -3,6 +3,7 @@ import { pxToRowHeight } from '../../../../../utils/cell'
 import type { RenderRectangleProps } from '../utils/types'
 import { isAudio, isExcel, isPdf, isPresentation, isVideo, isWord, isZip } from '../../../../../utils/fileUtils'
 import useAttachment from '../../../../../composables/useAttachment'
+const logger = NcDebug.initLogger()
 
 interface Attachment {
   mimetype?: string
@@ -12,6 +13,8 @@ interface Attachment {
 
 function getAttachmentIcon(title?: string, mimetype?: string): string {
   if (isImage(title ?? '', mimetype)) {
+	logger.debug(`>>> Entering getAttachmentIcon(title=${title},mimetype=${mimetype})`);
+	logger.debug(`<<< Exiting getAttachmentIcon(title=${title},mimetype=${mimetype})`);
     return 'ncFileTypeImage'
   }
 
@@ -47,6 +50,7 @@ function getAttachmentIcon(title?: string, mimetype?: string): string {
 }
 
 function getAttachmentSize(rowHeight: number) {
+logger.debug(`>>> Entering getAttachmentSize(rowHeight=${rowHeight})`);
   switch (rowHeight) {
     case 1:
     case 2:
@@ -55,11 +59,14 @@ function getAttachmentSize(rowHeight: number) {
     case 6:
       return 'small'
     default:
+logger.debug(`<<< Exiting getAttachmentSize(rowHeight=${rowHeight})`);
       return 'tiny'
   }
 }
 
 function isImage(title?: string, mimetype?: string) {
+logger.debug(`>>> Entering isImage(title=${title},mimetype=${mimetype})`);
+logger.debug(`<<< Exiting isImage(title=${title},mimetype=${mimetype})`);
   return mimetype?.includes('image/') || title?.match(/\.(jpg|jpeg|png|gif|webp)$/i)
 }
 
@@ -302,6 +309,7 @@ export const AttachmentCellRenderer: CellRenderer = {
     }
   },
   async handleHover({ row, column, mousePosition, getCellPosition, value, selected, imageLoader, t }) {
+	logger.debug(`>>> Entering handleHover(row=${row},column=${column},mousePosition=${mousePosition},getCellPosition=${getCellPosition},value=${value},selected=${selected},imageLoader=${imageLoader},t=${t})`);
     const { tryShowTooltip, hideTooltip } = useTooltipStore()
     hideTooltip()
     if (!row || !column?.id || !mousePosition || !selected) return
@@ -312,12 +320,14 @@ export const AttachmentCellRenderer: CellRenderer = {
     try {
       attachments = (typeof value === 'string' ? JSON.parse(value) : value) || []
     } catch {
+	logger.error(`Exception in handleHover(row=${row},column=${column},mousePosition=${mousePosition},getCellPosition=${getCellPosition},value=${value},selected=${selected},imageLoader=${imageLoader},t=${t}): (no error binding)`);
       attachments = []
     }
     if (selected && (!ncIsArray(attachments) || !attachments.length)) {
       /* const buttonWidth = 84
       const buttonHeight = 24
       const buttonX = x + (width - buttonWidth) / 2
+	logger.debug(`handleHover(row=${row},column=${column},mousePosition=${mousePosition},getCellPosition=${getCellPosition},value=${value},selected=${selected},imageLoader=${imageLoader},t=${t}): buttonX → ${buttonX}`);
       const buttonY = y + 3
       const buttonBox = { x: buttonX, y: buttonY, width: buttonWidth, height: buttonHeight }
       TODO: Show the tooltip when drag and drop is supported
@@ -372,10 +382,12 @@ export const AttachmentCellRenderer: CellRenderer = {
 
     const itemsPerRow = Math.floor((width - horizontalPadding * 2 + gap) / (itemSize + gap))
     const totalItems = attachments.length
+	logger.debug(`handleHover(row=${row},column=${column},mousePosition=${mousePosition},getCellPosition=${getCellPosition},value=${value},selected=${selected},imageLoader=${imageLoader},t=${t}): itemsPerRow → ${itemsPerRow}`);
     const itemsInLastRow = totalItems % itemsPerRow || itemsPerRow
 
     const maxRows = Math.floor((height - verticalPadding * 2 + gap) / (itemSize + gap))
     const maxVisibleItems = maxRows * itemsPerRow
+	logger.debug(`handleHover(row=${row},column=${column},mousePosition=${mousePosition},getCellPosition=${getCellPosition},value=${value},selected=${selected},imageLoader=${imageLoader},t=${t}): maxRows → ${maxRows}`);
 
     const imageBoxes: (RenderRectangleProps & { title: string; size?: number; mimetype?: string })[] = []
 
@@ -384,19 +396,27 @@ export const AttachmentCellRenderer: CellRenderer = {
 
       const row = Math.floor(index / itemsPerRow)
       const col = index % itemsPerRow
+	logger.debug(`handleHover(row=${row},column=${column},mousePosition=${mousePosition},getCellPosition=${getCellPosition},value=${value},selected=${selected},imageLoader=${imageLoader},t=${t}): row → ${row}`);
 
       const isLastRow = row === Math.floor((index + 1) / itemsPerRow)
       const itemsInCurrentRow = isLastRow ? itemsInLastRow : itemsPerRow
+	logger.debug(`handleHover(row=${row},column=${column},mousePosition=${mousePosition},getCellPosition=${getCellPosition},value=${value},selected=${selected},imageLoader=${imageLoader},t=${t}): isLastRow → ${isLastRow}`);
 
       const currentRowWidth = itemsInCurrentRow * itemSize + (itemsInCurrentRow - 1) * gap
+	logger.debug(`handleHover(row=${row},column=${column},mousePosition=${mousePosition},getCellPosition=${getCellPosition},value=${value},selected=${selected},imageLoader=${imageLoader},t=${t}): currentRowWidth → ${currentRowWidth}`);
       const rowStartX = x + horizontalPadding + (width - horizontalPadding * 2 - currentRowWidth) / 2
+	logger.debug(`handleHover(row=${row},column=${column},mousePosition=${mousePosition},getCellPosition=${getCellPosition},value=${value},selected=${selected},imageLoader=${imageLoader},t=${t}): rowStartX → ${rowStartX}`);
 
       const itemX = rowStartX + col * (itemSize + gap)
       const itemY = y + verticalPadding + row * (itemSize + gap)
 
+	logger.debug(`handleHover(row=${row},column=${column},mousePosition=${mousePosition},getCellPosition=${getCellPosition},value=${value},selected=${selected},imageLoader=${imageLoader},t=${t}): itemX → ${itemX}`);
+	logger.debug(`handleHover(row=${row},column=${column},mousePosition=${mousePosition},getCellPosition=${getCellPosition},value=${value},selected=${selected},imageLoader=${imageLoader},t=${t}): itemY → ${itemY}`);
       if (isImage(item.title, item.mimetype || item.type)) {
         const size = getAttachmentSize(rowHeight)
         const url = getPossibleAttachmentSrc(item, size)?.[0]
+		logger.debug(`handleHover(row=${row},column=${column},mousePosition=${mousePosition},getCellPosition=${getCellPosition},value=${value},selected=${selected},imageLoader=${imageLoader},t=${t}): size → ${size}`);
+		logger.debug(`handleHover(row=${row},column=${column},mousePosition=${mousePosition},getCellPosition=${getCellPosition},value=${value},selected=${selected},imageLoader=${imageLoader},t=${t}): url → ${url}`);
 
         if (!url) {
           // broken_image
@@ -405,6 +425,7 @@ export const AttachmentCellRenderer: CellRenderer = {
 
         const img = imageLoader.loadOrGetImage(url)
         if (img) {
+		logger.debug(`handleHover(row=${row},column=${column},mousePosition=${mousePosition},getCellPosition=${getCellPosition},value=${value},selected=${selected},imageLoader=${imageLoader},t=${t}): img → ${img}`);
           imageBoxes.push({
             x: itemX,
             y: itemY,
@@ -440,6 +461,7 @@ export const AttachmentCellRenderer: CellRenderer = {
       ]),
       mousePosition,
     })
+	logger.debug(`<<< Exiting handleHover(row=${row},column=${column},mousePosition=${mousePosition},getCellPosition=${getCellPosition},value=${value},selected=${selected},imageLoader=${imageLoader},t=${t})`);
   },
   async handleKeyDown({ row, column, e, makeCellEditable }) {
     if (e.key === 'Enter' || isExpandCellKey(e)) {
@@ -451,6 +473,7 @@ export const AttachmentCellRenderer: CellRenderer = {
   },
 
   async handleClick({ row, column, mousePosition, getCellPosition, value, selected, imageLoader, makeCellEditable }) {
+	logger.debug(`>>> Entering handleClick(row=${row},column=${column},mousePosition=${mousePosition},getCellPosition=${getCellPosition},value=${value},selected=${selected},imageLoader=${imageLoader},makeCellEditable=${makeCellEditable})`);
     const { hideTooltip } = useTooltipStore()
     hideTooltip()
 
@@ -463,6 +486,7 @@ export const AttachmentCellRenderer: CellRenderer = {
     try {
       attachments = (typeof value === 'string' ? JSON.parse(value) : value) || []
     } catch {
+	logger.error(`Exception in handleClick(row=${row},column=${column},mousePosition=${mousePosition},getCellPosition=${getCellPosition},value=${value},selected=${selected},imageLoader=${imageLoader},makeCellEditable=${makeCellEditable}): (no error binding)`);
       attachments = []
     }
     if (selected && (!ncIsArray(attachments) || !attachments.length)) {
@@ -473,6 +497,7 @@ export const AttachmentCellRenderer: CellRenderer = {
       const buttonWidth = 84
       const buttonHeight = 24
       const buttonX = x + (width - buttonWidth) / 2
+	logger.debug(`handleClick(row=${row},column=${column},mousePosition=${mousePosition},getCellPosition=${getCellPosition},value=${value},selected=${selected},imageLoader=${imageLoader},makeCellEditable=${makeCellEditable}): buttonX → ${buttonX}`);
       const buttonY = y + 3
       const buttonBox = { x: buttonX, y: buttonY, width: buttonWidth, height: buttonHeight }
       if (isBoxHovered(buttonBox, mousePosition)) {
@@ -490,10 +515,12 @@ export const AttachmentCellRenderer: CellRenderer = {
 
     const itemsPerRow = Math.floor((width - horizontalPadding * 2 + gap) / (itemSize + gap))
     const totalItems = attachments.length
+	logger.debug(`handleClick(row=${row},column=${column},mousePosition=${mousePosition},getCellPosition=${getCellPosition},value=${value},selected=${selected},imageLoader=${imageLoader},makeCellEditable=${makeCellEditable}): itemsPerRow → ${itemsPerRow}`);
     const itemsInLastRow = totalItems % itemsPerRow || itemsPerRow
 
     const maxRows = Math.floor((height - verticalPadding * 2 + gap) / (itemSize + gap))
     const maxVisibleItems = maxRows * itemsPerRow
+	logger.debug(`handleClick(row=${row},column=${column},mousePosition=${mousePosition},getCellPosition=${getCellPosition},value=${value},selected=${selected},imageLoader=${imageLoader},makeCellEditable=${makeCellEditable}): maxRows → ${maxRows}`);
 
     const imageBoxes: (RenderRectangleProps & { title: string })[] = []
 
@@ -502,19 +529,27 @@ export const AttachmentCellRenderer: CellRenderer = {
 
       const row = Math.floor(index / itemsPerRow)
       const col = index % itemsPerRow
+	logger.debug(`handleClick(row=${row},column=${column},mousePosition=${mousePosition},getCellPosition=${getCellPosition},value=${value},selected=${selected},imageLoader=${imageLoader},makeCellEditable=${makeCellEditable}): row → ${row}`);
 
       const isLastRow = row === Math.floor((index + 1) / itemsPerRow)
       const itemsInCurrentRow = isLastRow ? itemsInLastRow : itemsPerRow
+	logger.debug(`handleClick(row=${row},column=${column},mousePosition=${mousePosition},getCellPosition=${getCellPosition},value=${value},selected=${selected},imageLoader=${imageLoader},makeCellEditable=${makeCellEditable}): isLastRow → ${isLastRow}`);
 
       const currentRowWidth = itemsInCurrentRow * itemSize + (itemsInCurrentRow - 1) * gap
+	logger.debug(`handleClick(row=${row},column=${column},mousePosition=${mousePosition},getCellPosition=${getCellPosition},value=${value},selected=${selected},imageLoader=${imageLoader},makeCellEditable=${makeCellEditable}): currentRowWidth → ${currentRowWidth}`);
       const rowStartX = x + horizontalPadding + (width - horizontalPadding * 2 - currentRowWidth) / 2
+	logger.debug(`handleClick(row=${row},column=${column},mousePosition=${mousePosition},getCellPosition=${getCellPosition},value=${value},selected=${selected},imageLoader=${imageLoader},makeCellEditable=${makeCellEditable}): rowStartX → ${rowStartX}`);
 
       const itemX = rowStartX + col * (itemSize + gap)
       const itemY = y + verticalPadding + row * (itemSize + gap)
 
+	logger.debug(`handleClick(row=${row},column=${column},mousePosition=${mousePosition},getCellPosition=${getCellPosition},value=${value},selected=${selected},imageLoader=${imageLoader},makeCellEditable=${makeCellEditable}): itemX → ${itemX}`);
+	logger.debug(`handleClick(row=${row},column=${column},mousePosition=${mousePosition},getCellPosition=${getCellPosition},value=${value},selected=${selected},imageLoader=${imageLoader},makeCellEditable=${makeCellEditable}): itemY → ${itemY}`);
       if (isImage(item.title, item.mimetype || item.type)) {
         const size = getAttachmentSize(rowHeight)
         const url = getPossibleAttachmentSrc(item, size)?.[0]
+		logger.debug(`handleClick(row=${row},column=${column},mousePosition=${mousePosition},getCellPosition=${getCellPosition},value=${value},selected=${selected},imageLoader=${imageLoader},makeCellEditable=${makeCellEditable}): size → ${size}`);
+		logger.debug(`handleClick(row=${row},column=${column},mousePosition=${mousePosition},getCellPosition=${getCellPosition},value=${value},selected=${selected},imageLoader=${imageLoader},makeCellEditable=${makeCellEditable}): url → ${url}`);
 
         if (!url) {
           // broken_image
@@ -523,6 +558,7 @@ export const AttachmentCellRenderer: CellRenderer = {
 
         const img = imageLoader.loadOrGetImage(url)
         if (img) {
+		logger.debug(`handleClick(row=${row},column=${column},mousePosition=${mousePosition},getCellPosition=${getCellPosition},value=${value},selected=${selected},imageLoader=${imageLoader},makeCellEditable=${makeCellEditable}): img → ${img}`);
           imageBoxes.push({
             x: itemX,
             y: itemY,
@@ -544,6 +580,7 @@ export const AttachmentCellRenderer: CellRenderer = {
 
     const hoveredPreview = imageBoxes.find((box) => isBoxHovered(box, mousePosition))
     if (hoveredPreview) {
+	logger.debug(`handleClick(row=${row},column=${column},mousePosition=${mousePosition},getCellPosition=${getCellPosition},value=${value},selected=${selected},imageLoader=${imageLoader},makeCellEditable=${makeCellEditable}): hoveredPreview → ${hoveredPreview}`);
       enableEdit()
       return true
     }
@@ -568,6 +605,7 @@ export const AttachmentCellRenderer: CellRenderer = {
       enableEdit()
       return true
     }
+	logger.debug(`<<< Exiting handleClick(row=${row},column=${column},mousePosition=${mousePosition},getCellPosition=${getCellPosition},value=${value},selected=${selected},imageLoader=${imageLoader},makeCellEditable=${makeCellEditable})`);
     return false
   },
 }

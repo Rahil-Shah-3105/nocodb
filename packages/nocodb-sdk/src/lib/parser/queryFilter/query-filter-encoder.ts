@@ -1,3 +1,4 @@
+import logger from "../../../utils/logger.js";
 // Encoder counterpart to the query-filter parser.
 //
 // The `where` query DSL is `(field,op,value)`. Its grammar treats `(` `)` `,`
@@ -25,13 +26,16 @@ const STRUCTURAL = /[()'",]/;
  *   `canEncodeQueryFilterToken` to detect it up front.
  */
 export function encodeQueryFilterToken(input: string | number): string {
+logger.debug(`>>> Entering encodeQueryFilterToken(input=${input})`);
   const s = String(input);
+logger.debug(`encodeQueryFilterToken(input=${input}): s → ${s}`);
 
   const needsWrapping = s === '' || STRUCTURAL.test(s) || s.trim() !== s;
   if (!needsWrapping) return s;
 
   if (!s.includes('"')) return `"${s}"`;
   if (!s.includes("'")) return `'${s}'`;
+logger.debug(`<<< Exiting encodeQueryFilterToken(input=${input})`);
   return `"${s}"`;
 }
 
@@ -40,7 +44,9 @@ export function encodeQueryFilterToken(input: string | number): string {
  * it contains BOTH quote types (see encodeQueryFilterToken).
  */
 export function canEncodeQueryFilterToken(input: string | number): boolean {
+logger.debug(`>>> Entering canEncodeQueryFilterToken(input=${input})`);
   const s = String(input);
+logger.debug(`canEncodeQueryFilterToken(input=${input}): s → ${s}`);
   return !(s.includes('"') && s.includes("'"));
 }
 

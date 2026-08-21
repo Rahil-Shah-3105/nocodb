@@ -7,6 +7,7 @@ import { CacheGetType, CacheScope, MetaTable } from '~/utils/globals';
 import { parseMetaProp, stringifyMetaProp } from '~/utils/modelUtils';
 import { isEE } from '~/utils';
 import Filter from '~/models/Filter';
+const logger = new Logger('CacheMgr');
 
 export default class ButtonColumn {
   type: ButtonActionsType;
@@ -32,6 +33,7 @@ export default class ButtonColumn {
   private parsed_tree?: any;
 
   constructor(data: Partial<ButtonColumn> & { parsed_tree?: any }) {
+	logger.debug(`>>> Entering constructor(data=${data})`);
     const { parsed_tree, ...rest } = data;
     this.parsed_tree = parsed_tree;
     Object.assign(this, rest);
@@ -42,11 +44,15 @@ export default class ButtonColumn {
     buttonColumn: Partial<ButtonColumn> & { parsed_tree?: any },
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering insert(context=${context},buttonColumn=${buttonColumn},ncMeta=${ncMeta})`);
     const urlProps = ['formula_raw', 'formula', 'error', 'parsed_tree'];
 
+	logger.debug(`insert(context=${context},buttonColumn=${buttonColumn},ncMeta=${ncMeta}): urlProps → ${urlProps}`);
     const webhookProps = ['fk_webhook_id'];
+	logger.debug(`insert(context=${context},buttonColumn=${buttonColumn},ncMeta=${ncMeta}): webhookProps → ${webhookProps}`);
 
     const scriptProps = ['fk_script_id'];
+	logger.debug(`insert(context=${context},buttonColumn=${buttonColumn},ncMeta=${ncMeta}): scriptProps → ${scriptProps}`);
 
     const aiProps = [
       'formula_raw',
@@ -86,6 +92,7 @@ export default class ButtonColumn {
       insertObj,
     );
 
+	logger.debug(`<<< Exiting insert(context=${context},buttonColumn=${buttonColumn},ncMeta=${ncMeta})`);
     return this.read(context, buttonColumn.fk_column_id, ncMeta);
   }
 
@@ -94,6 +101,7 @@ export default class ButtonColumn {
     columnId: string,
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering read(context=${context},columnId=${columnId},ncMeta=${ncMeta})`);
     let column =
       columnId &&
       (await NocoCache.get(
@@ -128,6 +136,7 @@ export default class ButtonColumn {
       );
     }
 
+	logger.debug(`<<< Exiting read(context=${context},columnId=${columnId},ncMeta=${ncMeta})`);
     return column ? new ButtonColumn(column) : null;
   }
 
@@ -137,6 +146,7 @@ export default class ButtonColumn {
     button: Partial<ButtonColumn> & { parsed_tree?: any },
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering update(context=${context},columnId=${columnId},button=${button},ncMeta=${ncMeta})`);
     const urlProps = [
       'fk_column_id',
       'formula_raw',
@@ -146,8 +156,10 @@ export default class ButtonColumn {
     ];
 
     const webhookProps = ['fk_webhook_id'];
+	logger.debug(`update(context=${context},columnId=${columnId},button=${button},ncMeta=${ncMeta}): webhookProps → ${webhookProps}`);
 
     const scriptProps = ['fk_script_id'];
+	logger.debug(`update(context=${context},columnId=${columnId},button=${button},ncMeta=${ncMeta}): scriptProps → ${scriptProps}`);
 
     const aiProps = [
       'formula_raw',
@@ -182,6 +194,7 @@ export default class ButtonColumn {
     if ('parsed_tree' in updateObj)
       updateObj.parsed_tree = stringifyMetaProp(updateObj, 'parsed_tree', null);
 
+	logger.debug(`<<< Exiting update(context=${context},columnId=${columnId},button=${button},ncMeta=${ncMeta})`);
     // set meta
     await ncMeta.metaUpdate(
       context.workspace_id,
@@ -201,6 +214,8 @@ export default class ButtonColumn {
   }
 
   public getParsedTree() {
+	logger.debug('>>> Entering getParsedTree()');
+	logger.debug('<<< Exiting getParsedTree()');
     return this.parsed_tree;
   }
 
@@ -209,6 +224,7 @@ export default class ButtonColumn {
     scriptId: string,
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering buttonUsages(context=${context},scriptId=${scriptId},ncMeta=${ncMeta})`);
     return await ncMeta.metaList2(
       context.workspace_id,
       context.base_id,
@@ -217,5 +233,6 @@ export default class ButtonColumn {
         condition: { fk_script_id: scriptId },
       },
     );
+	logger.debug(`<<< Exiting buttonUsages(context=${context},scriptId=${scriptId},ncMeta=${ncMeta})`);
   }
 }

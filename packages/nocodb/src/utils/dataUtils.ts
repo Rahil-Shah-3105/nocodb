@@ -1,10 +1,13 @@
 import { isLinksOrLTAR } from 'nocodb-sdk';
 import type { ColumnType } from 'nocodb-sdk';
+const logger = new Logger('CacheMgr');
 import { MAX_CONCURRENT_TRANSFORMS } from '~/constants';
 
 export function getAliasGenerator(prefix = '__nc_') {
+logger.debug(`>>> Entering getAliasGenerator(prefix=${prefix})`);
   let aliasC = 0;
 
+logger.debug(`<<< Exiting getAliasGenerator(prefix=${prefix})`);
   return () => `${prefix}${aliasC++}`;
 }
 
@@ -35,6 +38,7 @@ export const SOURCE_ALIAS = 'source_qb';
  * @returns {integer | string}
  */
 function hash32(str: string, asString?: boolean, seed?: number) {
+logger.debug(`>>> Entering hash32(str=${str},asString=${asString},seed=${seed})`);
   /*jshint bitwise:false */
   let i,
     l,
@@ -47,29 +51,37 @@ function hash32(str: string, asString?: boolean, seed?: number) {
   }
   if (asString) {
     // Convert to 8 digit hex string
+logger.debug(`<<< Exiting hash32(str=${str},asString=${asString},seed=${seed})`);
     return ('0000000' + (hval >>> 0).toString(16)).substr(-8);
   }
   return hval >>> 0;
 }
 
 export function hash64(str: string) {
+logger.debug(`>>> Entering hash64(str=${str})`);
   const h1 = hash32(str, true) as string; // returns 32 bit (as 8 byte hex string)
+logger.debug(`hash64(str=${str}): h1 → ${h1}`);
   return h1 + hash32(h1 + str); // 64 bit (as 16 byte hex string)
 }
 
 export const getParamsHash = (params: Record<string, string | string[]>) => {
+logger.debug(`>>> Entering getParamsHash(params=${params})`);
   let paramsStr = '';
 
+logger.debug(`getParamsHash(params=${params}): paramsStr → ${paramsStr}`);
   for (const [key, val] of Object.entries(params).sort()) {
     if (['limit', 'offset'].includes(key)) continue;
     paramsStr += `${key}:${val}`;
   }
 
+logger.debug(`<<< Exiting getParamsHash(params=${params})`);
   return hash64(paramsStr);
 };
 
 const isMergeableObject = (val: any) => {
+logger.debug(`>>> Entering isMergeableObject(val=${val})`);
   const nonNullObject = val && typeof val === 'object';
+logger.debug(`<<< Exiting isMergeableObject(val=${val})`);
   return (
     nonNullObject &&
     Object.prototype.toString.call(val) !== '[object RegExp]' &&
@@ -87,8 +99,10 @@ const RESERVED_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
  * @returns
  **/
 export const deepMerge = (target: any, ...sources: any[]) => {
+logger.debug(`>>> Entering deepMerge(target=${target})`);
   if (!sources.length) return target;
   const source = sources.shift();
+logger.debug(`deepMerge(target=${target}): source → ${source}`);
 
   if (source === undefined) return target;
 
@@ -108,6 +122,7 @@ export const deepMerge = (target: any, ...sources: any[]) => {
     });
   }
 
+logger.debug(`<<< Exiting deepMerge(target=${target})`);
   return deepMerge(target, ...sources);
 };
 

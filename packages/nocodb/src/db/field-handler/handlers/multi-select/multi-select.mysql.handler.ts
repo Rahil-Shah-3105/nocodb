@@ -2,6 +2,7 @@ import type CustomKnex from '~/db/CustomKnex';
 import type { Knex } from '~/db/CustomKnex';
 import type { SortOptions } from '~/db/field-handler/field-handler.interface';
 import type { Column } from '~/models';
+const logger = new Logger('CacheMgr');
 import { sanitize } from '~/helpers/sqlSanitize';
 import { GenericMysqlFieldHandler } from '~/db/field-handler/handlers/generic.mysql';
 
@@ -20,6 +21,7 @@ export class MultiSelectMysqlHandler extends GenericMysqlFieldHandler {
     direction: 'asc' | 'desc',
     options: SortOptions,
   ): Promise<void> {
+	logger.debug(`>>> Entering applySort(qb=${qb},column=${column},direction=${direction},options=${options})`);
     const { nulls } = options;
     const knex = options.knex as CustomKnex;
     qb.orderBy(
@@ -27,5 +29,6 @@ export class MultiSelectMysqlHandler extends GenericMysqlFieldHandler {
       direction,
       nulls,
     );
+	logger.debug(`<<< Exiting applySort(qb=${qb},column=${column},direction=${direction},options=${options})`);
   }
 }

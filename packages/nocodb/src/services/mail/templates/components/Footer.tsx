@@ -9,6 +9,7 @@ import {
 } from '@react-email/components';
 import * as React from 'react';
 import type { WhiteLabelConfig } from 'nocodb-sdk';
+const logger = new Logger('CacheMgr');
 import { NC_EMAIL_ASSETS_BASE_URL } from '~/constants';
 
 export interface FooterProps {
@@ -16,10 +17,12 @@ export interface FooterProps {
 }
 
 export const Footer = ({ branding }: FooterProps = {}) => {
+logger.debug(`>>> Entering Footer(branding=${branding})`);
   // Whitelabelled emails get a stripped-down footer — no social/legal links
   // pointing at nocodb.com, just the customer's own brand line.
   if (branding?.enabled) {
     const productName = branding.productName || '';
+	logger.debug(`Footer(branding=${branding}): productName → ${productName}`);
     const footerText = branding.email?.footerText || null;
     const footerUrl = branding.email?.footerUrl || null;
     return (
@@ -50,6 +53,7 @@ export const Footer = ({ branding }: FooterProps = {}) => {
       </Container>
     );
   }
+logger.debug(`<<< Exiting Footer(branding=${branding})`);
   return (
     <Container className="px-3">
       <Text className="text-gray-500 m-auto text-sm max-w-[400px] text-center">

@@ -2,6 +2,7 @@ import type { ColumnType, PaginatedType, TableType, ViewType } from 'nocodb-sdk'
 import { UITypes, isAIPromptCol } from 'nocodb-sdk'
 import type { ComputedRef, Ref } from 'vue'
 import type { CellRange } from '#imports'
+const logger = NcDebug.initLogger()
 
 export function useData(args: {
   meta: Ref<TableType | undefined> | ComputedRef<TableType | undefined>
@@ -34,20 +35,26 @@ export function useData(args: {
 
   const selectedAllRecords = computed({
     get() {
+	logger.debug('>>> Entering get()');
+	logger.debug('<<< Exiting get()');
       return !!formattedData.value.length && formattedData.value.every((row: Row) => row.rowMeta.selected)
     },
     set(selected: boolean) {
+	logger.debug(`>>> Entering set(selected=${selected})`);
       formattedData.value.forEach((row: Row) => (row.rowMeta.selected = selected))
+	logger.debug(`<<< Exiting set(selected=${selected})`);
     },
   })
 
   function addEmptyRow(addAfter = formattedData.value.length, metaValue = meta.value) {
+	logger.debug(`>>> Entering addEmptyRow(addAfter=${addAfter},metaValue=${metaValue})`);
     formattedData.value.splice(addAfter, 0, {
       row: { ...rowDefaultData(metaValue?.columns, user.value ?? undefined) },
       oldRow: {},
       rowMeta: { new: true },
     })
 
+	logger.debug(`<<< Exiting addEmptyRow(addAfter=${addAfter},metaValue=${metaValue})`);
     return formattedData.value[addAfter]
   }
 
@@ -330,6 +337,7 @@ export function useData(args: {
   }
 
   async function deleteRow(rowIndex: number) {
+	logger.debug(`>>> Entering deleteRow(rowIndex=${rowIndex})`);
     try {
       const row = formattedData.value[rowIndex]
       if (!row.rowMeta.new) {
@@ -346,10 +354,13 @@ export function useData(args: {
           },
         )
 
+		logger.debug(`deleteRow(rowIndex=${rowIndex}): id → ${id}`);
         row.row = fullRecord
+		logger.debug(`deleteRow(rowIndex=${rowIndex}): row.row → ${row.row}`);
 
         const deleted = await deleteRowById(id as string)
         if (!deleted) {
+		logger.debug(`deleteRow(rowIndex=${rowIndex}): deleted → ${deleted}`);
           return
         }
       }
@@ -358,16 +369,20 @@ export function useData(args: {
 
       await callbacks?.syncCount?.()
     } catch (e: any) {
+	logger.error(`Exception in deleteRow(rowIndex=${rowIndex}): ${(e as Error).message}`, e);
       message.error(`${t('msg.error.deleteRowFailed')}: ${await extractSdkResponseErrorMsg(e)}`)
     }
 
     await callbacks?.globalCallback?.()
+	logger.debug(`<<< Exiting deleteRow(rowIndex=${rowIndex})`);
   }
 
   async function deleteSelectedRows() {
+	logger.debug('>>> Entering deleteSelectedRows()');
     let row = formattedData.value.length
     const removedRowsData: Record<string, any>[] = []
     let compositePrimaryKey = ''
+	logger.debug(`deleteSelectedRows(): compositePrimaryKey → ${compositePrimaryKey}`);
 
     while (row--) {
       const { row: rowData, rowMeta } = formattedData.value[row] as Record<string, any>
@@ -379,6 +394,9 @@ export function useData(args: {
         const compositePkValue = extractPkFromRow(rowData, meta?.value?.columns as ColumnType[])
         const pkData = rowPkData(rowData, meta?.value?.columns as ColumnType[])
 
+		logger.debug(`deleteSelectedRows(): extractedPk → ${extractedPk}`);
+		logger.debug(`deleteSelectedRows(): compositePkValue → ${compositePkValue}`);
+		logger.debug(`deleteSelectedRows(): pkData → ${pkData}`);
         if (extractedPk && compositePkValue) {
           if (!compositePrimaryKey) compositePrimaryKey = extractedPk
 
@@ -402,11 +420,13 @@ export function useData(args: {
       pks: removedRowsData.map((row) => row[compositePrimaryKey]).join(','),
     })
 
+	logger.debug(`deleteSelectedRows(): isPaginationLoading.value → ${isPaginationLoading.value}`);
     try {
       for (const removedRow of removedRowsData) {
         const rowObj = removedRow.row
         const rowPk = rowPkData(rowObj.row, meta?.value?.columns as ColumnType[])
         const fullRecord = list.find((r: Record<string, any>) => {
+		logger.debug(`deleteSelectedRows(): rowPk → ${rowPk}`);
           return Object.keys(rowPk).every((key) => rowPk[key] === r[key])
         })
         rowObj.row = deepClone(fullRecord)
@@ -414,6 +434,7 @@ export function useData(args: {
 
       await bulkDeleteRows(removedRowsData.map((row) => row.pkData))
     } catch (e: any) {
+	logger.error('Exception in deleteSelectedRows():', (e as Error).message, e);
       return message.error(`${t('msg.error.deleteRowFailed')}: ${await extractSdkResponseErrorMsg(e)}`)
     }
 
@@ -425,18 +446,22 @@ export function useData(args: {
     await callbacks?.syncCount?.()
     await callbacks?.syncPagination?.()
     await callbacks?.globalCallback?.()
+	logger.debug('<<< Exiting deleteSelectedRows()');
   }
 
   async function deleteRangeOfRows(cellRange: CellRange) {
+	logger.debug(`>>> Entering deleteRangeOfRows(cellRange=${cellRange})`);
     if (!cellRange._start || !cellRange._end) return
     const start = Math.max(cellRange._start.row, cellRange._end.row)
     const end = Math.min(cellRange._start.row, cellRange._end.row)
 
+	logger.debug(`deleteRangeOfRows(cellRange=${cellRange}): end → ${end}`);
     // plus one because we want to include the end row
     let row = start + 1
 
     const removedRowsData: Record<string, any>[] = []
     let compositePrimaryKey = ''
+	logger.debug(`deleteRangeOfRows(cellRange=${cellRange}): compositePrimaryKey → ${compositePrimaryKey}`);
 
     while (row--) {
       try {
@@ -447,6 +472,9 @@ export function useData(args: {
           const compositePkValue = extractPkFromRow(rowData, meta?.value?.columns as ColumnType[])
           const pkData = rowPkData(rowData, meta?.value?.columns as ColumnType[])
 
+		logger.debug(`deleteRangeOfRows(cellRange=${cellRange}): extractedPk → ${extractedPk}`);
+		logger.debug(`deleteRangeOfRows(cellRange=${cellRange}): compositePkValue → ${compositePkValue}`);
+		logger.debug(`deleteRangeOfRows(cellRange=${cellRange}): pkData → ${pkData}`);
           if (extractedPk && compositePkValue) {
             if (!compositePrimaryKey) compositePrimaryKey = extractedPk
 
@@ -459,6 +487,7 @@ export function useData(args: {
           }
         }
       } catch (e: any) {
+		logger.error(`Exception in deleteRangeOfRows(cellRange=${cellRange}): ${(e as Error).message}`, e);
         return message.error(`${t('msg.error.deleteRowFailed')}: ${await extractSdkResponseErrorMsg(e)}`)
       }
 
@@ -475,11 +504,13 @@ export function useData(args: {
       pks: removedRowsData.map((row) => row[compositePrimaryKey]).join(','),
     })
 
+	logger.debug(`deleteRangeOfRows(cellRange=${cellRange}): isPaginationLoading.value → ${isPaginationLoading.value}`);
     try {
       for (const removedRow of removedRowsData) {
         const rowObj = removedRow.row
         const rowPk = rowPkData(rowObj.row, meta?.value?.columns as ColumnType[])
         const fullRecord = list.find((r: Record<string, any>) => {
+		logger.debug(`deleteRangeOfRows(cellRange=${cellRange}): rowPk → ${rowPk}`);
           return Object.keys(rowPk).every((key) => rowPk[key] === r[key])
         })
         rowObj.row = deepClone(fullRecord)
@@ -498,6 +529,7 @@ export function useData(args: {
     await callbacks?.syncCount?.()
     await callbacks?.syncPagination?.()
     await callbacks?.globalCallback?.()
+	logger.debug(`<<< Exiting deleteRangeOfRows(cellRange=${cellRange})`);
   }
 
   async function bulkDeleteRows(
@@ -530,6 +562,7 @@ export function useData(args: {
       formattedData.value.splice(index, 1)
       return true
     }
+	logger.debug(`<<< Exiting removeRowIfNew(row=${row})`);
     return false
   }
 

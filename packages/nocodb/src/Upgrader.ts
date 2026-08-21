@@ -3,6 +3,7 @@ import type { Condition } from '~/db/CustomKnex';
 import type CustomKnex from '~/db/CustomKnex';
 import type { Source } from '~/models';
 import Noco from '~/Noco';
+const logger = new Logger('CacheMgr');
 import { MetaService } from '~/meta/meta.service';
 import { MetaTable, RootScopes, RootScopeTables } from '~/utils/globals';
 import { NcError } from '~/helpers/catchError';
@@ -14,8 +15,10 @@ export default class Upgrader extends MetaService {
   protected _upgrader_queries: string[] = [];
 
   constructor() {
+	logger.debug('>>> Entering constructor()');
     const ncMeta = Noco.ncMeta;
     super(ncMeta.config, ncMeta.knex);
+	logger.debug('<<< Exiting constructor()');
   }
 
   get upgrader_mode(): boolean {
@@ -43,6 +46,7 @@ export default class Upgrader extends MetaService {
     };
 
     if (workspace_id === base_id) {
+	logger.debug(`>>> Entering metaInsert2(workspace_id=${workspace_id},base_id=${base_id},target=${target},data=${data},ignoreIdGeneration=${ignoreIdGeneration})`);
       if (!Object.values(RootScopes).includes(workspace_id as RootScopes)) {
         NcError.metaError({
           message: 'Invalid scope',
@@ -81,6 +85,7 @@ export default class Upgrader extends MetaService {
       updated_at: this.now(),
     });
 
+	logger.debug(`metaInsert2(workspace_id=${workspace_id},base_id=${base_id},target=${target},data=${data},ignoreIdGeneration=${ignoreIdGeneration}): qb → ${qb}`);
     this.logHelper(workspace_id, base_id, target, qb);
 
     if (this._upgrader_mode === true) {
@@ -90,6 +95,7 @@ export default class Upgrader extends MetaService {
 
     await qb;
 
+	logger.debug(`<<< Exiting metaInsert2(workspace_id=${workspace_id},base_id=${base_id},target=${target},data=${data},ignoreIdGeneration=${ignoreIdGeneration})`);
     return insertObj;
   }
 
@@ -103,11 +109,13 @@ export default class Upgrader extends MetaService {
     if (!this._upgrader_mode) throw new Error('Upgrader mode is not enabled');
 
     if (Array.isArray(data) ? !data.length : !data) {
+	logger.debug(`>>> Entering bulkMetaInsert(workspace_id=${workspace_id},base_id=${base_id},target=${target},data=${data},ignoreIdGeneration=${ignoreIdGeneration})`);
       return [];
     }
 
     const insertObj = [];
     const at = this.now();
+	logger.debug(`bulkMetaInsert(workspace_id=${workspace_id},base_id=${base_id},target=${target},data=${data},ignoreIdGeneration=${ignoreIdGeneration}): at → ${at}`);
 
     const commonProps: Record<string, any> = {
       created_at: at,
@@ -144,11 +152,14 @@ export default class Upgrader extends MetaService {
       }
 
       commonProps.fk_workspace_id = workspace_id;
+	logger.debug(`bulkMetaInsert(workspace_id=${workspace_id},base_id=${base_id},target=${target},data=${data},ignoreIdGeneration=${ignoreIdGeneration}): commonProps.fk_workspace_id → ${commonProps.fk_workspace_id}`);
       commonProps.base_id = base_id;
+	logger.debug(`bulkMetaInsert(workspace_id=${workspace_id},base_id=${base_id},target=${target},data=${data},ignoreIdGeneration=${ignoreIdGeneration}): commonProps.base_id → ${commonProps.base_id}`);
     }
 
     for (const d of Array.isArray(data) ? data : [data]) {
       const id = d?.id || (await this.genNanoid(target));
+	logger.debug(`bulkMetaInsert(workspace_id=${workspace_id},base_id=${base_id},target=${target},data=${data},ignoreIdGeneration=${ignoreIdGeneration}): id → ${id}`);
       const tempObj = {
         ...d,
         ...(ignoreIdGeneration ? {} : { id }),
@@ -166,6 +177,7 @@ export default class Upgrader extends MetaService {
 
     await this.knexConnection.batchInsert(target, insertObj);
 
+	logger.debug(`<<< Exiting bulkMetaInsert(workspace_id=${workspace_id},base_id=${base_id},target=${target},data=${data},ignoreIdGeneration=${ignoreIdGeneration})`);
     return insertObj;
   }
 
@@ -180,12 +192,15 @@ export default class Upgrader extends MetaService {
     if (!this._upgrader_mode) throw new Error('Upgrader mode is not enabled');
 
     if (Array.isArray(data) ? !data.length : !data) {
+	logger.debug(`>>> Entering bulkMetaUpdate(workspace_id=${workspace_id},base_id=${base_id},target=${target},data=${data},ids=${ids},condition=${condition})`);
       return [];
     }
 
     const query = this.knexConnection(target);
+	logger.debug(`bulkMetaUpdate(workspace_id=${workspace_id},base_id=${base_id},target=${target},data=${data},ids=${ids},condition=${condition}): query → ${query}`);
 
     const at = this.now();
+	logger.debug(`bulkMetaUpdate(workspace_id=${workspace_id},base_id=${base_id},target=${target},data=${data},ids=${ids},condition=${condition}): at → ${at}`);
 
     if (workspace_id === base_id) {
       if (!Object.values(RootScopes).includes(workspace_id as RootScopes)) {
@@ -247,6 +262,7 @@ export default class Upgrader extends MetaService {
       return null;
     }
 
+	logger.debug(`<<< Exiting bulkMetaUpdate(workspace_id=${workspace_id},base_id=${base_id},target=${target},data=${data},ids=${ids},condition=${condition})`);
     return query;
   }
 
@@ -261,8 +277,10 @@ export default class Upgrader extends MetaService {
     if (!this._upgrader_mode) throw new Error('Upgrader mode is not enabled');
 
     const query = this.knexConnection(target);
+	logger.debug(`metaDelete(workspace_id=${workspace_id},base_id=${base_id},target=${target},idOrCondition=${idOrCondition},xcCondition=${xcCondition},force=${force}): query → ${query}`);
 
     if (workspace_id === base_id) {
+	logger.debug(`>>> Entering metaDelete(workspace_id=${workspace_id},base_id=${base_id},target=${target},idOrCondition=${idOrCondition},xcCondition=${xcCondition},force=${force})`);
       if (!Object.values(RootScopes).includes(workspace_id as RootScopes)) {
         NcError.metaError({
           message: 'Invalid scope',
@@ -317,6 +335,7 @@ export default class Upgrader extends MetaService {
       return;
     }
 
+	logger.debug(`<<< Exiting metaDelete(workspace_id=${workspace_id},base_id=${base_id},target=${target},idOrCondition=${idOrCondition},xcCondition=${xcCondition},force=${force})`);
     return query.del();
   }
 
@@ -333,8 +352,10 @@ export default class Upgrader extends MetaService {
     if (!this._upgrader_mode) throw new Error('Upgrader mode is not enabled');
 
     const query = this.knexConnection(target);
+	logger.debug(`metaUpdate(workspace_id=${workspace_id},base_id=${base_id},target=${target},data=${data},idOrCondition=${idOrCondition},xcCondition=${xcCondition},skipUpdatedAt=${skipUpdatedAt},force=${force}): query → ${query}`);
 
     if (workspace_id === base_id) {
+	logger.debug(`>>> Entering metaUpdate(workspace_id=${workspace_id},base_id=${base_id},target=${target},data=${data},idOrCondition=${idOrCondition},xcCondition=${xcCondition},skipUpdatedAt=${skipUpdatedAt},force=${force})`);
       if (!Object.values(RootScopes).includes(workspace_id as RootScopes)) {
         NcError.metaError({
           message: 'Invalid scope',
@@ -392,6 +413,7 @@ export default class Upgrader extends MetaService {
 
     if (this._upgrader_mode === true) {
       await this.pushUpgraderQuery(query.toQuery());
+	logger.debug(`<<< Exiting metaUpdate(workspace_id=${workspace_id},base_id=${base_id},target=${target},data=${data},idOrCondition=${idOrCondition},xcCondition=${xcCondition},skipUpdatedAt=${skipUpdatedAt},force=${force})`);
       return null;
     }
 
@@ -399,32 +421,42 @@ export default class Upgrader extends MetaService {
   }
 
   enableUpgraderMode() {
+	logger.debug('>>> Entering enableUpgraderMode()');
     NocoCache.disableCache();
     this._upgrader_mode = true;
+	logger.debug(`enableUpgraderMode(): this._upgrader_mode → ${this._upgrader_mode}`);
   }
 
   async disableUpgraderMode() {
+	logger.debug('>>> Entering disableUpgraderMode()');
     NocoCache.enableCache();
     await NocoCache.destroy();
     this._upgrader_mode = false;
+	logger.debug(`disableUpgraderMode(): this._upgrader_mode → ${this._upgrader_mode}`);
   }
 
   pushUpgraderQuery(query: string | string[]) {
+	logger.debug(`>>> Entering pushUpgraderQuery(query=${query})`);
     if (Array.isArray(query)) {
       this._upgrader_queries.push(...query);
     } else {
       this._upgrader_queries.push(query);
+	logger.debug(`<<< Exiting pushUpgraderQuery(query=${query})`);
     }
   }
 
   async runUpgraderQueries() {
+	logger.debug('>>> Entering runUpgraderQueries()');
     if (!this._upgrader_mode) throw new Error('Upgrader mode is not enabled');
 
     const queries = this._upgrader_queries.splice(0, BATCH_SIZE);
+	logger.debug(`runUpgraderQueries(): queries → ${queries}`);
 
     if (!queries.length) return [];
+	logger.debug('<<< Exiting runUpgraderQueries()');
 
     const trans = await this.knexConnection.transaction();
+	logger.debug(`runUpgraderQueries(): trans → ${trans}`);
 
     try {
       for (const query of queries) {
@@ -432,17 +464,21 @@ export default class Upgrader extends MetaService {
       }
       await trans.commit();
     } catch (e) {
+	logger.error('Exception in runUpgraderQueries():', (e as Error).message, e);
       await trans.rollback();
       throw e;
     }
   }
 
   static async flushSourceQueries(source: Source, dbDriver: CustomKnex) {
+	logger.debug(`>>> Entering flushSourceQueries(source=${source},dbDriver=${dbDriver})`);
     const queries = source.upgraderQueries?.splice(0) ?? [];
 
+	logger.debug(`flushSourceQueries(source=${source},dbDriver=${dbDriver}): queries → ${queries}`);
     if (!queries.length) return;
 
     const trans = await dbDriver.transaction();
+	logger.debug(`flushSourceQueries(source=${source},dbDriver=${dbDriver}): trans → ${trans}`);
 
     try {
       for (const query of queries) {
@@ -450,7 +486,9 @@ export default class Upgrader extends MetaService {
       }
       await trans.commit();
     } catch (e) {
+	logger.error(`Exception in flushSourceQueries(source=${source},dbDriver=${dbDriver}): ${(e as Error).message}`, e);
       await trans.rollback();
+	logger.debug(`<<< Exiting flushSourceQueries(source=${source},dbDriver=${dbDriver})`);
       throw e;
     }
   }

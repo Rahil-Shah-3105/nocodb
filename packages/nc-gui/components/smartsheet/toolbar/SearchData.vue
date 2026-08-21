@@ -32,9 +32,12 @@ const listViewStore = isList.value ? useListViewStoreOrThrow() : undefined
 const { getMetaByKey } = useMetas()
 
 function getTableTitle(tableId?: string) {
+console.debug(`>>> Entering getTableTitle(tableId=${tableId})`);
   if (!tableId) return t('general.unknown')
   const baseId = (meta.value as TableType)?.base_id
   const tableMeta = getMetaByKey(baseId, tableId)
+console.debug(`getTableTitle(tableId=${tableId}): baseId → ${baseId}`);
+console.debug(`getTableTitle(tableId=${tableId}): tableMeta → ${tableMeta}`);
   return tableMeta?.title || t('general.unknown')
 }
 
@@ -139,9 +142,11 @@ if (isList.value && listViewStore) {
 }
 
 function onPressEnter() {
+console.debug('>>> Entering onPressEnter()');
   $e('a:view:search')
   reloadData.trigger({ shouldShowLoading: false, offset: 0 })
   reloadAggregate?.trigger()
+console.debug('<<< Exiting onPressEnter()');
 }
 
 const displayColumn = computed(() => {
@@ -177,6 +182,7 @@ watchDebounced(
 )
 
 const onSelectOption = (column: ColumnType) => {
+console.debug(`>>> Entering onSelectOption(column=${column})`);
   search.value.field = column.id as string
   isDropdownOpen.value = false
 
@@ -187,9 +193,11 @@ const onSelectOption = (column: ColumnType) => {
   nextTick(() => {
     globalSearchRef.value?.focus()
   })
+console.debug(`<<< Exiting onSelectOption(column=${column})`);
 }
 
 const handleShowSearchInput = () => {
+console.debug('>>> Entering handleShowSearchInput()');
   showSearchBox.value = true
 
   setTimeout(() => {
@@ -200,9 +208,11 @@ const handleShowSearchInput = () => {
       globalSearchRef.value?.select()
     })
   }, 300)
+console.debug('<<< Exiting handleShowSearchInput()');
 }
 
 const handleEscapeKey = () => {
+console.debug('>>> Entering handleEscapeKey()');
   if (isDropdownOpen.value || gridEditEnabled.value) return
 
   search.value.query = ''
@@ -210,6 +220,7 @@ const handleEscapeKey = () => {
 }
 
 const handleClickOutside = (e: MouseEvent | KeyboardEvent) => {
+console.debug(`>>> Entering handleClickOutside(e=${e})`);
   const targetEl = e.target as HTMLElement
   if (targetEl?.closest('.nc-dropdown-toolbar-search, .nc-dropdown-toolbar-search-field-option')) {
     return

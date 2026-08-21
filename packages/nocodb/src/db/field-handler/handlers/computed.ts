@@ -3,6 +3,7 @@ import type { NcContext } from 'nocodb-sdk';
 import type { IBaseModelSqlV2 } from 'src/db/IBaseModelSqlV2';
 import type { MetaService } from 'src/meta/meta.service';
 import type { Column } from 'src/models';
+const logger = new Logger('CacheMgr');
 
 export class ComputedFieldHandler extends GenericFieldHandler {
   override async parseUserInput(_params: {
@@ -15,6 +16,8 @@ export class ComputedFieldHandler extends GenericFieldHandler {
       baseModel?: IBaseModelSqlV2;
     };
   }): Promise<{ value: any }> {
+	logger.debug(`>>> Entering parseUserInput(_params=${_params})`);
+	logger.debug(`<<< Exiting parseUserInput(_params=${_params})`);
     return {
       value: undefined,
     };

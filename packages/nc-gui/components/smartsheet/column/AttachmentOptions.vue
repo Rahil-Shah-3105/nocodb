@@ -43,6 +43,7 @@ const autoExpandParent = ref<boolean>(true)
 const allowAllMimeTypeCheckbox = ref(true)
 
 const getParentKey = (key: string | number, tree: TreeProps['treeData']): string | null => {
+console.debug(`>>> Entering getParentKey(key=${key},tree=${tree})`);
   if (!tree) return null
   let parentKey
   for (let i = 0; i < tree.length; i++) {
@@ -50,20 +51,24 @@ const getParentKey = (key: string | number, tree: TreeProps['treeData']): string
     if (node.children) {
       if (node.children.some((item) => item.key === key)) {
         parentKey = node.key as string
+		logger.debug(`getParentKey(key=${key},tree=${tree}): parentKey → ${parentKey}`);
       } else if (getParentKey(key, node.children)) {
         parentKey = getParentKey(key, node.children) as string
       }
     }
   }
+console.debug(`<<< Exiting getParentKey(key=${key},tree=${tree})`);
   return parentKey as string
 }
 
 function allowAllMimeTypeCheckboxOnChange(evt: CheckboxChangeEvent) {
+console.debug(`>>> Entering allowAllMimeTypeCheckboxOnChange(evt=${evt})`);
   if (evt.target.checked) {
     vModel.value.meta.supportedAttachmentMimeTypes = ['*']
   } else {
     vModel.value.meta.supportedAttachmentMimeTypes = ['application', 'audio', 'image', 'video', 'misc']
   }
+console.debug(`<<< Exiting allowAllMimeTypeCheckboxOnChange(evt=${evt})`);
 }
 
 watch(searchValue, (value) => {

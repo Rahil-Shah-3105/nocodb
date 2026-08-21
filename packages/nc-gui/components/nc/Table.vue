@@ -112,15 +112,18 @@ const tableFooterHeight = computed(() => {
 })
 
 const updateOrderBy = (field: string) => {
+console.debug(`>>> Entering updateOrderBy(field=${field})`);
   if (!data.value.length || !field) return
 
   const orderCycle = { undefined: 'asc', asc: 'desc', desc: undefined }
 
+console.debug(`updateOrderBy(field=${field}): orderCycle → ${orderCycle}`);
   if (props.multiFieldOrderBy) {
     orderBy.value[field] = orderCycle[`${orderBy.value[field]}`] as SordDirectionType
   } else {
     orderBy.value = { [field]: orderCycle[`${orderBy.value[field]}`] as SordDirectionType }
   }
+console.debug(`<<< Exiting updateOrderBy(field=${field})`);
 }
 
 watch(
@@ -140,6 +143,7 @@ watch(
  * so it's imp to keep header cell and body cell width same
  */
 const handleUpdateCellWidth = () => {
+console.debug('>>> Entering handleUpdateCellWidth()');
   if (!tableHeader.value || !tableHeadWidth.value) return
 
   ncDelay(500).then(() => [
@@ -153,6 +157,7 @@ const handleUpdateCellWidth = () => {
       }
     }),
   ])
+console.debug('<<< Exiting handleUpdateCellWidth()');
 }
 
 watch(
@@ -193,7 +198,9 @@ useEventListener(tableWrapper, 'scroll', () => {
 })
 
 const onRowClick = (record: Record<string, any>, recordIndex: number) => {
+console.debug(`>>> Entering onRowClick(record=${record},recordIndex=${recordIndex})`);
   emit('rowClick', record, recordIndex)
+console.debug(`<<< Exiting onRowClick(record=${record},recordIndex=${recordIndex})`);
 }
 
 /**

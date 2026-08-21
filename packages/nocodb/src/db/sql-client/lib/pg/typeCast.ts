@@ -1,3 +1,4 @@
+const logger = new Logger('CacheMgr');
 import { UITypes } from 'nocodb-sdk';
 import { NcError } from '~/helpers/ncError';
 import { DATE_FORMATS, TIME_FORMATS } from '~/db/sql-client/lib/pg/constants';
@@ -12,6 +13,8 @@ import { DATE_FORMATS, TIME_FORMATS } from '~/db/sql-client/lib/pg/constants';
  * @returns {String} - query to extract number from a string
  */
 function extractNumberQuery(source: string) {
+logger.debug(`>>> Entering extractNumberQuery(source=${source})`);
+logger.debug(`<<< Exiting extractNumberQuery(source=${source})`);
   return `
     CAST(
       NULLIF(
@@ -46,6 +49,7 @@ function extractNumberQuery(source: string) {
  * @returns {String} - query to cast value to boolean
  */
 function generateBooleanCastQuery(columnName: string): string {
+logger.debug(`>>> Entering generateBooleanCastQuery(columnName=${columnName})`);
   return `
     CASE
       WHEN LOWER(${columnName}) IN ('checked', 'x', 'yes', 'y', '1', '[x]', '☑', '✅', '✓', '✔', 'enabled', 'on', 'done', 'true') THEN true
@@ -53,6 +57,7 @@ function generateBooleanCastQuery(columnName: string): string {
       ELSE null
     END;
   `;
+logger.debug(`<<< Exiting generateBooleanCastQuery(columnName=${columnName})`);
 }
 
 /*
@@ -65,6 +70,7 @@ function generateBooleanCastQuery(columnName: string): string {
  * @returns {String} - query to cast value to date time
  */
 function generateDateTimeCastQuery(source: string, dateFormat: string) {
+logger.debug(`>>> Entering generateDateTimeCastQuery(source=${source},dateFormat=${dateFormat})`);
   if (!(dateFormat in DATE_FORMATS)) {
     NcError.badRequest(`Invalid date format: ${dateFormat}`);
   }
@@ -83,6 +89,8 @@ function generateDateTimeCastQuery(source: string, dateFormat: string) {
           ? `${regex.slice(0, -1)}\\s+${timeRegex.slice(1)}`
           : regex;
 
+logger.debug(`generateDateTimeCastQuery(source=${source},dateFormat=${dateFormat}): cases → ${cases}`);
+logger.debug(`<<< Exiting generateDateTimeCastQuery(source=${source},dateFormat=${dateFormat})`);
         return `WHEN ${source} ~ '${combinedRegex}' THEN to_date_time_safe(${source}, '${formatString}')`;
       })
       .join('\n'),
@@ -132,8 +140,10 @@ function generateNumberBoundingQuery(
  * @param {Number} durationType - Column meta.duration format id
  */
 function generateToDurationQuery(source: string, durationType: number) {
+logger.debug(`>>> Entering generateToDurationQuery(source=${source},durationType=${durationType})`);
   const isHMM = durationType === 0;
   const extractNum = extractNumberQuery(source);
+logger.debug(`generateToDurationQuery(source=${source},durationType=${durationType}): extractNum → ${extractNum}`);
 
   const twoPart = isHMM
     ? `3600 * CAST(SPLIT_PART(${source}, ':', 1) AS INT) + 60 * CAST(SPLIT_PART(${source}, ':', 2) AS INT)`
@@ -149,13 +159,18 @@ function generateToDurationQuery(source: string, durationType: number) {
       ELSE ${isHMM ? `(${extractNum}) * 60` : extractNum}
     END;
   `;
+logger.debug(`<<< Exiting generateToDurationQuery(source=${source},durationType=${durationType})`);
 }
 
 function getDateFormat(format: string) {
+logger.debug(`>>> Entering getDateFormat(format=${format})`);
   const y = format.indexOf('Y');
   const m = format.indexOf('M');
+logger.debug(`getDateFormat(format=${format}): y → ${y}`);
+logger.debug(`getDateFormat(format=${format}): m → ${m}`);
   const d = format.indexOf('D');
 
+logger.debug(`getDateFormat(format=${format}): d → ${d}`);
   if (y < m) {
     if (m < d) return 'ymd';
     else if (y < d) return 'ydm';
@@ -163,6 +178,7 @@ function getDateFormat(format: string) {
   } else if (y < d) return 'myd';
   else if (m < d) return 'mdy';
   else return 'dmy';
+logger.debug(`<<< Exiting getDateFormat(format=${format})`);
 }
 
 export interface GenerateCastQueryArgs {
@@ -246,6 +262,7 @@ export function generateCastQuery({
  * @returns {String} - query to format a column
  */
 export function formatColumn(columnName: string, uiDataType: UITypes) {
+logger.debug(`>>> Entering formatColumn(columnName=${columnName},uiDataType=${uiDataType})`);
   switch (uiDataType) {
     case UITypes.LongText:
     case UITypes.SingleLineText:
@@ -266,6 +283,7 @@ export function formatColumn(columnName: string, uiDataType: UITypes) {
     case UITypes.Checkbox:
       return `CAST(CASE WHEN ${columnName} THEN '1' ELSE '0' END AS TEXT)`;
     default:
+	logger.debug(`<<< Exiting formatColumn(columnName=${columnName},uiDataType=${uiDataType})`);
       return `CAST(${columnName} AS TEXT)`;
   }
 }

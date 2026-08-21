@@ -1,3 +1,4 @@
+import logger from "../utils/logger.js";
 import { CURRENT_USER_TOKEN } from '~/lib/globals';
 
 /**
@@ -5,6 +6,8 @@ import { CURRENT_USER_TOKEN } from '~/lib/globals';
  * replacing them with the given userId and deduplicating the result.
  */
 export function resolveCurrentUserToken(cdf: string, userId: string): string {
+logger.debug(`>>> Entering resolveCurrentUserToken(cdf=${cdf},userId=${userId})`);
+logger.debug(`<<< Exiting resolveCurrentUserToken(cdf=${cdf},userId=${userId})`);
   return [
     ...new Set(
       cdf

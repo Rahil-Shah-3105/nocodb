@@ -33,10 +33,12 @@ watch(hasSidebar, (val) => {
 })
 
 const logout = async () => {
+console.debug('>>> Entering logout()');
   await signOut({
     redirectToSignin: true,
   })
   await clearWorkspaces()
+console.debug('<<< Exiting logout()');
 }
 </script>
 

@@ -6,6 +6,7 @@ import { migrateTableInBatches } from '~/utils/migrationUtils';
 const logger = new Logger('nc_011_merge_workflows_scripts');
 
 const up = async (knex: Knex) => {
+logger.debug(`>>> Entering up(knex=${knex})`);
   await knex.schema.createTable(MetaTable.AUTOMATIONS, (table) => {
     table.string('id', 20).primary();
 
@@ -87,6 +88,7 @@ const up = async (knex: Knex) => {
     .distinct('base_id', 'fk_workspace_id')
     .select();
 
+logger.debug(`up(knex=${knex}): contextCombinations → ${contextCombinations}`);
   // Get max order for each context in automations table (which already has scripts)
   const maxOrdersByContext = await knex(MetaTable.AUTOMATIONS)
     .select('base_id', 'fk_workspace_id')
@@ -97,7 +99,9 @@ const up = async (knex: Knex) => {
     )
     .groupBy('base_id', 'fk_workspace_id');
 
+logger.debug(`up(knex=${knex}): maxOrdersByContext → ${maxOrdersByContext}`);
   const orderMap = new Map();
+logger.debug(`up(knex=${knex}): orderMap → ${orderMap}`);
   maxOrdersByContext.forEach((row) => {
     const key = `${row.base_id}_${row.fk_workspace_id}`;
     orderMap.set(key, row.maxOrder || 0);
@@ -111,6 +115,7 @@ const up = async (knex: Knex) => {
       const key = `${workflow.base_id}_${workflow.fk_workspace_id}`;
       const currentMax = orderMap.get(key) || 0;
       const nextOrder = currentMax + 1;
+	logger.debug(`<<< Exiting up(knex=${knex})`);
       orderMap.set(key, nextOrder);
 
       return {
@@ -147,6 +152,7 @@ const up = async (knex: Knex) => {
 };
 
 const down = async (knex: Knex) => {
+logger.debug(`>>> Entering down(knex=${knex})`);
   await migrateTableInBatches(
     knex,
     MetaTable.AUTOMATIONS,
@@ -210,11 +216,13 @@ const down = async (knex: Knex) => {
     },
   );
 
+logger.debug(`<<< Exiting down(knex=${knex})`);
   await knex.schema.dropTable(MetaTable.AUTOMATIONS);
   await knex.schema.renameTable(
     MetaTable.AUTOMATION_EXECUTIONS,
     MetaTableOldV2.WORKFLOW_EXECUTIONS,
   );
+const startTime: number = Date.now();
 };
 
 export { up, down };

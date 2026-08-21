@@ -306,6 +306,7 @@ watch(
 )
 
 const onAiEnter = async () => {
+console.debug('>>> Entering onAiEnter()');
   calledFunction.value = 'createViews'
 
   $e('a:view:ai:create')
@@ -314,8 +315,10 @@ const onAiEnter = async () => {
     try {
       const data = await createViews(activeTabSelectedViews.value, baseId.value, props.sourceId)
 
+	console.debug(`onAiEnter(): data → ${data}`);
       emits('created', ncIsArray(data) && data.length ? data[0] : undefined)
     } catch (e: any) {
+	console.error('Exception in onAiEnter():', (e as Error).message, e);
       message.error(await extractSdkResponseErrorMsg(e))
     } finally {
       await refreshCommandPalette()
@@ -323,9 +326,11 @@ const onAiEnter = async () => {
 
     vModel.value = false
   }
+console.debug('<<< Exiting onAiEnter()');
 }
 
 async function onSubmit() {
+console.debug('>>> Entering onSubmit()');
   if (aiMode.value) {
     return onAiEnter()
   }
@@ -355,6 +360,7 @@ async function onSubmit() {
 
       const data = await viewStore.createView(tableId.value, createPayload)
 
+	console.debug(`onSubmit(): data → ${data}`);
       if (data) {
         // Apply selected view mode (Personal / Locked). Views are created
         // as Collaborative by default; a follow-up updateView sets the
@@ -363,6 +369,7 @@ async function onSubmit() {
           try {
             await updateViewInStore(data.id, { lock_type: selectedLockType })
             data.lock_type = selectedLockType
+			logger.debug(`onSubmit(): data.lock_type → ${data.lock_type}`);
           } catch (e: any) {
             console.error('Failed to apply view mode after create', e)
             message.toast(await extractSdkResponseErrorMsg(e))
@@ -372,6 +379,7 @@ async function onSubmit() {
         emits('created', data)
       }
     } catch (e: any) {
+	console.error('Exception in onSubmit():', (e as Error).message, e);
       message.error(await extractSdkResponseErrorMsg(e))
     } finally {
       setTimeout(() => {
@@ -381,25 +389,30 @@ async function onSubmit() {
 
     vModel.value = false
   }
+console.debug('<<< Exiting onSubmit()');
 }
 
 /*
 const addCalendarRange = async () => {
+console.debug('>>> Entering addCalendarRange()');
   form.calendar_range.push({
     fk_from_column_id: viewSelectFieldOptions.value[0].value as string,
     fk_to_column_id: null,
   })
+console.debug('<<< Exiting addCalendarRange()');
 }
 */
 
 const enableDescription = ref(false)
 
 const removeDescription = () => {
+console.debug('>>> Entering removeDescription()');
   form.description = ''
   enableDescription.value = false
 }
 
 const toggleDescription = () => {
+console.debug('>>> Entering toggleDescription()');
   if (enableDescription.value) {
     enableDescription.value = false
   } else {
@@ -408,6 +421,7 @@ const toggleDescription = () => {
       descriptionInputEl.value?.focus()
     }, 100)
   }
+console.debug('<<< Exiting toggleDescription()');
 }
 
 const isMetaLoading = ref(false)
@@ -491,6 +505,7 @@ onMounted(async () => {
               await loadLookupMeta(originalCol, lookupColumn, relationColumn.colOptions.fk_related_model_id)
             }
           }
+		console.debug(`<<< Exiting loadLookupMeta(originalCol=${originalCol},column=${column},metaId=${metaId})`);
         }
 
         await Promise.allSettled(lookupColumns.map((col) => loadLookupMeta(col, col)))
@@ -698,7 +713,9 @@ onMounted(async () => {
 })
 
 const isCalendarReadonly = (calendarRange?: Array<{ fk_from_column_id: string; fk_to_column_id: string | null }>) => {
+console.debug(`>>> Entering isCalendarReadonly(calendarRange=${calendarRange})`);
   if (!calendarRange) return false
+console.debug(`<<< Exiting isCalendarReadonly(calendarRange=${calendarRange})`);
   return calendarRange.some((range) => {
     const column = viewSelectFieldOptions.value?.find((c) => c.value === range?.fk_from_column_id)
     return !column || ![UITypes.DateTime, UITypes.Date].includes(column.uidt)
@@ -706,6 +723,7 @@ const isCalendarReadonly = (calendarRange?: Array<{ fk_from_column_id: string; f
 }
 
 const onValueChange = async () => {
+console.debug('>>> Entering onValueChange()');
   form.calendar_range = form.calendar_range.map((range, i) => {
     if (i === 0) {
       return {
@@ -713,14 +731,17 @@ const onValueChange = async () => {
         fk_to_column_id: null,
       }
     }
+console.debug('<<< Exiting onValueChange()');
     return range
   })
 }
 
 const predictViews = async (): Promise<AiSuggestedViewType[]> => {
+console.debug('>>> Entering predictViews()');
   const viewType =
     !isAIViewCreateMode.value && form.type && viewTypeToStringMap[form.type] ? viewTypeToStringMap[form.type] : undefined
 
+console.debug('<<< Exiting predictViews()');
   return (
     await _predictViews(
       tableId.value,
@@ -742,23 +763,28 @@ const predictViews = async (): Promise<AiSuggestedViewType[]> => {
 }
 
 const predictMore = async () => {
+console.debug('>>> Entering predictMore()');
   calledFunction.value = 'predictMore'
 
   const predictions = await predictViews()
 
+console.debug(`predictMore(): predictions → ${predictions}`);
   if (predictions.length) {
     predictedViews.value.push(...predictions)
     predictHistory.value.push(...predictions)
   } else if (!aiError.value) {
     message.info(`No more auto suggestions were found for ${meta.value?.title || 'the current table'}`)
   }
+console.debug('<<< Exiting predictMore()');
 }
 
 const predictRefresh = async () => {
+console.debug('>>> Entering predictRefresh()');
   calledFunction.value = 'predictRefresh'
 
   const predictions = await predictViews()
 
+console.debug(`predictRefresh(): predictions → ${predictions}`);
   if (predictions.length) {
     predictedViews.value = [...predictedViews.value.filter((t) => t.tab !== activeAiTab.value), ...predictions]
     predictHistory.value.push(...predictions)
@@ -769,10 +795,12 @@ const predictRefresh = async () => {
 }
 
 const predictFromPrompt = async () => {
+console.debug('>>> Entering predictFromPrompt()');
   calledFunction.value = 'predictFromPrompt'
 
   const predictions = await predictViews()
 
+console.debug(`predictFromPrompt(): predictions → ${predictions}`);
   if (predictions.length) {
     predictedViews.value = [...predictedViews.value.filter((t) => t.tab !== activeAiTab.value), ...predictions]
     predictHistory.value.push(...predictions)
@@ -786,6 +814,7 @@ const predictFromPrompt = async () => {
 }
 
 const onToggleTag = (view: AiSuggestedViewType) => {
+console.debug(`>>> Entering onToggleTag(view=${view})`);
   if (
     isAiSaving.value ||
     (!view.selected &&
@@ -798,27 +827,34 @@ const onToggleTag = (view: AiSuggestedViewType) => {
   predictedViews.value = predictedViews.value.map((v) => {
     if (v.title === view.title && v.tab === activeAiTab.value) {
       v.selected = !view.selected
+	logger.debug(`onToggleTag(view=${view}): v.selected → ${v.selected}`);
     }
+console.debug(`<<< Exiting onToggleTag(view=${view})`);
     return v
   })
 }
 
 const onSelectAll = () => {
+console.debug('>>> Entering onSelectAll()');
   if (activeTabSelectedViews.value.length >= maxSelectionCount) return
 
   let count = activeTabSelectedViews.value.length
 
+console.debug(`onSelectAll(): count → ${count}`);
   predictedViews.value = predictedViews.value.map((view) => {
     // Check if the item can be selected
     if (view.tab === activeAiTab.value && !view.selected && count < maxSelectionCount) {
       view.selected = true
+	logger.debug(`onSelectAll(): view.selected → ${view.selected}`);
       count++
     }
+console.debug('<<< Exiting onSelectAll()');
     return view
   })
 }
 
 const toggleAiMode = async (from = false) => {
+console.debug(`>>> Entering toggleAiMode(from=${from})`);
   if (aiMode.value) return
 
   if (from) {
@@ -827,6 +863,7 @@ const toggleAiMode = async (from = false) => {
 
   formValidator.value?.clearValidate()
   aiError.value = ''
+logger.debug(`toggleAiMode(from=${from}): aiError.value → ${aiError.value}`);
 
   aiMode.value = true
   aiModeStep.value = AiStep.init
@@ -839,9 +876,11 @@ const toggleAiMode = async (from = false) => {
   if (aiIntegrationAvailable.value) {
     await predictRefresh()
   }
+console.debug(`<<< Exiting toggleAiMode(from=${from})`);
 }
 
 const disableAiMode = () => {
+console.debug('>>> Entering disableAiMode()');
   if (isAIViewCreateMode.value) return
 
   $e('c:view:ai:toggle:false')
@@ -859,9 +898,11 @@ const disableAiMode = () => {
     inputEl.value?.focus()
     inputEl.value?.select()
   })
+console.debug('<<< Exiting disableAiMode()');
 }
 
 const fullAuto = async (e) => {
+console.debug(`>>> Entering fullAuto(e=${e})`);
   // Disable full auto mode in mobile mode to avoid unexpected behavior
   if (isMobileMode.value) return
 
@@ -883,6 +924,7 @@ const fullAuto = async (e) => {
   } else if (aiModeStep.value === AiStep.pick && activeTabSelectedViews.value.length > 0) {
     await onAiEnter()
   }
+console.debug(`<<< Exiting fullAuto(e=${e})`);
 }
 
 const isPredictFromPromptLoading = computed(() => {
@@ -890,14 +932,17 @@ const isPredictFromPromptLoading = computed(() => {
 })
 
 const handleNavigateToIntegrations = () => {
+console.debug('>>> Entering handleNavigateToIntegrations()');
   vModel.value = false
 
   workspaceStore.navigateToIntegrations(undefined, undefined, {
     categories: 'ai',
   })
+console.debug('<<< Exiting handleNavigateToIntegrations()');
 }
 
 const handleRefreshOnError = () => {
+console.debug('>>> Entering handleRefreshOnError()');
   switch (calledFunction.value) {
     case 'predictMore':
       return predictMore()
@@ -908,6 +953,7 @@ const handleRefreshOnError = () => {
 
     default:
   }
+console.debug('<<< Exiting handleRefreshOnError()');
 }
 
 onBeforeMount(init)
@@ -920,6 +966,7 @@ watch(
 )
 
 function init() {
+console.debug('>>> Entering init()');
   if (props.type === 'AI') {
     toggleAiMode()
   } else {
@@ -929,10 +976,12 @@ function init() {
       form.copy_from_id = selectedViewId?.value
       const selectedViewName = views.value.find((v) => v.id === selectedViewId.value)?.title || form.title
 
+	console.debug(`init(): selectedViewName → ${selectedViewName}`);
       form.title = generateUniqueTitle(`${selectedViewName} copy`, views.value, 'title', '_', true)
     } else {
       const repeatCount = views.value.filter((v) => v.title.startsWith(form.title)).length
 
+	console.debug(`init(): repeatCount → ${repeatCount}`);
       if (repeatCount) {
         form.title = `${form.title}-${repeatCount}`
       }
@@ -947,12 +996,15 @@ function init() {
       }
     })
   }
+console.debug('<<< Exiting init()');
 }
 
 const getPluralName = (name: string) => {
+console.debug(`>>> Entering getPluralName(name=${name})`);
   if (aiMode.value) {
     return `${name}Plural`
   }
+console.debug(`<<< Exiting getPluralName(name=${name})`);
   return name
 }
 

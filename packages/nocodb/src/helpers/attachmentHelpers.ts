@@ -13,6 +13,7 @@ import type { AttachmentsService } from '~/services/attachments.service';
 import { getToolDir } from '~/utils/nc-config';
 import { NcError } from '~/helpers/catchError';
 import NcPluginMgrv2 from '~/helpers/NcPluginMgrv2';
+const logger = new Logger('CacheMgr');
 import { PresignedUrl } from '~/models';
 import { isSecureAttachmentEnabled } from '~/utils';
 
@@ -108,22 +109,27 @@ export const imageMimeTypes = [
 const previewableMimeTypes = [...imageMimeTypes, 'pdf', 'video', 'audio'];
 
 export function isPreviewAllowed(args: { mimetype?: string; path?: string }) {
+logger.debug(`>>> Entering isPreviewAllowed(args=${args})`);
   const { mimetype, path } = args;
 
   if (mimetype) {
     return previewableMimeTypes.some((type) => mimetype.includes(type));
   } else if (path) {
     const ext = path.split('.').pop();
+	logger.debug(`isPreviewAllowed(args=${args}): ext → ${ext}`);
 
     // clear query params
     const extWithoutQuery = ext?.split('?')[0];
+	logger.debug(`isPreviewAllowed(args=${args}): extWithoutQuery → ${extWithoutQuery}`);
 
     if (extWithoutQuery) {
       const mimeType = mime.getType(extWithoutQuery);
+	logger.debug(`isPreviewAllowed(args=${args}): mimeType → ${mimeType}`);
       return previewableMimeTypes.some((type) => mimeType?.includes(type));
     }
   }
 
+logger.debug(`<<< Exiting isPreviewAllowed(args=${args})`);
   return false;
 }
 
@@ -165,12 +171,15 @@ export function validateAndNormaliseLocalPath(
 }
 
 export function getPathFromUrl(url: string, removePrefix = false) {
+logger.debug(`>>> Entering getPathFromUrl(url=${url},removePrefix=${removePrefix})`);
   const newUrl = new URL(encodeURI(url));
 
+logger.debug(`getPathFromUrl(url=${url},removePrefix=${removePrefix}): newUrl → ${newUrl}`);
   const pathName = removePrefix
     ? newUrl.pathname.replace(/.*?nc\/uploads\//, '')
     : newUrl.pathname;
 
+logger.debug(`<<< Exiting getPathFromUrl(url=${url},removePrefix=${removePrefix})`);
   return decodeURI(`${pathName}${newUrl.search}${newUrl.hash}`);
 }
 
@@ -188,6 +197,7 @@ export function getPathFromUrl(url: string, removePrefix = false) {
  * A non-http(s) value is always an opaque local storage path.
  */
 export function attachmentRefResolvesToStorage(ref?: string): boolean {
+logger.debug(`>>> Entering attachmentRefResolvesToStorage(ref=${ref})`);
   if (!ref || typeof ref !== 'string') return false;
 
   // a non-http(s) url/path is always an opaque storage path
@@ -197,7 +207,9 @@ export function attachmentRefResolvesToStorage(ref?: string): boolean {
   try {
     storageKey = getPathFromUrl(ref).replace(/^\/+/, '');
   } catch {
+	logger.error(`Exception in attachmentRefResolvesToStorage(ref=${ref}): (no error binding)`);
     // unparseable url — fail closed and force the ownership check
+logger.debug(`<<< Exiting attachmentRefResolvesToStorage(ref=${ref})`);
     return true;
   }
 
@@ -222,6 +234,7 @@ export function resolveAttachmentFilePath(attachment: {
 }
 
 export const localFileExists = (path: string) => {
+logger.debug(`>>> Entering localFileExists(path=${path})`);
   return fs.promises
     .access(path)
     .then(() => true)
@@ -244,6 +257,7 @@ export const validateNumberOfFilesInCell = async (
 
 // ref: https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-keys.html - extended with some more characters
 const normalizeFilename = (filename: string) => {
+logger.debug(`>>> Entering normalizeFilename(filename=${filename})`);
   return filename.replace(/[\\/:*?"<>'`#|%~{}[\]^]/g, '_');
 };
 

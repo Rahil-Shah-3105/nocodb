@@ -11,6 +11,7 @@ import commonFns, {
   validateDateAddUnit,
 } from './commonFns';
 import type { MapFnArgs } from '../mapFunctionName';
+const logger = new Logger('CacheMgr');
 import { convertUnits } from '~/helpers/convertUnits';
 import {
   getWeekdayByText,
@@ -22,6 +23,8 @@ const sqlite3 = {
   ...commonFns,
   LEN: 'LENGTH',
   async CEILING(args) {
+	logger.debug(`>>> Entering CEILING(args=${args})`);
+	logger.debug(`<<< Exiting CEILING(args=${args})`);
     return {
       builder: args.knex.raw(
         `round(${(await args.fn(args.pt.arguments[0])).builder} + 0.5)`,
@@ -29,6 +32,8 @@ const sqlite3 = {
     };
   },
   async FLOOR(args) {
+	logger.debug(`>>> Entering FLOOR(args=${args})`);
+	logger.debug(`<<< Exiting FLOOR(args=${args})`);
     return {
       builder: args.knex.raw(
         `round(${(await args.fn(args.pt.arguments[0])).builder} - 0.5)`,
@@ -44,6 +49,7 @@ const sqlite3 = {
     });
   },
   async REPEAT(args: MapFnArgs) {
+	logger.debug(`>>> Entering REPEAT(args=${args})`);
     return {
       builder: args.knex.raw(
         `replace(printf('%.' || ${
@@ -59,6 +65,8 @@ const sqlite3 = {
   },
   SEARCH: 'INSTR',
   async INT(args: MapFnArgs) {
+	logger.debug(`>>> Entering INT(args=${args})`);
+	logger.debug(`<<< Exiting INT(args=${args})`);
     return {
       builder: args.knex.raw(
         `CAST(${(await args.fn(args.pt.arguments[0])).builder} as INTEGER)`,
@@ -322,6 +330,7 @@ const sqlite3 = {
     const parsedArguments = await Promise.all(
       args.pt.arguments.map(async (ar) => {
         const argsStr = (await args.fn(ar, '', 'OR')).builder;
+		logger.debug(`predicates(): argsStr → ${argsStr}`);
         return { builder: argsStr };
       }),
     );
@@ -338,8 +347,10 @@ const sqlite3 = {
     };
   },
   async JSON_EXTRACT(args: MapFnArgs) {
+	logger.debug(`>>> Entering JSON_EXTRACT(args=${args})`);
     const source = (await args.fn(args.pt.arguments[0])).builder;
 
+	logger.debug(`JSON_EXTRACT(args=${args}): source → ${source}`);
     // When the path is a string literal, prebuild the full jsonpath and bind
     // as a single parameter — avoids leaving `'$' ||` adjacent in the SQL,
     // which gets corrupted by JS String.prototype.replace special patterns

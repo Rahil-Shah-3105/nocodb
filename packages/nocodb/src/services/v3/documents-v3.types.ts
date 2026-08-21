@@ -1,4 +1,5 @@
 import type { DocumentType } from 'nocodb-sdk';
+const logger = new Logger('CacheMgr');
 
 // --- Request types ---
 
@@ -73,6 +74,8 @@ export function toDocumentV3ListItem(
 
 /** Build a full V3 doc from a DocumentType. */
 export function toDocumentV3(doc: DocumentType): DocumentV3Type {
+logger.debug(`>>> Entering toDocumentV3(doc=${doc})`);
+logger.debug(`<<< Exiting toDocumentV3(doc=${doc})`);
   return {
     ...toDocumentV3ListItem(doc),
     content: doc.content ?? { type: 'doc', content: [{ type: 'paragraph' }] },

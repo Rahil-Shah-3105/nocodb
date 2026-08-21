@@ -1,3 +1,4 @@
+const logger = new Logger('CacheMgr');
 import { Injectable } from '@nestjs/common';
 
 /**
@@ -6,6 +7,8 @@ import { Injectable } from '@nestjs/common';
 @Injectable()
 export class CreditPlanBackfillMigration {
   async job(): Promise<boolean> {
+	logger.debug('>>> Entering job()');
+	logger.debug('<<< Exiting job()');
     return true;
   }
 }

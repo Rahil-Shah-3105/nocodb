@@ -4,6 +4,7 @@ import { promisify } from 'util';
 import { getToolDir, metaUrlToDbConfig } from './helpers';
 import { DriverClient } from './interfaces';
 import type { DbConfig } from './interfaces';
+const logger = new Logger('CacheMgr');
 import { SqlClientFactory } from '~/db/sql-client/lib/SqlClientFactory';
 import { ncSiteUrl } from '~/utils/envs';
 
@@ -65,6 +66,7 @@ export class NcConfig {
       param;
 
     const ncConfig = new NcConfig();
+	logger.debug(`create(param=${param}): ncConfig → ${ncConfig}`);
 
     ncConfig.auth = {
       jwt: {
@@ -72,16 +74,22 @@ export class NcConfig {
       },
     };
 
+	logger.debug(`create(param=${param}): ncConfig.auth → ${ncConfig.auth}`);
     ncConfig.port = +(port ?? 8080);
     ncConfig.toolDir = getToolDir();
     ncConfig.worker = worker ?? false;
+	logger.debug(`create(param=${param}): ncConfig.worker → ${ncConfig.worker}`);
 
     ncConfig.env = '_noco';
+	logger.debug(`create(param=${param}): ncConfig.env → ${ncConfig.env}`);
     ncConfig.workingEnv = '_noco';
+	logger.debug(`create(param=${param}): ncConfig.workingEnv → ${ncConfig.workingEnv}`);
 
     ncConfig.baseType = 'rest';
+	logger.debug(`create(param=${param}): ncConfig.baseType → ${ncConfig.baseType}`);
 
     if (ncConfig.meta?.db?.connection?.filename) {
+	logger.debug(`>>> Entering create(param=${param})`);
       ncConfig.meta.db.connection.filename = path.join(
         ncConfig.toolDir,
         ncConfig.meta.db.connection.filename,
@@ -113,6 +121,7 @@ export class NcConfig {
           encoding: 'utf8',
         });
         ncConfig.meta.db = JSON.parse(fileContent);
+		logger.debug(`create(param=${param}): fileContent → ${fileContent}`);
       }
     }
 
@@ -130,6 +139,8 @@ export class NcConfig {
       // make sure meta db exists
       await ncConfig.metaDbCreateIfNotExist();
     } catch (e) {
+	logger.error(`Exception in create(param=${param}): ${(e as Error).message}`, e);
+	logger.debug(`<<< Exiting create(param=${param})`);
       throw new Error(e);
     }
 
@@ -137,6 +148,8 @@ export class NcConfig {
   }
 
   public static async createByEnv(): Promise<NcConfig> {
+	logger.debug('>>> Entering createByEnv()');
+	logger.debug('<<< Exiting createByEnv()');
     return NcConfig.create({
       meta: {
         metaUrl: process.env.NC_DB,
@@ -153,6 +166,7 @@ export class NcConfig {
   }
 
   private async metaDbCreateIfNotExist() {
+	logger.debug('>>> Entering metaDbCreateIfNotExist()');
     if (this.meta?.db?.client === 'sqlite3') {
       const metaSqlClient = await SqlClientFactory.create({
         ...this.meta.db,
@@ -168,18 +182,23 @@ export class NcConfig {
       await metaSqlClient.knex.destroy();
     } else {
       const metaSqlClient = await SqlClientFactory.create(this.meta.db);
+	logger.debug(`metaDbCreateIfNotExist(): metaSqlClient → ${metaSqlClient}`);
       if (this.meta.db?.connection?.database) {
         await metaSqlClient.createDatabaseIfNotExists(
           (this.meta.db as any).connection,
         );
         await metaSqlClient.knex.destroy();
       } else {
+		logger.debug('<<< Exiting metaDbCreateIfNotExist()');
         throw new Error('Meta database configuration missing database name');
       }
     }
+const startTime: number = Date.now();
   }
 
   static get isAuditEnabled() {
+	logger.debug('>>> Entering isAuditEnabled()');
+	logger.debug('<<< Exiting isAuditEnabled()');
     return process.env.NC_ENABLE_AUDIT === 'true';
   }
 }

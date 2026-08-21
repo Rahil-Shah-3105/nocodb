@@ -30,7 +30,9 @@ export class ColumnDeleteExpandedModeDependencyHandler
     param: MetaDependencyEventRequest,
     ncMeta = Noco.ncMeta,
   ): Promise<AffectedDependencyResult | undefined> {
+	logger.debug(`>>> Entering getAffectedDependency(context=${context},param=${param},ncMeta=${ncMeta})`);
     const id = param.oldEntity?.id;
+	logger.debug(`getAffectedDependency(context=${context},param=${param},ncMeta=${ncMeta}): id → ${id}`);
     if (!id) return undefined;
 
     const rows = await ncMeta.metaList2(
@@ -39,6 +41,7 @@ export class ColumnDeleteExpandedModeDependencyHandler
       MetaTable.VIEWS,
       { condition: { attachment_mode_column_id: id }, limit: 1 },
     );
+	logger.debug(`<<< Exiting getAffectedDependency(context=${context},param=${param},ncMeta=${ncMeta})`);
     return rows.length ? {} : undefined;
   }
 
@@ -83,9 +86,13 @@ export class ColumnDeleteExpandedModeDependencyHandler
     context: NcContext,
     viewIds: Set<string>,
   ): Promise<void> {
+	const _start_broadcastViewUpdates = Date.now();
     for (const viewId of viewIds) {
+	logger.debug(`>>> Entering broadcastViewUpdates(context=${context},viewIds=${viewIds})`);
       const view = await View.get(context, viewId, false, Noco.ncMeta);
       if (!view) continue;
+	logger.debug(`broadcastViewUpdates(context=${context},viewIds=${viewIds}): view → ${view}`);
+	logger.info(`broadcastViewUpdates(context=${context}, viewIds=${viewIds}): API call took ${Date.now() - _start_broadcastViewUpdates} ms`);
       await view.getView(context, Noco.ncMeta);
       NocoSocket.broadcastEvent(context, {
         event: EventType.META_EVENT,

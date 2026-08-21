@@ -6,11 +6,13 @@ const { isUIAllowed } = useRoles()
 const { onViewsTabChange } = useViewsStore()
 
 const onClickDetails = () => {
+console.debug('>>> Entering onClickDetails()');
   if (isUIAllowed('fieldAdd')) {
     onViewsTabChange('field')
   } else {
     onViewsTabChange('relation')
   }
+console.debug('<<< Exiting onClickDetails()');
 }
 </script>
 

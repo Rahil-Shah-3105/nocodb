@@ -50,6 +50,7 @@ watch(
 )
 
 const autoNavigateToWorkspace = async () => {
+console.debug('>>> Entering autoNavigateToWorkspace()');
   const routeName = route.value.name as string
 
   // Don't auto-navigate when already on a workspace page
@@ -67,8 +68,10 @@ const autoNavigateToWorkspace = async () => {
   if (wsId && basesList.value?.length) {
     const lastVisitedBase = ncLastVisitedBase().get()
 
+	console.debug(`autoNavigateToWorkspace(): lastVisitedBase → ${lastVisitedBase}`);
     const firstBase = lastVisitedBase ? basesList.value.find((b) => b.id === lastVisitedBase) : undefined
 
+	console.debug(`autoNavigateToWorkspace(): firstBase → ${firstBase}`);
     if (firstBase?.id) {
       await basesStore.navigateToProject({ baseId: firstBase.id! })
       return
@@ -79,6 +82,7 @@ const autoNavigateToWorkspace = async () => {
   if (wsId) {
     await navigateTo(`/${wsId}`)
   }
+console.debug('<<< Exiting autoNavigateToWorkspace()');
 }
 
 const isSharedView = computed(() => {
@@ -94,6 +98,7 @@ const { sharedBaseId } = useCopySharedBase()
 const isDuplicateDlgOpen = ref(false)
 
 async function handleRouteTypeIdChange() {
+console.debug('>>> Entering handleRouteTypeIdChange()');
   // Avoid loading bases if onboarding flow is shown
   if (showOnboardingFlow.value) {
     return
@@ -125,6 +130,7 @@ async function handleRouteTypeIdChange() {
   } catch (e: any) {
     console.error(e)
   }
+console.debug('<<< Exiting handleRouteTypeIdChange()');
 }
 
 watch([() => route.value.params.typeOrId, () => showOnboardingFlow.value], () => {
