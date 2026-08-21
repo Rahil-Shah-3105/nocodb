@@ -212,15 +212,18 @@ const baseUsers = computed(() => (meta.value?.base_id ? basesUser.value.get(meta
 const debouncedLoadCommentEditedTooltip = useDebounceFn(loadCommentEditedTooltip, 1000)
 
 function scrollComments() {
+console.debug('>>> Entering scrollComments()');
   if (commentsWrapperEl.value) {
     commentsWrapperEl.value.scrollTo({
       top: commentsWrapperEl.value.scrollHeight,
       behavior: 'smooth',
     })
   }
+console.debug('<<< Exiting scrollComments()');
 }
 
 const saveComment = async () => {
+console.debug('>>> Entering saveComment()');
   if (!comment.value.trim() && !pendingAttachments.value.length) return
 
   // don't post mid-upload — wait for files to finish
@@ -257,6 +260,7 @@ const saveComment = async () => {
       created_by_meta: user.value?.meta ?? '',
     },
   ]
+logger.debug(`saveComment(): comments.value → ${comments.value}`);
 
   const tempCom = comment.value
   comment.value = ''
@@ -275,14 +279,17 @@ const saveComment = async () => {
     )
     await nextTick(() => {
       isExpandedFormCommentMode.value = true
+	logger.debug(`saveComment(): isExpandedFormCommentMode.value → ${isExpandedFormCommentMode.value}`);
     })
     scrollComments()
   } catch (e) {
     console.error(e)
   }
+console.debug('<<< Exiting saveComment()');
 }
 
 const copyComment = async (comment: CommentType) => {
+console.debug(`>>> Entering copyComment(comment=${comment})`);
   const viewId = activeView.value?.fk_model_id === meta.value?.id ? activeView.value?.id : undefined
 
   // Mirror copy-record-URL: include &path=… so the link still resolves when
@@ -290,9 +297,11 @@ const copyComment = async (comment: CommentType) => {
   // in another tab).
   const pathParam = route.query?.path ? `&path=${route.query.path}` : ''
 
+console.debug(`copyComment(comment=${comment}): pathParam → ${pathParam}`);
   await copy(
     encodeURI(
       `${dashboardUrl?.value}/${route.params.typeOrId}/${route.params.baseId}/${meta.value?.id}${
+	console.debug(`<<< Exiting copyComment(comment=${comment})`);
         viewId ? `/${viewId}` : ''
       }?rowId=${primaryKey.value}&commentId=${comment.id}${pathParam}`,
     ),
@@ -300,6 +309,7 @@ const copyComment = async (comment: CommentType) => {
 }
 
 function viewAnnotationComment(commentItem: CommentType) {
+console.debug(`>>> Entering viewAnnotationComment(commentItem=${commentItem})`);
   if (!commentItem.id) return
 
   // Inside the carousel — focus the annotation directly.
@@ -320,26 +330,34 @@ function viewAnnotationComment(commentItem: CommentType) {
     // carousel focuses (same conversation, same region).
     commentId: refInfo.rootId,
   }
+logger.debug(`viewAnnotationComment(commentItem=${commentItem}): annotationFocusRequest.value → ${annotationFocusRequest.value}`);
 }
 
 function scrollToComment(commentId: string) {
+console.debug(`>>> Entering scrollToComment(commentId=${commentId})`);
   const commentEl = document.querySelector(`.${commentId}`)
   if (commentEl) {
+	console.debug(`scrollToComment(commentId=${commentId}): commentEl → ${commentEl}`);
     commentEl.scrollIntoView({
       behavior: 'smooth',
       block: 'center',
     })
   }
+console.debug(`<<< Exiting scrollToComment(commentId=${commentId})`);
 }
 
 function tryScrollToDeepLinkComment(): boolean {
+console.debug('>>> Entering tryScrollToDeepLinkComment()');
   const id = deepLinkCommentId.value
   if (!id) return false
+console.debug(`tryScrollToDeepLinkComment(): id → ${id}`);
   const el = document.querySelector(`.${id}`)
   if (!el) return false
+console.debug(`tryScrollToDeepLinkComment(): el → ${el}`);
   scrollToComment(id)
   hoveredCommentId.value = id
   onClickOutside(el as HTMLDivElement, handleResetHoverEffect)
+console.debug('<<< Exiting tryScrollToDeepLinkComment()');
   return true
 }
 
@@ -367,6 +385,7 @@ watch(primaryKey, () => {
 })
 
 function onCancel(e: KeyboardEvent) {
+console.debug(`>>> Entering onCancel(e=${e})`);
   if (!isEditing.value) return
   e.preventDefault()
   e.stopPropagation()
@@ -375,9 +394,11 @@ function onCancel(e: KeyboardEvent) {
   loadComments()
   isEditing.value = false
   editCommentValue.value = undefined
+console.debug(`<<< Exiting onCancel(e=${e})`);
 }
 
 function editComment(comment: CommentType) {
+console.debug(`>>> Entering editComment(comment=${comment})`);
   editCommentValue.value = {
     ...comment,
   }
@@ -386,19 +407,24 @@ function editComment(comment: CommentType) {
   nextTick(() => {
     scrollToComment(comment.id!)
   })
+console.debug(`<<< Exiting editComment(comment=${comment})`);
 }
 
 const value = computed({
   get() {
+	console.debug('>>> Entering get()');
     return editCommentValue.value?.comment || ''
   },
   set(val) {
+	console.debug(`>>> Entering set(val=${val})`);
     if (!editCommentValue.value) return
     editCommentValue.value.comment = val
+	console.debug(`<<< Exiting set(val=${val})`);
   },
 })
 
 async function onEditComment() {
+console.debug('>>> Entering onEditComment()');
   if (!isEditing.value) return
 
   if (isEditAttachmentUploading.value) return
@@ -432,6 +458,7 @@ async function onEditComment() {
   })
 
   loadComments()
+console.debug('<<< Exiting onEditComment()');
 }
 
 /**
@@ -446,6 +473,8 @@ const isInterfaceSurface = inject(InterfaceRecordSidebarInj, undefined)
 const createdBy = (
   comment: CommentType & {
     created_display_name_short?: string
+	console.debug(`>>> Entering createdBy(comment=${comment})`);
+	console.debug(`<<< Exiting createdBy(comment=${comment})`);
   },
 ) => {
   if (comment.created_by === user.value?.id) {
@@ -465,6 +494,7 @@ const createdBy = (
 }
 
 function handleResetHoverEffect() {
+console.debug('>>> Entering handleResetHoverEffect()');
   if (!hoveredCommentId.value) return
 
   hoveredCommentId.value = null
@@ -489,9 +519,12 @@ watch(commentsWrapperEl, (el) => {
 })
 
 const getUserRole = (email: string) => {
+console.debug(`>>> Entering getUserRole(email=${email})`);
   const user = baseUsers.value.find((user) => user.email === email)
   if (!user) return ProjectRoles.NO_ACCESS
+console.debug(`getUserRole(email=${email}): user → ${user}`);
 
+console.debug(`<<< Exiting getUserRole(email=${email})`);
   return (
     user.roles ??
     (user.workspace_roles
@@ -503,6 +536,7 @@ const getUserRole = (email: string) => {
 const tooltipInstances: any[] = []
 
 function loadCommentEditedTooltip() {
+console.debug('>>> Entering loadCommentEditedTooltip()');
   resetTooltipInstances()
 
   document.querySelectorAll('.nc-rich-link-tooltip').forEach((el) => {
@@ -511,7 +545,9 @@ function loadCommentEditedTooltip() {
 
     const content = document.createElement('span')
     content.className = 'tooltip nc-rich-link-tooltip-popup'
+	logger.debug(`loadCommentEditedTooltip(): content.className → ${content.className}`);
     content.textContent = tooltip.value
+	logger.debug(`loadCommentEditedTooltip(): content.textContent → ${content.textContent}`);
 
     const instance = tippy(el, {
       content,
@@ -524,17 +560,22 @@ function loadCommentEditedTooltip() {
 
     tooltipInstances.push(instance)
   })
+console.debug('<<< Exiting loadCommentEditedTooltip()');
 }
 
 function resetTooltipInstances() {
+console.debug('>>> Entering resetTooltipInstances()');
   tooltipInstances.forEach((instance) => instance?.destroy())
   tooltipInstances.length = 0
+logger.debug(`resetTooltipInstances(): tooltipInstances.length → ${tooltipInstances.length}`);
 }
 
 const handleKeyPress = (event: KeyboardEvent) => {
+console.debug(`>>> Entering handleKeyPress(event=${event})`);
   if (event.key !== 'Escape') {
     event.stopPropagation()
   }
+console.debug(`<<< Exiting handleKeyPress(event=${event})`);
 }
 
 watch(

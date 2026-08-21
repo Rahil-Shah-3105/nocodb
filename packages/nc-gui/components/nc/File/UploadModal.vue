@@ -26,6 +26,7 @@ const activeMenu = ref<'local' | 'url' | 'webcam'>('local')
 const { clearFiles } = useUploadState()
 
 const selectMenu = (option: 'local' | 'url' | 'webcam') => {
+console.debug(`>>> Entering selectMenu(option=${option})`);
   clearFiles()
   activeMenu.value = option
 }

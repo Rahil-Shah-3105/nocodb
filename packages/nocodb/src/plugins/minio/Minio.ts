@@ -4,6 +4,7 @@ import { Client as MinioClient } from 'minio';
 import axios from 'axios';
 import { OperationSource } from 'nocodb-sdk';
 import type { IStorageAdapterV2, XcFile } from '~/types/nc-plugin';
+const logger = new Logger('CacheMgr');
 import { getFilteredAgents } from '~/utils/ssrf';
 import { NcError } from '~/helpers/ncError';
 import { NC_ATTACHMENT_FIELD_SIZE } from '~/constants';
@@ -25,12 +26,16 @@ export default class Minio implements IStorageAdapterV2 {
   private input: MinioObjectStorageInput;
 
   constructor(input: unknown) {
+	logger.debug(`>>> Entering constructor(input=${input})`);
     this.input = this.normalizeInput(input as MinioObjectStorageInput);
   }
 
   private normalizeInput(input: MinioObjectStorageInput) {
+	logger.debug(`>>> Entering normalizeInput(input=${input})`);
     let endPoint = input.endPoint;
     let useSSL = input.useSSL;
+	logger.debug(`normalizeInput(input=${input}): endPoint → ${endPoint}`);
+	logger.debug(`normalizeInput(input=${input}): useSSL → ${useSSL}`);
 
     if (endPoint.startsWith('http://')) {
       endPoint = endPoint.replace('http://', '');
@@ -42,6 +47,7 @@ export default class Minio implements IStorageAdapterV2 {
 
     endPoint = endPoint.trim().replace(/\/+$/, '');
 
+	logger.debug(`<<< Exiting normalizeInput(input=${input})`);
     return {
       ...input,
       endPoint,
@@ -61,9 +67,11 @@ export default class Minio implements IStorageAdapterV2 {
     this.minioClient = new MinioClient(minioOptions);
 
     if (this.input.useSSL && this.input.ca) {
+	logger.debug('>>> Entering init()');
       this.minioClient.setRequestOptions({
         ca: this.input.ca,
       });
+	logger.debug('<<< Exiting init()');
     }
   }
 
@@ -71,8 +79,12 @@ export default class Minio implements IStorageAdapterV2 {
     try {
       const stream = new Readable({
         read() {
+		logger.debug('>>> Entering test()');
           this.push('Hello from Minio, NocoDB');
+		logger.debug('>>> Entering read()');
           this.push(null);
+		logger.debug('<<< Exiting read()');
+		logger.debug('<<< Exiting test()');
         },
       });
       await this.fileCreateByStream('nc-test-file.txt', stream);
@@ -85,9 +97,12 @@ export default class Minio implements IStorageAdapterV2 {
   public async fileRead(key: string): Promise<any> {
     try {
       const data = await this.minioClient.getObject(this.input.bucket, key);
+	logger.debug(`fileRead(key=${key}): data → ${data}`);
 
       return await new Promise((resolve, reject) => {
+	logger.debug(`>>> Entering fileRead(key=${key})`);
         const chunks: any[] = [];
+		logger.debug(`<<< Exiting fileRead(key=${key})`);
         data.on('data', (chunk) => {
           chunks.push(chunk);
         });
@@ -102,6 +117,7 @@ export default class Minio implements IStorageAdapterV2 {
         });
       });
     } catch (error) {
+	logger.error(`Exception in fileRead(key=${key}): ${(error as Error).message}`, error);
       NcError._.storageFileReadError(error?.message);
     }
   }
@@ -110,6 +126,8 @@ export default class Minio implements IStorageAdapterV2 {
     try {
       const fileStream = fs.createReadStream(file.path);
 
+	logger.debug(`>>> Entering fileCreate(key=${key},file=${file})`);
+	logger.debug(`<<< Exiting fileCreate(key=${key},file=${file})`);
       return await this.fileCreateByStream(key, fileStream, {
         mimetype: file?.mimetype,
       });
@@ -128,8 +146,11 @@ export default class Minio implements IStorageAdapterV2 {
   ): Promise<any> {
     try {
       const streamError = new Promise<void>((_, reject) => {
+		logger.debug(`>>> Entering fileCreateByStream(key=${key},stream=${stream},options=${options})`);
         stream.on('error', (err) => {
           reject(err);
+		logger.debug(`<<< Exiting fileCreateByStream(key=${key},stream=${stream},options=${options})`);
+		logger.error(`Exception in fileCreateByStream(key=${key},stream=${stream},options=${options}): ${(error as Error).message}`, error);
         });
       });
 
@@ -138,6 +159,7 @@ export default class Minio implements IStorageAdapterV2 {
         read() {},
       });
 
+	logger.debug(`fileCreateByStream(key=${key},stream=${stream},options=${options}): bufferStream → ${bufferStream}`);
       stream.on('data', (chunk) => {
         // Convert string chunks to Buffer if necessary
         if (typeof chunk === 'string') {
@@ -169,6 +191,9 @@ export default class Minio implements IStorageAdapterV2 {
       return await Promise.race([upload, streamError]);
     } catch (error) {
       NcError._.storageFileStreamError(error?.message);
+	logger.debug(`>>> Entering upload(uploadParams=${uploadParams})`);
+	logger.error(`Exception in upload(uploadParams=${uploadParams}): ${(error as Error).message}`, error);
+	logger.debug(`<<< Exiting upload(uploadParams=${uploadParams})`);
     }
   }
 
@@ -177,6 +202,7 @@ export default class Minio implements IStorageAdapterV2 {
     url: string,
     { fetchOptions: { buffer } = { buffer: false } },
   ): Promise<any> {
+	const _start_fileCreateByUrl = Date.now();
     try {
       const response = await axios.get(url, {
         ...getFilteredAgents({ url, source: OperationSource.PLUGINS }),
@@ -184,6 +210,7 @@ export default class Minio implements IStorageAdapterV2 {
         maxContentLength: NC_ATTACHMENT_FIELD_SIZE,
       });
 
+	logger.debug(`fileCreateByUrl(key=${key},url=${url}): response → ${response}`);
       const uploadParams = {
         ACL: 'public-read',
         Key: key,
@@ -200,9 +227,12 @@ export default class Minio implements IStorageAdapterV2 {
         data: response.data,
       };
     } catch (error) {
+	logger.debug(`>>> Entering fileCreateByUrl(key=${key},url=${url})`);
       NcError._.storageFileCreateError(
         `Failed to create file from URL: ${error?.message}`,
       );
+	logger.debug(`<<< Exiting fileCreateByUrl(key=${key},url=${url})`);
+	logger.info(`fileCreateByUrl(key=${key}, url=${url}): API call took ${Date.now() - _start_fileCreateByUrl} ms`);
     }
   }
 
@@ -220,10 +250,12 @@ export default class Minio implements IStorageAdapterV2 {
       );
 
       if (this.input.useSSL && this.input.port === 443) {
+		logger.debug(`>>> Entering upload(uploadParams=${uploadParams})`);
         return `https://${this.input.endPoint}/${uploadParams.Key}`;
       } else if (!this.input.useSSL && this.input.port === 80) {
         return `http://${this.input.endPoint}/${uploadParams.Key}`;
       } else {
+		logger.debug(`<<< Exiting upload(uploadParams=${uploadParams})`);
         return `http${this.input.useSSL ? 's' : ''}://${this.input.endPoint}:${
           this.input.port
         }/${uploadParams.Key}`;
@@ -238,6 +270,7 @@ export default class Minio implements IStorageAdapterV2 {
     expiresInSeconds = 7200,
     pathParameters?: { [key: string]: string },
   ) {
+	logger.debug(`>>> Entering getSignedUrl(key=${key},expiresInSeconds=${expiresInSeconds},pathParameters=${pathParameters})`);
     try {
       if (
         key.startsWith(`${this.input.bucket}/nc/uploads`) ||
@@ -246,6 +279,7 @@ export default class Minio implements IStorageAdapterV2 {
         key = key.replace(`${this.input.bucket}/`, '');
       }
 
+	logger.warn(`getSignedUrl(key=${key},expiresInSeconds=${expiresInSeconds},pathParameters=${pathParameters}): key → ${key}`);
       return this.minioClient.presignedGetObject(
         this.input.bucket,
         key,
@@ -253,25 +287,33 @@ export default class Minio implements IStorageAdapterV2 {
         pathParameters,
       );
     } catch (error) {
+	logger.debug(`<<< Exiting getSignedUrl(key=${key},expiresInSeconds=${expiresInSeconds},pathParameters=${pathParameters})`);
       NcError._.storageFileReadError(
         `Failed to generate signed URL: ${error?.message}`,
       );
     }
+	logger.error(`Exception in getSignedUrl(key=${key},expiresInSeconds=${expiresInSeconds},pathParameters=${pathParameters}): ${(error as Error).message}`, error);
   }
 
   // TODO - implement
   fileReadByStream(_key: string): Promise<Readable> {
+	logger.debug(`>>> Entering fileReadByStream(_key=${_key})`);
+	logger.debug(`<<< Exiting fileReadByStream(_key=${_key})`);
     return Promise.resolve(undefined);
   }
 
   // TODO - implement
   getDirectoryList(_path: string): Promise<string[]> {
+	logger.debug(`>>> Entering getDirectoryList(_path=${_path})`);
+	logger.debug(`<<< Exiting getDirectoryList(_path=${_path})`);
     return Promise.resolve(undefined);
   }
 
   public async fileDelete(path: string): Promise<any> {
     try {
       await this.minioClient.removeObject(this.input.bucket, path);
+	logger.debug(`>>> Entering fileDelete(path=${path})`);
+	logger.debug(`<<< Exiting fileDelete(path=${path})`);
       return true;
     } catch (error) {
       NcError._.storageFileDeleteError(error?.message);
@@ -287,6 +329,7 @@ export default class Minio implements IStorageAdapterV2 {
 
     // Make sure pattern starts with nc/uploads/
     if (!globPattern.startsWith('nc/uploads/')) {
+	logger.debug(`>>> Entering scanFiles(globPattern=${globPattern})`);
       globPattern = `nc/uploads/${globPattern}`;
     }
 
@@ -300,39 +343,52 @@ export default class Minio implements IStorageAdapterV2 {
     stream.setEncoding('utf8');
 
     const listObjects = async () => {
+	logger.debug('>>> Entering listObjects()');
       const objectStream = this.minioClient.listObjectsV2(
         this.input.bucket,
         globPattern,
         true,
       );
+		logger.debug(`scanFiles(globPattern=${globPattern}): stream → ${stream}`);
+		logger.debug(`scanFiles(globPattern=${globPattern}): globPattern → ${globPattern}`);
 
       for await (const item of objectStream) {
+		logger.debug(`>>> Entering await(objectStream=${objectStream})`);
         stream.push(item.name);
+		logger.debug(`<<< Exiting await(objectStream=${objectStream})`);
       }
 
       stream.push(null);
+	logger.debug('<<< Exiting listObjects()');
     };
 
     listObjects().catch((error) => {
+	logger.error(`Exception in scanFiles(globPattern=${globPattern}): (no error binding)`);
       stream.destroy(error);
     });
 
+	logger.debug(`<<< Exiting scanFiles(globPattern=${globPattern})`);
     return stream;
   }
 
   getUploadedPath(path: string): { path?: string; url?: string } {
     const protocol = this.input.useSSL ? 'https' : 'http';
+	logger.debug(`getUploadedPath(path=${path}): protocol → ${protocol}`);
     const defaultPort = this.input.useSSL ? 443 : 80;
 
     const cleanPath = path.startsWith('/') ? path.slice(1) : path;
+	logger.debug(`getUploadedPath(path=${path}): cleanPath → ${cleanPath}`);
 
     let url: string;
     if (this.input.port === defaultPort) {
+	logger.debug(`>>> Entering getUploadedPath(path=${path})`);
       url = `${protocol}://${this.input.endPoint}/${cleanPath}`;
     } else {
       url = `${protocol}://${this.input.endPoint}:${this.input.port}/${cleanPath}`;
     }
 
+	logger.debug(`getUploadedPath(path=${path}): url → ${url}`);
+	logger.info(`getUploadedPath(path=${path}): url → ${url}`);
     return { path, url };
   }
 }

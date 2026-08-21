@@ -1,5 +1,6 @@
 import { type MCPTokenType } from 'nocodb-sdk'
 import dayjs from 'dayjs'
+const logger = NcDebug.initLogger()
 
 export type MCPTokenExtendedType = MCPTokenType & {
   isNew?: boolean
@@ -36,11 +37,13 @@ export const useMcpSettings = createSharedComposable(() => {
   const isUnsavedMCPTokenPending = computed(() => mcpTokens.value.some((t) => t.isNew))
 
   const listMcpTokens = async () => {
+	logger.debug('>>> Entering listMcpTokens()');
     try {
       const response = await $api.internal.getOperation(activeWorkspaceId.value, activeProjectId.value, {
         operation: 'mcpList',
       })
 
+	logger.debug(`listMcpTokens(): response → ${response}`);
       if (response && Array.isArray(response)) {
         mcpTokens.value = response.map((token: MCPTokenType) => {
           const user = baseUsers.value.find((u) => u.id === token.fk_user_id)
@@ -55,10 +58,13 @@ export const useMcpSettings = createSharedComposable(() => {
       message.error(await extractSdkResponseErrorMsg(error))
       console.error(error)
     }
+	logger.debug('<<< Exiting listMcpTokens()');
   }
 
   const cancelNewMcpToken = () => {
+	logger.debug('>>> Entering cancelNewMcpToken()');
     mcpTokens.value = mcpTokens.value.filter((t) => !t.isNew)
+	logger.debug('<<< Exiting cancelNewMcpToken()');
   }
 
   const createMcpToken = async (token: Partial<MCPTokenExtendedType>) => {
@@ -198,6 +204,7 @@ export const useMcpSettings = createSharedComposable(() => {
   }
 
   const addNewMcpToken = () => {
+	logger.debug('>>> Entering addNewMcpToken()');
     newMcpTokenTitle.value = `${openedProject.value?.title || 'Base'}(${activeWorkspace.value?.title}) : ${dayjs().format(
       'D MMMM YYYY, h:mm A',
     )}`
@@ -209,14 +216,17 @@ export const useMcpSettings = createSharedComposable(() => {
       },
       ...mcpTokens.value,
     ]
+	logger.debug('<<< Exiting addNewMcpToken()');
   }
 
   const listAccountMcpTokens = async () => {
+	logger.debug('>>> Entering listAccountMcpTokens()');
     try {
       const response = await $api.internal.getOperation(NO_SCOPE, NO_SCOPE, {
         operation: 'mcpRootList',
       })
 
+	logger.debug(`listAccountMcpTokens(): response → ${response}`);
       if (response && Array.isArray(response)) {
         accountMcpTokens.value = response.map((token: any) => ({
           ...token,
@@ -227,6 +237,7 @@ export const useMcpSettings = createSharedComposable(() => {
     } catch (error: any) {
       message.error(await extractSdkResponseErrorMsg(error))
       console.error(error)
+	logger.debug('<<< Exiting listAccountMcpTokens()');
       return []
     }
   }

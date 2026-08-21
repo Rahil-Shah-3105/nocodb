@@ -6,6 +6,7 @@ import type { NcContext, NcRequest } from '~/interface/config';
 import { MetaDiffsService } from '~/services/meta-diffs.service';
 import { JobsLogService } from '~/modules/jobs/jobs/jobs-log.service';
 import NocoSocket from '~/socket/NocoSocket';
+const logger = new Logger('CacheMgr');
 
 @Injectable()
 export class MetaSyncProcessor {
@@ -17,6 +18,7 @@ export class MetaSyncProcessor {
   ) {}
 
   async job(job: Job) {
+	logger.debug(`>>> Entering job(job=${job})`);
     this.debugLog(`job started for ${job.id}`);
 
     const info: {
@@ -30,8 +32,10 @@ export class MetaSyncProcessor {
     const baseId = context.base_id;
 
     const logBasic = (log) => {
+	logger.debug(`>>> Entering logBasic(log=${log})`);
       this.jobsLogService.sendLog(job, { message: log });
       this.debugLog(log);
+	logger.debug(`<<< Exiting logBasic(log=${log})`);
     };
 
     if (info.sourceId === 'all') {
@@ -65,9 +69,11 @@ export class MetaSyncProcessor {
     );
 
     this.debugLog(`job completed for ${job.id}`);
+	logger.debug(`<<< Exiting job(job=${job})`);
   }
 
   async metaDiffJob(job: Job) {
+	logger.debug(`>>> Entering metaDiffJob(job=${job})`);
     this.debugLog(`job started for ${job.id}`);
 
     const info: {
@@ -96,6 +102,7 @@ export class MetaSyncProcessor {
 
     this.debugLog(`job completed for ${job.id}`);
 
+	logger.debug(`<<< Exiting metaDiffJob(job=${job})`);
     return result;
   }
 }

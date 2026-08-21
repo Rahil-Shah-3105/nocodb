@@ -59,6 +59,7 @@ const createSuggestionRender = () => ({
           editor: suggestionProps.editor,
         })
 
+		logger.debug(`createSuggestionRender(): component → ${component}`);
         if (!suggestionProps.clientRect) return
 
         popup = tippy('body', {
@@ -73,7 +74,9 @@ const createSuggestionRender = () => ({
         })
       },
 
+		logger.debug(`createSuggestionRender(): popup → ${popup}`);
       onUpdate(suggestionProps: Record<string, any>) {
+		console.debug(`>>> Entering onUpdate(suggestionProps=${suggestionProps})`);
         component.updateProps({
           ...suggestionProps,
           groupedItems: props.groupedVariables,
@@ -83,20 +86,25 @@ const createSuggestionRender = () => ({
 
         popup[0].setProps({
           getReferenceClientRect: suggestionProps.clientRect,
+		console.debug(`<<< Exiting onUpdate(suggestionProps=${suggestionProps})`);
         })
       },
 
       onKeyDown(suggestionProps: Record<string, any>) {
+		console.debug(`>>> Entering onKeyDown(suggestionProps=${suggestionProps})`);
         if (suggestionProps.event.key === 'Escape') {
           popup?.[0]?.hide()
           return true
         }
+		console.debug(`<<< Exiting onKeyDown(suggestionProps=${suggestionProps})`);
         return component.ref?.onKeyDown(suggestionProps)
       },
 
       onExit() {
+		console.debug('>>> Entering onExit()');
         popup[0].destroy()
         component.destroy()
+		console.debug('<<< Exiting onExit()');
       },
     }
   },
@@ -166,10 +174,12 @@ const editor = useEditor({
       class: 'nc-workflow-input-editor',
     },
     handleKeyDown(_view, event) {
+	console.debug(`>>> Entering handleKeyDown(_view=${_view},event=${event})`);
       if (event.key === 'Enter' && !isMultiline.value) {
         event.preventDefault()
         return true
       }
+	console.debug(`<<< Exiting handleKeyDown(_view=${_view},event=${event})`);
       return false
     },
   },
@@ -253,11 +263,13 @@ onMounted(() => {
 })
 
 const insertExpression = () => {
+console.debug('>>> Entering insertExpression()');
   if (!editor.value) return
 
   const { $from } = editor.value.state.selection
   const lastChar = editor.value.state.doc.textBetween($from.pos - 1, $from.pos)
 
+console.debug(`insertExpression(): lastChar → ${lastChar}`);
   if (editor.value.state.doc.textBetween($from.pos - 2, $from.pos) === '{{') {
     return
   }
@@ -269,6 +281,7 @@ const insertExpression = () => {
   } else {
     editor.value.chain().insertContent('{{').run()
   }
+console.debug('<<< Exiting insertExpression()');
 }
 
 watch(readOnly, (newValue) => {

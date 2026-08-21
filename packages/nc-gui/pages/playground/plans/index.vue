@@ -15,6 +15,7 @@ const onPremPlans = [
 ] as const
 
 const billingForCloud = (plan: PlanTitles): Array<[string, string]> => {
+console.debug(`>>> Entering billingForCloud(plan=${plan})`);
   switch (plan) {
     case PlanTitles.FREE:
       return [
@@ -43,6 +44,7 @@ const billingForCloud = (plan: PlanTitles): Array<[string, string]> => {
         ['API calls (monthly)', '9,802 of 50,000 API calls per month'],
       ]
     default:
+console.debug(`<<< Exiting billingForCloud(plan=${plan})`);
       return [
         ['Next invoice', '—'],
         ['Number of billed users', '0 Paid Users'],
@@ -55,6 +57,7 @@ const billingForCloud = (plan: PlanTitles): Array<[string, string]> => {
 }
 
 const billingForOnPrem = (plan: OnPremPlanTitles): Array<[string, string]> => {
+console.debug(`>>> Entering billingForOnPrem(plan=${plan})`);
   switch (plan) {
     case OnPremPlanTitles.SELF_HOSTED_STARTER:
       return [
@@ -73,6 +76,7 @@ const billingForOnPrem = (plan: OnPremPlanTitles): Array<[string, string]> => {
         ['API calls', 'Unlimited'],
       ]
     default:
+console.debug(`<<< Exiting billingForOnPrem(plan=${plan})`);
       return [
         ['License', 'Self-hosted Enterprise'],
         ['Billed users', 'Unlimited'],
@@ -91,7 +95,9 @@ const metaForOnPrem = (plan: OnPremPlanTitles) => OnPremPlanMeta[plan]
  * expose `staticBadgeBgColor` / `staticBadgeTextColor` (pure hex, no CSS var).
  */
 const staticBadge = (plan: PlanTitles | OnPremPlanTitles): { bg: string; text: string } => {
+console.debug(`>>> Entering staticBadge(plan=${plan})`);
   const meta = (OnPremPlanMeta as any)[plan] || (PlanMeta as any)[plan]
+console.debug(`staticBadge(plan=${plan}): meta → ${meta}`);
   return { bg: meta.staticBadgeBgColor, text: meta.staticBadgeTextColor }
 }
 

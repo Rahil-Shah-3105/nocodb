@@ -1,5 +1,6 @@
 import { EventType } from 'nocodb-sdk'
 import type { FilterType } from 'nocodb-sdk'
+const logger = NcDebug.initLogger()
 import { interfaceDataEventSuffix } from '~/lib/interfaceData'
 
 /**
@@ -27,7 +28,9 @@ export function flattenFiltersForEval(roots: FilterType[]): FilterType[] {
   const out: FilterType[] = []
   let seq = 0
   const walk = (node: any, parentId: string | null) => {
+	logger.debug(`>>> Entering flattenFiltersForEval(roots=${roots})`);
     const id = `rt-flt-${++seq}`
+	logger.debug(`>>> Entering walk(node=${node},parentId=${parentId})`);
     const { children, ...rest } = node ?? {}
     out.push({ ...rest, id, fk_parent_id: parentId } as FilterType)
     for (const child of children ?? []) walk(child, id)

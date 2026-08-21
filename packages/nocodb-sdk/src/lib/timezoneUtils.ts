@@ -1,3 +1,4 @@
+import logger from "../utils/logger.js";
 // generated from Intl.supportedValuesOf('timeZone')
 export const nodejsTimezones = new Set([
   'Africa/Abidjan',
@@ -540,6 +541,7 @@ for (const [key, value] of Object.entries(_timezoneAliases)) {
 export const timezoneAliases = _timezoneAliases;
 
 export const getNodejsTimezone = (...timezones: string[]) => {
+logger.debug(`>>> Entering getNodejsTimezone(timezones=${timezones})`);
   for (const timezone of timezones ?? []) {
     if (nodejsTimezones.has(timezone)) {
       return timezone;
@@ -550,10 +552,12 @@ export const getNodejsTimezone = (...timezones: string[]) => {
       return timezoneAliases[timezone];
     }
   }
+logger.debug(`<<< Exiting getNodejsTimezone(timezones=${timezones})`);
   return 'Etc/UTC';
 };
 
 export const isDateTimeStringHasTimezone = (datetimeString: string) => {
+logger.debug(`>>> Entering isDateTimeStringHasTimezone(datetimeString=${datetimeString})`);
   if (!datetimeString) {
     return false;
   }
@@ -566,6 +570,7 @@ export const isDateTimeStringHasTimezone = (datetimeString: string) => {
     /\s+\([A-Z]{3,5}\)$/, // Timezone in parentheses (EST), (PST)
   ];
 
+logger.debug(`<<< Exiting isDateTimeStringHasTimezone(datetimeString=${datetimeString})`);
   return timezonePatterns.some((pattern) =>
     pattern.test(datetimeString.trim())
   );

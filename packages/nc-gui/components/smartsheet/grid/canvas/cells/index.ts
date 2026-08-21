@@ -11,6 +11,7 @@ import { renderSingleLineText, renderSpinner, renderTag, roundedRect } from '../
 import type { ActionManager } from '../loaders/ActionManager'
 import type { ImageWindowLoader } from '../loaders/ImageLoader'
 import type { MarkdownLoader } from '../loaders/markdownLoader'
+const logger = NcDebug.initLogger()
 import { useDetachedLongText } from '../composables/useDetachedLongText'
 import { comparePath } from '../utils/groupby'
 import { EmailCellRenderer } from './Email'
@@ -123,6 +124,7 @@ export function useGridCellHandler(params: {
   // opens the LINKED record's interface record-detail sheet (call sites pass
   // their LTAR column).
   const openDetachedExpandedForm = (state: Parameters<typeof openDetachedExpandedFormRaw>[0], ltarColumn?: ColumnType) => {
+	logger.debug(`>>> Entering openDetachedExpandedForm(state=${state},ltarColumn=${ltarColumn})`);
     if (interfacePageDataApi) {
       const api = linkRecordExpand.value
       if (ltarColumn && state.row?.row && state.meta?.id && api?.isEnabled(ltarColumn)) {
@@ -130,6 +132,7 @@ export function useGridCellHandler(params: {
       }
       return
     }
+	logger.debug(`<<< Exiting openDetachedExpandedForm(state=${state},ltarColumn=${ltarColumn})`);
     return openDetachedExpandedFormRaw(state)
   }
 
@@ -194,17 +197,21 @@ export function useGridCellHandler(params: {
   let _frameNow = Date.now()
 
   const getCellRenderStore = (key: string) => {
+	logger.debug(`>>> Entering getCellRenderStore(key=${key})`);
     if (!cellRenderStoreMap.has(key)) {
       cellRenderStoreMap.set(key, {})
     }
     expirationTimes.set(key, _frameNow + CLEANUP_INTERVAL)
 
+	logger.debug(`<<< Exiting getCellRenderStore(key=${key})`);
     return cellRenderStoreMap.get(key)!
   }
 
   /** Call once at the start of each render frame to update the shared timestamp. */
   const updateFrameTimestamp = () => {
+	logger.debug('>>> Entering updateFrameTimestamp()');
     _frameNow = Date.now()
+	logger.debug('<<< Exiting updateFrameTimestamp()');
   }
 
   const renderCell = (
@@ -250,10 +257,12 @@ export function useGridCellHandler(params: {
       rowBgAlreadyApplied = false,
     }: Omit<CellRendererOptions, 'metas' | 'isMysql' | 'isXcdbBase' | 'sqlUis' | 'baseUsers' | 'isPg'>,
   ) => {
+	logger.debug('>>> Entering renderCell()');
     if (skipRender) return
     if (!isGroupHeader) {
       const columnState = isColumnSortedOrFiltered(column.id!)
       if (!isRowColouringEnabled.value && columnState !== undefined && !rowMeta?.isValidationFailed) {
+	logger.debug(`renderCell(): columnState → ${columnState}`);
         let bgColorProps: 'cellBgColor' | 'cellBgColor.hovered' | 'cellBgColor.selected' = 'cellBgColor'
         let borderColorProps: 'cellBorderColor' | 'cellBorderColor.hovered' | 'cellBorderColor.selected' = 'cellBorderColor'
         if (selected || isRowChecked || isCellInSelectionRange) {
@@ -347,6 +356,7 @@ export function useGridCellHandler(params: {
 
     const cellRenderStore = getCellRenderStore(`${column.id}-${pk}`)
 
+	logger.debug(`renderCell(): cellRenderStore → ${cellRenderStore}`);
     if (actionManager?.isCellUpdating(pk, column.id!) && !isAIPromptCol(column) && !isButton(column)) {
       return renderSingleLineText(ctx, {
         x: x + padding,
@@ -363,6 +373,7 @@ export function useGridCellHandler(params: {
     if (actionManager?.isLoading(pk, column.id!) && !isAIPromptCol(column) && !isButton(column)) {
       const loadingStartTime = actionManager?.getLoadingStartTime(pk, column.id!)
       if (loadingStartTime) {
+	logger.debug(`renderCell(): loadingStartTime → ${loadingStartTime}`);
         renderSpinner(ctx, x + width / 2, y + 8, 16, getColor(themeV4Colors.brand['500']), loadingStartTime, 1.5)
         return
       }
@@ -370,10 +381,12 @@ export function useGridCellHandler(params: {
 
     // TODO: Reset all the styles here
     ctx.textAlign = 'left'
+	logger.debug(`renderCell(): ctx.textAlign → ${ctx.textAlign}`);
 
     let cellRenderer: CellRenderFn
     const shouldRenderNull = showNull.value && isShowNullField(column) && (ncIsUndefined(value) || ncIsNull(value))
 
+	logger.debug(`renderCell(): shouldRenderNull → ${shouldRenderNull}`);
     if (renderAsPlainCell) {
       cellRenderer = PlainCellRenderer.render
     } else if (cellType) {
@@ -473,6 +486,7 @@ export function useGridCellHandler(params: {
 
       return cellRendered
     } else {
+	logger.debug('<<< Exiting renderCell()');
       return renderSingleLineText(ctx, {
         x: x + padding,
         y,
@@ -497,6 +511,7 @@ export function useGridCellHandler(params: {
     imageLoader: ImageWindowLoader
     path: Array<number>
   }) => {
+	logger.debug(`>>> Entering handleCellClick(ctx=${ctx})`);
     if (!ctx.column?.columnObj?.uidt) return
     const columnObj = ctx.column.columnObj
     const cellHandler =
@@ -506,6 +521,7 @@ export function useGridCellHandler(params: {
 
     const cellRenderStore = getCellRenderStore(`${ctx.column.id}-${ctx.pk}`)
     canvasCellEvents.keyboardKey = ''
+	logger.debug(`handleCellClick(ctx=${ctx}): cellRenderStore → ${cellRenderStore}`);
     canvasCellEvents.event = undefined
 
     if (cellHandler?.handleClick) {
@@ -532,6 +548,7 @@ export function useGridCellHandler(params: {
         getColor,
       })
     }
+	logger.debug(`<<< Exiting handleCellClick(ctx=${ctx})`);
     return false
   }
 
@@ -543,6 +560,7 @@ export function useGridCellHandler(params: {
     pk: any
     path: Array<number>
   }) => {
+	logger.debug(`>>> Entering handleCellKeyDown(ctx=${ctx})`);
     const keyDownColumnObj = ctx.column.columnObj!
     const cellHandler =
       keyDownColumnObj.uidt === UITypes.Links && isBtLikeV2Junction(keyDownColumnObj)
@@ -571,6 +589,7 @@ export function useGridCellHandler(params: {
       console.log('No handler found for cell type', ctx.column.columnObj.uidt)
     }
 
+	logger.debug(`<<< Exiting handleCellKeyDown(ctx=${ctx})`);
     return false
   }
 
@@ -585,6 +604,7 @@ export function useGridCellHandler(params: {
     imageLoader: ImageWindowLoader
     path: Array<number>
   }) => {
+	logger.debug(`>>> Entering handleCellHover(ctx=${ctx})`);
     if (!ctx.column?.columnObj?.uidt) return
 
     const hoverColumnObj = ctx.column.columnObj
@@ -595,7 +615,9 @@ export function useGridCellHandler(params: {
 
     const cellRenderStore = getCellRenderStore(`${ctx.column.id}-${ctx.pk}`)
     canvasCellEvents.keyboardKey = ''
+	logger.debug(`handleCellHover(ctx=${ctx}): cellRenderStore → ${cellRenderStore}`);
     if (cellHandler?.handleHover) {
+	logger.debug(`<<< Exiting handleCellHover(ctx=${ctx})`);
       return await cellHandler.handleHover({
         ...ctx,
         cellRenderStore,

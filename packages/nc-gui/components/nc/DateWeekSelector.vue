@@ -79,14 +79,17 @@ const currentYear = computed(() => {
 })
 
 const selectWeek = (date: dayjs.Dayjs) => {
+console.debug(`>>> Entering selectWeek(date=${date})`);
   const startDate = date.startOf('week')
   const newWeek = {
     start: startDate,
     // startOf and endOf dayjs is bugged with timezone
     end: timezoneDayjs.value.dayjsTz(startDate.add(6, 'day')),
   }
+console.debug(`selectWeek(date=${date}): startDate → ${startDate}`);
   selectedWeek.value = newWeek
   emit('update:selectedWeek', newWeek)
+console.debug(`<<< Exiting selectWeek(date=${date})`);
 }
 
 // Generates all dates should be displayed in the calendar
@@ -110,32 +113,41 @@ const dates = computed(() => {
 
 // Check if the date is in the selected week
 const isDateInSelectedWeek = (date: dayjs.Dayjs) => {
+console.debug(`>>> Entering isDateInSelectedWeek(date=${date})`);
   if (!selectedWeek.value) return false
+console.debug(`<<< Exiting isDateInSelectedWeek(date=${date})`);
   return date.isBetween(selectedWeek.value.start, selectedWeek.value.end, 'day', '[]')
 }
 
 // Used to check if two dates are the same
 const isSameDate = (date1: dayjs.Dayjs, date2: dayjs.Dayjs) => {
+console.debug(`>>> Entering isSameDate(date1=${date1},date2=${date2})`);
   if (!date1 || !date2) return false
+console.debug(`<<< Exiting isSameDate(date1=${date1},date2=${date2})`);
   return date1.isSame(date2, 'day')
 }
 
 // Used in DatePicker for checking if the date is currently selected
 const isSelectedDate = (dObj: dayjs.Dayjs) => {
+console.debug(`>>> Entering isSelectedDate(dObj=${dObj})`);
   if (!selectedDate.value) return false
   const propDate = timezoneDayjs.value.dayjsTz(selectedDate.value)
+console.debug(`isSelectedDate(dObj=${dObj}): propDate → ${propDate}`);
   return props.selectedDate ? isSameDate(propDate, dObj) : false
 }
 
 const isDayInPagedMonth = (date: dayjs.Dayjs) => {
+console.debug(`>>> Entering isDayInPagedMonth(date=${date})`);
   if (props.isJalali) {
     return isSameJalaliMonth(date, timezoneDayjs.value.dayjsTz(pageDate.value))
   }
+console.debug(`<<< Exiting isDayInPagedMonth(date=${date})`);
   return date.month() === timezoneDayjs.value.dayjsTz(pageDate.value).month()
 }
 
 // Since we are using the same component for week picker and date picker we need to handle the date selection differently
 const handleSelectDate = (date: dayjs.Dayjs) => {
+console.debug(`>>> Entering handleSelectDate(date=${date})`);
   if (props.isWeekPicker) {
     selectWeek(date)
   } else if (props.isCellInputField) {
@@ -149,25 +161,33 @@ const handleSelectDate = (date: dayjs.Dayjs) => {
     selectedDate.value = date
     emit('update:selectedDate', date)
   }
+console.debug(`<<< Exiting handleSelectDate(date=${date})`);
 }
 
 // Used to check if a date is in the current month
 const isDateInCurrentMonth = (date: dayjs.Dayjs) => {
+console.debug(`>>> Entering isDateInCurrentMonth(date=${date})`);
   if (props.isJalali) {
     return isSameJalaliMonth(date, timezoneDayjs.value.dayjsTz(pageDate.value))
   }
+console.debug(`<<< Exiting isDateInCurrentMonth(date=${date})`);
   return date.month() === timezoneDayjs.value.dayjsTz(pageDate.value).month()
 }
 
 // Used to Check if an event is in the date
 const isActiveDate = (date: dayjs.Dayjs) => {
+console.debug(`>>> Entering isActiveDate(date=${date})`);
+console.debug(`<<< Exiting isActiveDate(date=${date})`);
   return activeDates.value.some((d) => isSameDate(d, date))
 }
 
 // Paginate the calendar
 const paginate = (action: 'next' | 'prev') => {
+console.debug(`>>> Entering paginate(action=${action})`);
   let newDate = timezoneDayjs.value.dayjsTz(pageDate.value)
   const delta = action === 'next' ? 1 : -1
+console.debug(`paginate(action=${action}): newDate → ${newDate}`);
+console.debug(`paginate(action=${action}): delta → ${delta}`);
   if (props.isJalali) {
     newDate = jalaliAddMonths(newDate, delta)
   } else {
@@ -175,6 +195,7 @@ const paginate = (action: 'next' | 'prev') => {
   }
   pageDate.value = newDate
   emit('update:pageDate', newDate)
+console.debug(`<<< Exiting paginate(action=${action})`);
 }
 </script>
 

@@ -1,3 +1,4 @@
+const logger = new Logger('CacheMgr');
 import {
   Body,
   Controller,
@@ -36,6 +37,7 @@ export class BaseUsersController {
     @Param('baseId') baseId: string,
     @Req() req: NcRequest,
   ) {
+	logger.debug(`>>> Entering userList(context=${context},baseId=${baseId},req=${req})`);
     const baseRoles = Object.keys((req.user as any)?.base_roles ?? {});
     const mode =
       baseRoles.includes(ProjectRoles.OWNER) ||
@@ -67,7 +69,9 @@ export class BaseUsersController {
   ): Promise<any> {
     // todo: move this to a service
     if (!body.email) {
+	logger.debug(`>>> Entering userInvite(context=${context},baseId=${baseId},req=${req},body=${body})`);
       NcError.badRequest('Email is required');
+	logger.debug(`<<< Exiting userInvite(context=${context},baseId=${baseId},req=${req},body=${body})`);
     }
     return await this.baseUsersService.userInvite(context, {
       baseId,
@@ -117,11 +121,13 @@ export class BaseUsersController {
     @Param('userId') userId: string,
     @Req() req: NcRequest,
   ): Promise<any> {
+	logger.debug(`>>> Entering baseUserDelete(context=${context},baseId=${baseId},userId=${userId},req=${req})`);
     await this.baseUsersService.baseUserDelete(context, {
       baseId,
       userId,
       req,
     });
+	logger.debug(`<<< Exiting baseUserDelete(context=${context},baseId=${baseId},userId=${userId},req=${req})`);
     return {
       msg: 'The user has been deleted successfully',
     };
@@ -142,12 +148,14 @@ export class BaseUsersController {
     @Req() req: NcRequest,
     @Body() body: ProjectUserReqType,
   ): Promise<any> {
+	logger.debug(`>>> Entering baseUserInviteResend(context=${context},baseId=${baseId},userId=${userId},req=${req},body=${body})`);
     await this.baseUsersService.baseUserInviteResend(context, {
       baseId: baseId,
       userId: userId,
       baseUser: body,
       req,
     });
+	logger.debug(`<<< Exiting baseUserInviteResend(context=${context},baseId=${baseId},userId=${userId},req=${req},body=${body})`);
     return {
       msg: 'The invitation has been sent to the user',
     };
@@ -164,6 +172,8 @@ export class BaseUsersController {
     @Req() req: NcRequest,
     @Body() body: ProjectUserReqType,
   ): Promise<any> {
+	logger.debug(`>>> Entering baseUserMetaUpdate(context=${context},baseId=${baseId},req=${req},body=${body})`);
+	logger.debug(`<<< Exiting baseUserMetaUpdate(context=${context},baseId=${baseId},req=${req},body=${body})`);
     return await this.baseUsersService.baseUserMetaUpdate(context, {
       baseId,
       body,

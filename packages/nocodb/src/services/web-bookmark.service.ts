@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import type { NcContext, NcRequest } from '~/interface/config';
+const logger = new Logger('CacheMgr');
 
 export interface WebBookmarkMetadata {
   url: string;
@@ -27,6 +28,8 @@ export class WebBookmarkService {
     _context: NcContext,
     _param: { url: unknown; req: NcRequest },
   ): Promise<WebBookmarkMetadata> {
+	logger.debug(`>>> Entering fetchMetadata(_context=${_context},_param=${_param})`);
+	logger.debug(`<<< Exiting fetchMetadata(_context=${_context},_param=${_param})`);
     return null;
   }
 }

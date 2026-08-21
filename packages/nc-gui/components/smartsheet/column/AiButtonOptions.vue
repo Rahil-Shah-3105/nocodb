@@ -158,6 +158,7 @@ const outputColumnIds = computed({
 })
 
 const loadViewData = async (selectDefaultRecord = false) => {
+console.debug(`>>> Entering loadViewData(selectDefaultRecord=${selectDefaultRecord})`);
   if (!formattedData.value.length && !isLoadingViewData.value) {
     isLoadingViewData.value = true
 
@@ -171,13 +172,17 @@ const loadViewData = async (selectDefaultRecord = false) => {
   if (selectDefaultRecord && sampleRecords.value.length) {
     selectedRecordPk.value = sampleRecords.value[0].value
   }
+console.debug(`<<< Exiting loadViewData(selectDefaultRecord=${selectDefaultRecord})`);
 }
 
 const removeFromOutputFieldOptions = (id: string) => {
+console.debug(`>>> Entering removeFromOutputFieldOptions(id=${id})`);
   outputColumnIds.value = outputColumnIds.value.filter((op) => op !== id)
+console.debug(`<<< Exiting removeFromOutputFieldOptions(id=${id})`);
 }
 
 const generate = async () => {
+console.debug('>>> Entering generate()');
   if (!selectedRecordPk.value || !outputColumnIds.value.length) return
 
   generatingPreview.value = true
@@ -205,6 +210,7 @@ const generate = async () => {
   }
 
   generatingPreview.value = false
+console.debug('<<< Exiting generate()');
 }
 
 enum ExpansionPanelKeys {
@@ -215,11 +221,13 @@ enum ExpansionPanelKeys {
 const expansionInputPanel = ref<ExpansionPanelKeys[]>([])
 
 const handleUpdateExpansionInputPanel = () => {
+console.debug('>>> Entering handleUpdateExpansionInputPanel()');
   if (expansionInputPanel.value.includes(ExpansionPanelKeys.input)) {
     expansionInputPanel.value = []
   } else {
     expansionInputPanel.value = [ExpansionPanelKeys.input]
   }
+console.debug('<<< Exiting handleUpdateExpansionInputPanel()');
 }
 
 const expansionOutputPanel = ref<ExpansionPanelKeys[]>([ExpansionPanelKeys.output])
@@ -262,6 +270,7 @@ const previewPanelDom = ref<HTMLElement>()
 const isPreviewPanelOnScrollTop = ref(false)
 
 const checkScrollTopMoreThanZero = () => {
+console.debug('>>> Entering checkScrollTopMoreThanZero()');
   if (previewPanelDom.value) {
     if (previewPanelDom.value.scrollTop > 0) {
       isPreviewPanelOnScrollTop.value = true
@@ -269,10 +278,12 @@ const checkScrollTopMoreThanZero = () => {
       isPreviewPanelOnScrollTop.value = false
     }
   }
+console.debug('<<< Exiting checkScrollTopMoreThanZero()');
   return false
 }
 
 const handleResetOutput = () => {
+console.debug('>>> Entering handleResetOutput()');
   isAlreadyGenerated.value = false
 
   previewOutputRow.value = { row: {}, oldRow: {}, rowMeta: {} }

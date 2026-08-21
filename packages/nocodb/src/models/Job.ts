@@ -8,6 +8,7 @@ import {
   MetaTable,
 } from '~/utils/globals';
 import NocoCache from '~/cache/NocoCache';
+const logger = new Logger('CacheMgr');
 import { extractProps } from '~/helpers/extractProps';
 import { prepareForDb, prepareForResponse } from '~/utils/modelUtils';
 
@@ -23,7 +24,9 @@ export default class Job {
   updated_at: Date;
 
   constructor(data: Partial<Job>) {
+	logger.debug(`>>> Entering constructor(data=${data})`);
     Object.assign(this, data);
+	logger.debug(`<<< Exiting constructor(data=${data})`);
   }
 
   public static async insert(
@@ -31,6 +34,7 @@ export default class Job {
     jobObj: Partial<Job>,
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering insert(context=${context},jobObj=${jobObj},ncMeta=${ncMeta})`);
     const insertObj = extractProps(jobObj, [
       'id',
       'job',
@@ -46,6 +50,7 @@ export default class Job {
       insertObj,
     );
 
+	logger.debug(`<<< Exiting insert(context=${context},jobObj=${jobObj},ncMeta=${ncMeta})`);
     return this.get(context, id, ncMeta);
   }
 
@@ -55,6 +60,7 @@ export default class Job {
     jobObj: Partial<Job>,
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering update(context=${context},jobId=${jobId},jobObj=${jobObj},ncMeta=${ncMeta})`);
     const updateObj = extractProps(jobObj, ['status', 'result']);
 
     const res = await ncMeta.metaUpdate(
@@ -71,6 +77,7 @@ export default class Job {
       prepareForResponse(updateObj, 'result'),
     );
 
+	logger.debug(`<<< Exiting update(context=${context},jobId=${jobId},jobObj=${jobObj},ncMeta=${ncMeta})`);
     return res;
   }
 
@@ -79,12 +86,14 @@ export default class Job {
     jobId: string,
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering delete(context=${context},jobId=${jobId},ncMeta=${ncMeta})`);
     await ncMeta.metaDelete(
       context.workspace_id,
       context.base_id,
       MetaTable.JOBS,
       jobId,
     );
+	logger.debug(`<<< Exiting delete(context=${context},jobId=${jobId},ncMeta=${ncMeta})`);
 
     await NocoCache.deepDel(
       'root',
@@ -94,6 +103,7 @@ export default class Job {
   }
 
   public static async get(context: NcContext, id: any, ncMeta = Noco.ncMeta) {
+	logger.debug(`>>> Entering get(context=${context},id=${id},ncMeta=${ncMeta})`);
     let jobData =
       id &&
       (await NocoCache.get(
@@ -115,6 +125,7 @@ export default class Job {
       await NocoCache.set('root', `${CacheScope.JOBS}:${id}`, jobData);
     }
 
+	logger.debug(`<<< Exiting get(context=${context},id=${id},ncMeta=${ncMeta})`);
     return jobData && new Job(jobData);
   }
 
@@ -134,6 +145,8 @@ export default class Job {
     );
 
     return jobList.map((job) => {
+	logger.debug(`>>> Entering list(context=${context},opts=${opts},ncMeta=${ncMeta})`);
+	logger.debug(`<<< Exiting list(context=${context},opts=${opts},ncMeta=${ncMeta})`);
       return new Job(prepareForResponse(job, 'result'));
     });
   }

@@ -12,6 +12,7 @@ import {
   UITypes,
 } from 'nocodb-sdk';
 import type { Column, LinkToAnotherRecordColumn, Model, View } from '~/models';
+const logger = new Logger('CacheMgr');
 
 // Per-strategy debug loggers, namespaced `nc:ast:<strategy name>` — enable e.g.
 // `DEBUG=nc:ast:*` (all) or `DEBUG=nc:ast:viewVisibilityField` (one strategy) to
@@ -19,11 +20,14 @@ import type { Column, LinkToAnotherRecordColumn, Model, View } from '~/models';
 // namespace is created once.
 const strategyDebuggers = new Map<string, ReturnType<typeof debug>>();
 const getStrategyDebug = (name: string): ReturnType<typeof debug> => {
+logger.debug(`>>> Entering getStrategyDebug(name=${name})`);
   let log = strategyDebuggers.get(name);
   if (!log) {
     log = debug(`nc:ast:${name}`);
+	logger.debug(`getStrategyDebug(name=${name}): log → ${log}`);
     strategyDebuggers.set(name, log);
   }
+logger.debug(`<<< Exiting getStrategyDebug(name=${name})`);
   return log;
 };
 

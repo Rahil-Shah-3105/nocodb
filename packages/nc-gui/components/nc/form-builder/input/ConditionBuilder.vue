@@ -126,6 +126,8 @@ const operatorsByType = computed(() => {
 
 // Get operator by ID
 function getOperator(type: FilterDataType, operation: FilterOperatorType): FilterOperator | undefined {
+console.debug(`>>> Entering getOperator(type=${type},operation=${operation})`);
+console.debug(`<<< Exiting getOperator(type=${type},operation=${operation})`);
   return availableOperators.value.find((op) => op.type === type && op.operation === operation)
 }
 
@@ -138,6 +140,7 @@ const isInternalUpdate = ref(false)
 
 // Initialize from modelValue
 function initializeConditions() {
+console.debug('>>> Entering initializeConditions()');
   if (!vModel.value) {
     conditions.value = []
     combinator.value = 'and'
@@ -149,6 +152,7 @@ function initializeConditions() {
     ...c,
     id: c.id || generateRandomUUID(),
   }))
+console.debug('<<< Exiting initializeConditions()');
 }
 
 // Watch for external changes
@@ -194,14 +198,17 @@ const groupedVariables = computed(() => {
 
 // Add new condition
 function addCondition() {
+console.debug('>>> Entering addCondition()');
   if (props.element.maxConditions && conditions.value.length >= props.element.maxConditions) {
     return
   }
 
   const defaultType = props.element.allowedTypes?.[0] || 'string'
   const defaultOperatorId = DEFAULT_OPERATOR_BY_TYPE[defaultType]
+console.debug(`addCondition(): defaultType → ${defaultType}`);
   const defaultOperator = availableOperators.value.find((op) => op.id === defaultOperatorId) || availableOperators.value[0]
 
+console.debug(`addCondition(): defaultOperator → ${defaultOperator}`);
   conditions.value.push({
     id: generateRandomUUID(),
     leftValue: '',
@@ -211,15 +218,19 @@ function addCondition() {
     },
     rightValue: '',
   })
+console.debug('<<< Exiting addCondition()');
 }
 
 // Remove condition
 function removeCondition(index: number) {
+console.debug(`>>> Entering removeCondition(index=${index})`);
   conditions.value.splice(index, 1)
+console.debug(`<<< Exiting removeCondition(index=${index})`);
 }
 
 // Update condition
 function updateCondition(index: number, field: keyof FilterConditionValue, value: unknown) {
+console.debug(`>>> Entering updateCondition(index=${index},field=${field},value=${value})`);
   if (field === 'operator' && typeof value === 'string') {
     // Parse operator ID (e.g., 'string:equals')
     const [type, operation] = value.split(':') as [FilterDataType, FilterOperatorType]
@@ -227,6 +238,7 @@ function updateCondition(index: number, field: keyof FilterConditionValue, value
   } else {
     ;(conditions.value[index] as Record<string, unknown>)[field] = value
   }
+console.debug(`<<< Exiting updateCondition(index=${index},field=${field},value=${value})`);
 }
 
 // Get operator select options
@@ -248,7 +260,9 @@ const operatorOptions = computed(() => {
 
 // Check if operator is single-value (no right side needed)
 function isSingleValueOperator(condition: FilterConditionValue): boolean {
+console.debug(`>>> Entering isSingleValueOperator(condition=${condition})`);
   const operator = getOperator(condition.operator.type, condition.operator.operation)
+console.debug(`isSingleValueOperator(condition=${condition}): operator → ${operator}`);
   return operator?.singleValue || false
 }
 
@@ -283,17 +297,22 @@ const isLoadingPropertyOptions = computed(() => {
 
 // Get input mode for a condition
 function getPropertyInputMode(conditionId: string): 'select' | 'manual' {
+console.debug(`>>> Entering getPropertyInputMode(conditionId=${conditionId})`);
+console.debug(`<<< Exiting getPropertyInputMode(conditionId=${conditionId})`);
   return propertyInputMode.value[conditionId] || (hasPropertyOptions.value ? 'select' : 'manual')
 }
 
 // Toggle property input mode for a condition
 function togglePropertyInputMode(conditionId: string) {
+console.debug(`>>> Entering togglePropertyInputMode(conditionId=${conditionId})`);
   const current = getPropertyInputMode(conditionId)
   propertyInputMode.value[conditionId] = current === 'select' ? 'manual' : 'select'
+console.debug(`togglePropertyInputMode(conditionId=${conditionId}): current → ${current}`);
 }
 
 // Load property options if fetchPropertyOptionsKey is set
 async function loadPropertyOptions() {
+console.debug('>>> Entering loadPropertyOptions()');
   if (props.element.fetchPropertyOptionsKey && props.element.model) {
     const elementForFetch = {
       ...props.element,
@@ -302,6 +321,7 @@ async function loadPropertyOptions() {
     }
     await loadOptions(elementForFetch as any)
   }
+console.debug('<<< Exiting loadPropertyOptions()');
 }
 
 // Load options on mount

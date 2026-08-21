@@ -1,4 +1,5 @@
 import type OAuthClient from '~/models/OAuthClient';
+const logger = new Logger('CacheMgr');
 
 // Fields that must never be returned by the unauthenticated public OAuth client
 // endpoint: the bcrypt client_secret, the RFC 7591 dynamic-registration
@@ -18,6 +19,8 @@ export const SENSITIVE_OAUTH_CLIENT_FIELDS = [
 export function toPublicOAuthClient(client: OAuthClient): Partial<OAuthClient> {
   const sanitized: Partial<OAuthClient> = { ...client };
   for (const field of SENSITIVE_OAUTH_CLIENT_FIELDS) {
+	logger.debug(`>>> Entering toPublicOAuthClient(client=${client})`);
+	logger.debug(`<<< Exiting toPublicOAuthClient(client=${client})`);
     delete sanitized[field];
   }
   return sanitized;

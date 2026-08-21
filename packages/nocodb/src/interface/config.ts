@@ -3,6 +3,7 @@ import type { Handler } from 'express';
 import type * as e from 'express';
 import type { Knex } from 'knex';
 import type { NcContext, NcRequest, UserType } from 'nocodb-sdk';
+const logger = new Logger('CacheMgr');
 
 export interface Route {
   path: string;
@@ -270,9 +271,11 @@ export class Result {
   public data: any;
 
   constructor(code = 0, message = '', data = {}) {
+	logger.debug(`>>> Entering constructor(code=${code},message=${message},data=${data})`);
     this.code = code;
     this.message = message;
     this.data = data;
+	logger.debug(`constructor(code=${code},message=${message},data=${data}): this.data → ${this.data}`);
   }
 }
 

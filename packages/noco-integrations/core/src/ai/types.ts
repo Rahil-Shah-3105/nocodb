@@ -8,6 +8,7 @@ import { devToolsMiddleware } from '@ai-sdk/devtools';
 import { IntegrationWrapper } from '../integration';
 import type { ModelMessage, ToolSet } from 'ai';
 import type { LanguageModelV3 as LanguageModel } from '@ai-sdk/provider';
+import logger from "../utils/logger.js";
 
 /**
  * AI SDK DevTools — opt-in via NC_AI_DEVTOOLS=true. The watch:run* scripts in
@@ -270,6 +271,8 @@ export abstract class AiIntegration<
   protected resolveModelId(input?: string): string {
     const modelId = input || this.config.models?.[0];
     if (!modelId) {
+	logger.debug(`>>> Entering resolveModelId(input=${input})`);
+	logger.debug(`<<< Exiting resolveModelId(input=${input})`);
       throw new Error('Integration not configured properly');
     }
     return modelId;
@@ -282,6 +285,8 @@ export abstract class AiIntegration<
    * integration) override this.
    */
   protected resolveModel(args?: AiGetModelArgs): string {
+	logger.debug(`>>> Entering resolveModel(args=${args})`);
+	logger.debug(`<<< Exiting resolveModel(args=${args})`);
     return this.resolveModelId(args?.customModel);
   }
 
@@ -295,6 +300,8 @@ export abstract class AiIntegration<
     _effort: AiReasoningEffort,
     _modelId: string,
   ): AiReasoningProviderOptions | undefined {
+	logger.debug(`>>> Entering reasoningProviderOptions(_effort=${_effort},_modelId=${_modelId})`);
+	logger.debug(`<<< Exiting reasoningProviderOptions(_effort=${_effort},_modelId=${_modelId})`);
     return undefined;
   }
 
@@ -303,6 +310,8 @@ export abstract class AiIntegration<
    * the caller requests `websearch`. Return `undefined` if the provider has none.
    */
   protected webSearchTool(): ToolSet | undefined {
+	logger.debug('>>> Entering webSearchTool()');
+	logger.debug('<<< Exiting webSearchTool()');
     return undefined;
   }
 
@@ -316,6 +325,8 @@ export abstract class AiIntegration<
    * be reported from here rather than off the returned model.
    */
   public resolveModelRef(args?: AiGetModelArgs): string {
+	logger.debug(`>>> Entering resolveModelRef(args=${args})`);
+	logger.debug(`<<< Exiting resolveModelRef(args=${args})`);
     return this.resolveModel(args);
   }
 
@@ -328,10 +339,13 @@ export abstract class AiIntegration<
    */
   public getModel(args?: AiGetModelArgs): LanguageModel {
     const provider = this.createProvider();
+	logger.debug(`getModel(args=${args}): provider → ${provider}`);
     const modelId = this.resolveModel(args);
+	logger.debug(`getModel(args=${args}): modelId → ${modelId}`);
     let model = provider(modelId);
 
     if (args?.reasoningEffort) {
+	logger.debug(`>>> Entering getModel(args=${args})`);
       const providerOptions = this.reasoningProviderOptions(
         args.reasoningEffort,
         modelId,
@@ -352,12 +366,14 @@ export abstract class AiIntegration<
       model = wrapLanguageModel({ model, middleware: devToolsMw });
     }
 
+	logger.debug(`<<< Exiting getModel(args=${args})`);
     return model;
   }
 
   public async generateText(
     args: AiGenerateTextArgs,
   ): Promise<AiGenerateTextResponse> {
+	logger.debug(`>>> Entering generateText(args=${args})`);
     const model = this.getModel({
       customModel: args.customModel,
       useCase: args.useCase,
@@ -374,15 +390,18 @@ export abstract class AiIntegration<
       ...(tools ? { tools } : {}),
     });
 
+	logger.debug(`generateText(args=${args}): tools → ${tools}`);
     // Cache reads/writes split out of input so billing prices each bucket at
     // its own rate; reasoning is already inside outputTokens.
     const cacheRead =
       response.usage.inputTokenDetails?.cacheReadTokens ??
+	logger.debug(`generateText(args=${args}): response → ${response}`);
       response.usage.cachedInputTokens ??
       0;
     const cacheWrite = response.usage.inputTokenDetails?.cacheWriteTokens ?? 0;
     const reasoning = response.usage.outputTokenDetails?.reasoningTokens ?? 0;
 
+	logger.debug(`<<< Exiting generateText(args=${args})`);
     return {
       usage: {
         input_tokens:
@@ -406,6 +425,7 @@ export abstract class AiIntegration<
   public async generateObject<T = any>(
     args: AiGenerateObjectArgs,
   ): Promise<AiGenerateObjectResponse<T>> {
+	logger.debug(`>>> Entering generateObject(args=${args})`);
     const model = this.getModel({
       customModel: args.customModel,
       useCase: args.useCase,
@@ -420,10 +440,12 @@ export abstract class AiIntegration<
       ...(tools ? { tools } : {}),
     });
 
+	logger.debug(`generateObject(args=${args}): tools → ${tools}`);
     // Cache reads/writes split out of input so billing prices each bucket at
     // its own rate; reasoning is already inside outputTokens.
     const cacheRead =
       response.usage.inputTokenDetails?.cacheReadTokens ??
+	logger.debug(`generateObject(args=${args}): response → ${response}`);
       response.usage.cachedInputTokens ??
       0;
     const cacheWrite = response.usage.inputTokenDetails?.cacheWriteTokens ?? 0;
@@ -447,6 +469,7 @@ export abstract class AiIntegration<
       },
       data: response.output as T,
     };
+	logger.debug(`<<< Exiting generateObject(args=${args})`);
   }
 
   /**
@@ -463,6 +486,7 @@ export abstract class AiIntegration<
     const results: ModelInfo[] = [];
 
     for (const modelId of this.config.models || []) {
+	logger.debug(`>>> Entering availableModels(capability=${capability})`);
       // Find model in supportedModels list
       const supportedModel = this.supportedModels.find(
         (m) => m.value === modelId,
@@ -483,12 +507,15 @@ export abstract class AiIntegration<
       }
     }
 
+	logger.debug(`<<< Exiting availableModels(capability=${capability})`);
     return results;
   }
 
   public async fetchOptions(payload: { key: string }): Promise<unknown> {
     const { key } = payload;
     if (key === 'models') {
+	logger.debug(`>>> Entering fetchOptions(payload=${payload})`);
+	logger.debug(`<<< Exiting fetchOptions(payload=${payload})`);
       return this.supportedModels;
     }
     return [];

@@ -8,6 +8,7 @@ import sqlite from '~/db/functionMappings/sqlite';
 import databricks from '~/db/functionMappings/databricks';
 import mssql from '~/db/functionMappings/mssql';
 import oracle from '~/db/functionMappings/oracle';
+const logger = new Logger('CacheMgr');
 
 export interface MapFnArgs {
   pt: any;
@@ -19,6 +20,7 @@ export interface MapFnArgs {
 }
 
 const mapFunctionName = async (args: MapFnArgs): Promise<any> => {
+logger.debug(`>>> Entering mapFunctionName(args=${args})`);
   const name = args.pt.callee.name.toUpperCase();
   let val;
 
@@ -26,11 +28,13 @@ const mapFunctionName = async (args: MapFnArgs): Promise<any> => {
     case 'mysql':
     case 'mysql2':
     case 'maridb':
+	const startTime: number = Date.now();
       val = mysql[name] || name;
       break;
     case 'pg':
     case 'postgre':
       val = pg[name] || name;
+	logger.debug(`mapFunctionName(args=${args}): name → ${name}`);
       break;
     case 'sqlite':
     case 'sqlite3':
@@ -45,9 +49,11 @@ const mapFunctionName = async (args: MapFnArgs): Promise<any> => {
     case 'oracledb':
       val = oracle[name] || name;
       break;
+	logger.debug(`mapFunctionName(args=${args}): val → ${val}`);
   }
 
   if (typeof val === 'function') {
+	logger.debug(`<<< Exiting mapFunctionName(args=${args})`);
     return val(args);
   } else if (typeof val === 'string') {
     args.pt.callee.name = val;

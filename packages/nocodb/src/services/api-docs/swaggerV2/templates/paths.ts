@@ -14,6 +14,7 @@ import {
 import type { SwaggerColumn } from '../getSwaggerColumnMetas';
 import type { SwaggerView } from '~/services/api-docs/shared/swaggerUtils';
 import type { NcContext } from '~/interface/config';
+const logger = new Logger('CacheMgr');
 import { isRelationExist } from '~/services/api-docs/swagger/templates/paths';
 
 export const getModelPaths = async (
@@ -399,6 +400,8 @@ export const getModelPaths = async (
 });
 
 function getPaginatedResponseType(type: string) {
+logger.debug(`>>> Entering getPaginatedResponseType(type=${type})`);
+logger.debug(`<<< Exiting getPaginatedResponseType(type=${type})`);
   return {
     type: 'object',
     properties: {

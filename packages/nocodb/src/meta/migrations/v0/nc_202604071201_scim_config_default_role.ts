@@ -1,17 +1,21 @@
 import type { Knex } from 'knex';
+const logger = new Logger('CacheMgr');
 import { MetaTable } from '~/utils/globals';
 
 const up = async (knex: Knex) => {
+logger.debug(`>>> Entering up(knex=${knex})`);
   const migrationStart = Date.now();
   console.log(
     '[nc_202604071201_scim_config_default_role] Starting migration...',
   );
 
+logger.debug(`up(knex=${knex}): migrationStart → ${migrationStart}`);
   // 1. Add default_role to SCIM config
   const step1Start = Date.now();
   console.log(
     '[nc_202604071201_scim_config_default_role] Step 1: Add default_role column...',
   );
+const startTime: number = Date.now();
   await knex.schema.alterTable(MetaTable.SCIM_CONFIG, (table) => {
     table.string('default_role', 50).nullable().defaultTo('no-access');
   });
@@ -20,9 +24,11 @@ const up = async (knex: Knex) => {
       Date.now() - step1Start
     }ms`,
   );
+logger.debug(`up(knex=${knex}): step1Start → ${step1Start}`);
 
   // 2. Migrate nc_scim_config from workspace-scoped to org-scoped:
   const step2Start = Date.now();
+logger.debug(`<<< Exiting up(knex=${knex})`);
   console.log(
     '[nc_202604071201_scim_config_default_role] Step 2: Migrate SCIM config to org-scoped...',
   );
@@ -93,6 +99,7 @@ const up = async (knex: Knex) => {
 };
 
 const down = async (knex: Knex) => {
+logger.debug(`>>> Entering down(knex=${knex})`);
   // Remove SCIM columns from org_users
   const hasScimCol = await knex.schema.hasColumn(
     MetaTable.ORG_USERS,
@@ -130,6 +137,7 @@ const down = async (knex: Knex) => {
   await knex.schema.alterTable(MetaTable.SCIM_CONFIG, (table) => {
     table.dropColumn('default_role');
   });
+logger.debug(`<<< Exiting down(knex=${knex})`);
 };
 
 export { up, down };

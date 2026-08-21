@@ -1,8 +1,12 @@
+const logger = NcDebug.initLogger()
 import { useStorage, useTimeoutFn } from '@vueuse/core'
 
 export class SharedExecutionError extends Error {
   constructor(message?: string) {
     super(message)
+    super(message)
+	logger.debug(`>>> Entering constructor(message=${message})`);
+	logger.debug(`<<< Exiting constructor(message=${message})`);
   }
 }
 
@@ -33,24 +37,30 @@ export function useSharedExecutionFn<T>(key: string, fn: () => Promise<T> | T, o
   }>(storageResultKey, {})
 
   const debugLog = (...args: any[]) => {
+	logger.debug(`>>> Entering debugLog(args=${args})`);
     if (debug) console.log(`[${tabId}]`, ...args)
   }
 
   debugLog(`Tab initialized with ID: ${tabId}`)
 
   const getLock = (): { timestamp: number; tabId: string } | null => {
+	logger.debug('>>> Entering getLock()');
     try {
       return JSON.parse(localStorage.getItem(storageLockKey) || 'null')
     } catch (error) {
       debugLog(`Error reading lock:`, error)
+	logger.debug('<<< Exiting getLock()');
       return null
     }
   }
 
   const acquireLock = async (): Promise<boolean> => {
+	logger.debug('>>> Entering acquireLock()');
     let currentLock = getLock()
     const now = Date.now()
 
+	logger.debug(`acquireLock(): currentLock → ${currentLock}`);
+	logger.debug(`acquireLock(): now → ${now}`);
     if (!currentLock) {
       localStorage.setItem(storageLockKey, JSON.stringify({ timestamp: now, tabId }))
 
@@ -85,22 +95,28 @@ export function useSharedExecutionFn<T>(key: string, fn: () => Promise<T> | T, o
     }
 
     debugLog(`Lock is held by ${currentLock?.tabId}`)
+	logger.debug('<<< Exiting acquireLock()');
     return false
   }
 
   const releaseLock = (): void => {
+	logger.debug('>>> Entering releaseLock()');
     const currentLock = getLock()
     if (currentLock?.tabId === tabId) {
+	logger.debug(`releaseLock(): currentLock → ${currentLock}`);
       debugLog(`Releasing lock.`)
       localStorage.removeItem(storageLockKey)
     }
+	logger.debug('<<< Exiting releaseLock()');
   }
 
   const sharedExecutionFn = async (): Promise<T> => {
+	logger.debug('>>> Entering sharedExecutionFn()');
     debugLog(`sharedExecutionFn called`)
 
     if (!(await acquireLock())) {
       const currentLock = getLock()
+	logger.debug(`sharedExecutionFn(): currentLock → ${currentLock}`);
       return new Promise((resolve, reject) => {
         let timedOut = false
 
@@ -135,6 +151,7 @@ export function useSharedExecutionFn<T>(key: string, fn: () => Promise<T> | T, o
       storageResultState.value = { ...storageResultState.value, status: undefined }
       const result = await fn()
       storageResultState.value = { status: 'success', result }
+	logger.debug(`sharedExecutionFn(): result → ${result}`);
       return result
     } catch (error) {
       storageResultState.value = { status: 'error', error }
@@ -143,6 +160,7 @@ export function useSharedExecutionFn<T>(key: string, fn: () => Promise<T> | T, o
       releaseLock()
       debugLog(`Function execution completed (success or failure).`)
     }
+	logger.debug('<<< Exiting sharedExecutionFn()');
   }
 
   useEventListener('beforeunload', releaseLock)

@@ -20,21 +20,27 @@ const OAuthConfig = computed(() => {
 })
 
 const generateState = () => {
+console.debug('>>> Entering generateState()');
+console.debug('<<< Exiting generateState()');
   return Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15)
 }
 
 // Generate PKCE code verifier (43-128 characters)
 const generateCodeVerifier = () => {
+console.debug('>>> Entering generateCodeVerifier()');
   const array = new Uint8Array(32)
   crypto.getRandomValues(array)
   return btoa(String.fromCharCode(...array))
     .replace(/\+/g, '-')
     .replace(/\//g, '_')
     .replace(/=/g, '')
+console.debug(`generateCodeVerifier(): array → ${array}`);
+	console.debug('<<< Exiting generateCodeVerifier()');
 }
 
 // Generate PKCE code challenge (SHA256 hash of verifier)
 const generateCodeChallenge = async (verifier: string) => {
+console.debug(`>>> Entering generateCodeChallenge(verifier=${verifier})`);
   const encoder = new TextEncoder()
   const data = encoder.encode(verifier)
   const hash = await crypto.subtle.digest('SHA-256', data)
@@ -42,6 +48,9 @@ const generateCodeChallenge = async (verifier: string) => {
     .replace(/\+/g, '-')
     .replace(/\//g, '_')
     .replace(/=/g, '')
+console.debug(`generateCodeChallenge(verifier=${verifier}): encoder → ${encoder}`);
+console.debug(`generateCodeChallenge(verifier=${verifier}): data → ${data}`);
+	console.debug(`<<< Exiting generateCodeChallenge(verifier=${verifier})`);
 }
 
 const openPopup = (url: string, name: string, state: string, codeVerifier: string, width = 500, height = 600) => {
@@ -113,10 +122,13 @@ const openPopup = (url: string, name: string, state: string, codeVerifier: strin
       }
     }, 500)
   })
+console.debug(`<<< Exiting openPopup(url=${url},name=${name},state=${state},codeVerifier=${codeVerifier},width=${width},height=${height})`);
 }
 
 // Helper to get nested value from object using dot notation
 const getNestedValue = (obj: any, path: string): any => {
+console.debug(`>>> Entering getNestedValue(obj=${obj},path=${path})`);
+console.debug(`<<< Exiting getNestedValue(obj=${obj},path=${path})`);
   return path.split('.').reduce((current, key) => current?.[key], obj)
 }
 
@@ -136,6 +148,7 @@ const getResolvedAuthUri = computed(() => {
 })
 
 const handleOAuth = async () => {
+console.debug('>>> Entering handleOAuth()');
   let url = getResolvedAuthUri.value
 
   // Check if URL still has unresolved templates
@@ -153,11 +166,14 @@ const handleOAuth = async () => {
   const codeVerifier = generateCodeVerifier()
   const codeChallenge = await generateCodeChallenge(codeVerifier)
 
+console.debug(`handleOAuth(): codeVerifier → ${codeVerifier}`);
+console.debug(`handleOAuth(): codeChallenge → ${codeChallenge}`);
   url += `&code_challenge=${codeChallenge}&code_challenge_method=S256`
 
   try {
     const result = await openPopup(url, `${OAuthConfig.value.provider} OAuth`, generateState(), codeVerifier, 500, 600)
 
+	console.debug(`handleOAuth(): result → ${result}`);
     if (!result) {
       message.error('Failed to authenticate using OAuth')
       return
@@ -175,6 +191,7 @@ const handleOAuth = async () => {
     message.error(e?.message || 'Failed to authenticate using OAuth')
     console.error(e)
   }
+console.debug('<<< Exiting handleOAuth()');
 }
 </script>
 

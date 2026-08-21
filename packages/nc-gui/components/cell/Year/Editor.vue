@@ -49,19 +49,23 @@ const tempDate = ref<dayjs.Dayjs | undefined>()
 
 const localState = computed({
   get() {
+	console.debug('>>> Entering get()');
     if (!modelValue || isClearedInputMode.value) {
       return undefined
     }
 
     const yearDate = dayjs(modelValue.toString(), 'YYYY')
     if (!yearDate.isValid()) {
+	console.debug(`get(): yearDate → ${yearDate}`);
       isYearInvalid.value = true
       return undefined
     }
 
+	console.debug('<<< Exiting get()');
     return yearDate
   },
   set(val?: dayjs.Dayjs) {
+	console.debug(`>>> Entering set(val=${val})`);
     isClearedInputMode.value = false
 
     saveChanges(val)
@@ -73,6 +77,7 @@ const localState = computed({
 const savingValue = ref()
 
 function saveChanges(val?: dayjs.Dayjs) {
+console.debug(`>>> Entering saveChanges(val=${val})`);
   if (!val) {
     if (savingValue.value === val && !ncIsUndefined(val)) {
       return
@@ -87,6 +92,7 @@ function saveChanges(val?: dayjs.Dayjs) {
   if (val?.isValid()) {
     const formattedValue = val.format('YYYY')
 
+	console.debug(`saveChanges(val=${val}): formattedValue → ${formattedValue}`);
     if (savingValue.value === formattedValue) {
       return
     }
@@ -95,6 +101,7 @@ function saveChanges(val?: dayjs.Dayjs) {
 
     emit('update:modelValue', val.format('YYYY'))
   }
+console.debug(`<<< Exiting saveChanges(val=${val})`);
 }
 
 watchEffect(() => {
@@ -104,13 +111,16 @@ watchEffect(() => {
 })
 
 const handleUpdateValue = (e: Event, save = false, valueToSave?: dayjs.Dayjs) => {
+console.debug(`>>> Entering handleUpdateValue(e=${e},save=${save},valueToSave=${valueToSave})`);
   const targetValue = valueToSave || (e.target as HTMLInputElement).value
   if (!targetValue) {
+	console.debug(`handleUpdateValue(e=${e},save=${save},valueToSave=${valueToSave}): targetValue → ${targetValue}`);
     tempDate.value = undefined
     return
   }
   const value = dayjs(targetValue, 'YYYY')
 
+console.debug(`handleUpdateValue(e=${e},save=${save},valueToSave=${valueToSave}): value → ${value}`);
   if (value.isValid()) {
     tempDate.value = value
 
@@ -118,6 +128,7 @@ const handleUpdateValue = (e: Event, save = false, valueToSave?: dayjs.Dayjs) =>
       saveChanges(value)
     }
   }
+console.debug(`<<< Exiting handleUpdateValue(e=${e},save=${save},valueToSave=${valueToSave})`);
 }
 
 const randomClass = `picker_${Math.floor(Math.random() * 99999)}`
@@ -129,8 +140,10 @@ onClickOutside(datePickerRef, (e) => {
 })
 
 const onBlur = (e) => {
+console.debug(`>>> Entering onBlur(e=${e})`);
   const value = (e?.target as HTMLInputElement)?.value
 
+console.debug(`onBlur(e=${e}): value → ${value}`);
   if (value && dayjs(value, 'YYYY').isValid()) {
     handleUpdateValue(e, true, dayjs(dayjs(value).format('YYYY')))
   }
@@ -186,11 +199,13 @@ const isOpen = computed(() => {
 })
 
 const clickHandler = () => {
+console.debug('>>> Entering clickHandler()');
   if (open.value) return
   open.value = active.value || editable.value
 }
 
 const handleKeydown = (e: KeyboardEvent, _open?: boolean) => {
+console.debug(`>>> Entering handleKeydown(e=${e},_open=${_open})`);
   if (e.key !== 'Enter' && e.key !== 'Tab') {
     e.stopPropagation()
   }
@@ -204,6 +219,7 @@ const handleKeydown = (e: KeyboardEvent, _open?: boolean) => {
 
       localState.value = tempDate.value ?? dayjs(new Date())
       open.value = !_open
+	logger.debug(`handleKeydown(e=${e},_open=${_open}): open.value → ${open.value}`);
       if (!open.value) {
         editable.value = false
         if (isGrid.value && !isExpandedForm.value && !isEditColumn.value) {
@@ -244,6 +260,7 @@ const handleKeydown = (e: KeyboardEvent, _open?: boolean) => {
         open.value = true
       }
   }
+console.debug(`<<< Exiting handleKeydown(e=${e},_open=${_open})`);
 }
 
 useSelectedCellKeydownListener(
@@ -276,6 +293,7 @@ useSelectedCellKeydownListener(
 )
 
 function handleSelectDate(value?: dayjs.Dayjs) {
+console.debug(`>>> Entering handleSelectDate(value=${value})`);
   tempDate.value = value
   localState.value = value
   open.value = false

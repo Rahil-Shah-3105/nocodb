@@ -45,11 +45,15 @@ const { showSearch, filterOption, dropdownMatchSelectWidth, loading, mode } = to
 const vModel = useVModel(props, 'value', emits)
 
 const onChange = (value: string) => {
+console.debug(`>>> Entering onChange(value=${value})`);
   emits('change', value)
+console.debug(`<<< Exiting onChange(value=${value})`);
 }
 
 const onSearch = (value: string) => {
+console.debug(`>>> Entering onSearch(value=${value})`);
   emits('search', value)
+console.debug(`<<< Exiting onSearch(value=${value})`);
 }
 </script>
 

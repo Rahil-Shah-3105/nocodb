@@ -1,8 +1,11 @@
+import logger from "../utils/logger.js";
 import { NcErrorType } from './globals';
 
 export class NcSDKError extends Error {
   constructor(message: string) {
     super(message);
+	logger.debug(`>>> Entering constructor(message=${message})`);
+	logger.debug(`<<< Exiting constructor(message=${message})`);
   }
 }
 export interface NcSDKErrorV2Info {
@@ -15,6 +18,7 @@ export class NcSDKErrorV2 extends Error {
     super(info.message);
     this.getStatus = info.getStatus;
     this.errorType = info.error;
+	logger.debug(`constructor(info=${info}): this.errorType → ${this.errorType}`);
   }
   info: NcSDKErrorV2Info;
   getStatus?: () => number;

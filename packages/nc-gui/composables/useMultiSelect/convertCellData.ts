@@ -2,6 +2,7 @@ import type { AttachmentType, ColumnType, SerializerOrParserFnProps } from 'noco
 import { ColumnHelper, UITypes, populateUniqueFileName } from 'nocodb-sdk'
 
 import type { AppInfo } from '~/composables/useGlobal/types'
+const logger = NcDebug.initLogger()
 
 export default function convertCellData(
   args: {
@@ -84,6 +85,7 @@ export default function convertCellData(
   /* eslint-enable no-useless-catch */
 
   function handlePostSerialize(serializedValue: any, value: any) {
+	logger.debug(`>>> Entering handlePostSerialize(serializedValue=${serializedValue},value=${value})`);
     switch (to) {
       case UITypes.Attachment: {
         const parsedOldValue = parseProp(oldValue)
@@ -91,6 +93,8 @@ export default function convertCellData(
 
         if (!value && !files.length) {
           if (oldAttachments.length) return undefined
+		logger.debug(`handlePostSerialize(serializedValue=${serializedValue},value=${value}): parsedOldValue → ${parsedOldValue}`);
+		logger.debug(`handlePostSerialize(serializedValue=${serializedValue},value=${value}): oldAttachments → ${oldAttachments}`);
           return null
         }
 
@@ -183,6 +187,7 @@ export default function convertCellData(
         }
       }
       default: {
+	logger.debug(`<<< Exiting handlePostSerialize(serializedValue=${serializedValue},value=${value})`);
         return serializedValue
       }
     }

@@ -14,41 +14,53 @@ const showResetActiveAppMsg = ref(false)
 const switchingTo = ref(null)
 
 const showResetPluginModal = async (app: any, resetActiveAppMsg = false) => {
+console.debug(`>>> Entering showResetPluginModal(app=${app},resetActiveAppMsg=${resetActiveAppMsg})`);
   showResetActiveAppMsg.value = resetActiveAppMsg
   showPluginUninstallModal.value = true
+logger.debug(`showResetPluginModal(app=${app},resetActiveAppMsg=${resetActiveAppMsg}): showPluginUninstallModal.value → ${showPluginUninstallModal.value}`);
   activePlugin.value = app
 }
 
 const navigateToApp = (app: any) => {
+console.debug(`>>> Entering navigateToApp(app=${app})`);
   if (isAdminPanel.value) {
     navigateTo({ path: '/admin', query: { tab: `setup-${props.category.toLowerCase()}`, app: app.title } })
   } else {
     navigateTo(`/account/setup/${props.category}/${app.title}`)
   }
+console.debug(`<<< Exiting navigateToApp(app=${app})`);
 }
 
 const selectApp = (app: any) => {
+console.debug(`>>> Entering selectApp(app=${app})`);
   const activeApp = app !== configuredApp.value && configuredApp.value
   if (activeApp) {
     switchingTo.value = app
+	logger.debug(`selectApp(app=${app}): switchingTo.value → ${switchingTo.value}`);
     return showResetPluginModal(activeApp, true)
   }
 
   navigateToApp(app)
+console.debug(`<<< Exiting selectApp(app=${app})`);
 }
 
 const resetPlugin = async () => {
+console.debug('>>> Entering resetPlugin()');
   await _resetPlugin(activePlugin.value)
   if (showResetActiveAppMsg.value) {
     await selectApp(switchingTo.value)
     switchingTo.value = null
     showResetActiveAppMsg.value = false
   }
+console.debug('<<< Exiting resetPlugin()');
 }
 
 const closeResetModal = () => {
+console.debug('>>> Entering closeResetModal()');
   activePlugin.value = null
   switchingTo.value = null
+logger.debug(`closeResetModal(): activePlugin.value → ${activePlugin.value}`);
+logger.debug(`closeResetModal(): showPluginUninstallModal.value → ${showPluginUninstallModal.value}`);
   showResetActiveAppMsg.value = false
   showPluginUninstallModal.value = false
 }

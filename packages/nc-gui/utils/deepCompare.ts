@@ -1,3 +1,4 @@
+const logger = NcDebug.initLogger()
 /**
  * Performs a deep comparison between two values to determine if they are equal.
  *
@@ -23,6 +24,7 @@
  * ```
  */
 export const deepCompare = (a: any, b: any) => {
+logger.debug(`>>> Entering deepCompare(a=${a},b=${b})`);
   if (a === b) return true
 
   // Handle null
@@ -50,5 +52,6 @@ export const deepCompare = (a: any, b: any) => {
     if (!(k in b)) return false
     if (!deepCompare(a[k], b[k])) return false
   }
+logger.debug(`<<< Exiting deepCompare(a=${a},b=${b})`);
   return true
 }

@@ -13,6 +13,7 @@
 
 import type { GanttType, TableType, ViewType } from 'nocodb-sdk'
 import type { ComputedRef } from 'vue'
+const logger = NcDebug.initLogger()
 
 const [useProvideGanttViewStore, useGanttViewStore] = useInjectionState(
   (
@@ -85,6 +86,7 @@ const [useProvideGanttViewStore, useGanttViewStore] = useInjectionState(
 export { useProvideGanttViewStore }
 
 export function useGanttViewStoreOrThrow() {
+logger.debug('>>> Entering useGanttViewStoreOrThrow()');
   const store = useGanttViewStore()
   if (!store) throw new Error('Gantt view store is not provided')
   return store

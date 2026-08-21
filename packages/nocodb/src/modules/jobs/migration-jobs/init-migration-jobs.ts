@@ -3,6 +3,7 @@ import { v4 as uuidv4 } from 'uuid';
 import { forwardRef, Inject, Injectable } from '@nestjs/common';
 import { RecoverDisconnectedTableNames } from './nc_job_008_recover_disconnected_table_name';
 import type { Job } from 'bull';
+const logger = new Logger('CacheMgr');
 import { JobTypes, MigrationJobTypes } from '~/interface/Jobs';
 import { IJobsService } from '~/modules/jobs/jobs-service.interface';
 import { AttachmentMigration } from '~/modules/jobs/migration-jobs/nc_job_001_attachment';
@@ -140,21 +141,26 @@ export class InitMigrationJobs {
   };
 
   async job(job: Job) {
+	logger.debug(`>>> Entering job(job=${job})`);
     this.debugLog(`job started for ${job.id}`);
 
     // create a unique id for this run
     const runUuid = uuidv4();
+	logger.debug(`job(job=${job}): runUuid → ${runUuid}`);
 
     const migrationJobsState = await getMigrationJobsState();
+	logger.debug(`job(job=${job}): migrationJobsState → ${migrationJobsState}`);
 
     // check for stall (no update for 10 mins)
     if (migrationJobsState.locked) {
       if (Date.now() - migrationJobsState.stall_check > 10 * 60 * 1000) {
         migrationJobsState.locked = false;
+		logger.debug(`job(job=${job}): migrationJobsState.locked → ${migrationJobsState.locked}`);
         migrationJobsState.stall_check = Date.now();
 
         await updateMigrationJobsState(migrationJobsState);
 
+		logger.debug(`<<< Exiting job(job=${job})`);
         return this.job(job);
       }
     }
@@ -195,6 +201,7 @@ export class InitMigrationJobs {
     await new Promise((resolve) => setTimeout(resolve, 5000));
 
     const confirmState = await getMigrationJobsState();
+	logger.debug(`job(job=${job}): confirmState → ${confirmState}`);
 
     // check if lock is taken by this instance
     if (confirmState.locked && confirmState.instance === runUuid) {
@@ -203,8 +210,10 @@ export class InitMigrationJobs {
       try {
         // set stall interval
         const stallInterval = setMigrationJobsStallInterval();
+		logger.debug(`job(job=${job}): stallInterval → ${stallInterval}`);
 
         let migrated = false;
+		logger.debug(`job(job=${job}): migrated → ${migrated}`);
 
         try {
           // run migration (pass service as this context)

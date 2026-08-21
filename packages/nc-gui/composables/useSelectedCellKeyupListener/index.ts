@@ -1,5 +1,6 @@
 import { isClient } from '@vueuse/core'
 import type { ComputedRef, Ref } from 'vue'
+const logger = NcDebug.initLogger()
 
 function useSelectedCellKeydownListener(
   selected: Ref<boolean | undefined> | ComputedRef<boolean | undefined>,
@@ -14,6 +15,7 @@ function useSelectedCellKeydownListener(
   const isInsideExpandedFormPanel = inject(IsExpandedFormOpenInj, ref(false))
 
   const finalHandler = (e: KeyboardEvent) => {
+	logger.debug(`>>> Entering finalHandler(e=${e})`);
     if (cmdKActive()) return
 
     // If this cell is in the EFP and the user's current interaction intent is
@@ -42,6 +44,7 @@ function useSelectedCellKeydownListener(
     }
 
     handler(e)
+	logger.debug(`<<< Exiting finalHandler(e=${e})`);
   }
 
   if (isClient) {

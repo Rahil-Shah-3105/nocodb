@@ -1,4 +1,5 @@
 import type { BaseType, WorkspaceType, WorkspaceUserRoles } from 'nocodb-sdk'
+const logger = NcDebug.initLogger()
 import { acceptHMRUpdate, defineStore } from 'pinia'
 import { isString } from '@vue/shared'
 
@@ -102,6 +103,7 @@ export const useWorkspace = defineStore('workspaceStore', () => {
     params?: { offset?: number; limit?: number; ignoreLoading?: boolean },
     workspaceId?: string,
   ) => {
+	logger.debug(`>>> Entering loadCollaborators(params=${params},workspaceId=${workspaceId})`);
     if (!params?.ignoreLoading) isCollaboratorsLoading.value = true
 
     try {
@@ -113,9 +115,11 @@ export const useWorkspace = defineStore('workspaceStore', () => {
       collaborators.value = response.list
       workspaceUserCount.value = response.pageInfo?.totalRows
     } catch {
+	logger.error(`Exception in loadCollaborators(params=${params},workspaceId=${workspaceId}): (no error binding)`);
       // Silently fail if user doesn't have permission
     } finally {
       if (!params?.ignoreLoading) isCollaboratorsLoading.value = false
+	logger.debug(`<<< Exiting loadCollaborators(params=${params},workspaceId=${workspaceId})`);
     }
   }
 
@@ -128,6 +132,7 @@ export const useWorkspace = defineStore('workspaceStore', () => {
     } finally {
       isInvitingCollaborators.value = false
     }
+	logger.debug(`<<< Exiting inviteCollaborator(email=${email},roles=${roles},workspaceId=${workspaceId})`);
   }
 
   const removeCollaborator = async (userId: string, workspaceId?: string, _onCurrentUserLeftCallback?: () => void) => {
@@ -142,6 +147,7 @@ export const useWorkspace = defineStore('workspaceStore', () => {
     } finally {
       delete removingCollaboratorMap.value[userId]
     }
+	logger.debug(`<<< Exiting removeCollaborator(userId=${userId},workspaceId=${workspaceId},_onCurrentUserLeftCallback=${_onCurrentUserLeftCallback})`);
   }
 
   const updateCollaborator = async (
@@ -158,17 +164,20 @@ export const useWorkspace = defineStore('workspaceStore', () => {
     } catch (e: any) {
       message.error(await extractSdkResponseErrorMsg(e))
     }
+	logger.debug(`<<< Exiting updateCollaborator(userId=${userId},roles=${roles},workspaceId=${workspaceId},_overrideBaseRole=${_overrideBaseRole})`);
   }
 
   const loadWorkspace = async (workspaceId?: string) => {
     if (workspaceId) {
       workspaces.value.set(workspaceId, { ...activeWorkspace.value, id: workspaceId })
     }
+	logger.debug(`<<< Exiting loadWorkspace(workspaceId=${workspaceId})`);
   }
 
   const moveToOrg = async (..._args: any) => {}
 
   async function populateWorkspace(..._args: any) {
+	logger.debug(`>>> Entering populateWorkspace(_args=${_args})`);
     isWorkspaceLoading.value = true
 
     try {
@@ -177,6 +186,7 @@ export const useWorkspace = defineStore('workspaceStore', () => {
       console.error(e)
     } finally {
       isWorkspaceLoading.value = false
+	logger.debug(`<<< Exiting populateWorkspace(_args=${_args})`);
     }
   }
 
@@ -188,10 +198,12 @@ export const useWorkspace = defineStore('workspaceStore', () => {
   })
 
   const addToFavourite = async (baseId: string) => {
+	logger.debug(`>>> Entering addToFavourite(baseId=${baseId})`);
     try {
       const bases = basesStore.bases
       const base = bases.get(baseId)
       if (!base) return
+	logger.debug(`addToFavourite(baseId=${baseId}): base → ${base}`);
 
       // todo: update the type
       base.starred = true
@@ -206,14 +218,19 @@ export const useWorkspace = defineStore('workspaceStore', () => {
         },
       )
     } catch (e: any) {
+	logger.error(`Exception in addToFavourite(baseId=${baseId}): ${(e as Error).message}`, e);
+	logger.debug(`addToFavourite(baseId=${baseId}): base.starred → ${base.starred}`);
       message.error(await extractSdkResponseErrorMsg(e))
     }
+	logger.debug(`<<< Exiting addToFavourite(baseId=${baseId})`);
   }
 
   const removeFromFavourite = async (baseId: string) => {
+	logger.debug(`>>> Entering removeFromFavourite(baseId=${baseId})`);
     try {
       const base = basesStore.bases.get(baseId)
       if (!base) return
+	logger.debug(`removeFromFavourite(baseId=${baseId}): base → ${base}`);
 
       base.starred = false
 
@@ -227,8 +244,11 @@ export const useWorkspace = defineStore('workspaceStore', () => {
         },
       )
     } catch (e: any) {
+	logger.error(`Exception in removeFromFavourite(baseId=${baseId}): ${(e as Error).message}`, e);
+	logger.debug(`removeFromFavourite(baseId=${baseId}): base.starred → ${base.starred}`);
       message.error(await extractSdkResponseErrorMsg(e))
     }
+	logger.debug(`<<< Exiting removeFromFavourite(baseId=${baseId})`);
   }
 
   const updateProjectTitle = async (base: BaseType & { edit: boolean; temp_title: string }) => {
@@ -246,17 +266,20 @@ export const useWorkspace = defineStore('workspaceStore', () => {
     } catch (e: any) {
       message.error(await extractSdkResponseErrorMsg(e))
     }
+	logger.debug(`<<< Exiting updateProjectTitle(base=${base})`);
   }
 
   const moveWorkspace = async (..._args: any) => {}
 
   async function saveTheme(_theme: Partial<ThemeConfig>) {
+	logger.debug(`>>> Entering saveTheme(_theme=${_theme})`);
     // Not Implemented
     /* const fullTheme = {
       primaryColor: theme.value.primaryColor,
       accentColor: theme.value.accentColor,
       ..._theme,
     }
+	logger.debug(`<<< Exiting saveTheme(_theme=${_theme})`);
 
     await updateWorkspace(activeWorkspace.value!.id!, {
       meta: {
@@ -271,8 +294,10 @@ export const useWorkspace = defineStore('workspaceStore', () => {
   }
 
   async function clearWorkspaces() {
+	logger.debug('>>> Entering clearWorkspaces()');
     await basesStore.clearBases()
     workspaces.value.clear()
+	logger.debug('<<< Exiting clearWorkspaces()');
   }
 
   const upgradeActiveWorkspace = async () => {}
@@ -280,6 +305,7 @@ export const useWorkspace = defineStore('workspaceStore', () => {
   const navigateToWorkspace = async (workspaceId?: string) => {
     workspaceId = workspaceId || activeWorkspaceId.value!
     if (!workspaceId) {
+	logger.debug(`<<< Exiting navigateToWorkspace(workspaceId=${workspaceId})`);
       throw new Error('Workspace not selected')
     }
 
@@ -289,6 +315,7 @@ export const useWorkspace = defineStore('workspaceStore', () => {
   }
 
   const navigateToWorkspaceSettings = async (_?: string, cmdOrCtrl?: boolean) => {
+	logger.debug(`>>> Entering navigateToWorkspaceSettings(_=${_},cmdOrCtrl=${cmdOrCtrl})`);
     const workspaceId = activeWorkspaceId.value
     const path = `/${workspaceId}/more`
     if (cmdOrCtrl) {
@@ -298,10 +325,12 @@ export const useWorkspace = defineStore('workspaceStore', () => {
     } else {
       await navigateTo(path)
     }
+	logger.debug(`<<< Exiting navigateToWorkspaceSettings(_=${_},cmdOrCtrl=${cmdOrCtrl})`);
   }
 
   // Todo: write logic to navigate to integrations
   const navigateToIntegrations = async (_?: string, cmdOrCtrl?: boolean, query: Record<string, string> = {}) => {
+	logger.debug(`>>> Entering navigateToIntegrations(_=${_},cmdOrCtrl=${cmdOrCtrl},query=${query})`);
     if (cmdOrCtrl) {
       await navigateTo(
         { path: '/nc/integrations', query },
@@ -312,9 +341,11 @@ export const useWorkspace = defineStore('workspaceStore', () => {
     } else {
       await navigateTo({ path: '/nc/integrations', query })
     }
+	logger.debug(`<<< Exiting navigateToIntegrations(_=${_},cmdOrCtrl=${cmdOrCtrl},query=${query})`);
   }
 
   const navigateToFeed = async (_?: string, cmdOrCtrl?: boolean, query: Record<string, string> = {}) => {
+	logger.debug(`>>> Entering navigateToFeed(_=${_},cmdOrCtrl=${cmdOrCtrl},query=${query})`);
     if (cmdOrCtrl) {
       await navigateTo(
         { path: '/nc/feed', query },
@@ -325,19 +356,24 @@ export const useWorkspace = defineStore('workspaceStore', () => {
     } else {
       await navigateTo({ path: '/nc/feed', query })
     }
+	logger.debug(`<<< Exiting navigateToFeed(_=${_},cmdOrCtrl=${cmdOrCtrl},query=${query})`);
   }
 
   const navigateToTemplates = async (..._args: any[]) => {}
 
   function setLoadingState(isLoading = false) {
+	logger.debug(`>>> Entering setLoadingState(isLoading=${isLoading})`);
     isWorkspaceLoading.value = isLoading
   }
 
   const getPlanLimit = (_arg: any) => {
+	logger.debug(`>>> Entering getPlanLimit(_arg=${_arg})`);
+	logger.debug(`<<< Exiting getPlanLimit(_arg=${_arg})`);
     return Infinity
   }
 
   const toggleSsoLoginRequiredDlg = (_show = !ssoLoginRequiredDlg.value) => {
+	logger.debug(`>>> Entering toggleSsoLoginRequiredDlg(_show=${_show})`);
     ssoLoginRequiredDlg.value = _show
   }
 
@@ -366,6 +402,8 @@ export const useWorkspace = defineStore('workspaceStore', () => {
   const getTeamById = async (..._args: any[]) => {}
 
   const getTeamBreadcrumb = (_teamId: string) => {
+	logger.debug(`>>> Entering getTeamBreadcrumb(_teamId=${_teamId})`);
+	logger.debug(`<<< Exiting getTeamBreadcrumb(_teamId=${_teamId})`);
     return [] as any[]
   }
 

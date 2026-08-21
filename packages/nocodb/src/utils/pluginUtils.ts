@@ -1,8 +1,11 @@
 import path from 'path';
 import os from 'os';
 import type fs from 'fs';
+const logger = new Logger('CacheMgr');
 
 export function generateTempFilePath() {
+logger.debug('>>> Entering generateTempFilePath()');
+logger.debug('<<< Exiting generateTempFilePath()');
   return path.join(os.tmpdir(), 'temp.txt');
 }
 

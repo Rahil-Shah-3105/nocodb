@@ -39,6 +39,7 @@ const layout = {
 const addSetting = () => pluginFormData.value.push({})
 
 const saveSettings = async () => {
+console.debug('>>> Entering saveSettings()');
   loadingAction.value = Action.Save
 
   try {
@@ -53,13 +54,16 @@ const saveSettings = async () => {
     // Plugin settings saved successfully
     message.success(plugin.value?.formDetails.msgOnInstall || t('msg.success.pluginSettingsSaved'))
   } catch (e: any) {
+	console.error('Exception in saveSettings():', (e as Error).message, e);
     message.error(await extractSdkResponseErrorMsg(e))
   } finally {
     loadingAction.value = null
   }
+console.debug('<<< Exiting saveSettings()');
 }
 
 const testSettings = async () => {
+console.debug('>>> Entering testSettings()');
   loadingAction.value = Action.Test
 
   try {
@@ -79,13 +83,16 @@ const testSettings = async () => {
       }
     }
   } catch (e: any) {
+	console.error('Exception in testSettings():', (e as Error).message, e);
     message.error(await extractSdkResponseErrorMsg(e))
   } finally {
     loadingAction.value = null
   }
+console.debug('<<< Exiting testSettings()');
 }
 
 const doAction = async (action: Action) => {
+console.debug(`>>> Entering doAction(action=${action})`);
   switch (action) {
     case Action.Save:
       await saveSettings()
@@ -97,17 +104,22 @@ const doAction = async (action: Action) => {
       // noop
       break
   }
+console.debug(`<<< Exiting doAction(action=${action})`);
 }
 
 const readPluginDetails = async () => {
+console.debug('>>> Entering readPluginDetails()');
   try {
     isLoading.value = true
 
     const res = await $api.plugin.read(id)
     const formDetails = JSON.parse(res.input_schema ?? '{}')
     const emptyParsedInput = formDetails.array ? [{}] : {}
+	console.debug(`readPluginDetails(): res → ${res}`);
+	console.debug(`readPluginDetails(): formDetails → ${formDetails}`);
     const parsedInput = typeof res.input === 'string' ? JSON.parse(res.input) : emptyParsedInput
 
+	console.debug(`readPluginDetails(): parsedInput → ${parsedInput}`);
     // the type of 'secure' was XcType.SingleLineText in 0.0.1
     // and it has been changed to XcType.Checkbox, since 0.0.2
     // hence, change the text value to boolean here
@@ -122,6 +134,7 @@ const readPluginDetails = async () => {
   } finally {
     isLoading.value = false
   }
+console.debug('<<< Exiting readPluginDetails()');
 }
 
 const deleteFormRow = (index: number) => pluginFormData.value.splice(index, 1)

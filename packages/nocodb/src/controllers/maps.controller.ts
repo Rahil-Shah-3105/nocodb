@@ -1,3 +1,4 @@
+const logger = new Logger('CacheMgr');
 import {
   Body,
   Controller,
@@ -28,6 +29,8 @@ export class MapsController {
     @TenantContext() context: NcContext,
     @Param('mapViewId') mapViewId: string,
   ) {
+	logger.debug(`>>> Entering mapViewGet(context=${context},mapViewId=${mapViewId})`);
+	logger.debug(`<<< Exiting mapViewGet(context=${context},mapViewId=${mapViewId})`);
     return await this.mapsService.mapViewGet(context, { mapViewId });
   }
 
@@ -43,12 +46,15 @@ export class MapsController {
     @Body() body: ViewCreateReqType,
     @Req() req: NcRequest,
   ) {
+	logger.debug(`>>> Entering mapViewCreate(context=${context},tableId=${tableId},body=${body},req=${req})`);
     const view = await this.mapsService.mapViewCreate(context, {
       tableId,
       map: body,
       user: req.user,
       req,
     });
+	logger.debug(`mapViewCreate(context=${context},tableId=${tableId},body=${body},req=${req}): view → ${view}`);
+	logger.debug(`<<< Exiting mapViewCreate(context=${context},tableId=${tableId},body=${body},req=${req})`);
     return view;
   }
 
@@ -61,6 +67,8 @@ export class MapsController {
 
     @Req() req: NcRequest,
   ) {
+	logger.debug(`>>> Entering mapViewUpdate(context=${context},mapViewId=${mapViewId},body=${body},req=${req})`);
+	logger.debug(`<<< Exiting mapViewUpdate(context=${context},mapViewId=${mapViewId},body=${body},req=${req})`);
     return await this.mapsService.mapViewUpdate(context, {
       mapViewId: mapViewId,
       map: body,

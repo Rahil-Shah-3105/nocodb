@@ -9,6 +9,7 @@ import type { FilterOptions } from '~/db/field-handler/field-handler.interface';
 import type { IBaseModelSqlV2 } from '~/db/IBaseModelSqlV2';
 import type { MetaService } from '~/meta/meta.service';
 import type { Column, Filter } from '~/models';
+const logger = new Logger('CacheMgr');
 import { DateTimeGeneralHandler } from '~/db/field-handler/handlers/date-time/date-time.general.handler';
 import { NcError } from '~/helpers/catchError';
 
@@ -34,6 +35,7 @@ export class DateGeneralHandler extends DateTimeGeneralHandler {
       params.value === null ||
       params.value === ''
     ) {
+	logger.debug(`>>> Entering parseUserInput(params=${params})`);
       return { value: params.value };
     }
 
@@ -70,11 +72,13 @@ export class DateGeneralHandler extends DateTimeGeneralHandler {
     // stored as-is would become "2026-04-22" when read back on a UTC server)
     if (typeof params.value === 'string') {
       const dateMatch = params.value.match(/^\d{4}-\d{2}-\d{2}/);
+	logger.debug(`parseUserInput(params=${params}): dateMatch → ${dateMatch}`);
       if (dateMatch) {
         return { value: dateMatch[0] };
       }
     }
 
+	logger.debug(`<<< Exiting parseUserInput(params=${params})`);
     return { value: params.value };
   }
 
@@ -96,12 +100,14 @@ export class DateGeneralHandler extends DateTimeGeneralHandler {
     { knex }: { knex: CustomKnex; filter: Filter; column: Column },
     _options: FilterOptions,
   ) {
+	logger.debug(`>>> Entering comparisonBetween(_options=${_options})`);
     dateHandlerDebug(
       'comparisonBetween ' +
         anchorDate.format(this.dateValueFormat) +
         ' - ' +
         rangeDate.format(this.dateValueFormat),
     );
+	logger.debug(`<<< Exiting comparisonBetween(_options=${_options})`);
     qb.where(
       knex.raw('?? between ? and ?', [
         sourceField,
@@ -126,6 +132,7 @@ export class DateGeneralHandler extends DateTimeGeneralHandler {
     { knex }: { knex: CustomKnex; filter: Filter; column: Column },
     _options: FilterOptions,
   ) {
+	logger.debug(`>>> Entering comparisonOp(_options=${_options})`);
     dateHandlerDebug('comparisonOp ' + val.format(this.dateValueFormat));
     qb.where(
       knex.raw(`?? ${comparisonOp} ?`, [
@@ -133,9 +140,11 @@ export class DateGeneralHandler extends DateTimeGeneralHandler {
         val.format(this.dateValueFormat),
       ]),
     );
+	logger.debug(`<<< Exiting comparisonOp(_options=${_options})`);
   }
 
   filterByOperation(operation: string) {
+	logger.debug(`>>> Entering filterByOperation(operation=${operation})`);
     async function applyFilter(
       args: {
         sourceField: string | Knex.QueryBuilder | Knex.RawBuilder;
@@ -159,6 +168,7 @@ export class DateGeneralHandler extends DateTimeGeneralHandler {
           ' anchorDate ' +
           anchorDate.format(this.dateValueFormat),
       );
+	logger.debug(`filterByOperation(operation=${operation}): anchorDate → ${anchorDate}`);
       return {
         rootApply: undefined,
         clause: (qb: Knex.QueryBuilder) => {
@@ -177,6 +187,7 @@ export class DateGeneralHandler extends DateTimeGeneralHandler {
         },
       };
     }
+	logger.debug(`<<< Exiting filterByOperation(operation=${operation})`);
     return applyFilter.bind(this);
   }
 
@@ -188,6 +199,8 @@ export class DateGeneralHandler extends DateTimeGeneralHandler {
     rootArgs: { knex: CustomKnex; filter: Filter; column: Column },
     _options: FilterOptions,
   ): Promise<{ rootApply: any; clause: (qb: Knex.QueryBuilder) => void }> {
+	logger.debug(`>>> Entering filterEq(args=${args},rootArgs=${rootArgs},_options=${_options})`);
+	logger.debug(`<<< Exiting filterEq(args=${args},rootArgs=${rootArgs},_options=${_options})`);
     return this.filterByOperation('=')(args, rootArgs, _options);
   }
 
@@ -215,7 +228,9 @@ export class DateGeneralHandler extends DateTimeGeneralHandler {
     return {
       rootApply: undefined,
       clause: (qb: Knex.QueryBuilder) => {
+		logger.debug(`>>> Entering filterNeq(args=${args},rootArgs=${rootArgs},_options=${_options})`);
         // is earlier than anchor date
+		logger.debug(`<<< Exiting filterNeq(args=${args},rootArgs=${rootArgs},_options=${_options})`);
         // or later than range date
         // or null
         qb.where((nestedQb) => {
@@ -238,6 +253,8 @@ export class DateGeneralHandler extends DateTimeGeneralHandler {
     rootArgs: { knex: CustomKnex; filter: Filter; column: Column },
     _options: FilterOptions,
   ): Promise<{ rootApply: any; clause: (qb: Knex.QueryBuilder) => void }> {
+	logger.debug(`>>> Entering filterGt(args=${args},rootArgs=${rootArgs},_options=${_options})`);
+	logger.debug(`<<< Exiting filterGt(args=${args},rootArgs=${rootArgs},_options=${_options})`);
     return this.filterByOperation('>')(args, rootArgs, _options);
   }
 
@@ -249,6 +266,8 @@ export class DateGeneralHandler extends DateTimeGeneralHandler {
     rootArgs: { knex: CustomKnex; filter: Filter; column: Column },
     _options: FilterOptions,
   ): Promise<{ rootApply: any; clause: (qb: Knex.QueryBuilder) => void }> {
+	logger.debug(`>>> Entering filterGte(args=${args},rootArgs=${rootArgs},_options=${_options})`);
+	logger.debug(`<<< Exiting filterGte(args=${args},rootArgs=${rootArgs},_options=${_options})`);
     return this.filterByOperation('>=')(args, rootArgs, _options);
   }
 
@@ -260,6 +279,8 @@ export class DateGeneralHandler extends DateTimeGeneralHandler {
     rootArgs: { knex: CustomKnex; filter: Filter; column: Column },
     _options: FilterOptions,
   ): Promise<{ rootApply: any; clause: (qb: Knex.QueryBuilder) => void }> {
+	logger.debug(`>>> Entering filterLt(args=${args},rootArgs=${rootArgs},_options=${_options})`);
+	logger.debug(`<<< Exiting filterLt(args=${args},rootArgs=${rootArgs},_options=${_options})`);
     return this.filterByOperation('<')(args, rootArgs, _options);
   }
 
@@ -271,6 +292,8 @@ export class DateGeneralHandler extends DateTimeGeneralHandler {
     rootArgs: { knex: CustomKnex; filter: Filter; column: Column },
     _options: FilterOptions,
   ): Promise<{ rootApply: any; clause: (qb: Knex.QueryBuilder) => void }> {
+	logger.debug(`>>> Entering filterLte(args=${args},rootArgs=${rootArgs},_options=${_options})`);
+	logger.debug(`<<< Exiting filterLte(args=${args},rootArgs=${rootArgs},_options=${_options})`);
     return this.filterByOperation('<=')(args, rootArgs, _options);
   }
 }

@@ -81,7 +81,9 @@ onClickOutside(
 )
 
 const handleChatToggle = () => {
+console.debug('>>> Entering handleChatToggle()');
   toggleChatPanel()
+console.debug('<<< Exiting handleChatToggle()');
 }
 
 const isBaseOpen = computed(() => {
@@ -101,20 +103,25 @@ const isBaseListModalOpen = ref(false)
 const hasAvailableBases = computed(() => !!basesList.value?.length)
 
 const getBasePath = () => {
+console.debug('>>> Entering getBasePath()');
   const wsId = route.value.params.typeOrId || activeWorkspaceId.value
   const baseId = route.value.params.baseId
   if (baseId) return `/${wsId}/${baseId}`
 
   const lastVisitedBaseId = ncLastVisitedBase().get()
   const resolvedBase = basesList.value?.find((b) => b.id === lastVisitedBaseId) || basesList.value?.[0]
+console.debug(`getBasePath(): lastVisitedBaseId → ${lastVisitedBaseId}`);
+console.debug(`getBasePath(): resolvedBase → ${resolvedBase}`);
   return resolvedBase?.id ? `/${wsId}/${resolvedBase.id}` : ''
 }
 
 const onTabClick = async (tabKey: string) => {
+console.debug(`>>> Entering onTabClick(tabKey=${tabKey})`);
   if (isChatFullScreen.value) isChatFullScreen.value = false
 
   if (tabKey === 'settings') {
     activeSidebarTab.value = 'settings'
+	logger.debug(`onTabClick(tabKey=${tabKey}): activeSidebarTab.value → ${activeSidebarTab.value}`);
     if (isBaseOpen.value) {
       navigateTo(`${getBasePath()}/settings`)
     } else {
@@ -126,6 +133,7 @@ const onTabClick = async (tabKey: string) => {
 
   const basePath = getBasePath()
   if (!basePath) return
+console.debug(`onTabClick(tabKey=${tabKey}): basePath → ${basePath}`);
 
   if (tabKey === 'workflows') {
     await navigateTo(`${basePath}/workflows`)
@@ -141,20 +149,24 @@ const onTabClick = async (tabKey: string) => {
   }
 
   activeSidebarTab.value = tabKey as typeof activeSidebarTab.value
+console.debug(`<<< Exiting onTabClick(tabKey=${tabKey})`);
 }
 
 const navigateToProjectPage = () => {
+console.debug('>>> Entering navigateToProjectPage()');
   if (route.value.name?.toString().startsWith('index-typeOrId-baseId-')) {
     return
   }
 
   const lastVisitedBase = ncLastVisitedBase().get()
 
+console.debug(`navigateToProjectPage(): lastVisitedBase → ${lastVisitedBase}`);
   const baseToNavigate = lastVisitedBase
     ? basesList.value?.find((b) => b.id === lastVisitedBase) ?? basesList.value[0]
     : basesList.value[0]
 
   navigateToProject({ workspaceId: isEeUI ? activeWorkspaceId.value : undefined, baseId: baseToNavigate?.id })
+console.debug('<<< Exiting navigateToProjectPage()');
 }
 
 // ── Main nav items (same as Rail.vue) ──
@@ -216,6 +228,7 @@ const MAX_SCALE = 1.6
 const MIN_SCALE = 1.0
 
 const setItemRef = (key: string, el: any) => {
+console.debug(`>>> Entering setItemRef(key=${key},el=${el})`);
   if (!el) return
 
   let htmlEl = el?.$el ?? el
@@ -225,26 +238,33 @@ const setItemRef = (key: string, el: any) => {
   if (htmlEl instanceof HTMLElement) {
     itemRefs.value.set(key, htmlEl)
   }
+console.debug(`<<< Exiting setItemRef(key=${key},el=${el})`);
 }
 
 const getScale = (key: string) => {
+console.debug(`>>> Entering getScale(key=${key})`);
+console.debug(`<<< Exiting getScale(key=${key})`);
   return itemScales.value.get(key) ?? MIN_SCALE
 }
 
 const { isRtl } = useRtl()
 
 const getMagnifyStyle = (key: string) => {
+console.debug(`>>> Entering getMagnifyStyle(key=${key})`);
   const scale = getScale(key)
   const margin = ((scale - 1) * 48) / 2
+console.debug(`getMagnifyStyle(key=${key}): scale → ${scale}`);
   return {
     transform: `scale(${scale})`,
     transformOrigin: isRtl.value ? 'right center' : 'left center',
     marginTop: `${margin}px`,
     marginBottom: `${margin}px`,
   }
+console.debug(`getMagnifyStyle(key=${key}): margin → ${margin}`);
 }
 
 const calculateScales = () => {
+console.debug('>>> Entering calculateScales()');
   if (mouseY.value === null || !isHovering.value) {
     itemScales.value = new Map()
     return
@@ -252,6 +272,7 @@ const calculateScales = () => {
 
   const newScales = new Map<string, number>()
 
+console.debug(`calculateScales(): newScales → ${newScales}`);
   itemRefs.value.forEach((el, key) => {
     if (!el || !ncIsFunction(el.getBoundingClientRect)) {
       newScales.set(key, MIN_SCALE)
@@ -272,12 +293,14 @@ const calculateScales = () => {
 }
 
 const onMouseMove = (e: MouseEvent) => {
+console.debug(`>>> Entering onMouseMove(e=${e})`);
   mouseY.value = e.clientY
   isHovering.value = true
   requestAnimationFrame(calculateScales)
 }
 
 const onMouseLeave = () => {
+console.debug('>>> Entering onMouseLeave()');
   mouseY.value = null
   isHovering.value = false
   calculateScales()
@@ -328,11 +351,13 @@ useEventListener(document, 'keydown', (e: KeyboardEvent) => {
 })
 
 const handleOpenBookmarkPanel = () => {
+console.debug('>>> Entering handleOpenBookmarkPanel()');
   if (isEEFeatureBlocked.value) {
     showUpgradeToUseBookmarks({ triggerSource: 'minisidebar-bookmarks' })
   } else {
     isBookmarksFlyoutOpen.value = !isBookmarksFlyoutOpen.value
   }
+console.debug('<<< Exiting handleOpenBookmarkPanel()');
 }
 </script>
 

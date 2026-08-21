@@ -1,6 +1,7 @@
 import { nanoid } from 'nanoid';
 import type { NcContext } from '~/interface/config';
 import Noco from '~/Noco';
+const logger = new Logger('CacheMgr');
 import { MetaTable } from '~/utils/globals';
 
 export interface IntegrationLinkType {
@@ -23,10 +24,14 @@ export default class IntegrationLink implements IntegrationLinkType {
   updated_at?: string;
 
   constructor(body: Partial<IntegrationLinkType>) {
+	logger.debug(`>>> Entering constructor(body=${body})`);
     Object.assign(this, body);
+	logger.debug(`<<< Exiting constructor(body=${body})`);
   }
 
   private static getKnex(ncMeta = Noco.ncMeta) {
+	logger.debug(`>>> Entering getKnex(ncMeta=${ncMeta})`);
+	logger.debug(`<<< Exiting getKnex(ncMeta=${ncMeta})`);
     return ncMeta.knex ?? Noco.ncMeta.knex;
   }
 
@@ -38,7 +43,9 @@ export default class IntegrationLink implements IntegrationLinkType {
     body: Partial<IntegrationLinkType>,
     _ncMeta = Noco.ncMeta,
   ): Promise<IntegrationLink> {
+	logger.debug(`>>> Entering insert(_context=${_context},body=${body},_ncMeta=${_ncMeta})`);
     const id = `il_${nanoid(14)}`;
+	logger.debug(`insert(_context=${_context},body=${body},_ncMeta=${_ncMeta}): id → ${id}`);
 
     const insertObj = {
       id,
@@ -50,6 +57,7 @@ export default class IntegrationLink implements IntegrationLinkType {
 
     await this.getKnex(_ncMeta)(MetaTable.INTEGRATION_LINKS).insert(insertObj);
 
+	logger.debug(`<<< Exiting insert(_context=${_context},body=${body},_ncMeta=${_ncMeta})`);
     return new IntegrationLink(insertObj);
   }
 
@@ -76,11 +84,14 @@ export default class IntegrationLink implements IntegrationLinkType {
     integrationId: string,
     _ncMeta = Noco.ncMeta,
   ): Promise<IntegrationLink[]> {
+	logger.debug(`>>> Entering listByIntegration(context=${context},integrationId=${integrationId},_ncMeta=${_ncMeta})`);
     const data = await this.getKnex(_ncMeta)(MetaTable.INTEGRATION_LINKS).where(
       'fk_integration_id',
       integrationId,
     );
 
+	logger.debug(`listByIntegration(context=${context},integrationId=${integrationId},_ncMeta=${_ncMeta}): data → ${data}`);
+	logger.debug(`<<< Exiting listByIntegration(context=${context},integrationId=${integrationId},_ncMeta=${_ncMeta})`);
     return data.map((d) => new IntegrationLink(d));
   }
 
@@ -92,11 +103,14 @@ export default class IntegrationLink implements IntegrationLinkType {
     baseId: string,
     _ncMeta = Noco.ncMeta,
   ): Promise<IntegrationLink[]> {
+	logger.debug(`>>> Entering listByBase(context=${context},baseId=${baseId},_ncMeta=${_ncMeta})`);
     const data = await this.getKnex(_ncMeta)(MetaTable.INTEGRATION_LINKS).where(
       'base_id',
       baseId,
     );
 
+	logger.debug(`listByBase(context=${context},baseId=${baseId},_ncMeta=${_ncMeta}): data → ${data}`);
+	logger.debug(`<<< Exiting listByBase(context=${context},baseId=${baseId},_ncMeta=${_ncMeta})`);
     return data.map((d) => new IntegrationLink(d));
   }
 
@@ -119,9 +133,11 @@ export default class IntegrationLink implements IntegrationLinkType {
   ): Promise<boolean> {
     // If caller already knows is_restricted, use it directly
     if (param.is_restricted === false) {
+	logger.debug(`>>> Entering isAvailable(context=${context},param=${param},ncMeta=${ncMeta})`);
       return true;
     }
 
+	const startTime: number = Date.now();
     const knex = this.getKnex(ncMeta);
     const link = await knex(MetaTable.INTEGRATION_LINKS)
       .where({
@@ -130,6 +146,8 @@ export default class IntegrationLink implements IntegrationLinkType {
       })
       .first();
 
+	logger.info(`isAvailable(context,param,ncMeta)=${context},${param},${ncMeta}: database operation took ${Date.now() - startTime} ms`);
+	logger.debug(`<<< Exiting isAvailable(context=${context},param=${param},ncMeta=${ncMeta})`);
     return !!link;
   }
 
@@ -142,7 +160,9 @@ export default class IntegrationLink implements IntegrationLinkType {
     baseId: string,
     _ncMeta = Noco.ncMeta,
   ): Promise<boolean> {
+	logger.debug(`>>> Entering deleteByIntegrationAndBase(context=${context},integrationId=${integrationId},baseId=${baseId},_ncMeta=${_ncMeta})`);
     const knex = this.getKnex(_ncMeta);
+	logger.debug(`deleteByIntegrationAndBase(context=${context},integrationId=${integrationId},baseId=${baseId},_ncMeta=${_ncMeta}): knex → ${knex}`);
     const link = await knex(MetaTable.INTEGRATION_LINKS)
       .where({
         fk_integration_id: integrationId,
@@ -152,8 +172,10 @@ export default class IntegrationLink implements IntegrationLinkType {
 
     if (!link) return false;
 
+	logger.debug(`deleteByIntegrationAndBase(context=${context},integrationId=${integrationId},baseId=${baseId},_ncMeta=${_ncMeta}): link → ${link}`);
     await knex(MetaTable.INTEGRATION_LINKS).where('id', link.id).del();
 
+	logger.debug(`<<< Exiting deleteByIntegrationAndBase(context=${context},integrationId=${integrationId},baseId=${baseId},_ncMeta=${_ncMeta})`);
     return true;
   }
 
@@ -165,9 +187,11 @@ export default class IntegrationLink implements IntegrationLinkType {
     integrationId: string,
     _ncMeta = Noco.ncMeta,
   ): Promise<void> {
+	logger.debug(`>>> Entering deleteByIntegration(context=${context},integrationId=${integrationId},_ncMeta=${_ncMeta})`);
     await this.getKnex(_ncMeta)(MetaTable.INTEGRATION_LINKS)
       .where('fk_integration_id', integrationId)
       .del();
+	logger.debug(`<<< Exiting deleteByIntegration(context=${context},integrationId=${integrationId},_ncMeta=${_ncMeta})`);
   }
 
   /**
@@ -178,9 +202,11 @@ export default class IntegrationLink implements IntegrationLinkType {
     baseId: string,
     _ncMeta = Noco.ncMeta,
   ): Promise<void> {
+	logger.debug(`>>> Entering deleteByBase(context=${context},baseId=${baseId},_ncMeta=${_ncMeta})`);
     await this.getKnex(_ncMeta)(MetaTable.INTEGRATION_LINKS)
       .where('base_id', baseId)
       .del();
+	logger.debug(`<<< Exiting deleteByBase(context=${context},baseId=${baseId},_ncMeta=${_ncMeta})`);
   }
 
   /**
@@ -201,6 +227,7 @@ export default class IntegrationLink implements IntegrationLinkType {
 
     // Insert new links
     for (const baseId of param.baseIds) {
+	logger.debug(`>>> Entering replaceLinksForIntegration(context=${context},param=${param},ncMeta=${ncMeta})`);
       await this.insert(
         context,
         {
@@ -211,6 +238,7 @@ export default class IntegrationLink implements IntegrationLinkType {
         },
         ncMeta,
       );
+		logger.debug(`<<< Exiting replaceLinksForIntegration(context=${context},param=${param},ncMeta=${ncMeta})`);
     }
   }
 }

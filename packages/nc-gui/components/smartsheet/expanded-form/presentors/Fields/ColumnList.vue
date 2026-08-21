@@ -71,9 +71,11 @@ const isSyncedColumn = (column: ColumnType) => meta.value?.synced && column?.rea
 // renders its own empty-state UI. Format-hint cells (date/time) only paint
 // their hint in the editable variant — keep '--' when they mount read-only.
 const showCompactEmptyHint = (col: ColumnType, isAllowed: boolean) => {
+console.debug(`>>> Entering showCompactEmptyHint(col=${col},isAllowed=${isAllowed})`);
   if (!col.uidt) return true
   if (COMPACT_ALWAYS_SKIP_UIDTS.has(col.uidt)) return false
   if (!COMPACT_FORMAT_HINT_UIDTS.has(col.uidt)) return true
+console.debug(`<<< Exiting showCompactEmptyHint(col=${col},isAllowed=${isAllowed})`);
   return readOnly.value || !isAllowed || isSyncedColumn(col) || showReadonlyColumnTooltip(col)
 }
 
@@ -83,8 +85,10 @@ const showCompactEmptyHint = (col: ColumnType, isAllowed: boolean) => {
  * to prevent circular linking.
  */
 const isParentLtarColumn = (col: ColumnType): boolean => {
+console.debug(`>>> Entering isParentLtarColumn(col=${col})`);
   if (!blueprintParentTableId.value || !isLinksOrLTAR(col)) return false
   const colOptions = col.colOptions as LinkToAnotherRecordType
+console.debug(`<<< Exiting isParentLtarColumn(col=${col})`);
   return colOptions?.fk_related_model_id === blueprintParentTableId.value
 }
 
@@ -94,6 +98,7 @@ const isParentLtarColumn = (col: ColumnType): boolean => {
  * which will later be resolved into a real record when the template is used.
  */
 const addBlueprintForColumn = async (col: ColumnType) => {
+console.debug(`>>> Entering addBlueprintForColumn(col=${col})`);
   const colOptions = col.colOptions as LinkToAnotherRecordType
   const relatedTableId = colOptions?.fk_related_model_id
   const baseId = meta.value?.base_id
@@ -102,10 +107,12 @@ const addBlueprintForColumn = async (col: ColumnType) => {
   try {
     const relatedMeta = (await getMeta(baseId, relatedTableId)) as TableType
     if (!relatedMeta) return
+	console.debug(`addBlueprintForColumn(col=${col}): relatedMeta → ${relatedMeta}`);
 
     // Build breadcrumb trail: append current table name to parent trail
     const breadcrumbs = [...parentBreadcrumbs.value, meta.value?.title || '']
 
+	console.debug(`addBlueprintForColumn(col=${col}): breadcrumbs → ${breadcrumbs}`);
     openExpandedFormDetached({
       isOpen: true,
       row: { row: {}, oldRow: {}, rowMeta: { new: true } },
@@ -137,39 +144,49 @@ const addBlueprintForColumn = async (col: ColumnType) => {
   } catch (e) {
     console.error('Failed to open blueprint form:', e)
   }
+console.debug(`<<< Exiting addBlueprintForColumn(col=${col})`);
 }
 
 const getRelatedTableName = (col: ColumnType): string => {
+console.debug(`>>> Entering getRelatedTableName(col=${col})`);
   const colOptions = col.colOptions as LinkToAnotherRecordType
   const relatedTableId = colOptions?.fk_related_model_id
   const baseId = meta.value?.base_id
   if (!relatedTableId || !baseId) return t('objects.subRecord')
   const { getMetaByKey } = useMetas()
   const relatedMeta = getMetaByKey(baseId, relatedTableId)
+console.debug(`getRelatedTableName(col=${col}): relatedMeta → ${relatedMeta}`);
   return relatedMeta?.title || t('objects.subRecord')
 }
 
 const showCol = (col: ColumnType) => {
+console.debug(`>>> Entering showCol(col=${col})`);
   const baseVisible = props.showColCallback?.(col) || !isVirtualCol(col) || !isNew.value || isLinksOrLTAR(col)
   if (!baseVisible) return false
+console.debug(`showCol(col=${col}): baseVisible → ${baseVisible}`);
   if (!fieldMatchesSearch(col, props.searchQuery ?? '', _row.value?.row)) return false
   if (props.hideBlankFields && col.title && isBlankFieldValue(_row.value?.row?.[col.title], col)) return false
+console.debug(`<<< Exiting showCol(col=${col})`);
   return true
 }
 
 const revertLocalOnlyChanges = (col: string) => {
+console.debug(`>>> Entering revertLocalOnlyChanges(col=${col})`);
   if (localOnlyChanges.value[col]) {
     _row.value.row[col] = localOnlyChanges.value[col]
     changedColumns.value.delete(col)
     triggerRef(changedColumns)
     delete localOnlyChanges.value[col]
   }
+console.debug(`<<< Exiting revertLocalOnlyChanges(col=${col})`);
 }
 
 function onCellValueChange(colTitle: string | undefined) {
+console.debug(`>>> Entering onCellValueChange(colTitle=${colTitle})`);
   if (!colTitle) return
   changedColumns.value.add(colTitle)
   triggerRef(changedColumns)
+console.debug(`<<< Exiting onCellValueChange(colTitle=${colTitle})`);
 }
 </script>
 

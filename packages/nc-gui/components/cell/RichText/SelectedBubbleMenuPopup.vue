@@ -45,21 +45,28 @@ watchDebounced(
 )
 
 const handleEditorMouseDown = (e: MouseEvent) => {
+console.debug(`>>> Entering handleEditorMouseDown(e=${e})`);
   const domsInEvent = document.elementsFromPoint(e.clientX, e.clientY) as HTMLElement[]
   const isBubble = domsInEvent.some((dom) => dom?.classList?.contains('bubble-menu'))
   if (isBubble || isSelectAllShortcut.value) {
+console.debug(`handleEditorMouseDown(e=${e}): domsInEvent → ${domsInEvent}`);
+console.debug(`handleEditorMouseDown(e=${e}): isBubble → ${isBubble}`);
     isSelectAllShortcut.value = false
     return
   }
 
   const pageContent = document.querySelector('.nc-textarea-rich-editor')
   pageContent?.classList.add('bubble-menu-hidden')
+console.debug(`handleEditorMouseDown(e=${e}): pageContent → ${pageContent}`);
 }
 
 const handleEditorMouseUp = (e: MouseEvent) => {
+console.debug(`>>> Entering handleEditorMouseUp(e=${e})`);
   const domsInEvent = document.elementsFromPoint(e.clientX, e.clientY) as HTMLElement[]
   const isBubble = domsInEvent.some((dom) => dom?.classList?.contains('bubble-menu'))
 
+console.debug(`handleEditorMouseUp(e=${e}): domsInEvent → ${domsInEvent}`);
+console.debug(`handleEditorMouseUp(e=${e}): isBubble → ${isBubble}`);
   if (isBubble || isSelectAllShortcut.value) {
     isSelectAllShortcut.value = false
     return
@@ -69,6 +76,7 @@ const handleEditorMouseUp = (e: MouseEvent) => {
     const pageContent = document.querySelector('.nc-textarea-rich-editor')
     pageContent?.classList.remove('bubble-menu-hidden')
   }, 100)
+console.debug(`<<< Exiting handleEditorMouseUp(e=${e})`);
 }
 
 useEventListener('keydown', (e: KeyboardEvent) => {

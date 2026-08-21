@@ -1,3 +1,4 @@
+const logger = NcDebug.initLogger()
 export function getSafe2DContext<T extends HTMLCanvasElement | OffscreenCanvas>(
   canvas: T,
   throwError = false,
@@ -79,8 +80,10 @@ export function patchContext<T extends CanvasRenderingContext2D | OffscreenCanva
   // -----------------------------
   if (typeof ctx.resetTransform !== 'function') {
     ctx.resetTransform = function () {
+	logger.debug('>>> Entering function()');
       this.setTransform(1, 0, 0, 1, 0, 0)
     }
+	logger.debug('<<< Exiting function()');
   }
 
   // -----------------------------

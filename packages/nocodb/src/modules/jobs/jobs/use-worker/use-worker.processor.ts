@@ -26,6 +26,7 @@ export class UseWorkerProcessor {
       args: any[];
     }>,
   ) {
+	logger.debug(`>>> Entering job(job=${job})`);
     const { service, method, args } = job.data;
 
     const processor = this.serviceMap[service];
@@ -48,6 +49,7 @@ export class UseWorkerProcessor {
 
     // Use __original to bypass @Pollable/@UseWorker decorator and call the real method
     const fn = target.__original || target;
+	logger.debug(`<<< Exiting job(job=${job})`);
     return fn.apply(processor, args);
   }
 }

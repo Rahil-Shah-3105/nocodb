@@ -1,3 +1,4 @@
+const logger = new Logger('CacheMgr');
 import { NcBaseErrorv2, NcErrorType } from 'nocodb-sdk';
 
 export type DBErrorExtractResult =
@@ -40,11 +41,13 @@ export enum DBError {
 export function isTransientError(error: any): boolean {
   // 1. Check for NcBaseErrorv2 with specific transient error types
   if (error instanceof NcBaseErrorv2) {
+	logger.debug(`>>> Entering isTransientError(error=${error})`);
     const transientErrorTypes = [
       NcErrorType.ERR_EXTERNAL_DATA_SOURCE_TIMEOUT,
       NcErrorType.ERR_DATABASE_OP_FAILED,
     ];
     if (transientErrorTypes.includes(error.error)) {
+	logger.debug(`<<< Exiting isTransientError(error=${error})`);
       return true;
     }
   }
@@ -70,6 +73,7 @@ export function isTransientError(error: any): boolean {
   // 3. Check for database-specific timeout/connection errors
   if (error?.code) {
     const code = String(error.code);
+	logger.debug(`isTransientError(error=${error}): code → ${code}`);
 
     // PostgreSQL errors
     if (code.startsWith('08')) return true; // Class 08: Connection Exception
@@ -130,6 +134,7 @@ export function isTransientError(error: any): boolean {
       ? Number(code.slice(4))
       : undefined;
     if (oraNum !== undefined) {
+	logger.debug(`isTransientError(error=${error}): oraNum → ${oraNum}`);
       const oracleTransientNums = new Set([
         18, // maximum number of sessions exceeded
         28, // your session has been killed
@@ -148,6 +153,7 @@ export function isTransientError(error: any): boolean {
         12541, // TNS: no listener
       ]);
       if (oracleTransientNums.has(oraNum)) return true;
+	logger.debug(`isTransientError(error=${error}): oracleTransientNums → ${oracleTransientNums}`);
     }
   }
 
@@ -172,6 +178,7 @@ export function isTransientError(error: any): boolean {
       49920, // Cannot process request — too many operations
     ]);
     if (mssqlTransientNumbers.has(error.number)) return true;
+	logger.debug(`isTransientError(error=${error}): mssqlTransientNumbers → ${mssqlTransientNumbers}`);
   }
 
   // 4. Check error message for specific connection-related patterns

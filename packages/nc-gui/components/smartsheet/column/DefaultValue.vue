@@ -34,8 +34,10 @@ const editEnabled = ref(false)
 const defaultValueWrapperRef = ref<HTMLDivElement>()
 
 const updateCdfValue = (cdf: string | null) => {
+console.debug(`>>> Entering updateCdfValue(cdf=${cdf})`);
   vModel.value = { ...vModel.value, cdf }
   cdfValue.value = cdf
+logger.debug(`updateCdfValue(cdf=${cdf}): vModel.value → ${vModel.value}`);
 }
 
 onMounted(() => {
@@ -71,6 +73,7 @@ const validationError = computed(() => {
 })
 
 const handleShowInput = () => {
+console.debug('>>> Entering handleShowInput()');
   isVisibleDefaultValueInput.value = true
 
   // In playwright testing we first enable this default input and then start filling all fields
@@ -84,6 +87,7 @@ const handleShowInput = () => {
       }
     })
   })
+console.debug('<<< Exiting handleShowInput()');
 }
 </script>
 

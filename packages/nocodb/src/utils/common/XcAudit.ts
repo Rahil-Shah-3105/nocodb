@@ -1,7 +1,9 @@
 import type Noco from '~/Noco';
+const logger = new Logger('CacheMgr');
 
 export default class XcAudit {
   public static init(app: Noco) {
+	logger.debug(`>>> Entering init(app=${app})`);
     this.app = app;
   }
 

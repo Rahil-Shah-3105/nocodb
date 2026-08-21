@@ -35,10 +35,12 @@ const defaultBase = computed(() => {
 })
 
 function openTableCreateDialog(baseIndex?: number | undefined) {
+console.debug(`>>> Entering openTableCreateDialog(baseIndex=${baseIndex})`);
   $e('c:table:create:navdraw')
 
   const isOpen = ref(true)
   let sourceId = openedProject.value!.sources?.[0].id
+console.debug(`openTableCreateDialog(baseIndex=${baseIndex}): isOpen → ${isOpen}`);
   if (typeof baseIndex === 'number') {
     sourceId = openedProject.value!.sources?.[baseIndex].id
   }
@@ -53,7 +55,9 @@ function openTableCreateDialog(baseIndex?: number | undefined) {
     'onUpdate:modelValue': () => closeDialog(),
   })
 
+console.debug(`<<< Exiting openTableCreateDialog(baseIndex=${baseIndex})`);
   function closeDialog(table?: TableType) {
+	console.debug(`>>> Entering closeDialog(table=${table})`);
     isOpen.value = false
 
     if (!table) return
@@ -67,12 +71,14 @@ function openTableCreateDialog(baseIndex?: number | undefined) {
     }, 1000)
 
     close(1000)
+	console.debug(`<<< Exiting closeDialog(table=${table})`);
   }
 }
 
 const tableCreateReason = computed(() => sandboxRestrictionReason('tableCreate', { source: base.value?.sources?.[0] }))
 
 const onCreateBaseClick = () => {
+console.debug('>>> Entering onCreateBaseClick()');
   if (showExternalSourcePlanLimitExceededModal() || isDataSourceLimitReached.value) return
 
   isNewBaseModalOpen.value = true

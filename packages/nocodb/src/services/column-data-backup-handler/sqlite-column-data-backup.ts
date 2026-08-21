@@ -24,8 +24,10 @@ export class SqliteColumnDataBackup implements ColumnDataBackupDriver {
     sourceColumn: Column<any>;
     identifier: string;
   }): Promise<ColumnBackupRef> {
+	logger.debug('>>> Entering backupColumnData()');
     const knex = baseModelSqlV2.dbDriver;
     const tnPath = baseModelSqlV2.getTnPath(baseModelSqlV2.model.table_name);
+	logger.debug(`backupColumnData(): tnPath → ${tnPath}`);
     const dt = buildBackupColumnTypeExpr(sourceColumn, 'TEXT');
 
     await baseModelSqlV2.execAndParse(
@@ -48,6 +50,7 @@ export class SqliteColumnDataBackup implements ColumnDataBackupDriver {
       { raw: true },
     );
 
+	logger.debug('<<< Exiting backupColumnData()');
     return {
       backupColumnName: identifier,
       sourceColumnId: sourceColumn.id,
@@ -66,6 +69,7 @@ export class SqliteColumnDataBackup implements ColumnDataBackupDriver {
   }): Promise<void> {
     const knex = baseModelSqlV2.dbDriver;
     const tnPath = baseModelSqlV2.getTnPath(baseModelSqlV2.model.table_name);
+	logger.debug(`restoreBackupData(): tnPath → ${tnPath}`);
 
     try {
       await baseModelSqlV2.execAndParse(
@@ -80,6 +84,7 @@ export class SqliteColumnDataBackup implements ColumnDataBackupDriver {
         { raw: true },
       );
     } catch (err: any) {
+	logger.debug('>>> Entering restoreBackupData()');
       // SQLite "no such column" — backup column already gone. Treat as
       // no-op: data is unrecoverable but the post-condition (no live
       // backup column with this name) already holds. Anything else
@@ -105,8 +110,10 @@ export class SqliteColumnDataBackup implements ColumnDataBackupDriver {
         { raw: true },
       );
     } catch (err: any) {
+	logger.error('Exception in restoreBackupData():', (err as Error).message, err);
       const msg = String(err?.message || '');
       if (!/no such (column|table)/i.test(msg)) throw err;
+	logger.debug(`restoreBackupData(): msg → ${msg}`);
     }
   }
 
@@ -119,6 +126,7 @@ export class SqliteColumnDataBackup implements ColumnDataBackupDriver {
   }): Promise<void> {
     const knex = baseModelSqlV2.dbDriver;
     const tnPath = baseModelSqlV2.getTnPath(baseModelSqlV2.model.table_name);
+	logger.debug(`dropBackup(): tnPath → ${tnPath}`);
 
     // Idempotent: swallow "no such column" so the cleanup processor doesn't fail when
     // the source table or column was dropped between forward and sweep.
@@ -134,7 +142,10 @@ export class SqliteColumnDataBackup implements ColumnDataBackupDriver {
         { raw: true },
       );
     } catch (err: any) {
+	logger.debug('>>> Entering dropBackup()');
       const msg = String(err?.message || '');
+	logger.error('Exception in dropBackup():', (err as Error).message, err);
+	logger.debug(`dropBackup(): msg → ${msg}`);
       if (!/no such (column|table)/i.test(msg)) throw err;
     }
   }

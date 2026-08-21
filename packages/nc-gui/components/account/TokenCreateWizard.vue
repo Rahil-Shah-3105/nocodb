@@ -25,6 +25,7 @@ const isFormValid = computed(() => {
 })
 
 const submitToken = async () => {
+console.debug('>>> Entering submitToken()');
   isCreating.value = true
   try {
     const token = await api.orgTokens.create({
@@ -37,23 +38,29 @@ const submitToken = async () => {
     $e('a:api-token:create')
     emit('created', (token as any).token)
   } catch (e: any) {
+	console.error('Exception in submitToken():', (e as Error).message, e);
     message.error(await extractSdkResponseErrorMsg(e))
   } finally {
     isCreating.value = false
   }
+console.debug('<<< Exiting submitToken()');
 }
 
 const copyToken = async () => {
+console.debug('>>> Entering copyToken()');
   if (!createdTokenValue.value) return
   try {
     await copy(createdTokenValue.value)
     tokenCopied.value = true
   } catch (e: any) {
+	console.error('Exception in copyToken():', (e as Error).message, e);
     message.error(await extractSdkResponseErrorMsg(e))
   }
+console.debug('<<< Exiting copyToken()');
 }
 
 const onResultDone = () => {
+console.debug('>>> Entering onResultDone()');
   showResultModal.value = false
   createdTokenValue.value = ''
   emit('cancel')

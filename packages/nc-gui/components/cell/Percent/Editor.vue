@@ -50,6 +50,7 @@ const percentMeta = computed(() => {
 const showInput = computed(() => !readOnly.value && (!isGrid.value || isExpandedFormOpen.value))
 
 const focus: VNodeRef = (el) => {
+console.debug(`>>> Entering focus(el=${el})`);
   if ((!isExpandedFormOpen.value || localEditEnabled.value) && !isEditColumn.value) {
     inputRef.value = el as HTMLInputElement
 
@@ -62,6 +63,7 @@ const focus: VNodeRef = (el) => {
       inputRef.value?.focus()
     }
   }
+console.debug(`<<< Exiting focus(el=${el})`);
 }
 
 const vModel = computed({
@@ -90,14 +92,17 @@ const vModelNumber = computed<number>(() => {
 const inputType = computed(() => (isForm.value && !isEditColumn.value && props.location !== 'filter' ? 'text' : 'number'))
 
 const onBlur = () => {
+console.debug('>>> Entering onBlur()');
   if (isExpandedFormOpen.value) {
     editEnabled.value = false
     cellFocused.value = false
     localEditEnabled.value = false
   }
+console.debug('<<< Exiting onBlur()');
 }
 
 const onFocus = () => {
+console.debug('>>> Entering onFocus()');
   cellFocused.value = true
 }
 
@@ -105,6 +110,7 @@ const onFocus = () => {
 // display can be shown when not focused). That disables the browser's native
 // ↑/↓ step, so emulate it here by ±1.
 const onKeyDown = (e: KeyboardEvent) => {
+console.debug(`>>> Entering onKeyDown(e=${e})`);
   if (!isForm.value || isEditColumn.value) return
   if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return
 
@@ -112,9 +118,11 @@ const onKeyDown = (e: KeyboardEvent) => {
 
   const current = Number(_vModel.value ?? 0)
   if (ncIsNaN(current)) return
+console.debug(`onKeyDown(e=${e}): current → ${current}`);
 
   const direction = e.key === 'ArrowUp' ? 1 : -1
   _vModel.value = current + direction
+console.debug(`onKeyDown(e=${e}): direction → ${direction}`);
 }
 onMounted(() => {
   if (isCanvasInjected || (!isEditColumn.value && !isForm.value)) {

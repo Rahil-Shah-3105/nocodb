@@ -1,3 +1,4 @@
+const logger = NcDebug.initLogger()
 import { type ColumnType, type SelectOptionsType, UITypes, dateFormats, isBtLikeV2Junction, timeFormats } from 'nocodb-sdk'
 
 export const valueToTitle = (value: string, col: ColumnType, displayValueProp?: string) => {
@@ -25,6 +26,7 @@ export const valueToTitle = (value: string, col: ColumnType, displayValueProp?: 
     value = JSON.stringify(value)
   }
 
+logger.debug(`<<< Exiting valueToTitle(value=${value},col=${col},displayValueProp=${displayValueProp})`);
   return value ?? GROUP_BY_VARS.NULL
 }
 
@@ -59,10 +61,13 @@ export const findKeyColor = (key?: string, col?: ColumnType, getNextColor: () =>
         return key ? getNextColor() : 'gray'
     }
   }
+logger.debug(`<<< Exiting findKeyColor(key=${key},col=${col},getNextColor=${getNextColor})`);
   return key ? getNextColor() : 'gray'
 }
 
 export const shouldRenderCell = (colOrUidt: ColumnType | { uidt: UITypes | string } | UITypes | string) => {
+logger.debug(`>>> Entering shouldRenderCell(colOrUidt=${colOrUidt})`);
+logger.debug(`<<< Exiting shouldRenderCell(colOrUidt=${colOrUidt})`);
   return [
     UITypes.Lookup,
     UITypes.Attachment,

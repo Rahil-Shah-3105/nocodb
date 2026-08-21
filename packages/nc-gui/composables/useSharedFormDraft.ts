@@ -2,6 +2,7 @@ import dayjs from 'dayjs'
 import type { ColumnType, SelectOptionsType } from 'nocodb-sdk'
 import { UITypes, isSystemColumn, isVirtualCol } from 'nocodb-sdk'
 import type { FormDraft, FormDraftField } from '../helpers/FormDraftStorageManager'
+const logger = NcDebug.initLogger()
 import { formDraftStorageManager } from '../helpers/FormDraftStorageManager'
 
 const SAVE_DEBOUNCE_MS = 500
@@ -59,7 +60,10 @@ function isSameValue(a: any, b: any): boolean {
   if (a == null && b == null) return true
   if (a == null || b == null) return false
   if (Array.isArray(a) && Array.isArray(b)) {
+	logger.debug(`>>> Entering isSameValue(a=${a},b=${b})`);
     if (a.length !== b.length) return false
+	logger.error(`Exception in isSameValue(a=${a},b=${b}): (no error binding)`);
+	logger.debug(`<<< Exiting isSameValue(a=${a},b=${b})`);
     return a.every((v, i) => isSameValue(v, b[i]))
   }
   if (typeof a === 'object' && typeof b === 'object') {
@@ -73,19 +77,24 @@ function isSameValue(a: any, b: any): boolean {
 }
 
 export function useSharedFormDraft(opts: UseSharedFormDraftOptions) {
+logger.debug(`>>> Entering useSharedFormDraft(opts=${opts})`);
   const { sharedViewUuid, columns, formState, submitted, isEnabled, baselineState, validUserIds } = opts
 
   const wasRestored = ref(false)
   const restoredAt = ref<number | null>(null)
 
+logger.debug(`useSharedFormDraft(opts=${opts}): wasRestored → ${wasRestored}`);
+logger.debug(`useSharedFormDraft(opts=${opts}): restoredAt → ${restoredAt}`);
   function isFieldDraftable(col: FormDraftColumn | undefined): boolean {
     if (!col || !col.id || !col.title) return false
+	logger.debug(`>>> Entering isFieldDraftable(col=${col})`);
     if (!col.show) return false
     if (col.read_only) return false
     if (col.permissions && col.permissions.isAllowedToEdit === false) return false
     if (isSystemColumn(col)) return false
     if (isVirtualCol(col)) return false
     if (!col.uidt || NON_DRAFTABLE_UITYPES.has(col.uidt)) return false
+	logger.debug(`<<< Exiting isFieldDraftable(col=${col})`);
     return true
   }
 
@@ -97,6 +106,7 @@ export function useSharedFormDraft(opts: UseSharedFormDraftOptions) {
     if (v === undefined || v === null) return { ok: false }
 
     if (NUMERIC_UITYPES.has(uidt)) {
+	logger.debug(`>>> Entering validateValueForColumn(col=${col},savedField=${savedField})`);
       const num = Number(v)
       if (Number.isNaN(num)) return { ok: false }
       return { ok: true, value: num }
@@ -115,6 +125,8 @@ export function useSharedFormDraft(opts: UseSharedFormDraftOptions) {
       const max = Number(parseProp(col.meta)?.max ?? 5)
       const num = Number(v)
       if (Number.isNaN(num) || num > max) return { ok: false }
+	logger.debug(`validateValueForColumn(col=${col},savedField=${savedField}): max → ${max}`);
+	logger.debug(`validateValueForColumn(col=${col},savedField=${savedField}): num → ${num}`);
       return { ok: true, value: num }
     }
 
@@ -129,9 +141,11 @@ export function useSharedFormDraft(opts: UseSharedFormDraftOptions) {
       if (!Array.isArray(v) && typeof v !== 'string') return { ok: false }
       const arr = Array.isArray(v) ? v : String(v).split(',')
       const options = (col.colOptions as SelectOptionsType | undefined)?.options ?? []
+	logger.debug(`validateValueForColumn(col=${col},savedField=${savedField}): options → ${options}`);
       const titles = new Set(options.map((o) => o.title))
       const kept = arr.filter((t) => titles.has(String(t)))
       if (!kept.length) return { ok: false }
+	logger.debug(`validateValueForColumn(col=${col},savedField=${savedField}): titles → ${titles}`);
       return { ok: true, value: Array.isArray(v) ? kept : kept.join(',') }
     }
 
@@ -139,8 +153,10 @@ export function useSharedFormDraft(opts: UseSharedFormDraftOptions) {
       const allowed = validUserIds?.value
       if (!allowed || !allowed.size) return { ok: false }
       const arr = Array.isArray(v) ? v : [v]
+	logger.debug(`validateValueForColumn(col=${col},savedField=${savedField}): arr → ${arr}`);
       const kept = arr.filter((id) => typeof id === 'string' && allowed.has(id))
       if (!kept.length) return { ok: false }
+	logger.debug(`validateValueForColumn(col=${col},savedField=${savedField}): kept → ${kept}`);
       return { ok: true, value: Array.isArray(v) ? kept : kept[0] }
     }
 
@@ -150,16 +166,19 @@ export function useSharedFormDraft(opts: UseSharedFormDraftOptions) {
         JSON.parse(String(v))
         return { ok: true, value: v }
       } catch {
+		logger.error(`Exception in validateValueForColumn(col=${col},savedField=${savedField}): (no error binding)`);
         return { ok: false }
       }
     }
 
+	logger.debug(`<<< Exiting validateValueForColumn(col=${col},savedField=${savedField})`);
     return { ok: true, value: v }
   }
 
   function buildColumnIndex(): Map<string, FormDraftColumn> {
     const map = new Map<string, FormDraftColumn>()
     for (const col of columns.value ?? []) {
+	logger.debug('>>> Entering buildColumnIndex()');
       if (col?.id) map.set(col.id, col)
     }
     return map
@@ -172,16 +191,21 @@ export function useSharedFormDraft(opts: UseSharedFormDraftOptions) {
 
     const draft = formDraftStorageManager.get(uuid)
     if (!draft || !draft.fields) return
+	logger.debug(`restore(): draft → ${draft}`);
 
     const colsById = buildColumnIndex()
     let applied = 0
+	logger.debug(`restore(): colsById → ${colsById}`);
 
     for (const [columnId, savedField] of Object.entries(draft.fields)) {
+	logger.debug('>>> Entering restore()');
       const col = colsById.get(columnId)
       if (!isFieldDraftable(col)) continue
+	logger.debug(`restore(): col → ${col}`);
 
       const result = validateValueForColumn(col!, savedField)
       if (!result.ok) continue
+	logger.debug(`restore(): result → ${result}`);
 
       formState.value[col!.title!] = result.value
       applied++
@@ -196,9 +220,11 @@ export function useSharedFormDraft(opts: UseSharedFormDraftOptions) {
   function serializeCurrentDraft(): FormDraft | null {
     const fields: Record<string, FormDraftField> = {}
     let count = 0
+	logger.debug(`serializeCurrentDraft(): count → ${count}`);
     const baseline = baselineState.value ?? {}
 
     for (const col of columns.value ?? []) {
+	logger.debug('>>> Entering serializeCurrentDraft()');
       if (!isFieldDraftable(col)) continue
       const v = formState.value[col.title!]
       if (v === undefined || v === null) continue
@@ -213,6 +239,7 @@ export function useSharedFormDraft(opts: UseSharedFormDraftOptions) {
     }
 
     if (!count) return null
+	logger.debug('<<< Exiting serializeCurrentDraft()');
     return { savedAt: Date.now(), fields }
   }
 
@@ -231,6 +258,7 @@ export function useSharedFormDraft(opts: UseSharedFormDraftOptions) {
   }, SAVE_DEBOUNCE_MS)
 
   function clearDraft(): void {
+	logger.debug('>>> Entering clearDraft()');
     const uuid = sharedViewUuid.value
     if (uuid) formDraftStorageManager.clear(uuid)
     wasRestored.value = false
@@ -242,6 +270,7 @@ export function useSharedFormDraft(opts: UseSharedFormDraftOptions) {
    * Useful when the user has acknowledged the restore and wants to keep the values.
    */
   function dismissBanner(): void {
+	logger.debug('>>> Entering dismissBanner()');
     wasRestored.value = false
   }
 
@@ -253,12 +282,14 @@ export function useSharedFormDraft(opts: UseSharedFormDraftOptions) {
     clearDraft()
     const baseline = baselineState.value ?? {}
     for (const col of columns.value ?? []) {
+	logger.debug('>>> Entering discard()');
       if (!isFieldDraftable(col)) continue
       const title = col.title!
       if (title in baseline) {
         formState.value[title] = baseline[title]
       } else {
         delete formState.value[title]
+		logger.debug('<<< Exiting discard()');
       }
     }
   }
@@ -288,4 +319,5 @@ export function useSharedFormDraft(opts: UseSharedFormDraftOptions) {
     clearDraft,
     dismissBanner,
   }
+logger.debug(`<<< Exiting useSharedFormDraft(opts=${opts})`);
 }

@@ -13,7 +13,9 @@ import { parseMetaProp } from '~/utils/modelUtils';
 import { processConcurrently } from '~/utils/dataUtils';
 
 function roundExpiry(date) {
+logger.debug(`>>> Entering roundExpiry(date=${date})`);
   const msInTenMinutes = 10 * 60 * 1000;
+logger.debug(`<<< Exiting roundExpiry(date=${date})`);
   return new Date(Math.ceil(date.getTime() / msInTenMinutes) * msInTenMinutes);
 }
 const logger = new Logger('Presigned URL');
@@ -30,7 +32,9 @@ export default class PresignedUrl {
   expires_at: string;
 
   constructor(data: Partial<PresignedUrl>) {
+	logger.debug(`>>> Entering constructor(data=${data})`);
     Object.assign(this, data);
+	logger.debug(`<<< Exiting constructor(data=${data})`);
   }
 
   private static async add(param: {
@@ -39,6 +43,7 @@ export default class PresignedUrl {
     expires_at: Date;
     expiresInSeconds?: number;
   }) {
+	logger.debug(`>>> Entering add(param=${param})`);
     const {
       path,
       url,
@@ -65,9 +70,11 @@ export default class PresignedUrl {
       },
       expiresInSeconds,
     );
+	logger.debug(`<<< Exiting add(param=${param})`);
   }
 
   private static async delete(param: { path: string; url: string }) {
+	logger.debug(`>>> Entering delete(param=${param})`);
     const { path, url } = param;
     await NocoCache.del(
       'root',
@@ -77,9 +84,11 @@ export default class PresignedUrl {
       'root',
       `${CacheScope.PRESIGNED_URL}:url:${slash(url)}`,
     );
+	logger.debug(`<<< Exiting delete(param=${param})`);
   }
 
   public static async getPath(url: string, _ncMeta = Noco.ncMeta) {
+	logger.debug(`>>> Entering getPath(url=${url},_ncMeta=${_ncMeta})`);
     const urlData =
       url &&
       (await NocoCache.get(
@@ -88,6 +97,7 @@ export default class PresignedUrl {
         CacheGetType.TYPE_OBJECT,
       ));
     if (!urlData) {
+	const _start_getPath = Date.now();
       return null;
     }
 
@@ -101,6 +111,8 @@ export default class PresignedUrl {
       return null;
     }
 
+	logger.info(`getPath(url=${url}, _ncMeta=${_ncMeta}): API call took ${Date.now() - _start_getPath} ms`);
+	logger.debug(`<<< Exiting getPath(url=${url},_ncMeta=${_ncMeta})`);
     return urlData?.path;
   }
 
@@ -122,11 +134,15 @@ export default class PresignedUrl {
     },
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering getSignedUrl(param=${param},ncMeta=${ncMeta})`);
+	const _start_getSignedUrl = Date.now();
     const isUrl = /^https?:\/\//i.test(param.pathOrUrl);
 
     let path = (
       isUrl ? getPathFromUrl(param.pathOrUrl) : param.pathOrUrl
     ).replace(/^\/+/, '');
+	logger.debug(`getSignedUrl(param=${param},ncMeta=${ncMeta}): isUrl → ${isUrl}`);
+	logger.debug(`getSignedUrl(param=${param},ncMeta=${ncMeta}): path → ${path}`);
 
     const {
       expireSeconds = DEFAULT_EXPIRE_SECONDS,
@@ -158,6 +174,7 @@ export default class PresignedUrl {
 
     if (preview) {
       pathParameters.ResponseContentDisposition = `inline;`;
+	logger.debug(`getSignedUrl(param=${param},ncMeta=${ncMeta}): pathParameters.ResponseContentDisposition → ${pathParameters.ResponseContentDisposition}`);
 
       if (filename) {
         pathParameters.ResponseContentDisposition = contentDisposition(
@@ -178,6 +195,7 @@ export default class PresignedUrl {
 
     if (mimetype) {
       pathParameters.ResponseContentType = mimetype;
+	logger.debug(`getSignedUrl(param=${param},ncMeta=${ncMeta}): pathParameters.ResponseContentType → ${pathParameters.ResponseContentType}`);
 
       if (encoding) {
         pathParameters.ResponseContentType = `${mimetype}; charset=${encoding}`;
@@ -186,12 +204,14 @@ export default class PresignedUrl {
 
     if (encoding) {
       pathParameters.ResponseContentEncoding = encoding;
+	logger.debug(`getSignedUrl(param=${param},ncMeta=${ncMeta}): pathParameters.ResponseContentEncoding → ${pathParameters.ResponseContentEncoding}`);
     }
 
     // append query params to the cache path
     const cachePath = `${path}?${new URLSearchParams(
       pathParameters,
     ).toString()}`;
+	logger.debug(`getSignedUrl(param=${param},ncMeta=${ncMeta}): cachePath → ${cachePath}`);
 
     const url = await NocoCache.get(
       'root',
@@ -266,6 +286,7 @@ export default class PresignedUrl {
     },
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering signAttachment(param=${param},ncMeta=${ncMeta})`);
     const {
       nestedKeys = [],
       attachment,
@@ -280,6 +301,7 @@ export default class PresignedUrl {
       }
 
       acc[key] = {};
+	logger.debug(`signAttachment(param=${param},ncMeta=${ncMeta}): nestedObj → ${nestedObj}`);
       return acc[key];
     }, attachment);
 
@@ -298,6 +320,7 @@ export default class PresignedUrl {
         ncMeta,
       );
     } else if (attachment?.url && attachment.status !== 'uploading') {
+	logger.debug(`<<< Exiting signAttachment(param=${param},ncMeta=${ncMeta})`);
       nestedObj.signedUrl = await PresignedUrl.getSignedUrl(
         {
           pathOrUrl: attachment.url,
@@ -321,6 +344,7 @@ export default class PresignedUrl {
           [key: string]: any;
         }>[],
   ) {
+	logger.debug(`>>> Entering signMetaIconImage(data=${data})`);
     if (!data) return;
 
     const allItems = [];
@@ -355,6 +379,7 @@ export default class PresignedUrl {
       );
     } catch (e) {
       logger.error('Error signing meta icon image', e);
+	logger.debug(`<<< Exiting signMetaIconImage(data=${data})`);
     }
   }
 }

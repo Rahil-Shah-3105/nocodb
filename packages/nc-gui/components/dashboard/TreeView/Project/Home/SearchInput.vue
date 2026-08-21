@@ -26,9 +26,11 @@ const isShowEveryonePersonalViewsFeatureEnabled = computed(() => {
 })
 
 const handleClick = () => {
+console.debug('>>> Entering handleClick()');
   if (isLoading.value) return
 
   commandPalette.value?.open()
+console.debug('<<< Exiting handleClick()');
 }
 </script>
 

@@ -19,6 +19,7 @@ const { copy } = useCopy()
 const isCopied = ref(false)
 
 const onCopyToClipboard = async () => {
+console.debug('>>> Entering onCopyToClipboard()');
   try {
     await copy(code.value)
     // Copied to clipboard
@@ -30,8 +31,10 @@ const onCopyToClipboard = async () => {
       isCopied.value = false
     }, 5000)
   } catch (e: any) {
+	console.error('Exception in onCopyToClipboard():', (e as Error).message, e);
     message.error(e.message)
   }
+console.debug('<<< Exiting onCopyToClipboard()');
 }
 </script>
 

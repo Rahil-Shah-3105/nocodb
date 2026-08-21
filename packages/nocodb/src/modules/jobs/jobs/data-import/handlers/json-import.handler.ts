@@ -28,12 +28,16 @@ const MAX_FLATTEN_DEPTH = 3;
  * catchable error instead.
  */
 function buildJsonArrayStream(jsonStream: Readable): Transform {
+logger.debug(`>>> Entering buildJsonArrayStream(jsonStream=${jsonStream})`);
   const parserStream = parser();
+logger.debug(`buildJsonArrayStream(jsonStream=${jsonStream}): parserStream → ${parserStream}`);
   const arrayStream = streamArray();
+logger.debug(`buildJsonArrayStream(jsonStream=${jsonStream}): arrayStream → ${arrayStream}`);
   const forwardError = (err: Error) => arrayStream.destroy(err);
   jsonStream.on('error', forwardError);
   parserStream.on('error', forwardError);
   jsonStream.pipe(parserStream).pipe(arrayStream);
+logger.debug(`<<< Exiting buildJsonArrayStream(jsonStream=${jsonStream})`);
   return arrayStream as Transform;
 }
 
@@ -74,14 +78,18 @@ async function peekJsonType(
 ): Promise<{ isArray: boolean; stream: Readable }> {
   return new Promise((resolve, reject) => {
     const cleanup = () => {
+	logger.debug('>>> Entering cleanup()');
       readStream.removeListener('readable', onReadable);
       readStream.removeListener('error', onError);
       readStream.removeListener('end', onEnd);
+	logger.debug('<<< Exiting cleanup()');
     };
 
     const onReadable = () => {
+	logger.debug('>>> Entering onReadable()');
       let chunk = readStream.read();
       if (chunk === null) return;
+	logger.debug(`onReadable(): chunk → ${chunk}`);
 
       if (typeof chunk === 'string') {
         chunk = Buffer.from(chunk, 'utf-8');
@@ -89,6 +97,7 @@ async function peekJsonType(
 
       // Find first non-whitespace byte
       let isArray = false;
+	logger.debug(`onReadable(): isArray → ${isArray}`);
       for (let i = 0; i < chunk.length; i++) {
         const byte = chunk[i];
         // Skip whitespace: space, tab, newline, carriage return, BOM
@@ -109,18 +118,23 @@ async function peekJsonType(
       readStream.unshift(chunk);
       cleanup();
       resolve({ isArray, stream: readStream });
+	logger.debug('<<< Exiting onReadable()');
     };
 
     const onError = (err: Error) => {
+	logger.debug(`>>> Entering onError(err=${err})`);
       cleanup();
       reject(err);
+	logger.debug(`<<< Exiting onError(err=${err})`);
     };
 
     // Empty stream — no bytes to peek. Resolve with isArray=false so the
     // caller wraps it; downstream parser will surface a clean "empty" result.
     const onEnd = () => {
+	logger.debug('>>> Entering onEnd()');
       cleanup();
       resolve({ isArray: false, stream: readStream });
+	logger.debug('<<< Exiting onEnd()');
     };
 
     readStream.on('readable', onReadable);
@@ -134,17 +148,21 @@ async function peekJsonType(
  * Prepends '[' and appends ']' around the original content so streamArray works.
  */
 function wrapAsArray(readStream: Readable): Readable {
+logger.debug(`>>> Entering wrapAsArray(readStream=${readStream})`);
   let sentPrefix = false;
 
   const wrapper = new Transform({
     transform(chunk, _encoding, callback) {
+	logger.debug(`>>> Entering transform(chunk=${chunk},_encoding=${_encoding},callback=${callback})`);
       if (!sentPrefix) {
         sentPrefix = true;
         this.push(Buffer.from('['));
       }
       callback(null, chunk);
+	logger.debug(`<<< Exiting transform(chunk=${chunk},_encoding=${_encoding},callback=${callback})`);
     },
     flush(callback) {
+	logger.debug(`>>> Entering flush(callback=${callback})`);
       // Handle empty source: emit a valid empty array instead of just ']'
       if (!sentPrefix) {
         sentPrefix = true;
@@ -152,10 +170,12 @@ function wrapAsArray(readStream: Readable): Readable {
       }
       this.push(Buffer.from(']'));
       callback();
+	logger.debug(`<<< Exiting flush(callback=${callback})`);
     },
   });
 
   readStream.pipe(wrapper);
+logger.debug(`<<< Exiting wrapAsArray(readStream=${readStream})`);
   return wrapper;
 }
 
@@ -175,7 +195,9 @@ export class JsonImportHandler implements DataImportHandler {
 
     // If not an array, wrap it: { ... } → [{ ... }]
     const jsonStream = isArray ? stream : wrapAsArray(stream);
+	logger.debug(`preview(readStream=${readStream},parserConfig=${parserConfig}): jsonStream → ${jsonStream}`);
     const pipeline = buildJsonArrayStream(jsonStream);
+	logger.debug(`preview(readStream=${readStream},parserConfig=${parserConfig}): pipeline → ${pipeline}`);
 
     const sampleRows: Record<string, any>[] = [];
     let totalRows = 0;
@@ -185,10 +207,13 @@ export class JsonImportHandler implements DataImportHandler {
         key: number;
         value: any;
       }>) {
+		logger.debug(`>>> Entering preview(readStream=${readStream},parserConfig=${parserConfig})`);
         totalRows++;
         if (sampleRows.length < maxRowsToParse) {
           const row = normalizeNested ? flattenObject(value) : value;
+		logger.debug(`preview(readStream=${readStream},parserConfig=${parserConfig}): row → ${row}`);
           sampleRows.push(row);
+		logger.debug(`<<< Exiting preview(readStream=${readStream},parserConfig=${parserConfig})`);
         }
       }
     } catch (e: any) {
@@ -216,6 +241,7 @@ export class JsonImportHandler implements DataImportHandler {
     }
 
     const headerSet = new Set<string>();
+	logger.debug(`preview(readStream=${readStream},parserConfig=${parserConfig}): headerSet → ${headerSet}`);
     for (const row of sampleRows) {
       for (const key of Object.keys(row)) {
         headerSet.add(key);
@@ -228,9 +254,11 @@ export class JsonImportHandler implements DataImportHandler {
       autoSelectFieldTypes,
     });
 
+	logger.debug(`preview(readStream=${readStream},parserConfig=${parserConfig}): headers → ${headers}`);
     if (normalizeNested) {
       for (const col of columns) {
         const parts = col.column_name.split('_');
+		logger.debug(`preview(readStream=${readStream},parserConfig=${parserConfig}): parts → ${parts}`);
         if (parts.length > 1) {
           col.meta.path = parts;
         }
@@ -276,6 +304,7 @@ export class JsonImportHandler implements DataImportHandler {
     }>) {
       yield this.transformJsonValue(value, normalizeNested, colPaths);
     }
+	logger.debug(`<<< Exiting streamRows(readStream=${readStream},parserConfig=${parserConfig},columns=${columns})`);
   }
 
   private transformJsonValue(
@@ -284,8 +313,10 @@ export class JsonImportHandler implements DataImportHandler {
     colPaths: Record<string, string[]>,
   ): ImportRow {
     if (normalizeNested) {
+	logger.debug(`>>> Entering transformJsonValue(value=${value},normalizeNested=${normalizeNested},colPaths=${colPaths})`);
       const flat = flattenObject(value);
       const record: ImportRow = {};
+	logger.debug(`transformJsonValue(value=${value},normalizeNested=${normalizeNested},colPaths=${colPaths}): flat → ${flat}`);
       for (const colName of Object.keys(colPaths)) {
         record[colName] = flat[colName] ?? null;
       }
@@ -302,6 +333,7 @@ export class JsonImportHandler implements DataImportHandler {
         record[colName] = JSON.stringify(val);
       } else {
         record[colName] = val ?? null;
+		logger.debug(`<<< Exiting transformJsonValue(value=${value},normalizeNested=${normalizeNested},colPaths=${colPaths})`);
       }
     }
     return record;

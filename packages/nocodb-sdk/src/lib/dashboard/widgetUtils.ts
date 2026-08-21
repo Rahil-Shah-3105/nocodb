@@ -7,6 +7,7 @@ import {
 } from '.';
 import { ColumnType } from '~/lib/Api';
 import UITypes from '~/lib/UITypes';
+import logger from "../../utils/logger.js";
 import { isSystemColumn } from '~/lib/helperFunctions';
 import { AllAggregations } from '~/lib/aggregationHelper';
 import {
@@ -21,6 +22,7 @@ export const calculateNextPosition = (
   newWidgetDimensions: { w: number; h: number },
   gridColumns: number = 4
 ) => {
+logger.debug(`>>> Entering calculateNextPosition(existingWidgets=${existingWidgets},newWidgetDimensions=${newWidgetDimensions},gridColumns=${gridColumns})`);
   if (existingWidgets.length === 0) {
     return { x: 0, y: 0 };
   }
@@ -34,7 +36,9 @@ export const calculateNextPosition = (
 
   // Create a 2D grid to track occupied cells more efficiently
   const grid = new Map<number, Set<number>>();
+logger.debug(`calculateNextPosition(existingWidgets=${existingWidgets},newWidgetDimensions=${newWidgetDimensions},gridColumns=${gridColumns}): grid → ${grid}`);
   let maxY = 0;
+logger.debug(`calculateNextPosition(existingWidgets=${existingWidgets},newWidgetDimensions=${newWidgetDimensions},gridColumns=${gridColumns}): maxY → ${maxY}`);
 
   // Build the occupation map
   for (const widget of existingWidgets) {
@@ -55,6 +59,7 @@ export const calculateNextPosition = (
 
   // position checking
   const isPositionAvailable = (x: number, y: number): boolean => {
+	logger.debug(`>>> Entering isPositionAvailable(x=${x},y=${y})`);
     for (let row = y; row < y + newH; row++) {
       const rowSet = grid.get(row);
       if (rowSet) {
@@ -77,6 +82,7 @@ export const calculateNextPosition = (
   }
 
   // Fallback: place at bottom-left
+logger.debug(`<<< Exiting calculateNextPosition(existingWidgets=${existingWidgets},newWidgetDimensions=${newWidgetDimensions},gridColumns=${gridColumns})`);
   return { x: 0, y: maxY };
 };
 
@@ -91,6 +97,7 @@ const getDefaultConfig = (
   chartType?: ChartTypes,
   columns?: Array<ColumnType>
 ) => {
+logger.debug(`>>> Entering getDefaultConfig(widgetType=${widgetType},chartType=${chartType},columns=${columns})`);
   switch (widgetType) {
     case WidgetTypes.METRIC:
       return {
@@ -149,6 +156,7 @@ const getDefaultConfig = (
       };
 
     default:
+	logger.debug(`<<< Exiting getDefaultConfig(widgetType=${widgetType},chartType=${chartType},columns=${columns})`);
       return {};
   }
 };
@@ -157,12 +165,14 @@ const getDefaultChartConfig = (
   chartType?: ChartTypes,
   columns?: Array<ColumnType>
 ) => {
+logger.debug(`>>> Entering getDefaultChartConfig(chartType=${chartType},columns=${columns})`);
   const baseConfig = {
     dataSource: WidgetDataSourceTypes.MODEL,
   };
 
   // Helper function to get the best column for category field
   const getDefaultCategoryColumn = (columns?: Array<ColumnType>): string => {
+	logger.debug(`>>> Entering getDefaultCategoryColumn(columns=${columns})`);
     if (!columns || columns?.length === 0) return '';
 
     // Priority 1: SingleSelect
@@ -178,10 +188,12 @@ const getDefaultChartConfig = (
     if (singleLineTextColumn) return singleLineTextColumn.id;
 
     // Fallback: first column
+	logger.debug(`<<< Exiting getDefaultCategoryColumn(columns=${columns})`);
     return columns[0]?.id || '';
   };
 
   const getDefaultYAxisColumn = (columns?: Array<ColumnType>): string => {
+	logger.debug(`>>> Entering getDefaultYAxisColumn(columns=${columns})`);
     if (!columns || columns?.length === 0) return '';
 
     // Priority 1: SingleSelect
@@ -197,6 +209,7 @@ const getDefaultChartConfig = (
     if (singleLineTextColumn) return singleLineTextColumn.id;
 
     // Fallback: first column
+	logger.debug(`<<< Exiting getDefaultYAxisColumn(columns=${columns})`);
     return (
       columns.find(
         (col) =>
@@ -338,6 +351,7 @@ const getDefaultChartConfig = (
         ...baseConfig,
         chartType,
       };
+	logger.debug(`<<< Exiting getDefaultChartConfig(chartType=${chartType},columns=${columns})`);
   }
 };
 

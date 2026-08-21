@@ -9,6 +9,7 @@ export interface GeneralLoaderProps {
 const props = defineProps<GeneralLoaderProps>()
 
 function getFontSize() {
+console.debug('>>> Entering getFontSize()');
   const { size = 'medium' } = props
 
   switch (size) {
@@ -21,6 +22,7 @@ function getFontSize() {
     case 'xlarge':
       return 'text-3xl'
     case 'regular':
+console.debug('<<< Exiting getFontSize()');
       return 'text-[16px] leading-4'
   }
 }

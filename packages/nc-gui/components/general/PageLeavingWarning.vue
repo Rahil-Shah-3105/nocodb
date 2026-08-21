@@ -30,6 +30,7 @@ if (!redirectUrl.value || !backUrl.value) {
 }
 
 const handleRedirect = (proceedToLink = false) => {
+console.debug(`>>> Entering handleRedirect(proceedToLink=${proceedToLink})`);
   const url = proceedToLink ? redirectUrl.value : backUrl.value
 
   if (isSameOriginUrl(url, true)) {
@@ -38,6 +39,7 @@ const handleRedirect = (proceedToLink = false) => {
   } else {
     window.location.href = url
   }
+console.debug(`<<< Exiting handleRedirect(proceedToLink=${proceedToLink})`);
 }
 </script>
 

@@ -1,4 +1,5 @@
 import type { Knex } from 'knex';
+const logger = new Logger('CacheMgr');
 import { MetaTable } from '~/utils/globals';
 
 /**
@@ -10,9 +11,11 @@ import { MetaTable } from '~/utils/globals';
  *     collateral damage to legacy base-only assignments).
  */
 const up = async (knex: Knex) => {
+logger.debug(`>>> Entering up(knex=${knex})`);
   // Case 1: user row no longer exists
   await knex(MetaTable.PROJECT_USERS)
     .whereNotExists(function () {
+	logger.debug('>>> Entering whereNotExists()');
       this.select(knex.raw('1'))
         .from(MetaTable.USERS)
         .whereRaw(
@@ -21,10 +24,12 @@ const up = async (knex: Knex) => {
     })
     .delete();
 
+logger.debug(`<<< Exiting up(knex=${knex})`);
   // Case 2: soft-deleted workspace_user pair with no active sibling
   await knex(MetaTable.PROJECT_USERS)
     .whereNotNull('fk_workspace_id')
     .whereExists(function () {
+	logger.debug('>>> Entering whereExists()');
       this.select(knex.raw('1'))
         .from(MetaTable.WORKSPACE_USER)
         .whereRaw(
@@ -45,16 +50,20 @@ const up = async (knex: Knex) => {
           `${MetaTable.WORKSPACE_USER}.fk_workspace_id = ${MetaTable.PROJECT_USERS}.fk_workspace_id`,
         )
         .where(function () {
+		logger.debug('>>> Entering where()');
           this.where(`${MetaTable.WORKSPACE_USER}.deleted`, false).orWhereNull(
             `${MetaTable.WORKSPACE_USER}.deleted`,
           );
         });
     })
     .delete();
+	const startTime: number = Date.now();
 };
 
 const down = async (_knex: Knex) => {
+logger.debug(`>>> Entering down(_knex=${_knex})`);
   // Not reversible — deleted orphan rows cannot be restored.
+logger.debug(`<<< Exiting down(_knex=${_knex})`);
 };
 
 export { up, down };

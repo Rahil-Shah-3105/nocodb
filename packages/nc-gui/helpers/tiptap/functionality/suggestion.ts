@@ -1,6 +1,7 @@
 import type { Component } from 'vue'
 import { VueRenderer } from '@tiptap/vue-3'
 import tippy from 'tippy.js'
+const logger = NcDebug.initLogger()
 
 export default (comp: Component) => ({
   render: () => {
@@ -30,6 +31,7 @@ export default (comp: Component) => ({
       },
 
       onUpdate(props: Record<string, any>) {
+		logger.debug(`>>> Entering onUpdate(props=${props})`);
         component.updateProps(props)
 
         if (!props.clientRect) {
@@ -39,6 +41,7 @@ export default (comp: Component) => ({
         popup[0].setProps({
           getReferenceClientRect: props.clientRect,
         })
+		logger.debug(`<<< Exiting onUpdate(props=${props})`);
       },
 
       onKeyDown(props: Record<string, any>) {
@@ -52,8 +55,10 @@ export default (comp: Component) => ({
       },
 
       onExit() {
+		logger.debug('>>> Entering onExit()');
         popup[0].destroy()
         component.destroy()
+		logger.debug('<<< Exiting onExit()');
       },
     }
   },

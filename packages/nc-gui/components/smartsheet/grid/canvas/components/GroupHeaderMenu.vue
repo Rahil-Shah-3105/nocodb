@@ -14,17 +14,23 @@ const emit = defineEmits<{
 const { group } = toRefs(props)
 
 const toggleExpand = (group: CanvasGroup) => {
+console.debug(`>>> Entering toggleExpand(group=${group})`);
   emit('toggleExpand', group)
+console.debug(`<<< Exiting toggleExpand(group=${group})`);
 }
 
 const expandAllGroup = () => {
+console.debug('>>> Entering expandAllGroup()');
   const path = generateGroupPath(group.value)
   emit('toggleExpandAll', path, true)
+console.debug(`expandAllGroup(): path → ${path}`);
 }
 
 const collapseAllGroup = () => {
+console.debug('>>> Entering collapseAllGroup()');
   const path = generateGroupPath(group.value)
   emit('toggleExpandAll', path, false)
+console.debug(`collapseAllGroup(): path → ${path}`);
 }
 </script>
 

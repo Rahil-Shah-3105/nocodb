@@ -1,4 +1,5 @@
 import type { AttachmentType } from 'nocodb-sdk'
+const logger = NcDebug.initLogger()
 
 /**
  * CE stub — attaching files to comments is an EE/paid feature. In CE the UI is
@@ -6,12 +7,16 @@ import type { AttachmentType } from 'nocodb-sdk'
  * no-op. The EE implementation lives in `ee/composables/useCommentAttachments.ts`.
  */
 export function useCommentAttachments() {
+logger.debug('>>> Entering useCommentAttachments()');
   const isCommentAttachmentsEnabled = computed(() => false)
 
+logger.debug(`useCommentAttachments(): isCommentAttachmentsEnabled → ${isCommentAttachmentsEnabled}`);
   const pendingAttachments = ref<AttachmentType[]>([])
 
+logger.debug(`useCommentAttachments(): pendingAttachments → ${pendingAttachments}`);
   const isUploading = ref(false)
 
+logger.debug(`useCommentAttachments(): isUploading → ${isUploading}`);
   const openFilePicker = () => {}
 
   const handlePaste = (_e: ClipboardEvent) => {}
@@ -23,7 +28,9 @@ export function useCommentAttachments() {
   const removeAttachment = (_index: number) => {}
 
   const clearAttachments = () => {
+	logger.debug('>>> Entering clearAttachments()');
     pendingAttachments.value = []
+	logger.debug('<<< Exiting clearAttachments()');
   }
 
   return {
@@ -37,4 +44,5 @@ export function useCommentAttachments() {
     removeAttachment,
     clearAttachments,
   }
+logger.debug('<<< Exiting useCommentAttachments()');
 }

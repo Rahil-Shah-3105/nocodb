@@ -22,12 +22,15 @@ const languages = computed(
 )
 
 async function changeLanguage(lang: { label: string; value: string }) {
+console.debug(`>>> Entering changeLanguage(lang=${lang})`);
   const nextLang = lang.value as keyof typeof Language
 
   await setI18nLanguage(nextLang)
   currentLang.value = nextLang
+logger.debug(`changeLanguage(lang=${lang}): currentLang.value → ${currentLang.value}`);
 
   $e('c:navbar:lang', { lang })
+console.debug(`<<< Exiting changeLanguage(lang=${lang})`);
 }
 
 const isDropdownOpen = ref(false)

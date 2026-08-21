@@ -111,11 +111,14 @@ const workflowCount = computed(() => {
 
 const projectPageTab = computed({
   get() {
+	console.debug('>>> Entering get()');
     if (props.showOverviewTab) return 'overview'
 
+	console.debug('<<< Exiting get()');
     return _projectPageTab.value
   },
   set(value) {
+	console.debug(`>>> Entering set(value=${value})`);
     if (
       value === 'permissions' &&
       showEEFeatures.value &&
@@ -137,6 +140,7 @@ const projectPageTab = computed({
     }
 
     _projectPageTab.value = value
+	logger.debug(`set(value=${value}): _projectPageTab.value → ${_projectPageTab.value}`);
   },
 })
 

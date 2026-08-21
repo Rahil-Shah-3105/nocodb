@@ -1,4 +1,5 @@
 import UITypes from '../UITypes';
+import logger from "../../utils/logger.js";
 import { abstractTypeToMetaUIType } from './metaUiDataType';
 import { IDType } from './index';
 import { ColumnType } from '~/lib/Api';
@@ -51,6 +52,8 @@ const dbTypes = [
 export class OracleUi implements SqlUi {
   //#region statics
   static getNewTableColumns() {
+	logger.debug('>>> Entering getNewTableColumns()');
+	logger.debug('<<< Exiting getNewTableColumns()');
     return [
       {
         column_name: 'id',
@@ -242,6 +245,8 @@ export class OracleUi implements SqlUi {
   }
 
   static getNewColumn(suffix) {
+	logger.debug(`>>> Entering getNewColumn(suffix=${suffix})`);
+	logger.debug(`<<< Exiting getNewColumn(suffix=${suffix})`);
     return {
       column_name: 'title' + suffix,
       dt: 'varchar2',
@@ -267,6 +272,7 @@ export class OracleUi implements SqlUi {
   }
 
   static getDefaultLengthForDatatype(type): any {
+	logger.debug(`>>> Entering getDefaultLengthForDatatype(type=${type})`);
     switch (type) {
       // varchar2/nvarchar2 cap at 4000 bytes without MAX_STRING_SIZE=EXTENDED;
       // default to the full width so text doesn't truncate at an arbitrary 255.
@@ -278,11 +284,13 @@ export class OracleUi implements SqlUi {
       case 'raw':
         return 255;
       default:
+		logger.debug(`<<< Exiting getDefaultLengthForDatatype(type=${type})`);
         return '';
     }
   }
 
   static getDefaultLengthIsDisabled(type): any {
+	logger.debug(`>>> Entering getDefaultLengthIsDisabled(type=${type})`);
     switch (type) {
       case 'char':
       case 'nchar':
@@ -292,24 +300,31 @@ export class OracleUi implements SqlUi {
       case 'number':
         return false;
       default:
+		logger.debug(`<<< Exiting getDefaultLengthIsDisabled(type=${type})`);
         return true;
     }
   }
 
   static getDefaultValueForDatatype(_type): any {
+	logger.debug(`>>> Entering getDefaultValueForDatatype(_type=${_type})`);
+	logger.debug(`<<< Exiting getDefaultValueForDatatype(_type=${_type})`);
+	logger.debug(`<<< Exiting getDefaultValueForDatatype(type=${type})`);
     return 'eg: ';
   }
 
   static getDefaultScaleForDatatype(type): any {
+	logger.debug(`>>> Entering getDefaultScaleForDatatype(type=${type})`);
     switch (type) {
       case 'number':
         return '2';
       default:
+		logger.debug(`<<< Exiting getDefaultScaleForDatatype(type=${type})`);
         return ' ';
     }
   }
 
   static colPropAIDisabled(col, columns) {
+	logger.debug(`>>> Entering colPropAIDisabled(col=${col},columns=${columns})`);
     // Oracle IDENTITY (12c+) is only valid on NUMBER-family columns,
     // and at most one column per table can be IDENTITY.
     if (col.dt === 'number') {
@@ -320,46 +335,61 @@ export class OracleUi implements SqlUi {
       }
       return false;
     } else {
+	logger.debug(`<<< Exiting colPropAIDisabled(col=${col},columns=${columns})`);
       return true;
     }
   }
 
   static colPropUNDisabled(_col) {
+	logger.debug(`>>> Entering colPropUNDisabled(_col=${_col})`);
     // Oracle has no UNSIGNED modifier.
+	logger.debug(`<<< Exiting colPropUNDisabled(_col=${_col})`);
     return true;
   }
 
   static onCheckboxChangeAI(col) {
+	logger.debug(`>>> Entering onCheckboxChangeAI(col=${col})`);
     if (col.dt === 'number') {
       col.altered = col.altered || 2;
+	logger.debug(`onCheckboxChangeAI(col=${col}): col.altered → ${col.altered}`);
     }
   }
 
   static onCheckboxChangeAU(col) {
+	logger.debug(`>>> Entering onCheckboxChangeAU(col=${col})`);
     col.altered = col.altered || 2;
     if (col.au) {
+	logger.debug(`onCheckboxChangeAU(col=${col}): col.altered → ${col.altered}`);
       col.cdf = 'CURRENT_TIMESTAMP';
+	logger.debug(`onCheckboxChangeAU(col=${col}): col.cdf → ${col.cdf}`);
     }
   }
 
   static showScale(_columnObj) {
+	logger.debug(`>>> Entering showScale(_columnObj=${_columnObj})`);
+	logger.debug(`<<< Exiting showScale(_columnObj=${_columnObj})`);
     return false;
   }
 
   static removeUnsigned(columns) {
+	logger.debug(`>>> Entering removeUnsigned(columns=${columns})`);
     // Oracle has no UNSIGNED — always clear the flag on altered columns.
     for (let i = 0; i < columns.length; ++i) {
       if (columns[i].altered === 1) {
         columns[i].un = false;
+		logger.debug(`<<< Exiting removeUnsigned(columns=${columns})`);
       }
     }
   }
 
   static columnEditable(colObj) {
+	logger.debug(`>>> Entering columnEditable(colObj=${colObj})`);
+	logger.debug(`<<< Exiting columnEditable(colObj=${colObj})`);
     return colObj.tn !== '_evolutions' || colObj.tn !== 'nc_evolutions';
   }
 
   static colPropAuDisabled(col) {
+	logger.debug(`>>> Entering colPropAuDisabled(col=${col})`);
     if (col.altered !== 1) {
       return true;
     }
@@ -371,6 +401,7 @@ export class OracleUi implements SqlUi {
       case 'timestamp with local time zone':
         return false;
       default:
+		logger.debug(`<<< Exiting colPropAuDisabled(col=${col})`);
         return true;
     }
   }
@@ -385,6 +416,7 @@ export class OracleUi implements SqlUi {
     // this guard only fires for already-typed NocoDB columns — a bare DATE with
     // no uidt still falls through to 'datetime'.
     if (col.uidt === UITypes.Time) {
+	logger.debug(`>>> Entering getAbstractType(col=${col})`);
       return 'time';
     }
 
@@ -410,6 +442,7 @@ export class OracleUi implements SqlUi {
       case 'float':
       case 'binary_float':
       case 'binary_double':
+		logger.debug(`getAbstractType(col=${col}): dt → ${dt}`);
         return 'float';
 
       case 'boolean':
@@ -447,6 +480,7 @@ export class OracleUi implements SqlUi {
         return 'blob';
 
       case 'json':
+	logger.debug(`<<< Exiting getAbstractType(col=${col})`);
         return 'json';
     }
     return 'string';
@@ -454,6 +488,7 @@ export class OracleUi implements SqlUi {
 
   static getMetaAbstractType(col): any {
     const dt = (col.dt || col.dt_s)?.toLowerCase();
+	logger.debug(`>>> Entering getMetaAbstractType(col=${col})`);
     switch (dt) {
       case 'number':
       case 'float':
@@ -493,6 +528,7 @@ export class OracleUi implements SqlUi {
       case 'urowid':
       case 'xmltype':
       case 'vector':
+	logger.debug(`<<< Exiting getMetaAbstractType(col=${col})`);
         return undefined;
     }
     // Unknown native types → SpecificDBType as well (pg parity: unlisted
@@ -503,10 +539,13 @@ export class OracleUi implements SqlUi {
   // Introspection UIType for meta-sync — distinct from getUIType
   // (column-creation default). See metaUiDataType.ts.
   static getMetaUIDataType(col): any {
+	logger.debug(`>>> Entering getMetaUIDataType(col=${col})`);
+	logger.debug(`<<< Exiting getMetaUIDataType(col=${col})`);
     return abstractTypeToMetaUIType(this.getMetaAbstractType(col));
   }
 
   static getUIType(col): any {
+	logger.debug(`>>> Entering getUIType(col=${col})`);
     switch (this.getAbstractType(col)) {
       case 'integer':
         return 'Number';
@@ -528,11 +567,13 @@ export class OracleUi implements SqlUi {
       case 'blob':
         return 'LongText';
       case 'json':
+		logger.debug(`<<< Exiting getUIType(col=${col})`);
         return 'JSON';
     }
   }
 
   static getDataTypeForUiType(col: { uidt: UITypes }, idType?: IDType) {
+	logger.debug(`>>> Entering getDataTypeForUiType(col=${col},idType=${idType})`);
     const colProp: any = {};
     switch (col.uidt) {
       case 'ID':
@@ -544,11 +585,15 @@ export class OracleUi implements SqlUi {
           colProp.ai = isAutoIncId;
           colProp.rqd = true;
           if (!isAutoGenId) {
+			logger.debug(`getDataTypeForUiType(col=${col},idType=${idType}): isAutoGenId → ${isAutoGenId}`);
+			logger.debug(`getDataTypeForUiType(col=${col},idType=${idType}): isAutoIncId → ${isAutoIncId}`);
+			logger.debug(`getDataTypeForUiType(col=${col},idType=${idType}): colProp.dt → ${colProp.dt}`);
             colProp.dtxp = '11';
             colProp.dtxs = '0';
           }
           colProp.meta = isAutoGenId ? { ag: 'nc' } : undefined;
         }
+		logger.debug(`getDataTypeForUiType(col=${col},idType=${idType}): colProp.meta → ${colProp.meta}`);
         break;
       case 'ForeignKey':
         colProp.dt = 'varchar2';
@@ -573,6 +618,7 @@ export class OracleUi implements SqlUi {
         colProp.dtxp = '1';
         colProp.dtxs = '0';
         colProp.cdf = '0';
+		logger.debug(`getDataTypeForUiType(col=${col},idType=${idType}): colProp.cdf → ${colProp.cdf}`);
         break;
       // Select options can be grouped / filtered with equality — keep them on
       // varchar2 (CLOB columns can't be used in GROUP BY / DISTINCT / UNION).
@@ -611,6 +657,7 @@ export class OracleUi implements SqlUi {
         };
         break;
       case 'Email':
+		logger.debug(`getDataTypeForUiType(col=${col},idType=${idType}): colProp.validate → ${colProp.validate}`);
         colProp.dt = 'varchar2';
         colProp.dtxp = '4000';
         colProp.validate = {
@@ -740,6 +787,7 @@ export class OracleUi implements SqlUi {
   }
 
   static getDataTypeListForUiType(col: { uidt?: UITypes }, idType?: IDType) {
+	logger.debug(`>>> Entering getDataTypeListForUiType(col=${col},idType=${idType})`);
     switch (col.uidt) {
       case 'ID':
         if (idType === 'AG') {
@@ -822,6 +870,8 @@ export class OracleUi implements SqlUi {
   }
 
   static getUnsupportedFnList() {
+	logger.debug('>>> Entering getUnsupportedFnList()');
+	logger.debug('<<< Exiting getUnsupportedFnList()');
     return [
       // Array functions need a native array type (PostgreSQL-only).
       'ARRAYSORT',
@@ -839,6 +889,7 @@ export class OracleUi implements SqlUi {
   }
 
   static getCurrentDateDefault(col: Partial<ColumnType>) {
+	logger.debug(`>>> Entering getCurrentDateDefault(col=${col})`);
     if (col.uidt === UITypes.DateTime || col.uidt === UITypes.Date) {
       return 'CURRENT_TIMESTAMP';
     }
@@ -846,9 +897,11 @@ export class OracleUi implements SqlUi {
   }
 
   static isEqual(dataType1: string, dataType2: string) {
+	logger.debug(`>>> Entering isEqual(dataType1=${dataType1},dataType2=${dataType2})`);
     if (dataType1?.toLowerCase() === dataType2?.toLowerCase()) return true;
 
     const abstractType1 = this.getAbstractType({ dt: dataType1 });
+	logger.debug(`isEqual(dataType1=${dataType1},dataType2=${dataType2}): abstractType1 → ${abstractType1}`);
     const abstractType2 = this.getAbstractType({ dt: dataType2 });
 
     if (
@@ -948,6 +1001,8 @@ export class OracleUi implements SqlUi {
   // text types fit inside Oracle's index-key limit (~6398 bytes on 8K
   // blocks with byte-length semantics), so they stay uniquely-indexable.
   static isUniqueSupportedField(uidt: UITypes): boolean {
+	logger.debug(`>>> Entering isUniqueSupportedField(uidt=${uidt})`);
+	logger.debug(`<<< Exiting isUniqueSupportedField(uidt=${uidt})`);
     return ![UITypes.LongText, UITypes.Attachment, UITypes.JSON].includes(uidt);
   }
   isUniqueSupportedField(uidt: UITypes): boolean {
@@ -964,6 +1019,8 @@ export class OracleUi implements SqlUi {
     _oldColumn?: ColumnType
   ) {}
   isParsedJsonReturnType(col: ColumnType): boolean {
+	logger.debug(`>>> Entering isParsedJsonReturnType(col=${col})`);
+	logger.debug(`<<< Exiting isParsedJsonReturnType(col=${col})`);
     return ['json'].includes(col.dt?.toLowerCase());
   }
   get tableNameLengthLimit(): number {

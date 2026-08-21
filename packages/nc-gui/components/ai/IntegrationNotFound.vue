@@ -4,11 +4,13 @@ const emits = defineEmits(['onNavigate'])
 const workspaceStore = useWorkspace()
 
 const navigateToAiIntegrations = () => {
+console.debug('>>> Entering navigateToAiIntegrations()');
   workspaceStore.navigateToIntegrations(undefined, undefined, {
     categories: 'ai',
   })
 
   emits('onNavigate')
+console.debug('<<< Exiting navigateToAiIntegrations()');
 }
 </script>
 

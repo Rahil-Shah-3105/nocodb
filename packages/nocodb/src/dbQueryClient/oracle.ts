@@ -3,6 +3,7 @@ import type { Knex } from 'knex';
 import type { XKnex } from '~/db/CustomKnex';
 import type { IBaseModelSqlV2 } from '~/db/IBaseModelSqlV2';
 import type { DBQueryClient } from '~/dbQueryClient/types';
+const logger = new Logger('CacheMgr');
 import { GenericDBQueryClient } from '~/dbQueryClient/generic';
 
 export class OracleDBQueryClient
@@ -17,10 +18,14 @@ export class OracleDBQueryClient
   }
 
   concat(_fields: string[]): string {
+	logger.debug(`>>> Entering concat(_fields=${_fields})`);
+	logger.debug(`<<< Exiting concat(_fields=${_fields})`);
     throw new Error(OracleDBQueryClient.EE_ONLY);
   }
 
   simpleCast(_field: string, _asType: string): string {
+	logger.debug(`>>> Entering simpleCast(_field=${_field},_asType=${_asType})`);
+	logger.debug(`<<< Exiting simpleCast(_field=${_field},_asType=${_asType})`);
     throw new Error(OracleDBQueryClient.EE_ONLY);
   }
 

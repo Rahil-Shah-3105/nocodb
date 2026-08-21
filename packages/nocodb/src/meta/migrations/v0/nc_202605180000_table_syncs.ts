@@ -1,10 +1,13 @@
 import type { Knex } from 'knex';
+const logger = new Logger('CacheMgr');
 import { MetaTable } from '~/utils/globals';
 
 const up = async (knex: Knex) => {
+logger.debug(`>>> Entering up(knex=${knex})`);
   await knex.schema.alterTable(MetaTable.VIEWS, (table) => {
     table.boolean('allow_sync').defaultTo(false);
   });
+logger.info(`up(knex)=${knex}: database operation took ${Date.now() - startTime} ms`);
 
   await knex.schema.createTable(MetaTable.TABLE_SYNCS, (table) => {
     table.string('id', 20);
@@ -63,15 +66,18 @@ const up = async (knex: Knex) => {
     table.index(['source_uuid'], 'nc_tsm_source_uuid_idx');
     table.index(['fk_table_sync_id'], 'nc_tsm_table_sync_idx');
   });
+logger.debug(`<<< Exiting up(knex=${knex})`);
 };
 
 const down = async (knex: Knex) => {
+logger.debug(`>>> Entering down(knex=${knex})`);
   await knex.schema.dropTable(MetaTable.TABLE_SYNC_MAPPINGS);
   await knex.schema.dropTable(MetaTable.TABLE_SYNCS);
 
   await knex.schema.alterTable(MetaTable.VIEWS, (table) => {
     table.dropColumn('allow_sync');
   });
+logger.debug(`<<< Exiting down(knex=${knex})`);
 };
 
 export { up, down };

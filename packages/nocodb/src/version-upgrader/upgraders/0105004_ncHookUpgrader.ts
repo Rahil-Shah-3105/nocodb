@@ -1,7 +1,9 @@
 import type { NcUpgraderCtx } from '~/version-upgrader/NcUpgrader';
+const logger = new Logger('CacheMgr');
 import { MetaTable } from '~/utils/globals';
 
 export default async function ({ ncMeta }: NcUpgraderCtx) {
+logger.debug(`>>> Entering function(ncMeta=${ncMeta})`);
   const actions = [];
   const hooks = await ncMeta.knexConnection(MetaTable.HOOKS);
   for (const hook of hooks) {
@@ -16,4 +18,5 @@ export default async function ({ ncMeta }: NcUpgraderCtx) {
     );
   }
   await Promise.all(actions);
+logger.debug(`function(ncMeta=${ncMeta}): hooks → ${hooks}`);
 }

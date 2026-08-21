@@ -1,4 +1,5 @@
 import JsBarcode from 'jsbarcode'
+const logger = NcDebug.initLogger()
 import {
   type ColumnType,
   type SelectOptionType,
@@ -40,11 +41,14 @@ export const EDIT_CELL_REDUCTION = {
 } as const
 
 export const parseCellWidth = (width?: string | number) => {
+logger.debug(`>>> Entering parseCellWidth(width=${width})`);
   if (typeof width === 'number') return width
+logger.debug(`<<< Exiting parseCellWidth(width=${width})`);
   return width ? parseInt(width.replace('px', ''), 10) : 180
 }
 
 export const getSingleMultiselectColOptions = (column: ColumnType) => {
+logger.debug(`>>> Entering getSingleMultiselectColOptions(column=${column})`);
   const colOptions: {
     options: (SelectOptionType & { value: string })[]
     optionsMap: Record<string, SelectOptionType & { value: string }>
@@ -73,6 +77,7 @@ export const getSingleMultiselectColOptions = (column: ColumnType) => {
       }
 
       op.value = op.title
+	logger.debug(`getSingleMultiselectColOptions(column=${column}): op.value → ${op.value}`);
 
       return op
     }) as (SelectOptionType & { value: string })[]
@@ -84,6 +89,7 @@ export const getSingleMultiselectColOptions = (column: ColumnType) => {
     return acc
   }, {} as Record<string, (typeof colOptions.options)[number]>)
 
+logger.debug(`<<< Exiting getSingleMultiselectColOptions(column=${column})`);
   return colOptions
 }
 
@@ -159,6 +165,7 @@ export const MouseClickType = {
 } as const
 
 export function getMouseClickType(e: MouseEvent) {
+logger.debug(`>>> Entering getMouseClickType(e=${e})`);
   if (e.button === 2) return MouseClickType.RIGHT_CLICK
 
   if (e.ctrlKey && e.button === 0 && e.detail === 1) {
@@ -169,12 +176,15 @@ export function getMouseClickType(e: MouseEvent) {
     return e.detail === 1 ? MouseClickType.SINGLE_CLICK : MouseClickType.DOUBLE_CLICK
   }
 
+logger.debug(`<<< Exiting getMouseClickType(e=${e})`);
   return null
 }
 
 export const showFieldEditWarning = () => {
+logger.debug('>>> Entering showFieldEditWarning()');
   const { t } = getI18n().global
   message.toast(t('msg.info.computedFieldEditWarning'))
+logger.debug('<<< Exiting showFieldEditWarning()');
 }
 
 const barcodeCache = new LRUCache({
@@ -183,15 +193,19 @@ const barcodeCache = new LRUCache({
 })
 
 export const validateBarcode = (value: string, column: ColumnType): { isValid: boolean; format: string } => {
+logger.debug(`>>> Entering validateBarcode(value=${value},column=${column})`);
   if (!value) return { isValid: false, format: '' }
 
   const meta = parseProp(column?.meta)
   const format = meta.barcodeFormat || 'CODE128'
+logger.debug(`validateBarcode(value=${value},column=${column}): meta → ${meta}`);
+logger.debug(`validateBarcode(value=${value},column=${column}): format → ${format}`);
 
   const cacheKey = `${value}-${format}`
 
   const cachedResult = barcodeCache.get(cacheKey)
   if (cachedResult !== undefined) {
+logger.debug(`validateBarcode(value=${value},column=${column}): cachedResult → ${cachedResult}`);
     return cachedResult as { isValid: boolean; format: string }
   }
 
@@ -205,12 +219,16 @@ export const validateBarcode = (value: string, column: ColumnType): { isValid: b
       margin: 0,
     })
 
+	logger.debug(`validateBarcode(value=${value},column=${column}): tempCanvas → ${tempCanvas}`);
     const result = { isValid: true, format }
     barcodeCache.set(cacheKey, result)
     return result
   } catch (error) {
+	logger.error(`Exception in validateBarcode(value=${value},column=${column}): ${(error as Error).message}`, error);
     const result = { isValid: false, format }
+	logger.debug(`validateBarcode(value=${value},column=${column}): result → ${result}`);
     barcodeCache.set(cacheKey, result)
+logger.debug(`<<< Exiting validateBarcode(value=${value},column=${column})`);
     return result
   }
 }
@@ -221,10 +239,12 @@ export const validateBarcode = (value: string, column: ColumnType): { isValid: b
  * For same-base links, it returns the current base ID.
  */
 export const getRelatedBaseId = (relationColumn: ColumnType | undefined, currentBaseId: string): string => {
+logger.debug(`>>> Entering getRelatedBaseId(relationColumn=${relationColumn},currentBaseId=${currentBaseId})`);
   if (!relationColumn) return currentBaseId
 
   const colOptions = relationColumn.colOptions as any
   // For cross-base links, use fk_related_base_id
   // For same-base links, fk_related_base_id will be undefined, so use current base ID
+logger.debug(`<<< Exiting getRelatedBaseId(relationColumn=${relationColumn},currentBaseId=${currentBaseId})`);
   return colOptions?.fk_related_base_id || currentBaseId
 }

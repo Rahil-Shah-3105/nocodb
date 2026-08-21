@@ -1,4 +1,5 @@
 import isMobilePhone from 'validator/lib/isMobilePhone'
+const logger = NcDebug.initLogger()
 import { defaultOffscreen2DContext, isBoxHovered, renderMultiLineText, renderTagLabel } from '../utils/canvas'
 
 export const PhoneNumberCellRenderer: CellRenderer = {
@@ -72,15 +73,18 @@ export const PhoneNumberCellRenderer: CellRenderer = {
     return false
   },
   async handleClick({ value, row, column, selected, isDoubleClick, getCellPosition, mousePosition }) {
+	logger.debug(`>>> Entering handleClick(value=${value},row=${row},column=${column},selected=${selected},isDoubleClick=${isDoubleClick},getCellPosition=${getCellPosition},mousePosition=${mousePosition})`);
     if (!row || !column || (!selected && !isDoubleClick)) return false
 
     const { x, y, width, height } = getCellPosition(column, row.rowMeta.rowIndex!)
     const padding = 10
 
     const text = value?.toString() ?? ''
+	logger.debug(`handleClick(value=${value},row=${row},column=${column},selected=${selected},isDoubleClick=${isDoubleClick},getCellPosition=${getCellPosition},mousePosition=${mousePosition}): text → ${text}`);
 
     const isValid = text && isMobilePhone(text)
     if (!isValid) return false
+	logger.debug(`handleClick(value=${value},row=${row},column=${column},selected=${selected},isDoubleClick=${isDoubleClick},getCellPosition=${getCellPosition},mousePosition=${mousePosition}): isValid → ${isValid}`);
 
     const pv = column.pv
     const { x: xOffset, y: yOffset } = renderMultiLineText(defaultOffscreen2DContext, {
@@ -97,6 +101,7 @@ export const PhoneNumberCellRenderer: CellRenderer = {
       window.open(`tel:${text}`, '_blank')
       return true
     }
+	logger.debug(`<<< Exiting handleClick(value=${value},row=${row},column=${column},selected=${selected},isDoubleClick=${isDoubleClick},getCellPosition=${getCellPosition},mousePosition=${mousePosition})`);
     return false
   },
 }

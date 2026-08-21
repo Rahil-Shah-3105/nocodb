@@ -9,6 +9,7 @@ import View from '~/models/View';
 import Noco from '~/Noco';
 import { extractProps } from '~/helpers/extractProps';
 import NocoCache from '~/cache/NocoCache';
+const logger = new Logger('CacheMgr');
 import { CacheGetType, CacheScope, MetaTable } from '~/utils/globals';
 
 export default class GridViewColumn implements GridColumnType {
@@ -31,7 +32,9 @@ export default class GridViewColumn implements GridColumnType {
   aggregation?: string;
 
   constructor(data: GridViewColumn) {
+	logger.debug(`>>> Entering constructor(data=${data})`);
     Object.assign(this, data);
+	logger.debug(`<<< Exiting constructor(data=${data})`);
   }
 
   public static async list(
@@ -47,6 +50,7 @@ export default class GridViewColumn implements GridColumnType {
     let { list: views } = cachedList;
     const { isNoneList } = cachedList;
     if (!isNoneList && !views.length) {
+	logger.debug(`>>> Entering list(context=${context},viewId=${viewId},ncMeta=${ncMeta})`);
       views = await ncMeta.metaList2(
         context.workspace_id,
         context.base_id,
@@ -72,6 +76,7 @@ export default class GridViewColumn implements GridColumnType {
         (a.order != null ? a.order : Infinity) -
         (b.order != null ? b.order : Infinity),
     );
+	logger.debug(`<<< Exiting list(context=${context},viewId=${viewId},ncMeta=${ncMeta})`);
     return views?.map((v) => new GridViewColumn(v));
   }
 
@@ -80,6 +85,7 @@ export default class GridViewColumn implements GridColumnType {
     gridViewColumnId: string,
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering get(context=${context},gridViewColumnId=${gridViewColumnId},ncMeta=${ncMeta})`);
     let viewColumn =
       gridViewColumnId &&
       (await NocoCache.get(
@@ -102,6 +108,7 @@ export default class GridViewColumn implements GridColumnType {
         );
       }
     }
+	logger.debug(`<<< Exiting get(context=${context},gridViewColumnId=${gridViewColumnId},ncMeta=${ncMeta})`);
     return viewColumn && new GridViewColumn(viewColumn);
   }
 
@@ -110,6 +117,8 @@ export default class GridViewColumn implements GridColumnType {
     column: Partial<GridViewColumn>,
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering insert(context=${context},column=${column},ncMeta=${ncMeta})`);
+	const _start_insert = Date.now();
     const insertObj = extractProps(column, [
       'fk_view_id',
       'fk_column_id',
@@ -138,6 +147,7 @@ export default class GridViewColumn implements GridColumnType {
         ncMeta,
       );
       insertObj.source_id = viewRef.source_id;
+	logger.debug(`insert(context=${context},column=${column},ncMeta=${ncMeta}): insertObj.source_id → ${insertObj.source_id}`);
     }
 
     insertObj.width = column?.width ?? VIEW_GRID_DEFAULT_WIDTH + 'px';
@@ -149,6 +159,7 @@ export default class GridViewColumn implements GridColumnType {
       insertObj,
     );
 
+	logger.debug(`insert(context=${context},column=${column},ncMeta=${ncMeta}): insertObj.width → ${insertObj.width}`);
     if (!(ncMeta as Upgrader).upgrader_mode) {
       // TODO: optimize this function & try to avoid if possible
       await View.fixPVColumnForView(context, column.fk_view_id, ncMeta);
@@ -157,6 +168,7 @@ export default class GridViewColumn implements GridColumnType {
     // on new view column, delete any optimised single query cache
     {
       const view = await View.get(context, column.fk_view_id, false, ncMeta);
+	logger.debug(`insert(context=${context},column=${column},ncMeta=${ncMeta}): view → ${view}`);
       if (view) {
         await View.clearSingleQueryCache(
           context,
@@ -167,6 +179,7 @@ export default class GridViewColumn implements GridColumnType {
       }
     }
 
+	logger.debug(`<<< Exiting insert(context=${context},column=${column},ncMeta=${ncMeta})`);
     return this.get(context, id, ncMeta).then(async (viewColumn) => {
       await NocoCache.appendToList(
         context,
@@ -184,6 +197,8 @@ export default class GridViewColumn implements GridColumnType {
     body: Partial<GridViewColumn>,
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering update(context=${context},columnId=${columnId},body=${body},ncMeta=${ncMeta})`);
+	const _start_update = Date.now();
     const updateObj = extractProps(body, [
       'order',
       'show',
@@ -213,8 +228,10 @@ export default class GridViewColumn implements GridColumnType {
     // on view column update, delete any optimised single query cache
     {
       const gridCol = await this.get(context, columnId, ncMeta);
+	logger.debug(`update(context=${context},columnId=${columnId},body=${body},ncMeta=${ncMeta}): gridCol → ${gridCol}`);
       if (gridCol?.fk_view_id) {
         const view = await View.get(context, gridCol.fk_view_id, false, ncMeta);
+		logger.debug(`update(context=${context},columnId=${columnId},body=${body},ncMeta=${ncMeta}): view → ${view}`);
         if (view) {
           await View.clearSingleQueryCache(
             context,
@@ -226,6 +243,8 @@ export default class GridViewColumn implements GridColumnType {
       }
     }
 
+	logger.info(`update(context=${context}, columnId=${columnId}, body=${body}, ncMeta=${ncMeta}): API call took ${Date.now() - _start_update} ms`);
+	logger.debug(`<<< Exiting update(context=${context},columnId=${columnId},body=${body},ncMeta=${ncMeta})`);
     return res;
   }
 }

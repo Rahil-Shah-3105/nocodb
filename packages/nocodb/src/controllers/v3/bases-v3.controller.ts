@@ -1,3 +1,4 @@
+const logger = new Logger('CacheMgr');
 import {
   Body,
   Controller,
@@ -39,12 +40,14 @@ export class BasesV3Controller {
     @Req() req: NcRequest,
     @Param('workspaceId') workspaceId: string,
   ) {
+	logger.debug(`>>> Entering list(context=${context},queryParams=${queryParams},req=${req},workspaceId=${workspaceId})`);
     const bases = await this.baseV3Service.baseList(context, {
       user: req.user,
       query: queryParams,
       workspaceId,
       req,
     });
+	logger.debug(`list(context=${context},queryParams=${queryParams},req=${req},workspaceId=${workspaceId}): bases → ${bases}`);
     return { list: bases };
   }
 
@@ -55,12 +58,15 @@ export class BasesV3Controller {
     @Param('baseId') baseId: string,
     @Query('include') qsInclude?: string[],
   ) {
+	logger.debug(`>>> Entering baseGet(context=${context},baseId=${baseId},qsInclude=${qsInclude})`);
     const base = await this.baseV3Service.getProjectWithInfo(context, {
       baseId: baseId,
       qsInclude,
       includeConfig: false,
     });
 
+	logger.debug(`baseGet(context=${context},baseId=${baseId},qsInclude=${qsInclude}): base → ${base}`);
+	logger.debug(`<<< Exiting baseGet(context=${context},baseId=${baseId},qsInclude=${qsInclude})`);
     return base;
   }
 
@@ -72,6 +78,7 @@ export class BasesV3Controller {
     @Body() body: BaseUpdateV3Type,
     @Req() req: NcRequest,
   ) {
+	logger.debug(`>>> Entering baseUpdate(context=${context},baseId=${baseId},body=${body},req=${req})`);
     const base = await this.baseV3Service.baseUpdate(context, {
       baseId,
       base: body,
@@ -79,6 +86,8 @@ export class BasesV3Controller {
       req,
     });
 
+	logger.debug(`baseUpdate(context=${context},baseId=${baseId},body=${body},req=${req}): base → ${base}`);
+	logger.debug(`<<< Exiting baseUpdate(context=${context},baseId=${baseId},body=${body},req=${req})`);
     return base;
   }
 
@@ -89,12 +98,15 @@ export class BasesV3Controller {
     @Param('baseId') baseId: string,
     @Req() req: NcRequest,
   ) {
+	logger.debug(`>>> Entering baseDelete(context=${context},baseId=${baseId},req=${req})`);
     const deleted = await this.baseV3Service.baseSoftDelete(context, {
       baseId,
       user: req.user,
       req,
     });
 
+	logger.debug(`baseDelete(context=${context},baseId=${baseId},req=${req}): deleted → ${deleted}`);
+	logger.debug(`<<< Exiting baseDelete(context=${context},baseId=${baseId},req=${req})`);
     return deleted;
   }
 
@@ -109,6 +121,7 @@ export class BasesV3Controller {
     @Req() req: NcRequest,
     @Param('workspaceId') workspaceId: string,
   ) {
+	logger.debug(`>>> Entering baseCreate(context=${context},baseBody=${baseBody},req=${req},workspaceId=${workspaceId})`);
     const base = await this.baseV3Service.baseCreate({
       base: baseBody,
       req,
@@ -116,6 +129,8 @@ export class BasesV3Controller {
       workspaceId,
     });
 
+	logger.debug(`baseCreate(context=${context},baseBody=${baseBody},req=${req},workspaceId=${workspaceId}): base → ${base}`);
+	logger.debug(`<<< Exiting baseCreate(context=${context},baseBody=${baseBody},req=${req},workspaceId=${workspaceId})`);
     return base;
   }
 }

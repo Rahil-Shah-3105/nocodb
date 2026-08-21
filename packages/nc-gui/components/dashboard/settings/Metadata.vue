@@ -28,6 +28,7 @@ const metadiff = ref<any[]>([])
 const { $poller } = useNuxtApp()
 
 async function loadMetaDiff(afterSync = false) {
+console.debug(`>>> Entering loadMetaDiff(afterSync=${afterSync})`);
   try {
     if (!base.value?.id) return
 
@@ -37,6 +38,7 @@ async function loadMetaDiff(afterSync = false) {
     isDifferent.value = false
     const jobData = await $api.source.metaDiffGet(base.value?.id, props.sourceId)
 
+	console.debug(`loadMetaDiff(afterSync=${afterSync}): jobData → ${jobData}`);
     $poller.subscribe(
       { id: jobData.id },
       async (data: {
@@ -79,14 +81,17 @@ async function loadMetaDiff(afterSync = false) {
   } catch (e) {
     console.error(e)
   }
+	console.debug(`<<< Exiting loadMetaDiff(afterSync=${afterSync})`);
 }
 
 const onBack = () => {
+console.debug('>>> Entering onBack()');
   triggeredSync.value = false
   syncCompleted.value = false
 }
 
 async function syncMetaDiff() {
+console.debug('>>> Entering syncMetaDiff()');
   try {
     if (isLoading.value) return
 
@@ -97,6 +102,7 @@ async function syncMetaDiff() {
 
     const jobData = await $api.source.metaDiffSync(base.value?.id, props.sourceId)
 
+	console.debug(`syncMetaDiff(): jobData → ${jobData}`);
     $poller.subscribe(
       { id: jobData.id },
       async (data: {
@@ -122,6 +128,7 @@ async function syncMetaDiff() {
               await loadTables()
               await loadMetaDiff(true)
             } catch (_e: any) {
+			console.error('Exception in syncMetaDiff():', (_e as Error).message, _e);
               // ignore
             }
 
@@ -140,6 +147,7 @@ async function syncMetaDiff() {
   } catch (e: any) {
     message.error(await extractSdkResponseErrorMsg(e))
   }
+	console.debug('<<< Exiting syncMetaDiff()');
 }
 
 onMounted(async () => {

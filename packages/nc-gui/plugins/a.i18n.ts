@@ -1,3 +1,4 @@
+const logger = NcDebug.initLogger()
 import { createI18n } from 'vue-i18n'
 import { isClient } from '@vueuse/core'
 
@@ -17,6 +18,7 @@ export const createI18nPlugin = async (): Promise<NocoI18n> =>
 export const getI18n = () => globalI18n
 
 export async function setI18nLanguage(locale: keyof typeof Language, i18n = globalI18n) {
+logger.debug(`>>> Entering setI18nLanguage(locale=${locale},i18n=${i18n})`);
   if (!i18n.global.availableLocales.includes(locale)) {
     await loadLocaleMessages(locale)
   }
@@ -42,14 +44,17 @@ export async function loadLocaleMessages(
 }
 
 const i18nPlugin = async (nuxtApp) => {
+logger.debug(`>>> Entering i18nPlugin(nuxtApp=${nuxtApp})`);
   globalI18n = await createI18nPlugin()
 
   nuxtApp.vueApp.i18n = globalI18n
 
   nuxtApp.vueApp.use(globalI18n)
+logger.debug(`<<< Exiting i18nPlugin(nuxtApp=${nuxtApp})`);
 }
 
 export default defineNuxtPlugin(async function (nuxtApp) {
+logger.debug('>>> Entering defineNuxtPlugin()');
   if (!isEeUI) return await i18nPlugin(nuxtApp)
 })
 

@@ -25,7 +25,9 @@ const url = ref('')
 const isParsing = ref(false)
 
 const deleteAttachment = (index: number) => {
+console.debug(`>>> Entering deleteAttachment(index=${index})`);
   tempAttachments.value.splice(index, 1)
+console.debug(`<<< Exiting deleteAttachment(index=${index})`);
 }
 
 const isValidUrl = ref(false)
@@ -33,6 +35,7 @@ const isValidUrl = ref(false)
 const errorMessage = ref('')
 
 const uploadAndParseUrl = async () => {
+console.debug('>>> Entering uploadAndParseUrl()');
   if (!isValidURL(url.value)) {
     isValidUrl.value = false
     return
@@ -49,6 +52,7 @@ const uploadAndParseUrl = async () => {
       [{ url: url.value }],
     )
 
+	console.debug(`uploadAndParseUrl(): data → ${data}`);
     if (data && Array.isArray(data)) {
       tempAttachments.value = [...data, ...tempAttachments.value]
       url.value = ''
@@ -57,6 +61,7 @@ const uploadAndParseUrl = async () => {
       errorMessage.value = 'Failed to upload URL'
     }
   } catch (error: any) {
+	console.error('Exception in uploadAndParseUrl():', (error as Error).message, error);
     isValidUrl.value = false
     errorMessage.value = error.message || 'Failed to upload URL'
   } finally {
@@ -66,9 +71,11 @@ const uploadAndParseUrl = async () => {
   await nextTick(() => {
     inputRef.value?.focus()
   })
+console.debug('<<< Exiting uploadAndParseUrl()');
 }
 
 const handleUpload = async () => {
+console.debug('>>> Entering handleUpload()');
   await uploadAttachments(tempAttachments.value)
   tempAttachments.value = []
 }

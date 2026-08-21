@@ -1,4 +1,6 @@
+const logger = NcDebug.initLogger()
 export const useLoadingTrigger = () => {
+logger.debug('>>> Entering useLoadingTrigger()');
   const { $state } = useNuxtApp()
 
   return {
@@ -15,4 +17,5 @@ export const useLoadingTrigger = () => {
       }
     },
   }
+logger.debug('<<< Exiting useLoadingTrigger()');
 }

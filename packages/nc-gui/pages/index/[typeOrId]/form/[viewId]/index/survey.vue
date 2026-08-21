@@ -90,6 +90,7 @@ const fieldHasError = computed(() => {
 })
 
 function transition(direction: TransitionDirection) {
+console.debug(`>>> Entering transition(direction=${direction})`);
   isTransitioning.value = true
   transitionName.value = direction
 
@@ -103,19 +104,24 @@ function transition(direction: TransitionDirection) {
 
     setTimeout(focusInput, 100)
   }, transitionDuration.value)
+console.debug(`<<< Exiting transition(direction=${direction})`);
 }
 
 function animate(target: AnimationTarget) {
+console.debug(`>>> Entering animate(target=${target})`);
   animationTarget.value = target
 
+logger.debug(`animate(target=${target}): animationTarget.value → ${animationTarget.value}`);
   isAnimating.value = true
 
   setTimeout(() => {
     isAnimating.value = false
   }, transitionDuration.value / 2)
+console.debug(`<<< Exiting animate(target=${target})`);
 }
 
 const validateField = async (title: string) => {
+console.debug(`>>> Entering validateField(title=${title})`);
   if (fieldMappings.value[title] === undefined) {
     console.warn('Missing mapping field for:', title)
     return false
@@ -126,11 +132,14 @@ const validateField = async (title: string) => {
 
     return true
   } catch (_e: any) {
+	console.error(`Exception in validateField(title=${title}): ${(_e as Error).message}`, _e);
+console.debug(`<<< Exiting validateField(title=${title})`);
     return false
   }
 }
 
 async function goNext(animationTarget?: AnimationTarget) {
+console.debug(`>>> Entering goNext(animationTarget=${animationTarget})`);
   if (isLast.value || !isStarted.value || submitted.value || dialogShow.value || !field.value || !field.value.title) return
 
   if (field.value?.title && !(await validateField(field.value.title))) return
@@ -145,9 +154,11 @@ async function goNext(animationTarget?: AnimationTarget) {
     },
     animationTarget === AnimationTarget.OkButton ? 300 : 0,
   )
+console.debug(`<<< Exiting goNext(animationTarget=${animationTarget})`);
 }
 
 async function goPrevious(animationTarget?: AnimationTarget) {
+console.debug(`>>> Entering goPrevious(animationTarget=${animationTarget})`);
   if (isFirst.value || !isStarted.value || submitted.value || dialogShow.value) return
 
   animate(animationTarget || AnimationTarget.ArrowLeft)
@@ -155,9 +166,11 @@ async function goPrevious(animationTarget?: AnimationTarget) {
   transition(TransitionDirection.Right)
 
   goToPrevious()
+console.debug(`<<< Exiting goPrevious(animationTarget=${animationTarget})`);
 }
 
 function focusInput() {
+console.debug('>>> Entering focusInput()');
   if (document && typeof document !== 'undefined') {
     const inputEl =
       (document.querySelector('.nc-cell input') as HTMLInputElement) ||
@@ -170,40 +183,51 @@ function focusInput() {
       inputEl?.focus?.()
     }
   }
+console.debug('<<< Exiting focusInput()');
 }
 
 function resetForm() {
+console.debug('>>> Entering resetForm()');
   clearValidate()
   submitted.value = false
+logger.debug(`resetForm(): submitted.value → ${submitted.value}`);
   isStarted.value = false
   transition(TransitionDirection.Right)
   goTo(steps.value[0])
+console.debug('<<< Exiting resetForm()');
 }
 
 async function submit() {
+console.debug('>>> Entering submit()');
   if (submitted.value) return
   dialogShow.value = false
   submitForm()
+console.debug('<<< Exiting submit()');
 }
 
 onReset(resetForm)
 
 const onStart = () => {
+console.debug('>>> Entering onStart()');
   isStarted.value = true
   handleAddMissingRequiredFieldDefaultState()
 
   setTimeout(() => {
     focusInput()
   }, 100)
+console.debug('<<< Exiting onStart()');
 }
 
 const handleFocus = () => {
+console.debug('>>> Entering handleFocus()');
   if (document?.activeElement !== activeCell.value) {
     focusInput()
   }
+console.debug('<<< Exiting handleFocus()');
 }
 
 const showSubmitConfirmModal = async () => {
+console.debug('>>> Entering showSubmitConfirmModal()');
   if (field.value?.title && !(await validateField(field.value.title))) {
     return
   }
@@ -215,6 +239,7 @@ const showSubmitConfirmModal = async () => {
     document.querySelector('.nc-survery-form__confirmation_modal div[tabindex="0"]')?.focus()
     document.querySelector('.nc-survey-form-btn-submit.nc-button')?.focus()
   }, 50)
+console.debug('<<< Exiting showSubmitConfirmModal()');
 }
 
 onKeyStroke(['ArrowLeft', 'ArrowDown'], () => {

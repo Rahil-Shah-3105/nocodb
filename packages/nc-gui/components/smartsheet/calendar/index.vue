@@ -121,9 +121,11 @@ const { withLoading } = useLoadingTrigger()
 
 const expandedFormOnRowIdDlg = computed({
   get() {
+	console.debug('>>> Entering get()');
     return !!route.query.rowId
   },
   set(value) {
+	console.debug(`>>> Entering set(value=${value})`);
     if (!value) {
       router.push({
         query: {
@@ -132,6 +134,7 @@ const expandedFormOnRowIdDlg = computed({
         },
       })
     }
+	console.debug(`<<< Exiting set(value=${value})`);
   },
 })
 
@@ -167,10 +170,12 @@ const canAddDeleteRows = computed(() => isUIAllowed('dataEdit') && isAddDeleteIn
 const canDuplicateRow = computed(() => canAddDeleteRows.value && !isSyncedTable.value)
 
 const expandRecord = (row: RowType, state?: Record<string, any>) => {
+console.debug(`>>> Entering expandRecord(row=${row},state=${state})`);
   if (interfaceExpandRecord?.(row)) return
 
   const rowId = extractPkFromRow(row.row, meta.value!.columns!)
 
+console.debug(`expandRecord(row=${row},state=${state}): rowId → ${rowId}`);
   expandedFormRowState.value = state
 
   if (rowId && !isPublic.value) {
@@ -190,18 +195,21 @@ const expandRecord = (row: RowType, state?: Record<string, any>) => {
 // the menu — not expand the record. (The menu's own "Expand" item calls
 // expandRecord directly, so it stays unaffected.)
 function onCanvasExpandRecord(row: RowType) {
+console.debug(`>>> Entering onCanvasExpandRecord(row=${row})`);
   if (contextMenuVisible.value) {
     contextMenuVisible.value = false
     return
   }
 
   expandRecord(row)
+console.debug(`<<< Exiting onCanvasExpandRecord(row=${row})`);
 }
 
 // A chip's right-click sets the target (target phase); the same DOM event then
 // bubbles to the wrapper where antd's contextmenu trigger opens the menu at the
 // cursor. Interface-only — elsewhere the trigger is disabled and the browser menu stands.
 function onRecordContextMenu(_event: MouseEvent, record: RowType) {
+console.debug(`>>> Entering onRecordContextMenu(_event=${_event},record=${record})`);
   if (!interfacePageDataApi) return
 
   contextMenuTarget.value = record
@@ -210,11 +218,13 @@ function onRecordContextMenu(_event: MouseEvent, record: RowType) {
 // Capture phase (fires before the chip handler) — clears any prior target so a
 // right-click landing on empty space resolves to "no target" → no menu.
 function onCalendarContextMenu() {
+console.debug('>>> Entering onCalendarContextMenu()');
   contextMenuTarget.value = null
 }
 
 /** Duplicate the right-clicked record through the interface data adapter. */
 async function duplicateRecord() {
+console.debug('>>> Entering duplicateRecord()');
   const target = contextMenuTarget.value
   if (!target || !canDuplicateRow.value || !interfacePageDataApi) return
 
@@ -223,18 +233,22 @@ async function duplicateRecord() {
   // links the copy can't share (null = prompt dismissed).
   const clonedData = await prepareDuplicateRowData(target.row, meta.value?.columns as ColumnType[])
   if (!clonedData) return
+console.debug(`duplicateRecord(): clonedData → ${clonedData}`);
 
   try {
     await interfacePageDataApi.insertRow(clonedData)
     message.toast(t('msg.success.rowDuplicated'))
     reloadViewDataHook?.trigger()
   } catch (e: any) {
+	console.error('Exception in duplicateRecord():', (e as Error).message, e);
     message.error(await extractSdkResponseErrorMsg(e))
   }
+console.debug('<<< Exiting duplicateRecord()');
 }
 
 /** Deep link to this record — the current page URL carrying its rowId. */
 async function copyRecordUrl() {
+console.debug('>>> Entering copyRecordUrl()');
   if (!contextMenuRowId.value) return
 
   const [origin, hash = ''] = window.location.href.split('#')
@@ -244,10 +258,12 @@ async function copyRecordUrl() {
 
   await copy(`${origin}#${hashPath}?${params.toString()}`)
   message.toast(t('msg.info.copiedToClipboard'))
+console.debug('<<< Exiting copyRecordUrl()');
 }
 
 /** Delete the right-clicked record through the interface data adapter. */
 async function deleteRecord() {
+console.debug('>>> Entering deleteRecord()');
   const rowId = contextMenuRowId.value
   if (!rowId || !canAddDeleteRows.value || !interfacePageDataApi) return
 
@@ -255,11 +271,14 @@ async function deleteRecord() {
     await interfacePageDataApi.deleteRow(rowId)
     reloadViewDataHook?.trigger()
   } catch (e: any) {
+	console.error('Exception in deleteRecord():', (e as Error).message, e);
     message.error(await extractSdkResponseErrorMsg(e))
   }
+console.debug('<<< Exiting deleteRecord()');
 }
 
 const newRecord = (row: RowType) => {
+console.debug(`>>> Entering newRecord(row=${row})`);
   if (isPublic.value || (meta.value?.id && !isAllowed(PermissionEntity.TABLE, meta.value?.id, PermissionKey.TABLE_RECORD_ADD))) {
     return
   }
@@ -295,6 +314,7 @@ const newRecord = (row: RowType) => {
       new: true,
     },
   })
+console.debug(`<<< Exiting newRecord(row=${row})`);
 }
 
 onMounted(async () => {

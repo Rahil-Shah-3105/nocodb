@@ -73,6 +73,7 @@ const warningMsg = computed(() => {
 }) */
 
 const onDelete = async () => {
+console.debug('>>> Entering onDelete()');
   if (!column.value) return
 
   isLoading.value = true
@@ -95,10 +96,13 @@ const onDelete = async () => {
       const relatedBaseId = (column.value.colOptions as LinkToAnotherRecordType).fk_related_base_id || meta?.value?.base_id
       await getMeta(relatedBaseId as string, (column.value.colOptions as LinkToAnotherRecordType).fk_related_model_id!, true)
 
+	console.debug(`onDelete(): relatedBaseId → ${relatedBaseId}`);
       // reload tables if deleted column owns a junction table and include m2m is enabled.
       // LTAR v1 only creates a junction for MANY_TO_MANY; LTAR v2 always creates one (MM, OM, MO, OO).
       const colType = (column.value.colOptions as LinkToAnotherRecordType).type
       const hasJunctionTable = isLinkV2(column.value) || colType === RelationTypes.MANY_TO_MANY
+	console.debug(`onDelete(): colType → ${colType}`);
+	console.debug(`onDelete(): hasJunctionTable → ${hasJunctionTable}`);
       if (includeM2M.value && hasJunctionTable) {
         loadTables()
       }
@@ -118,10 +122,12 @@ const onDelete = async () => {
 
     props.onDeleteColumn?.()
   } catch (e: any) {
+	console.error('Exception in onDelete():', (e as Error).message, e);
     message.error(await extractSdkResponseErrorMsg(e))
   } finally {
     isLoading.value = false
   }
+console.debug('<<< Exiting onDelete()');
 }
 </script>
 

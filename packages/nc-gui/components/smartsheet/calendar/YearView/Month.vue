@@ -40,21 +40,27 @@ const sharedCalendarCache = inject(
     datesCache: new Map<string, any[]>(),
     activeDatesByMonth: new Map<string, Set<string>>(),
     clearAllCaches() {
+	console.debug('>>> Entering clearAllCaches()');
       this.dateComparisonCache.clear()
       this.monthComparisonCache.clear()
       this.activeDateCache.clear()
       this.datesCache.clear()
       this.activeDatesByMonth.clear()
+	console.debug('<<< Exiting clearAllCaches()');
     },
     isActiveDateInMonth(date: dayjs.Dayjs): boolean {
+	console.debug(`>>> Entering isActiveDateInMonth(date=${date})`);
       const monthKey = date.format('YYYY-MM')
       if (!this.activeDatesByMonth.has(monthKey)) {
+		console.debug(`isActiveDateInMonth(date=${date}): monthKey → ${monthKey}`);
         this.activeDatesByMonth.set(monthKey, new Set())
       }
       const activeDatesInMonth = this.activeDatesByMonth.get(monthKey)
       if (activeDatesInMonth) {
+		console.debug(`isActiveDateInMonth(date=${date}): activeDatesInMonth → ${activeDatesInMonth}`);
         return activeDatesInMonth.has(date.format('YYYY-MM-DD'))
       }
+	console.debug(`<<< Exiting isActiveDateInMonth(date=${date})`);
       return false
     },
   }),
@@ -69,16 +75,21 @@ const activeDates = useVModel(props, 'activeDates', emit)
 
 // Cache key generator for date comparisons
 const getDateComparisonCacheKey = (date1: dayjs.Dayjs, date2: dayjs.Dayjs) => {
+console.debug(`>>> Entering getDateComparisonCacheKey(date1=${date1},date2=${date2})`);
+console.debug(`<<< Exiting getDateComparisonCacheKey(date1=${date1},date2=${date2})`);
   return `${date1?.format('YYYY-MM-DD')}_${date2?.format('YYYY-MM-DD')}`
 }
 
 // Cache key generator for month comparison
 const getMonthComparisonCacheKey = (date: dayjs.Dayjs) => {
+console.debug(`>>> Entering getMonthComparisonCacheKey(date=${date})`);
+console.debug(`<<< Exiting getMonthComparisonCacheKey(date=${date})`);
   return `${date?.format('YYYY-MM')}_${pageDate.value?.format('YYYY-MM')}`
 }
 
 // Cache key for the dates array
 const getDatesCacheKey = () => {
+console.debug('>>> Entering getDatesCacheKey()');
   return `${pageDate.value?.format('YYYY-MM')}_${selectedDate.value?.format('YYYY-MM-DD')}_${activeDates.value.length}-${
     maxVisibleDays.value
   }`
@@ -105,49 +116,64 @@ const currentMonthYear = computed(() => {
 
 // Used to check if two dates are the same - with shared caching
 const isSameDate = (date1: dayjs.Dayjs, date2: dayjs.Dayjs) => {
+console.debug(`>>> Entering isSameDate(date1=${date1},date2=${date2})`);
   if (!date1 || !date2) return false
 
   const cacheKey = getDateComparisonCacheKey(date1, date2)
   if (sharedCalendarCache.dateComparisonCache.has(cacheKey)) {
+	console.debug(`isSameDate(date1=${date1},date2=${date2}): cacheKey → ${cacheKey}`);
     return sharedCalendarCache.dateComparisonCache.get(cacheKey)
   }
 
   const result = date1.isSame(date2, 'day')
   sharedCalendarCache.dateComparisonCache.set(cacheKey, result)
+console.debug(`isSameDate(date1=${date1},date2=${date2}): result → ${result}`);
+console.debug(`<<< Exiting isSameDate(date1=${date1},date2=${date2})`);
   return result
 }
 
 const isSelectedDate = (dObj: dayjs.Dayjs) => {
+console.debug(`>>> Entering isSelectedDate(dObj=${dObj})`);
   if (!selectedDate.value) return false
   const propDate = timezoneDayjs.dayjsTz(selectedDate.value)
+console.debug(`isSelectedDate(dObj=${dObj}): propDate → ${propDate}`);
   return props.selectedDate ? isSameDate(propDate, dObj) : false
 }
 
 const isDayInPagedMonth = (date: dayjs.Dayjs) => {
+console.debug(`>>> Entering isDayInPagedMonth(date=${date})`);
   const cacheKey = getMonthComparisonCacheKey(date)
   if (sharedCalendarCache.monthComparisonCache.has(cacheKey)) {
+	console.debug(`isDayInPagedMonth(date=${date}): cacheKey → ${cacheKey}`);
     return sharedCalendarCache.monthComparisonCache.get(cacheKey)
   }
 
   const result = date.month() === timezoneDayjs.dayjsTz(pageDate.value).month()
   sharedCalendarCache.monthComparisonCache.set(cacheKey, result)
+console.debug(`isDayInPagedMonth(date=${date}): result → ${result}`);
+console.debug(`<<< Exiting isDayInPagedMonth(date=${date})`);
   return result
 }
 
 // Used to check if a date is in the current month
 const isDateInCurrentMonth = (date: dayjs.Dayjs) => {
+console.debug(`>>> Entering isDateInCurrentMonth(date=${date})`);
   const cacheKey = getMonthComparisonCacheKey(date)
   if (sharedCalendarCache.monthComparisonCache.has(cacheKey)) {
+	console.debug(`isDateInCurrentMonth(date=${date}): cacheKey → ${cacheKey}`);
     return sharedCalendarCache.monthComparisonCache.get(cacheKey)
   }
 
   const result = date.month() === timezoneDayjs.dayjsTz(pageDate.value).month()
   sharedCalendarCache.monthComparisonCache.set(cacheKey, result)
+console.debug(`isDateInCurrentMonth(date=${date}): result → ${result}`);
+console.debug(`<<< Exiting isDateInCurrentMonth(date=${date})`);
   return result
 }
 
 // Used to Check if an event is in the date - using month-based grouping for efficiency
 const isActiveDate = (date: dayjs.Dayjs) => {
+console.debug(`>>> Entering isActiveDate(date=${date})`);
   // Use the optimized month-based grouping lookup
   return sharedCalendarCache.isActiveDateInMonth(date)
 }
@@ -205,6 +231,7 @@ const dates = computed(() => {
 
 // Since we are using the same component for week picker and date picker we need to handle the date selection differently
 const handleSelectDate = (date: dayjs.Dayjs) => {
+console.debug(`>>> Entering handleSelectDate(date=${date})`);
   if (interfaceEditSelect.value) return interfaceEditSelect.value()
   if (!isDayInPagedMonth(date)) {
     pageDate.value = date
@@ -212,11 +239,14 @@ const handleSelectDate = (date: dayjs.Dayjs) => {
   }
   selectedDate.value = date
   emit('update:selectedDate', date)
+console.debug(`<<< Exiting handleSelectDate(date=${date})`);
 }
 
 const emitDblClick = (date: dayjs.Dayjs) => {
+console.debug(`>>> Entering emitDblClick(date=${date})`);
   if (interfaceEditSelect.value) return interfaceEditSelect.value()
   emit('dblClick', date)
+console.debug(`<<< Exiting emitDblClick(date=${date})`);
 }
 
 watch(activeDates, (newActiveDates) => {

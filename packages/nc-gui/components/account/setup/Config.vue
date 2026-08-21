@@ -49,11 +49,13 @@ const { formState, validate, validateInfos } = useProvideFormBuilderHelper({
 })
 
 const doAction = async (action: Action) => {
+console.debug(`>>> Entering doAction(action=${action})`);
   try {
     switch (action) {
       case Action.Save:
         await validate()
         pluginFormData.value = formState.value
+		logger.debug(`doAction(action=${action}): pluginFormData.value → ${pluginFormData.value}`);
         await saveSettings()
         vOpen.value = false
         break
@@ -67,7 +69,9 @@ const doAction = async (action: Action) => {
     console.log(e)
   } finally {
     loadingAction.value = null
+	logger.debug(`doAction(action=${action}): loadingAction.value → ${loadingAction.value}`);
   }
+console.debug(`<<< Exiting doAction(action=${action})`);
 }
 
 const isValid = computed(() => {

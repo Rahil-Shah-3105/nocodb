@@ -7,6 +7,7 @@ import { parseUserMention } from '~/helpers/tiptap-markdown/extensions'
 
 declare module 'markdown-it-task-lists' {
   import type { PluginWithOptions } from 'markdown-it'
+const logger = NcDebug.initLogger()
 
   const taskLists: PluginWithOptions
   export default taskLists
@@ -47,11 +48,14 @@ export class NcMarkdownParser {
     extensions = [],
     maxBlockTokens,
   }: NcMarkdownParserConstructorType = {}) {
+	logger.debug(`>>> Entering constructor(arg=${arg})`);
     this.openLinkOnClick = openLinkOnClick
     this.maxBlockTokens = maxBlockTokens
 
+	logger.debug(`constructor(arg=${arg}): this.openLinkOnClick → ${this.openLinkOnClick}`);
     this.md = this.withPatchedRenderer(new MarkdownIt({ html, linkify, breaks }))
 
+	logger.debug(`constructor(arg=${arg}): this.maxBlockTokens → ${this.maxBlockTokens}`);
     // Use the task list plugin with options
     this.md.use(this.taskListExt)
     this.md.use(this.setupLinkRules, { openLinkOnClick: this.openLinkOnClick })
@@ -70,6 +74,7 @@ export class NcMarkdownParser {
 
     // Apply custom extensions passed during instantiation
     this.applyCustomExtensions(extensions)
+	logger.debug(`<<< Exiting constructor(arg=${arg})`);
   }
 
   /**
@@ -80,39 +85,48 @@ export class NcMarkdownParser {
    */
   public static getInstance(options: NcMarkdownParserConstructorType = {}): NcMarkdownParser {
     if (!NcMarkdownParser.instance) {
+	logger.debug(`>>> Entering getInstance(options=${options})`);
       NcMarkdownParser.instance = new NcMarkdownParser(options)
     } else {
       // Reconfigure the instance based on new options
       NcMarkdownParser.instance.updateConfiguration(options)
     }
 
+	logger.debug(`<<< Exiting getInstance(options=${options})`);
     return NcMarkdownParser.instance
   }
 
   private updateConfiguration(options: NcMarkdownParserConstructorType) {
+	logger.debug(`>>> Entering updateConfiguration(options=${options})`);
     // Update properties that may change
 
     this.maxBlockTokens = options.maxBlockTokens
 
+	logger.debug(`updateConfiguration(options=${options}): this.maxBlockTokens → ${this.maxBlockTokens}`);
     if (!ncIsUndefined(options.openLinkOnClick) && this.openLinkOnClick !== options.openLinkOnClick) {
       this.openLinkOnClick = options.openLinkOnClick || false
 
+	logger.debug(`updateConfiguration(options=${options}): this.openLinkOnClick → ${this.openLinkOnClick}`);
       this.md.use(this.setupLinkRules, { openLinkOnClick: this.openLinkOnClick })
     }
+	logger.debug(`<<< Exiting updateConfiguration(options=${options})`);
   }
 
   public static preprocessMarkdown(markdownText: string, _isEditor = false): string {
     if (!ncIsString(markdownText)) return markdownText ?? ''
     // Only process task lists if not in editor mode
     // if (!isEditor) {
+	logger.debug(`>>> Entering preprocessMarkdown(markdownText=${markdownText},_isEditor=${_isEditor})`);
     // Replace [ ] and [x] with GitHub-style checklist syntax only if not already prefixed with "- "
     markdownText = markdownText.replace(taskRegex, (_match, spaces, state) => {
       const checked = state.toLowerCase() === 'x' ? '[x]' : '[ ]'
+	logger.debug(`preprocessMarkdown(markdownText=${markdownText},_isEditor=${_isEditor}): checked → ${checked}`);
       return `${spaces}- ${checked}`
     })
     // }
 
     // Replace single tilde strikethrough syntax with <s> tags
+	logger.debug(`<<< Exiting preprocessMarkdown(markdownText=${markdownText},_isEditor=${_isEditor})`);
     return markdownText.replace(strikeThroughRegex, '<s>$1</s>')
   }
 
@@ -127,6 +141,7 @@ export class NcMarkdownParser {
     let parser: NcMarkdownParser
 
     if (useSingleton) {
+	logger.debug(`>>> Entering parse(content=${content},options=${options},useSingleton=${useSingleton})`);
       // Use the singleton instance
       parser = NcMarkdownParser.getInstance(options)
     } else {
@@ -139,17 +154,22 @@ export class NcMarkdownParser {
       return DOMPurify.sanitize(parser.md.render(NcMarkdownParser.preprocessMarkdown(content)))
     }
 
+	logger.debug(`<<< Exiting parse(content=${content},options=${options},useSingleton=${useSingleton})`);
     return content
   }
 
   public taskListExt(md: MarkdownIt): void {
+	logger.debug(`>>> Entering taskListExt(md=${md})`);
     md.use(mdTaskList, { label: true, enabled: false })
+	logger.debug(`<<< Exiting taskListExt(md=${md})`);
   }
 
   public mentionExt(
     md: MarkdownIt,
     { users, currentUser }: Pick<NcMarkdownParserConstructorType, 'users' | 'currentUser'>,
   ): void {
+	logger.debug(`>>> Entering mentionExt(md=${md})`);
+	logger.debug(`<<< Exiting mentionExt(md=${md})`);
     md.use(parseUserMention(users || [], currentUser, true))
   }
 
@@ -161,7 +181,9 @@ export class NcMarkdownParser {
     md: MarkdownIt,
     { openLinkOnClick = true }: Pick<NcMarkdownParserConstructorType, 'openLinkOnClick'> = {},
   ): void {
+	logger.debug(`>>> Entering setupLinkRules(md=${md},arg=${arg})`);
     md.use(mdLinkRuleSetupExt, { openLinkOnClick })
+	logger.debug(`<<< Exiting setupLinkRules(md=${md},arg=${arg})`);
   }
 
   /**
@@ -170,6 +192,7 @@ export class NcMarkdownParser {
    */
   private applyCustomExtensions(extensions: NcMarkdownExtension[]): void {
     extensions.forEach((extension) => {
+	logger.debug(`>>> Entering applyCustomExtensions(extensions=${extensions})`);
       this.md.use(extension)
     })
   }
@@ -234,13 +257,16 @@ export class NcMarkdownParser {
     const withoutNewLine =
       (renderer: any) =>
       (...args: any[]) => {
+		logger.debug(`>>> Entering withPatchedRenderer(md=${md})`);
         const rendered = renderer(...args)
         if (rendered === '\n') {
+		logger.debug(`withPatchedRenderer(md=${md}): rendered → ${rendered}`);
           return rendered // keep soft breaks
         }
         if (rendered[rendered.length - 1] === '\n') {
           return rendered.slice(0, -1)
         }
+		logger.debug(`<<< Exiting withPatchedRenderer(md=${md})`);
         return rendered
       }
 

@@ -1,3 +1,4 @@
+const logger = NcDebug.initLogger()
 import { isBoxHovered, renderBarcode, renderCellError } from '../utils/canvas'
 import { validateBarcode } from '../utils/cell'
 
@@ -50,12 +51,15 @@ export const BarcodeCellRenderer: CellRenderer = {
     return false
   },
   async handleHover({ column, row, getCellPosition, value, mousePosition, t }) {
+	logger.debug(`>>> Entering handleHover(column=${column},row=${row},getCellPosition=${getCellPosition},value=${value},mousePosition=${mousePosition},t=${t})`);
     const { x, y, width } = getCellPosition(column, row.rowMeta.rowIndex!)
 
     const { tryShowTooltip } = useTooltipStore()
 
     const isValidBarCode = validateBarcode(value, column.columnObj).isValid
+	logger.debug(`handleHover(column=${column},row=${row},getCellPosition=${getCellPosition},value=${value},mousePosition=${mousePosition},t=${t}): isValidBarCode → ${isValidBarCode}`);
     if (!isValidBarCode) {
+	logger.debug(`<<< Exiting handleHover(column=${column},row=${row},getCellPosition=${getCellPosition},value=${value},mousePosition=${mousePosition},t=${t})`);
       const box = { x: x + width - 23, y: y + 9, width: 16, height: 16 }
       tryShowTooltip({
         rect: box,
@@ -65,6 +69,7 @@ export const BarcodeCellRenderer: CellRenderer = {
     }
   },
   async handleClick(ctx) {
+	logger.debug(`>>> Entering handleClick(ctx=${ctx})`);
     const { row, column, makeCellEditable, value, isDoubleClick, selected, cellRenderStore, mousePosition } = ctx
     const { x, y, width, height } = cellRenderStore
     let showOnSingleClick = false
@@ -75,12 +80,14 @@ export const BarcodeCellRenderer: CellRenderer = {
 
     if (isDoubleClick || showOnSingleClick) {
       const isValidBarCode = validateBarcode(value, column.columnObj).isValid
+	logger.debug(`handleClick(ctx=${ctx}): isValidBarCode → ${isValidBarCode}`);
       if (!isValidBarCode) {
         return true
       }
       makeCellEditable(row, column)
       return true
     }
+	logger.debug(`<<< Exiting handleClick(ctx=${ctx})`);
     return false
   },
 }

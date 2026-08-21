@@ -1,3 +1,4 @@
+const logger = new Logger('CacheMgr');
 import { customAlphabet, nanoid } from 'nanoid';
 import { ncSiteUrl } from '~/utils/envs';
 
@@ -17,7 +18,9 @@ const genPassword = () => nanoid(128);
 const SAFE_PG_IDENT = /^[A-Za-z0-9_]+$/;
 
 const assertSafePgIdent = (label: string, value: string) => {
+logger.debug(`>>> Entering assertSafePgIdent(label=${label},value=${value})`);
   if (!value || !SAFE_PG_IDENT.test(value)) {
+logger.debug(`<<< Exiting assertSafePgIdent(label=${label},value=${value})`);
     throw new Error(
       `Invalid ${label} for data reflection helper: refusing to run DDL`,
     );
@@ -30,12 +33,15 @@ const pgStringLiteral = (value: string) =>
   `'${String(value).replace(/'/g, "''")}'`;
 
 const grantAccessToSchema = async (knex, schema, username) => {
+logger.debug(`>>> Entering grantAccessToSchema(knex=${knex},schema=${schema},username=${username})`);
   assertSafePgIdent('schema', schema);
   assertSafePgIdent('username', username);
 
   const usernameLit = pgStringLiteral(username);
+logger.debug(`grantAccessToSchema(knex=${knex},schema=${schema},username=${username}): usernameLit → ${usernameLit}`);
   const schemaLit = pgStringLiteral(schema);
 
+logger.debug(`grantAccessToSchema(knex=${knex},schema=${schema},username=${username}): schemaLit → ${schemaLit}`);
   await knex.raw(`
     DO $$
     BEGIN
@@ -54,15 +60,19 @@ const grantAccessToSchema = async (knex, schema, username) => {
       ALTER DEFAULT PRIVILEGES IN SCHEMA "${schema}" GRANT USAGE, SELECT ON SEQUENCES TO "${username}";
     END $$;
   `);
+logger.info(`pgStringLiteral(value)=${value}: database operation took ${Date.now() - startTime} ms`);
 };
 
 const revokeAccessToSchema = async (knex, schema, username) => {
+logger.debug(`>>> Entering revokeAccessToSchema(knex=${knex},schema=${schema},username=${username})`);
   assertSafePgIdent('schema', schema);
   assertSafePgIdent('username', username);
 
   const usernameLit = pgStringLiteral(username);
+logger.debug(`revokeAccessToSchema(knex=${knex},schema=${schema},username=${username}): usernameLit → ${usernameLit}`);
   const schemaLit = pgStringLiteral(schema);
 
+logger.debug(`revokeAccessToSchema(knex=${knex},schema=${schema},username=${username}): schemaLit → ${schemaLit}`);
   await knex.raw(`
     DO $$
     BEGIN
@@ -81,6 +91,7 @@ const revokeAccessToSchema = async (knex, schema, username) => {
       ALTER DEFAULT PRIVILEGES IN SCHEMA "${schema}" REVOKE ALL ON SEQUENCES FROM "${username}";
     END $$;
   `);
+const startTime: number = Date.now();
 };
 
 const createDatabaseUser = async (knex, username, password, database) => {
@@ -106,11 +117,13 @@ const createDatabaseUser = async (knex, username, password, database) => {
 };
 
 const dropDatabaseUser = async (knex, username, database) => {
+logger.debug(`>>> Entering dropDatabaseUser(knex=${knex},username=${username},database=${database})`);
   assertSafePgIdent('username', username);
   assertSafePgIdent('database', database);
 
   const usernameLit = pgStringLiteral(username);
 
+logger.debug(`dropDatabaseUser(knex=${knex},username=${username},database=${database}): usernameLit → ${usernameLit}`);
   await knex.raw(`
     DO $$
     BEGIN
@@ -131,6 +144,8 @@ const dropDatabaseUser = async (knex, username, database) => {
 };
 
 function inInterceptor(table: string, column: string, values: string[]) {
+logger.debug(`>>> Entering inInterceptor(table=${table},column=${column},values=${values})`);
+logger.debug(`<<< Exiting inInterceptor(table=${table},column=${column},values=${values})`);
   return {
     type: 'binary_expr',
     operator: 'in',
@@ -155,6 +170,8 @@ function inInterceptor(table: string, column: string, values: string[]) {
 }
 
 function eqInterceptor(table: string, column: string, value: string) {
+logger.debug(`>>> Entering eqInterceptor(table=${table},column=${column},value=${value})`);
+logger.debug(`<<< Exiting eqInterceptor(table=${table},column=${column},value=${value})`);
   return {
     type: 'binary_expr',
     operator: '=',

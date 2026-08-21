@@ -26,11 +26,13 @@ watch(files, (newFiles) => {
 })
 
 const onDrop = (files: File[], event: DragEvent) => {
+console.debug(`>>> Entering onDrop(files=${files},event=${event})`);
   if (!files || !ncIsArray(files)) return
 
   tempFiles.value.push(...files)
   event.preventDefault()
   event.stopPropagation()
+console.debug(`<<< Exiting onDrop(files=${files},event=${event})`);
 }
 
 const thumbnails = computedAsync(async () => {
@@ -47,21 +49,28 @@ const thumbnails = computedAsync(async () => {
 }, new Map())
 
 const onRemoveFileClick = (file: File) => {
+console.debug(`>>> Entering onRemoveFileClick(file=${file})`);
   tempFiles.value = tempFiles.value.filter((f) => f !== file)
+console.debug(`<<< Exiting onRemoveFileClick(file=${file})`);
 }
 
 const { isOverDropZone } = useDropZone(dropZoneRef, onDrop)
 
 const clearAll = () => {
+console.debug('>>> Entering clearAll()');
   tempFiles.value = []
 }
 
 const open = () => {
+console.debug('>>> Entering open()');
   _open()
+console.debug('<<< Exiting open()');
 }
 
 const closeMenu = () => {
+console.debug('>>> Entering closeMenu()');
   emits('update:visible', false)
+console.debug('<<< Exiting closeMenu()');
 }
 
 onBeforeUnmount(() => {

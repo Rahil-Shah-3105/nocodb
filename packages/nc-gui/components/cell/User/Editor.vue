@@ -247,10 +247,13 @@ useSelectedCellKeydownListener(
 )
 
 const search = () => {
+console.debug('>>> Entering search()');
   searchVal.value = aselect.value?.$el?.querySelector('.ant-select-selection-search-input')?.value
+console.debug('<<< Exiting search()');
 }
 
 const onTagClick = (e: Event, onClose: Function) => {
+console.debug(`>>> Entering onTagClick(e=${e},onClose=${onClose})`);
   // check clicked element is remove icon
   if (
     (e.target as HTMLElement)?.classList.contains('ant-tag-close-icon') ||
@@ -259,15 +262,18 @@ const onTagClick = (e: Event, onClose: Function) => {
     e.stopPropagation()
     onClose()
   }
+console.debug(`<<< Exiting onTagClick(e=${e},onClose=${onClose})`);
 }
 
 function toggleMenu() {
+console.debug('>>> Entering toggleMenu()');
   if (isFocusing.value) return
 
   isOpen.value = editAllowed.value && !isOpen.value
 }
 
 const handleClose = (e: MouseEvent) => {
+console.debug(`>>> Entering handleClose(e=${e})`);
   // close dropdown if clicked outside of dropdown
   if (
     isOpen.value &&
@@ -279,24 +285,31 @@ const handleClose = (e: MouseEvent) => {
     isEditable.value = false
     isOpen.value = false
   }
+console.debug(`<<< Exiting handleClose(e=${e})`);
 }
 
 useEventListener(document, 'click', handleClose, true)
 
 // search with email or display_name
 const filterOption = (input: string, option: any): boolean => {
+console.debug(`>>> Entering filterOption(input=${input},option=${option})`);
   const opt = options.value.find((o) => o.id === option.value)
   if (!opt) return false
+console.debug(`filterOption(input=${input},option=${option}): opt → ${opt}`);
 
+console.debug(`<<< Exiting filterOption(input=${input},option=${option})`);
   return searchCompare([opt.display_name, opt.email], input)
 }
 
 // check if user is part of the base
 const isCollaborator = (userIdOrEmail) => {
+console.debug(`>>> Entering isCollaborator(userIdOrEmail=${userIdOrEmail})`);
+console.debug(`<<< Exiting isCollaborator(userIdOrEmail=${userIdOrEmail})`);
   return !idUserMap.value?.[userIdOrEmail]?.deleted
 }
 
 const onKeyDown = (e: KeyboardEvent) => {
+console.debug(`>>> Entering onKeyDown(e=${e})`);
   // Tab
   if (e.key === 'Tab') {
     isOpen.value = false
@@ -307,9 +320,11 @@ const onKeyDown = (e: KeyboardEvent) => {
   }
 
   e.stopPropagation()
+console.debug(`<<< Exiting onKeyDown(e=${e})`);
 }
 
 const onFocus = () => {
+console.debug('>>> Entering onFocus()');
   isFocusing.value = true
 
   setTimeout(() => {

@@ -3,11 +3,13 @@ import { MarkdownSerializer } from './serialize'
 import { MarkdownParser } from './parse'
 import { MarkdownClipboard, MarkdownTightLists } from './extensions/tiptap'
 import type { MarkdownOptions, MarkdownStorage } from './types'
+const logger = NcDebug.initLogger()
 
 export const Markdown = Extension.create<MarkdownOptions, MarkdownStorage>({
   name: 'markdown',
   priority: 50,
   addOptions() {
+	logger.debug('>>> Entering addOptions()');
     return {
       html: true,
       tightLists: true,
@@ -19,8 +21,10 @@ export const Markdown = Extension.create<MarkdownOptions, MarkdownStorage>({
       transformCopiedText: false,
       renderImagesAsLinks: true,
     }
+	logger.debug('<<< Exiting addOptions()');
   },
   addCommands() {
+	logger.debug('>>> Entering addCommands()');
     const commands = extensions.Commands.config.addCommands()
     return {
       setContent: (content, emitUpdate, parseOptions) => (props) => {
@@ -34,8 +38,10 @@ export const Markdown = Extension.create<MarkdownOptions, MarkdownStorage>({
         )(props)
       },
     }
+	logger.debug('<<< Exiting addCommands()');
   },
   onBeforeCreate() {
+	logger.debug('>>> Entering onBeforeCreate()');
     this.editor.storage.markdown = {
       options: { ...this.options },
       parser: new MarkdownParser(this.editor, this.options),
@@ -53,17 +59,23 @@ export const Markdown = Extension.create<MarkdownOptions, MarkdownStorage>({
     }
     this.editor.options.initialContent = this.editor.options.content
     this.editor.options.content = this.editor.storage.markdown.parser.parse(this.editor.options.content)
+	logger.debug('<<< Exiting onBeforeCreate()');
   },
   onCreate() {
+	logger.debug('>>> Entering onCreate()');
     this.editor.options.content = this.editor.options.initialContent
     delete this.editor.options.initialContent
+	logger.debug('<<< Exiting onCreate()');
   },
   addStorage() {
+	logger.debug('>>> Entering addStorage()');
+	logger.debug('<<< Exiting addStorage()');
     return {
       /// storage will be defined in onBeforeCreate() to prevent initial object overriding
     }
   },
   addExtensions() {
+	logger.debug('>>> Entering addExtensions()');
     return [
       MarkdownTightLists.configure({
         tight: this.options.tightLists,
@@ -74,5 +86,6 @@ export const Markdown = Extension.create<MarkdownOptions, MarkdownStorage>({
         transformCopiedText: this.options.transformCopiedText,
       }),
     ]
+	logger.debug('<<< Exiting addExtensions()');
   },
 })

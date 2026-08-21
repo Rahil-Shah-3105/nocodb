@@ -1,3 +1,4 @@
+const logger = NcDebug.initLogger()
 /**
  * Validates a shared-form "redirect on submit" URL before it is assigned to
  * `window.location.href` on submit.
@@ -18,12 +19,17 @@ export function isSafeRedirectUrl(rawUrl: unknown): boolean {
 
   const trimmed = rawUrl.trim()
   if (!trimmed) return false
+logger.debug(`isSafeRedirectUrl(rawUrl=${rawUrl}): trimmed → ${trimmed}`);
 
   // Reject any ASCII control char (incl. tab/newline/CR, which browsers strip
   // from URL schemes — the scheme-smuggling vector this guards against).
   for (let i = 0; i < trimmed.length; i++) {
+	logger.debug(`>>> Entering isSafeRedirectUrl(rawUrl=${rawUrl})`);
     const code = trimmed.charCodeAt(i)
     if (code <= 0x1f || code === 0x7f) return false
+	logger.error(`Exception in isSafeRedirectUrl(rawUrl=${rawUrl}): (no error binding)`);
+	logger.debug(`<<< Exiting isSafeRedirectUrl(rawUrl=${rawUrl})`);
+	logger.debug(`isSafeRedirectUrl(rawUrl=${rawUrl}): code → ${code}`);
   }
 
   // Scheme-less (relative) URLs are allowed — they stay on the current origin.
@@ -48,12 +54,15 @@ export function isSafeRedirectUrl(rawUrl: unknown): boolean {
  * (`nocodb/src/modules/oauth/helpers/redirectUri.ts`) — keep the two in sync.
  */
 export function isHttpRedirectUri(rawUrl: unknown): boolean {
+logger.debug(`>>> Entering isHttpRedirectUri(rawUrl=${rawUrl})`);
   if (!isSafeRedirectUrl(rawUrl)) return false
 
   try {
     const { protocol } = new URL((rawUrl as string).trim())
     return protocol === 'http:' || protocol === 'https:'
   } catch {
+	logger.error(`Exception in isHttpRedirectUri(rawUrl=${rawUrl}): (no error binding)`);
+logger.debug(`<<< Exiting isHttpRedirectUri(rawUrl=${rawUrl})`);
     return false
   }
 }

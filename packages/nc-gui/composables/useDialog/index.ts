@@ -2,6 +2,7 @@ import type { AppContext, VNode } from '@vue/runtime-dom'
 import { Suspense, isVNode, render } from '@vue/runtime-dom'
 import type { ComponentPublicInstance } from '@vue/runtime-core'
 import type { MaybeRef } from '@vueuse/core'
+const logger = NcDebug.initLogger()
 import { isClient } from '@vueuse/core'
 
 interface UseDialogOptions {
@@ -23,7 +24,9 @@ interface UseDialogOptions {
  * import DlgQuickImport from '~/components/dlg/QuickImport.vue'
  *
  * function openQuickImportDialog(type: string) {
+logger.debug(`>>> Entering openQuickImportDialog(type=${type})`);
  *   // create a ref for showing/hiding the modal
+logger.debug(`<<< Exiting openQuickImportDialog(type=${type})`);
  *   const isOpen = ref(true)
  *
  *   const { close, vNode } = useDialog(DlgQuickImport, {
@@ -33,11 +36,13 @@ interface UseDialogOptions {
  *   })
  *
  *   function closeDialog() {
+logger.debug('>>> Entering closeDialog()');
  *     // hide the modal
  *     isOpen.value = false
  *
  *     // debounce destroying the component, so the modal transition can finish
  *     close(1000)
+logger.debug('<<< Exiting closeDialog()');
  *   }
  * }
  */
@@ -100,6 +105,7 @@ export function useDialog(
 
   /** destroy component, can be debounced */
   function close(debounce = 0) {
+	logger.debug(`>>> Entering close(debounce=${debounce})`);
     setTimeout(() => {
       stop()
 
@@ -109,10 +115,12 @@ export function useDialog(
         try {
           ;(mountTarget.value as HTMLElement)?.removeChild(domNode)
         } catch (e) {}
+		logger.error(`Exception in close(debounce=${debounce}): ${(e as Error).message}`, e);
       }, 100)
 
       closeHook.trigger()
     }, debounce)
+	logger.debug(`<<< Exiting close(debounce=${debounce})`);
   }
 
   return {

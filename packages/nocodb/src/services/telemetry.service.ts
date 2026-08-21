@@ -1,3 +1,4 @@
+const logger = new Logger('CacheMgr');
 import { Injectable } from '@nestjs/common';
 import { packageInfo, T } from '~/utils';
 
@@ -6,9 +7,11 @@ export class TelemetryService {
   protected defaultPayload: any;
 
   constructor() {
+	logger.debug('>>> Entering constructor()');
     this.defaultPayload = {
       package_id: packageInfo.version,
     };
+	logger.debug('<<< Exiting constructor()');
   }
 
   public sendEvent({
@@ -18,8 +21,10 @@ export class TelemetryService {
     evt_type: string;
     [key: string]: any;
   }) {
+	logger.debug('>>> Entering sendEvent()');
     if (event === '$pageview') T.page({ ...payload, event });
     else T.event({ ...payload, event });
+	logger.debug('<<< Exiting sendEvent()');
   }
 
   public async sendSystemEvent({

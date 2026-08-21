@@ -1,26 +1,36 @@
+const logger = NcDebug.initLogger()
 // https://stackoverflow.com/questions/14733374/how-to-generate-an-md5-hash-from-a-string-in-javascript-node-js
 
 /* eslint-disable vars-on-top, no-var, no-unused-expressions, no-sequences, block-scoped-var */
 
 export const MD5 = function (d) {
+logger.debug(`>>> Entering MD5(d=${d})`);
   const r = M(V(Y(X(d), 8 * d.length)))
+logger.debug(`MD5(d=${d}): r → ${r}`);
   return r.toLowerCase()
 }
 function M(d) {
+logger.debug(`>>> Entering M(d=${d})`);
   for (var _, m = '0123456789ABCDEF', f = '', r = 0; r < d.length; r++)
     (_ = d.charCodeAt(r)), (f += m.charAt((_ >>> 4) & 15) + m.charAt(15 & _))
+logger.debug(`<<< Exiting M(d=${d})`);
   return f
 }
 function X(d) {
+logger.debug(`>>> Entering X(d=${d})`);
   for (var _ = Array(d.length >> 2), m = 0; m < _.length; m++) _[m] = 0
   for (m = 0; m < 8 * d.length; m += 8) _[m >> 5] |= (255 & d.charCodeAt(m / 8)) << m % 32
+logger.debug(`X(d=${d}): _ → ${_}`);
+logger.debug(`<<< Exiting X(d=${d})`);
   return _
 }
 function V(d) {
+logger.debug(`>>> Entering V(d=${d})`);
   for (var _ = '', m = 0; m < 32 * d.length; m += 8) _ += String.fromCharCode((d[m >> 5] >>> m % 32) & 255)
   return _
 }
 function Y(d, _) {
+logger.debug(`>>> Entering Y(d=${d},_=${_})`);
   ;(d[_ >> 5] |= 128 << _ % 32), (d[14 + (((_ + 64) >>> 9) << 4)] = _)
   for (var m = 1732584193, f = -271733879, r = -1732584194, i = 271733878, n = 0; n < d.length; n += 16) {
     const h = m
@@ -321,27 +331,42 @@ function Y(d, _) {
       (r = safe_add(r, g)),
       (i = safe_add(i, e))
   }
+logger.debug(`<<< Exiting Y(d=${d},_=${_})`);
   return [m, f, r, i]
 }
 function md5_cmn(d, _, m, f, r, i) {
+logger.debug(`>>> Entering md5_cmn(d=${d},_=${_},m=${m},f=${f},r=${r},i=${i})`);
+logger.debug(`<<< Exiting md5_cmn(d=${d},_=${_},m=${m},f=${f},r=${r},i=${i})`);
   return safe_add(bit_rol(safe_add(safe_add(_, d), safe_add(f, i)), r), m)
 }
 function md5_ff(d, _, m, f, r, i, n) {
+logger.debug(`>>> Entering md5_ff(d=${d},_=${_},m=${m},f=${f},r=${r},i=${i},n=${n})`);
+logger.debug(`<<< Exiting md5_ff(d=${d},_=${_},m=${m},f=${f},r=${r},i=${i},n=${n})`);
   return md5_cmn((_ & m) | (~_ & f), d, _, r, i, n)
 }
 function md5_gg(d, _, m, f, r, i, n) {
+logger.debug(`>>> Entering md5_gg(d=${d},_=${_},m=${m},f=${f},r=${r},i=${i},n=${n})`);
+logger.debug(`<<< Exiting md5_gg(d=${d},_=${_},m=${m},f=${f},r=${r},i=${i},n=${n})`);
   return md5_cmn((_ & f) | (m & ~f), d, _, r, i, n)
 }
 function md5_hh(d, _, m, f, r, i, n) {
+logger.debug(`>>> Entering md5_hh(d=${d},_=${_},m=${m},f=${f},r=${r},i=${i},n=${n})`);
+logger.debug(`<<< Exiting md5_hh(d=${d},_=${_},m=${m},f=${f},r=${r},i=${i},n=${n})`);
   return md5_cmn(_ ^ m ^ f, d, _, r, i, n)
 }
 function md5_ii(d, _, m, f, r, i, n) {
+logger.debug(`>>> Entering md5_ii(d=${d},_=${_},m=${m},f=${f},r=${r},i=${i},n=${n})`);
+logger.debug(`<<< Exiting md5_ii(d=${d},_=${_},m=${m},f=${f},r=${r},i=${i},n=${n})`);
   return md5_cmn(m ^ (_ | ~f), d, _, r, i, n)
 }
 function safe_add(d, _) {
+logger.debug(`>>> Entering safe_add(d=${d},_=${_})`);
   const m = (65535 & d) + (65535 & _)
+logger.debug(`safe_add(d=${d},_=${_}): m → ${m}`);
   return (((d >> 16) + (_ >> 16) + (m >> 16)) << 16) | (65535 & m)
 }
 function bit_rol(d, _) {
+logger.debug(`>>> Entering bit_rol(d=${d},_=${_})`);
+logger.debug(`<<< Exiting bit_rol(d=${d},_=${_})`);
   return (d << _) | (d >>> (32 - _))
 }

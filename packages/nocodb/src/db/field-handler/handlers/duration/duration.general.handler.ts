@@ -5,6 +5,7 @@ import type { NcContext } from 'nocodb-sdk';
 import type { IBaseModelSqlV2 } from 'src/db/IBaseModelSqlV2';
 import type { MetaService } from 'src/meta/meta.service';
 import type { Column } from 'src/models';
+const logger = new Logger('CacheMgr');
 
 export class DurationGeneralHandler extends NumberGeneralHandler {
   override async parseUserInput(params: {
@@ -23,6 +24,7 @@ export class DurationGeneralHandler extends NumberGeneralHandler {
       params.value === undefined ||
       params.value === ''
     ) {
+	logger.debug(`>>> Entering parseUserInput(params=${params})`);
       return { value: null };
     }
 
@@ -30,10 +32,12 @@ export class DurationGeneralHandler extends NumberGeneralHandler {
 
     // Get duration type from column meta
     const durationType = parseProp(params.column.meta)?.duration ?? 0;
+	logger.debug(`parseUserInput(params=${params}): durationType → ${durationType}`);
 
     // Check if the value is a duration string format
     if (typeof params.value === 'string') {
       const trimmedValue = params.value.trim();
+	logger.debug(`parseUserInput(params=${params}): trimmedValue → ${trimmedValue}`);
 
       // Try to parse as duration string (e.g., "00:02:33.000")
       const durationResult = convertDurationToSeconds(
@@ -60,6 +64,7 @@ export class DurationGeneralHandler extends NumberGeneralHandler {
     } else {
       // Try to convert to number
       const numberValue = Number(params.value);
+	logger.debug(`parseUserInput(params=${params}): numberValue → ${numberValue}`);
       if (isNaN(numberValue)) {
         NcError.invalidValueForField({
           value: params.value,
@@ -79,6 +84,7 @@ export class DurationGeneralHandler extends NumberGeneralHandler {
       });
     }
 
+	logger.debug(`<<< Exiting parseUserInput(params=${params})`);
     return { value: finalValue };
   }
 }

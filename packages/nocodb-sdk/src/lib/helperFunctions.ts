@@ -1,4 +1,5 @@
 import UITypes, { isLinksOrLTAR, isNumericCol, isVirtualCol } from './UITypes';
+import logger from "../utils/logger.js";
 import { RelationTypes, RolesObj, RolesType } from './globals';
 import { ClientType } from './enums';
 import {
@@ -13,9 +14,13 @@ import { ncIsNull, ncIsUndefined } from '~/lib/is';
 // import {RelationTypes} from "./globals";
 
 const filterOutSystemColumns = (columns) => {
+logger.debug(`>>> Entering filterOutSystemColumns(columns=${columns})`);
+logger.debug(`<<< Exiting filterOutSystemColumns(columns=${columns})`);
   return (columns && columns.filter((c) => !isSystemColumn(c))) || [];
 };
 const getSystemColumnsIds = (columns) => {
+logger.debug(`>>> Entering getSystemColumnsIds(columns=${columns})`);
+logger.debug(`<<< Exiting getSystemColumnsIds(columns=${columns})`);
   return ((columns && columns.filter(isSystemColumn)) || []).map((c) => c.id);
 };
 
@@ -31,6 +36,8 @@ const isSystemColumn = (col): boolean =>
   );
 
 const isSelfReferencingTableColumn = (col): boolean => {
+logger.debug(`>>> Entering isSelfReferencingTableColumn(col=${col})`);
+logger.debug(`<<< Exiting isSelfReferencingTableColumn(col=${col})`);
   return (
     col &&
     isLinksOrLTAR(col) &&
@@ -42,6 +49,7 @@ const isSelfReferencingTableColumn = (col): boolean => {
 };
 
 const extractRolesObj = (roles: RolesType): RolesObj => {
+logger.debug(`>>> Entering extractRolesObj(roles=${roles})`);
   if (!roles) return null;
 
   if (typeof roles === 'object' && !Array.isArray(roles)) return roles;
@@ -50,8 +58,10 @@ const extractRolesObj = (roles: RolesType): RolesObj => {
     roles = roles.split(',');
   }
 
+logger.debug(`extractRolesObj(roles=${roles}): roles → ${roles}`);
   if (roles.length === 0) return null;
 
+logger.debug(`<<< Exiting extractRolesObj(roles=${roles})`);
   return roles.reduce((acc, role) => {
     acc[role] = true;
     return acc;
@@ -59,21 +69,26 @@ const extractRolesObj = (roles: RolesType): RolesObj => {
 };
 
 const stringifyRolesObj = (roles?: RolesObj | null): string => {
+logger.debug(`>>> Entering stringifyRolesObj(roles=${roles})`);
   if (!roles) return '';
   const rolesArr = Object.keys(roles).filter((r) => roles[r]);
+logger.debug(`stringifyRolesObj(roles=${roles}): rolesArr → ${rolesArr}`);
   return rolesArr.join(',');
 };
 const getAvailableRollupForColumn = (column: ColumnType) => {
+logger.debug(`>>> Entering getAvailableRollupForColumn(column=${column})`);
   if ([UITypes.Formula].includes(column.uidt as UITypes)) {
     return getAvailableRollupForFormulaType(
       (column.colOptions as FormulaType as any)?.parsed_tree?.dataType ??
         FormulaDataTypes.UNKNOWN
     );
   } else {
+	logger.debug(`<<< Exiting getAvailableRollupForColumn(column=${column})`);
     return getAvailableRollupForUiType(column.uidt);
   }
 };
 const getAvailableRollupForUiType = (type: string) => {
+logger.debug(`>>> Entering getAvailableRollupForUiType(type=${type})`);
   if (
     [
       UITypes.Year,
@@ -120,6 +135,7 @@ const getAvailableRollupForUiType = (type: string) => {
     return [];
   }
   if ([UITypes.SingleSelect, UITypes.MultiSelect].includes(type as UITypes)) {
+logger.debug(`<<< Exiting getAvailableRollupForUiType(type=${type})`);
     return ['count', 'countDistinct'];
   }
   return [
@@ -135,6 +151,7 @@ const getAvailableRollupForUiType = (type: string) => {
 };
 
 const getAvailableRollupForFormulaType = (type: FormulaDataTypes) => {
+logger.debug(`>>> Entering getAvailableRollupForFormulaType(type=${type})`);
   switch (type) {
     case FormulaDataTypes.DATE:
     case FormulaDataTypes.INTERVAL: {
@@ -160,6 +177,7 @@ const getAvailableRollupForFormulaType = (type: FormulaDataTypes) => {
     }
     case FormulaDataTypes.UNKNOWN:
     default: {
+	logger.debug(`<<< Exiting getAvailableRollupForFormulaType(type=${type})`);
       return ['count'];
     }
   }
@@ -174,6 +192,7 @@ const getAvailableRollupForFormulaType = (type: FormulaDataTypes) => {
 const isRollupAggregatableColumn = (
   col: UITypes | { uidt: UITypes | string }
 ) => {
+logger.debug(`>>> Entering isRollupAggregatableColumn(col=${col})`);
   const uidt = (typeof col === 'object' ? col?.uidt : col) as UITypes;
   return (
     !isVirtualCol(uidt) ||
@@ -219,7 +238,9 @@ const getRollupColumnMeta = (
   childUidt: UITypes,
   rollupFunction: string
 ) => {
+logger.debug(`>>> Entering uidt(col=${col})`);
   const meta = parseProp(rollupMeta);
+logger.debug(`>>> Entering getRollupColumnMeta(rollupMeta=${rollupMeta},childUidt=${childUidt},rollupFunction=${rollupFunction})`);
 
   if (meta.precision != null) {
     const isInteger =
@@ -233,10 +254,12 @@ const getRollupColumnMeta = (
     }
   }
 
+logger.debug(`<<< Exiting getRollupColumnMeta(rollupMeta=${rollupMeta},childUidt=${childUidt},rollupFunction=${rollupFunction})`);
   return meta;
 };
 
 const getRenderAsTextFunForUiType = (type: UITypes) => {
+logger.debug(`>>> Entering getRenderAsTextFunForUiType(type=${type})`);
   if (
     [
       UITypes.Year,
@@ -250,6 +273,7 @@ const getRenderAsTextFunForUiType = (type: UITypes) => {
       UITypes.Duration,
     ].includes(type)
   ) {
+logger.debug(`<<< Exiting getRenderAsTextFunForUiType(type=${type})`);
     return ['count', 'countDistinct'];
   }
 
@@ -270,6 +294,8 @@ const getFileName = ({ name, count, ext }) =>
 
 // add count before extension if duplicate name found
 function populateUniqueFileName(fileName: string, attachments: string[]) {
+logger.debug(`>>> Entering populateUniqueFileName(fileName=${fileName},attachments=${attachments})`);
+logger.debug(`<<< Exiting populateUniqueFileName(fileName=${fileName},attachments=${attachments})`);
   return fileName.replace(
     /^(.+?)(?:\((\d+)\))?(\.(?:tar|min)\.(?:\w{2,4})|\.\w+)$/,
     (fileName, name, count, ext) => {
@@ -290,6 +316,7 @@ function populateUniqueFileName(fileName: string, attachments: string[]) {
 }
 
 function roundUpToPrecision(number: number, precision: number = 0) {
+logger.debug(`>>> Entering roundUpToPrecision(number=${number},precision=${precision})`);
   precision =
     precision == null
       ? 0
@@ -300,8 +327,11 @@ function roundUpToPrecision(number: number, precision: number = 0) {
     // Shift with exponential notation to avoid floating-point issues.
     // See [MDN](https://mdn.io/round#Examples) for more details.
     let pair = `${number}e`.split('e');
+	logger.debug(`roundUpToPrecision(number=${number},precision=${precision}): pair → ${pair}`);
     const value = Math.round(Number(`${pair[0]}e${+pair[1] + precision}`));
+	logger.debug(`roundUpToPrecision(number=${number},precision=${precision}): value → ${value}`);
     pair = `${value}e`.split('e');
+logger.debug(`<<< Exiting roundUpToPrecision(number=${number},precision=${precision})`);
     return (+`${pair[0]}e${+pair[1] - precision}`).toFixed(precision);
   }
   return Math.round(number).toFixed(precision);
@@ -339,6 +369,7 @@ export const getTestDatabaseName = (db: {
   client: ClientType;
   connection?: { database?: string };
 }) => {
+logger.debug(`>>> Entering getTestDatabaseName(db=${db})`);
   if (
     [ClientType.PG, ClientType.SNOWFLAKE, ClientType.ORACLE].includes(
       db.client,
@@ -349,44 +380,60 @@ export const getTestDatabaseName = (db: {
 };
 
 export const integrationCategoryNeedDefault = (category: IntegrationsType) => {
+logger.debug(`>>> Entering integrationCategoryNeedDefault(category=${category})`);
+logger.debug(`<<< Exiting integrationCategoryNeedDefault(category=${category})`);
   return [IntegrationsType.Ai].includes(category);
 };
 
 export function parseProp(v: any, fallbackVal = {}): any {
+logger.debug(`>>> Entering parseProp(v=${v},fallbackVal=${fallbackVal})`);
   if (ncIsUndefined(v) || ncIsNull(v)) return {};
   try {
     return typeof v === 'string' ? JSON.parse(v) ?? fallbackVal : v;
   } catch {
+	logger.error(`Exception in parseProp(v=${v},fallbackVal=${fallbackVal}): (no error binding)`);
+	logger.debug(`<<< Exiting parseProp(v=${v},fallbackVal=${fallbackVal})`);
     return fallbackVal;
   }
 }
 
 export function stringifyProp(v: any, fallbackVal = '{}'): string {
+logger.debug(`>>> Entering stringifyProp(v=${v},fallbackVal=${fallbackVal})`);
   if (ncIsUndefined(v) || ncIsNull(v)) return '{}';
   try {
     return typeof v === 'string' ? v : JSON.stringify(v) ?? fallbackVal;
   } catch {
+	logger.error(`Exception in stringifyProp(v=${v},fallbackVal=${fallbackVal}): (no error binding)`);
+	logger.debug(`<<< Exiting stringifyProp(v=${v},fallbackVal=${fallbackVal})`);
     return fallbackVal;
   }
 }
 
 export function parseHelper(v: any): any {
+logger.debug(`>>> Entering parseHelper(v=${v})`);
   try {
     return typeof v === 'string' ? JSON.parse(v) : v;
   } catch {
+	logger.error(`Exception in parseHelper(v=${v}): (no error binding)`);
+	logger.debug(`<<< Exiting parseHelper(v=${v})`);
     return v;
   }
 }
 
 export function stringifyHelper(v: any): string {
+logger.debug(`>>> Entering stringifyHelper(v=${v})`);
   try {
     return typeof v === 'string' ? v : JSON.stringify(v);
   } catch {
+	logger.error(`Exception in stringifyHelper(v=${v}): (no error binding)`);
+	logger.debug(`<<< Exiting stringifyHelper(v=${v})`);
     return v;
   }
 }
 
 export function toSafeInteger(value: number) {
+logger.debug(`>>> Entering toSafeInteger(value=${value})`);
+logger.debug(`<<< Exiting toSafeInteger(value=${value})`);
   return Math.max(
     Number.MIN_SAFE_INTEGER,
     Math.min(value, Number.MAX_SAFE_INTEGER)
@@ -394,6 +441,8 @@ export function toSafeInteger(value: number) {
 }
 
 export function isCrossBaseLink(col: ColumnType) {
+logger.debug(`>>> Entering isCrossBaseLink(col=${col})`);
+logger.debug(`<<< Exiting isCrossBaseLink(col=${col})`);
   return (
     col &&
     isLinksOrLTAR(col) &&
@@ -419,12 +468,17 @@ export function lookupCanHaveRecursiveEvaluation(param: {
 }
 
 export function formatBytes(bytes, decimals = 2, base = 1000) {
+logger.debug(`>>> Entering formatBytes(bytes=${bytes},decimals=${decimals},base=${base})`);
   if (bytes === 0) return '0 Bytes';
 
   const k = base;
   const dm = Math.max(0, decimals);
+logger.debug(`formatBytes(bytes=${bytes},decimals=${decimals},base=${base}): dm → ${dm}`);
   const sizes = ['Bytes', 'KB', 'MB', 'GB', 'TB', 'PB', 'EB', 'ZB', 'YB'];
+logger.debug(`formatBytes(bytes=${bytes},decimals=${decimals},base=${base}): sizes → ${sizes}`);
   const i = Math.floor(Math.log(bytes) / Math.log(k));
 
+logger.debug(`<<< Exiting formatBytes(bytes=${bytes},decimals=${decimals},base=${base})`);
+logger.debug(`<<< Exiting uidt(col=${col})`);
   return `${(bytes / k ** i).toFixed(dm)} ${sizes[i]}`;
 }

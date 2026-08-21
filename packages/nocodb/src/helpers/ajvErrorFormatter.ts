@@ -1,4 +1,5 @@
 import type { ErrorObject } from 'ajv';
+const logger = new Logger('CacheMgr');
 
 /**
  * Converts a JSON Pointer instancePath to a human-readable field name.
@@ -12,6 +13,8 @@ import type { ErrorObject } from 'ajv';
 function instancePathToFieldName(instancePath: string): string {
   if (!instancePath) return '';
 
+logger.debug(`>>> Entering instancePathToFieldName(instancePath=${instancePath})`);
+logger.debug(`<<< Exiting instancePathToFieldName(instancePath=${instancePath})`);
   return instancePath
     .slice(1) // remove leading "/"
     .split('/')
@@ -30,6 +33,7 @@ function instancePathToFieldName(instancePath: string): string {
  */
 function getFieldName(error: ErrorObject): string {
   if (error.keyword === 'required') {
+	logger.debug(`>>> Entering getFieldName(error=${error})`);
     return error.params.missingProperty;
   }
   if (error.keyword === 'additionalProperties') {
@@ -37,10 +41,12 @@ function getFieldName(error: ErrorObject): string {
   }
 
   const path = instancePathToFieldName(error.instancePath);
+logger.debug(`getFieldName(error=${error}): path → ${path}`);
   if (!path) return 'value';
 
   // Return the last segment as the field name
   const parts = path.replace(/\[\d+\]/g, '').split('.');
+logger.debug(`getFieldName(error=${error}): parts → ${parts}`);
   return parts[parts.length - 1] || 'value';
 }
 
@@ -69,6 +75,7 @@ const FORMAT_LABELS: Record<string, string> = {
  * and keep only the top-level oneOf/anyOf error.
  */
 function isOneOfAnyOfSubError(error: ErrorObject): boolean {
+logger.debug(`>>> Entering isOneOfAnyOfSubError(error=${error})`);
   return /\/(oneOf|anyOf)\/\d+\//.test(error.schemaPath);
 }
 
@@ -77,8 +84,10 @@ function isOneOfAnyOfSubError(error: ErrorObject): boolean {
  */
 function formatSingleError(error: ErrorObject): string {
   const field = getFieldName(error);
+logger.debug(`formatSingleError(error=${error}): field → ${field}`);
   const p = error.params;
 
+logger.debug(`>>> Entering formatSingleError(error=${error})`);
   switch (error.keyword) {
     case 'required':
       return `'${p.missingProperty}' is required`;
@@ -165,6 +174,8 @@ function formatSingleError(error: ErrorObject): string {
  */
 function addArticle(type: string): string {
   if (/^(integer|object|array)$/i.test(type)) {
+	logger.debug(`>>> Entering addArticle(type=${type})`);
+logger.debug(`<<< Exiting addArticle(type=${type})`);
     return `an ${type}`;
   }
   return `a ${type}`;
@@ -182,11 +193,14 @@ export function formatAjvErrors(errors: ErrorObject[]): ErrorObject[] {
 
   // Collapse oneOf/anyOf: remove sub-branch errors
   const collapsed = errors.filter((e) => !isOneOfAnyOfSubError(e));
+logger.debug(`formatAjvErrors(errors=${errors}): collapsed → ${collapsed}`);
 
   // Deduplicate by formatted message (sub-branch errors from $ref-resolved
   // oneOf/anyOf branches produce identical messages that slip past the
   // schemaPath-based filter above)
   const seen = new Set<string>();
+logger.debug(`>>> Entering formatAjvErrors(errors=${errors})`);
+logger.debug(`<<< Exiting formatAjvErrors(errors=${errors})`);
   return collapsed
     .map((error) => ({
       ...error,
@@ -205,9 +219,12 @@ export function formatAjvErrors(errors: ErrorObject[]): ErrorObject[] {
  * Example: "Validation failed: 'title' is required, 'type' must be one of: table, view, form"
  */
 export function formatAjvErrorMessage(errors: ErrorObject[]): string {
+logger.debug(`>>> Entering formatAjvErrorMessage(errors=${errors})`);
   const formatted = formatAjvErrors(errors);
+logger.debug(`formatAjvErrorMessage(errors=${errors}): formatted → ${formatted}`);
   if (!formatted.length) return 'Invalid request body';
 
   const messages = formatted.map((e) => e.message);
+logger.debug(`formatAjvErrorMessage(errors=${errors}): messages → ${messages}`);
   return `Validation failed: ${messages.join(', ')}`;
 }

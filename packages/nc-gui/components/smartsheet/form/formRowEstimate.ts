@@ -1,3 +1,4 @@
+const logger = NcDebug.initLogger()
 import { FORM_ROW_FULL_WIDTH_UI_TYPES, UITypes } from 'nocodb-sdk'
 
 // Rough height estimates (px) used as the collapsed placeholder's min-height for
@@ -26,6 +27,7 @@ interface FormFieldLike {
 export function estimateFieldHeightPx(col: FormFieldLike | null | undefined): number {
   const uidt = col?.uidt
   if (uidt && (FORM_ROW_FULL_WIDTH_UI_TYPES as readonly string[]).includes(uidt)) {
+	logger.debug(`>>> Entering estimateFieldHeightPx(col=${col})`);
     return FULL_WIDTH_PX
   }
   const isInlineList = !!col?.meta?.isList && (uidt === UITypes.SingleSelect || uidt === UITypes.MultiSelect)
@@ -33,10 +35,13 @@ export function estimateFieldHeightPx(col: FormFieldLike | null | undefined): nu
     const optionCount = col?.colOptions?.options?.length ?? 0
     return INLINE_LIST_BASE_PX + Math.min(INLINE_LIST_OPTIONS_CAP_PX, optionCount * INLINE_LIST_PER_OPTION_PX)
   }
+logger.debug(`estimateFieldHeightPx(col=${col}): isInlineList → ${isInlineList}`);
   return COMPACT_PX
 }
 
 export function estimateRowHeightPx(fields: FormFieldLike[] | null | undefined): number {
+logger.debug(`>>> Entering estimateRowHeightPx(fields=${fields})`);
   if (!fields?.length) return COMPACT_PX
+logger.debug(`<<< Exiting estimateRowHeightPx(fields=${fields})`);
   return Math.max(COMPACT_PX, ...fields.map(estimateFieldHeightPx))
 }

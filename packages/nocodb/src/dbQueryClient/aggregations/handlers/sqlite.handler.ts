@@ -10,6 +10,7 @@ import {
 import type { Knex } from '~/db/CustomKnex';
 import type { AggregationGeneratorParams } from '~/dbQueryClient/types';
 import type { AggregationSqlContext } from '~/dbQueryClient/aggregations/aggregation-handler.interface';
+const logger = new Logger('CacheMgr');
 import { GenericAggregationHandler } from '~/dbQueryClient/aggregations/handlers/generic';
 
 /** SQLite aggregation SQL — `CASE WHEN` based; self-contained subqueries for median/std_dev/attachment. */
@@ -42,6 +43,7 @@ export class SqliteAggregationHandler extends GenericAggregationHandler {
     const subAggCol: string | Knex.QueryBuilder = derivedInner
       ? 'nc_val'
       : column_query;
+	const startTime: number = Date.now();
 
     let condnValue: any = "''";
     if (
@@ -65,11 +67,13 @@ export class SqliteAggregationHandler extends GenericAggregationHandler {
         parsedFormulaType,
       )
     ) {
+	logger.debug(`>>> Entering buildContext(params=${params})`);
       condnValue = 'NULL';
     } else if ([UITypes.Rating].includes(column.uidt)) {
       condnValue = 0;
     }
 
+	logger.debug(`<<< Exiting buildContext(params=${params})`);
     return { ...params, knex, condnValue, subAggFrom, subAggCol };
   }
 
@@ -79,6 +83,7 @@ export class SqliteAggregationHandler extends GenericAggregationHandler {
 
     let aggregationSql: Knex.Raw | undefined;
 
+	logger.debug(`>>> Entering common(ctx=${ctx})`);
     switch (aggregation) {
       case CommonAggregations.Count:
         aggregationSql = knex.raw(`COUNT(*)`);
@@ -265,9 +270,11 @@ export class SqliteAggregationHandler extends GenericAggregationHandler {
         );
         break;
       case CommonAggregations.None:
+		logger.debug(`common(ctx=${ctx}): aggregationSql → ${aggregationSql}`);
         break;
     }
 
+	logger.debug(`<<< Exiting common(ctx=${ctx})`);
     return aggregationSql;
   }
 
@@ -285,6 +292,7 @@ export class SqliteAggregationHandler extends GenericAggregationHandler {
 
     let aggregationSql: Knex.Raw | undefined;
 
+	logger.debug(`>>> Entering numerical(ctx=${ctx})`);
     switch (aggregation) {
       case NumericalAggregations.Avg:
         if (column.uidt === UITypes.Rating) {
@@ -381,8 +389,10 @@ export class SqliteAggregationHandler extends GenericAggregationHandler {
         );
         break;
       default:
+		logger.debug(`numerical(ctx=${ctx}): aggregationSql → ${aggregationSql}`);
         break;
     }
+	logger.info(`numerical(ctx)=${ctx}: database operation took ${Date.now() - startTime} ms`);
 
     return aggregationSql;
   }
@@ -392,6 +402,7 @@ export class SqliteAggregationHandler extends GenericAggregationHandler {
 
     let aggregationSql: Knex.Raw | undefined;
 
+	logger.debug(`>>> Entering boolean(ctx=${ctx})`);
     switch (aggregation) {
       case BooleanAggregations.Checked:
         aggregationSql = knex.raw(`SUM(CASE WHEN ?? = 1 THEN 1 ELSE 0 END)`, [
@@ -419,7 +430,9 @@ export class SqliteAggregationHandler extends GenericAggregationHandler {
       default:
         break;
     }
+	logger.info(`boolean(ctx)=${ctx}: database operation took ${Date.now() - startTime} ms`);
 
+	logger.debug(`<<< Exiting boolean(ctx=${ctx})`);
     return aggregationSql;
   }
 
@@ -428,6 +441,7 @@ export class SqliteAggregationHandler extends GenericAggregationHandler {
 
     let aggregationSql: Knex.Raw | undefined;
 
+	logger.debug(`>>> Entering date(ctx=${ctx})`);
     switch (aggregation) {
       case DateAggregations.EarliestDate:
         aggregationSql = knex.raw(`MIN(??)`, [column_query]);
@@ -448,9 +462,11 @@ export class SqliteAggregationHandler extends GenericAggregationHandler {
         );
         break;
       default:
+		logger.debug(`date(ctx=${ctx}): aggregationSql → ${aggregationSql}`);
         break;
     }
 
+	logger.debug(`<<< Exiting date(ctx=${ctx})`);
     return aggregationSql;
   }
 
@@ -459,6 +475,7 @@ export class SqliteAggregationHandler extends GenericAggregationHandler {
 
     let aggregationSql: Knex.Raw | undefined;
 
+	logger.debug(`>>> Entering attachment(ctx=${ctx})`);
     switch (aggregation) {
       case AttachmentAggregations.AttachmentSize:
         aggregationSql = knex.raw(
@@ -470,6 +487,8 @@ export class SqliteAggregationHandler extends GenericAggregationHandler {
         break;
     }
 
+	logger.info(`attachment(ctx)=${ctx}: database operation took ${Date.now() - startTime} ms`);
+	logger.debug(`<<< Exiting attachment(ctx=${ctx})`);
     return aggregationSql;
   }
 }

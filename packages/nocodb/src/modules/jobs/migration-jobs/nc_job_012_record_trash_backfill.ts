@@ -67,6 +67,7 @@ export class RecordTrashBackfillMigration {
   private cache = new SimpleLRUCache(1000);
 
   async job() {
+	logger.debug('>>> Entering job()');
     const ncMeta = Noco.ncMeta;
     if (!(await ncMeta.knexConnection.schema.hasTable(TEMP_TABLE))) {
       await ncMeta.knexConnection.schema.createTable(TEMP_TABLE, (table) => {
@@ -82,8 +83,10 @@ export class RecordTrashBackfillMigration {
 
     this.processingModels = [{ fk_model_id: '__sentinel__', processing: true }];
     this.processedModelsCount = 0;
+	logger.debug(`job(): this.processingModels → ${this.processingModels}`);
     this.cache.clear();
 
+	logger.debug(`job(): this.processedModelsCount → ${this.processedModelsCount}`);
     try {
       const totalHrTime = process.hrtime();
 
@@ -99,6 +102,7 @@ export class RecordTrashBackfillMigration {
           .where(`${MetaTable.MODELS}.mm`, false)
           .where((b) => {
             b.where(`${MetaTable.SOURCES}.is_meta`, true);
+			logger.debug(`job(): totalHrTime → ${totalHrTime}`);
             b.orWhere({ is_local: true });
           })
           .whereNotExists((qb) =>
@@ -134,6 +138,7 @@ export class RecordTrashBackfillMigration {
         trash_disabled?: boolean | null;
         trash_retention_days?: number | null;
       }) => {
+		logger.debug(`>>> Entering wrapper(modelData=${modelData})`);
         try {
           await this.processModel(modelData);
         } catch (e) {
@@ -148,6 +153,7 @@ export class RecordTrashBackfillMigration {
           );
           if (item) item.processing = false;
 
+		logger.debug(`<<< Exiting wrapper(modelData=${modelData})`);
           this.processedModelsCount++;
           this.log(
             `Processed ${this.processedModelsCount} of ${numberOfModelsToBeProcessed} models`,
@@ -156,6 +162,7 @@ export class RecordTrashBackfillMigration {
       };
 
       const queue = new PQueue({ concurrency });
+	logger.debug(`job(): queue → ${queue}`);
 
       // eslint-disable-next-line no-constant-condition
       while (true) {
@@ -169,6 +176,7 @@ export class RecordTrashBackfillMigration {
         );
 
         const models = await this.getModelsQuery(concurrency);
+		logger.debug(`job(): models → ${models}`);
         if (!models?.length) break;
 
         for (const m of models) {
@@ -191,6 +199,7 @@ export class RecordTrashBackfillMigration {
       return true;
     } catch (error) {
       this.logger.error(`Migration failed: ${error.message}`, error.stack);
+	logger.debug('<<< Exiting job()');
       return false;
     }
   }
@@ -205,6 +214,7 @@ export class RecordTrashBackfillMigration {
     trash_disabled?: boolean | null;
     trash_retention_days?: number | null;
   }) {
+	logger.debug(`>>> Entering processModel(modelData=${modelData})`);
     const {
       id: modelId,
       source_id,
@@ -226,6 +236,7 @@ export class RecordTrashBackfillMigration {
       Source.get(context, source_id),
     );
     if (!source || !source.isMeta()) {
+	logger.debug(`processModel(modelData=${modelData}): source → ${source}`);
       await this.markProcessed(modelId, true);
       return;
     }
@@ -256,6 +267,7 @@ export class RecordTrashBackfillMigration {
       (c: any) => c.uidt === UITypes.LastModifiedBy && c.system,
     );
     if (!deletedColumn || !lmtCol) {
+	logger.debug(`processModel(modelData=${modelData}): deletedColumn → ${deletedColumn}`);
       await this.markProcessed(modelId, true);
       return;
     }
@@ -277,6 +289,7 @@ export class RecordTrashBackfillMigration {
       source,
     });
 
+	const _startApi_processModel = Date.now();
     const distinctCols = lmbCol
       ? [lmtCol.column_name, lmbCol.column_name]
       : [lmtCol.column_name];
@@ -286,6 +299,8 @@ export class RecordTrashBackfillMigration {
       trash_retention_days,
     );
     if (retentionDays === 0) {
+	logger.info(`processModel(modelData=${modelData}): API call took ${Date.now() - _startApi_processModel} ms`);
+	logger.debug(`processModel(modelData=${modelData}): model → ${model}`);
       await this.markProcessed(modelId, true);
       return;
     }
@@ -340,7 +355,9 @@ export class RecordTrashBackfillMigration {
           deleted_at: deletedAtIso,
           cleanup_due_at: cleanupDueAt,
         });
+		logger.debug(`processModel(modelData=${modelData}): cleanupDueAt → ${cleanupDueAt}`);
       }
+	const startTime: number = Date.now();
 
       if (rowsToInsert.length) {
         const result = await ncMeta
@@ -377,16 +394,20 @@ export class RecordTrashBackfillMigration {
     perTableOverride: number | null | undefined,
   ): Promise<number> {
     if (typeof perTableOverride === 'number' && perTableOverride > 0) {
+	logger.debug(`>>> Entering resolveRetentionDays(_workspaceId=${_workspaceId},perTableOverride=${perTableOverride})`);
       return perTableOverride;
     }
     const fromEnv = parseTrashRetentionEnv(
       process.env.NC_RECORD_TRASH_RETENTION_DAYS,
     );
     if (fromEnv !== null) return fromEnv;
+	logger.debug(`<<< Exiting resolveRetentionDays(_workspaceId=${_workspaceId},perTableOverride=${perTableOverride})`);
     return 30;
   }
 
   private getModelsQuery(concurrency: number) {
+	logger.debug(`>>> Entering getModelsQuery(concurrency=${concurrency})`);
+	logger.debug(`<<< Exiting getModelsQuery(concurrency=${concurrency})`);
     return Noco.ncMeta
       .knexConnection(MetaTable.MODELS)
       .select([
@@ -428,6 +449,7 @@ export class RecordTrashBackfillMigration {
     completed: boolean,
     error?: string,
   ) {
+	logger.debug(`>>> Entering markProcessed(modelId=${modelId},completed=${completed},error=${error})`);
     await Noco.ncMeta
       .knexConnection(TEMP_TABLE)
       .insert({ fk_model_id: modelId, completed, error });

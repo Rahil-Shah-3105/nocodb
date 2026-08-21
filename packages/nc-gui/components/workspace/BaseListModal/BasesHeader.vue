@@ -62,11 +62,15 @@ const activeFilterIcon = computed(() => {
 const isFilterActive = computed(() => props.activeFilter !== 'all')
 
 const onFilterChange = (value: string) => {
+console.debug(`>>> Entering onFilterChange(value=${value})`);
   emit('update:activeFilter', value as FilterType)
+console.debug(`<<< Exiting onFilterChange(value=${value})`);
 }
 
 const clearFilter = () => {
+console.debug('>>> Entering clearFilter()');
   emit('update:activeFilter', 'all')
+console.debug('<<< Exiting clearFilter()');
 }
 </script>
 

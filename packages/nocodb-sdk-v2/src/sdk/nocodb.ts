@@ -1,5 +1,6 @@
 import { InternalApi } from './lib/Api.ts';
 import type { InternalAPI, NocoDBOptions } from './types';
+import logger from "../utils/logger.js";
 import { Workspace } from './workspace';
 
 class NocoDB {
@@ -31,6 +32,7 @@ class NocoDB {
 
   static configure(options: NocoDBOptions): void {
     if (!options) {
+	logger.debug(`>>> Entering configure(options=${options})`);
       throw new Error(
         'options is required. Provide it in the constructor options or use NocoDB.configure().',
       );
@@ -43,10 +45,14 @@ class NocoDB {
     }
 
     NocoDB._endPointURL = options.endPointURL || NocoDB._endPointURL;
+	logger.debug(`configure(options=${options}): NocoDB._endPointURL → ${NocoDB._endPointURL}`);
     NocoDB._apiKey = options.apiKey;
+	logger.debug(`configure(options=${options}): NocoDB._apiKey → ${NocoDB._apiKey}`);
   }
 
   workspace(id: string): Workspace {
+	logger.debug(`>>> Entering workspace(id=${id})`);
+	logger.debug(`<<< Exiting workspace(id=${id})`);
     return new Workspace(this.internalAPI, id);
   }
 }

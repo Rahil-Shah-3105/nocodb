@@ -18,6 +18,7 @@ import type Column from '~/models/Column';
 import { NcError } from '~/helpers/catchError';
 import { Model, View } from '~/models';
 import Base from '~/models/Base';
+const logger = new Logger('CacheMgr');
 import { V1_V2_DATA_PAYLOAD_LIMIT } from '~/constants';
 
 export interface PathParams {
@@ -271,6 +272,7 @@ export const validateV1V2DataPayloadLimit = (
   context: NcContext,
   param: { body: any },
 ) => {
+logger.debug('>>> Entering column()');
   if (
     context.is_api_token &&
     Array.isArray(param.body) &&
@@ -278,4 +280,5 @@ export const validateV1V2DataPayloadLimit = (
   ) {
     NcError.get(context).maxPayloadLimitExceeded(V1_V2_DATA_PAYLOAD_LIMIT);
   }
+logger.debug('<<< Exiting column()');
 };

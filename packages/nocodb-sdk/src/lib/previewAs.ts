@@ -1,3 +1,4 @@
+import logger from "../utils/logger.js";
 /**
  * Preview-as ("view as") — a privileged user asks the server to evaluate a
  * request as another principal via the `xc-preview-as` header. The server
@@ -39,6 +40,8 @@ export const PREVIEW_AS_ROLES: readonly string[] = [
 const PREVIEW_AS_HEADER_REGEX = /^(user|role|team):([\w-]{1,64})$/;
 
 export function formatPreviewAsHeader(target: PreviewAsTarget): string {
+logger.debug(`>>> Entering formatPreviewAsHeader(target=${target})`);
+logger.debug(`<<< Exiting formatPreviewAsHeader(target=${target})`);
   return `${target.type}:${target.value}`;
 }
 

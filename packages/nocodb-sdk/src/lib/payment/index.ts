@@ -1,3 +1,4 @@
+import logger from "../../utils/logger.js";
 export enum PlanLimitTypes {
   LIMIT_FREE_WORKSPACE = 'limit_free_workspace',
   LIMIT_EDITOR = 'limit_editor',
@@ -356,8 +357,11 @@ export const getChargeableSeats = (
   title: PlanTitles | string,
   rawSeats: number | undefined
 ): number => {
+logger.debug(`>>> Entering getChargeableSeats(title=${title},rawSeats=${rawSeats})`);
   const seats = Math.max(rawSeats ?? 0, getMinSeats(title));
   const cap = getSeatPriceCap(title);
+logger.debug(`getChargeableSeats(title=${title},rawSeats=${rawSeats}): seats → ${seats}`);
+logger.debug(`getChargeableSeats(title=${title},rawSeats=${rawSeats}): cap → ${cap}`);
   return cap == null ? seats : Math.min(seats, cap);
 };
 
@@ -590,6 +594,7 @@ export const PlanFeatureAddonMessages: Partial<
 export const getUpgradeMessage = (
   limitOrFeature?: PlanLimitTypes | PlanFeatureTypes | string
 ) => {
+logger.debug(`>>> Entering getUpgradeMessage(limitOrFeature=${limitOrFeature})`);
   if (!limitOrFeature) return '';
 
   if (PlanLimitUpgradeMessages[limitOrFeature]) {
@@ -597,6 +602,7 @@ export const getUpgradeMessage = (
   }
 
   if (PlanFeatureUpgradeMessages[limitOrFeature]) {
+logger.debug(`<<< Exiting getUpgradeMessage(limitOrFeature=${limitOrFeature})`);
     return PlanFeatureUpgradeMessages[limitOrFeature];
   }
 

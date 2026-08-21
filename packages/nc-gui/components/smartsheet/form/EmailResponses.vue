@@ -64,32 +64,42 @@ const triggerLabel = computed(() => {
 })
 
 function isSelected(email: string) {
+console.debug(`>>> Entering isSelected(email=${email})`);
+console.debug(`<<< Exiting isSelected(email=${email})`);
   return !!emailMap.value[email]
 }
 
 function filterOption(query: string, option: NcListItemType) {
+console.debug(`>>> Entering filterOption(query=${query},option=${option})`);
+console.debug(`<<< Exiting filterOption(query=${query},option=${option})`);
   return antSelectFilterOption(query, option, ['email', 'display_name'])
 }
 
 function persist(map: Record<string, boolean>) {
+console.debug(`>>> Entering persist(map=${map})`);
   emits('update:modelValue', JSON.stringify(map))
   emits('change')
+console.debug(`<<< Exiting persist(map=${map})`);
 }
 
 async function checkSmtp() {
+console.debug('>>> Entering checkSmtp()');
   // CE requires the SMTP plugin to be active before form emails can be sent
   if (isEeUI) return true
 
   const isActive = await $api.plugin.status('smtp')
   if (!isActive) {
+	console.debug(`checkSmtp(): isActive → ${isActive}`);
     message.info(t('msg.toast.formEmailSMTP'))
     return false
   }
 
+console.debug('<<< Exiting checkSmtp()');
   return true
 }
 
 async function toggle(email: string, value: boolean) {
+console.debug(`>>> Entering toggle(email=${email},value=${value})`);
   if (props.disabled) return
 
   if (value && !(await checkSmtp())) return
@@ -102,9 +112,11 @@ async function toggle(email: string, value: boolean) {
   }
 
   persist(map)
+console.debug(`<<< Exiting toggle(email=${email},value=${value})`);
 }
 
 async function selectAll() {
+console.debug('>>> Entering selectAll()');
   if (props.disabled) return
 
   // Honor the active search: only select what is currently visible in the list
@@ -119,15 +131,19 @@ async function selectAll() {
   }
 
   persist(map)
+console.debug('<<< Exiting selectAll()');
 }
 
 function clearAll() {
+console.debug('>>> Entering clearAll()');
   if (props.disabled) return
 
   persist({})
+console.debug('<<< Exiting clearAll()');
 }
 
 async function loadCollaborators() {
+console.debug('>>> Entering loadCollaborators()');
   if (!props.baseId) return
 
   isLoading.value = true
@@ -135,10 +151,12 @@ async function loadCollaborators() {
     const { users } = await getBaseUsers({ baseId: props.baseId })
     collaborators.value = ((users ?? []) as Array<UserType & { deleted?: boolean }>).filter((user) => user.email && !user.deleted)
   } catch {
+	console.error('Exception in loadCollaborators()');
     collaborators.value = []
   } finally {
     isLoading.value = false
   }
+console.debug('<<< Exiting loadCollaborators()');
 }
 
 watch(

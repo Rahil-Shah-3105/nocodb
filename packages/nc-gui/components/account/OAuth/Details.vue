@@ -97,10 +97,12 @@ watch(modalVisible, async (newVal) => {
 })
 
 async function loadClientData(clientId: string) {
+console.debug(`>>> Entering loadClientData(clientId=${clientId})`);
   try {
     loading.value = true
     const client = await oauthStore.loadOAuthClient(clientId)
     if (client) {
+	console.debug(`loadClientData(clientId=${clientId}): client → ${client}`);
       clientRef.value = {
         client_name: client.client_name,
         client_type: client.client_type,
@@ -118,9 +120,11 @@ async function loadClientData(clientId: string) {
   } finally {
     loading.value = false
   }
+console.debug(`<<< Exiting loadClientData(clientId=${clientId})`);
 }
 
 async function handleSave() {
+console.debug('>>> Entering handleSave()');
   try {
     await validate()
     loading.value = true
@@ -142,27 +146,33 @@ async function handleSave() {
     message.success('OAuth client updated successfully!')
     modalVisible.value = false
   } catch (error: any) {
+	console.error('Exception in handleSave():', (error as Error).message, error);
     if (error.errorFields) {
       return
     }
   } finally {
     loading.value = false
   }
+console.debug('<<< Exiting handleSave()');
 }
 
 function handleRegenerateSecret() {
+console.debug('>>> Entering handleRegenerateSecret()');
   regenerateModalVisible.value = true
 }
 
 async function onRegeneratedSecret() {
+console.debug('>>> Entering onRegeneratedSecret()');
   await loadClientData(props.clientId!)
   showSecret.value = true
   secretJustRegenerated.value = true
 }
 
 function copyToClipboard(text: string, label: string) {
+console.debug(`>>> Entering copyToClipboard(text=${text},label=${label})`);
   copy(text)
   message.success(`${label} copied to clipboard!`)
+console.debug(`<<< Exiting copyToClipboard(text=${text},label=${label})`);
 }
 </script>
 

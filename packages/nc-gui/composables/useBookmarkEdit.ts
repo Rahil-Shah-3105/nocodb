@@ -1,3 +1,4 @@
+const logger = NcDebug.initLogger()
 export const useBookmarkEdit = createSharedComposable(() => {
   const isEditing = ref(false)
   const selectedBookmarkIds = ref<Set<string>>(new Set())
@@ -6,10 +7,14 @@ export const useBookmarkEdit = createSharedComposable(() => {
   const hasSelection = computed(() => false)
 
   function isBookmarkSelected(_id: string): boolean {
+	logger.debug(`>>> Entering isBookmarkSelected(_id=${_id})`);
+	logger.debug(`<<< Exiting isBookmarkSelected(_id=${_id})`);
     return false
   }
 
   function groupSelectionState(_groupId: string): 'checked' | 'indeterminate' | 'unchecked' {
+	logger.debug(`>>> Entering groupSelectionState(_groupId=${_groupId})`);
+	logger.debug(`<<< Exiting groupSelectionState(_groupId=${_groupId})`);
     return 'unchecked'
   }
 

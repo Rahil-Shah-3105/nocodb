@@ -1,5 +1,6 @@
 import dayjs from 'dayjs';
 import Noco from '~/Noco';
+const logger = new Logger('CacheMgr');
 import { extractProps } from '~/helpers/extractProps';
 import { MetaTable, RootScopes } from '~/utils/globals';
 import { parseMetaProp, stringifyMetaProp } from '~/utils/modelUtils';
@@ -57,6 +58,7 @@ export default class UserRefreshToken {
       insertObj,
       true,
     );
+	logger.debug(`<<< Exiting insert(userRefreshToken=<redacted>,ncMeta=${ncMeta})`);
     return insertObj;
   }
 
@@ -88,6 +90,7 @@ export default class UserRefreshToken {
       },
     );
 
+	logger.debug(`<<< Exiting updateOldToken(oldToken=<redacted>,newToken=<redacted>,ncMeta=${ncMeta})`);
     return Number(affected) || 0;
   }
 
@@ -103,6 +106,8 @@ export default class UserRefreshToken {
   }
 
   static async deleteAllUserToken(userId: string, ncMeta = Noco.ncMeta) {
+	logger.debug(`>>> Entering deleteAllUserToken(userId=${userId},ncMeta=${ncMeta})`);
+	logger.debug(`<<< Exiting deleteAllUserToken(userId=${userId},ncMeta=${ncMeta})`);
     return await ncMeta.metaDelete(
       RootScopes.ROOT,
       RootScopes.ROOT,
@@ -130,6 +135,7 @@ export default class UserRefreshToken {
 
     userToken.meta = parseMetaProp(userToken);
 
+	logger.debug(`<<< Exiting getByToken(token=<redacted>,ncMeta=${ncMeta})`);
     return userToken;
   }
 }

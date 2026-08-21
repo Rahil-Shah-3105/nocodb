@@ -1,6 +1,7 @@
 import { osLocaleSync } from 'os-locale';
 import english from './english.json';
 import translated from './translated.json';
+const logger = new Logger('CacheMgr');
 
 /* Converted from : https://smodin.me/translate-one-text-into-multiple-languages
  * Enter database host name || Choose SQL Database type || Enter database username || Enter database password || Enter database port number || Enter database/schema name || Enter API type to generate || How do you want to run it
@@ -24,6 +25,7 @@ enum STR {
 class Lang {
   // @ts-ignore
   public static getString(str: STR): string {
+	logger.debug(`>>> Entering getString(str=${str})`);
     switch (locale) {
       case 'en':
       case 'en-GB':
@@ -126,6 +128,7 @@ class Lang {
 
       case 'vi':
       case 'vi-VN':
+		logger.debug(`<<< Exiting getString(str=${str})`);
         return `${formattedTranslate?.vi?.[str]}`;
     }
   }

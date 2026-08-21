@@ -115,11 +115,13 @@ onMounted(async () => {
 })
 
 const onTestConnection = async () => {
+console.debug('>>> Entering onTestConnection()');
   testConnectionLoading.value = true
 
   testConnectionResult.value = (await testConnection(formState.value)) || null
 
   testConnectionLoading.value = false
+console.debug('<<< Exiting onTestConnection()');
 }
 </script>
 

@@ -2,6 +2,7 @@ import nodemailer from 'nodemailer';
 import type { IEmailAdapter } from '~/types/nc-plugin';
 import type Mail from 'nodemailer/lib/mailer';
 import type { XcEmail } from '~/interface/IEmailAdapter';
+const logger = new Logger('CacheMgr');
 import { NcError } from '~/helpers/ncError';
 import { emailAddressOnly } from '~/helpers/emailFrom';
 
@@ -10,10 +11,12 @@ export default class SMTP implements IEmailAdapter {
   private input: any;
 
   constructor(input: any) {
+	logger.debug(`>>> Entering constructor(input=${input})`);
     this.input = input;
   }
 
   public async init(): Promise<any> {
+	logger.debug('>>> Entering init()');
     const config = {
       name: this.input?.name,
       host: this.input?.host,
@@ -42,11 +45,14 @@ export default class SMTP implements IEmailAdapter {
         : {}),
     };
 
+	logger.debug(`init(): config → ${config}`);
     this.transporter = nodemailer.createTransport(config);
+	logger.debug('<<< Exiting init()');
   }
 
   public async mailSend(mail: XcEmail): Promise<any> {
     if (this.transporter) {
+	logger.debug(`>>> Entering mailSend(mail=${mail})`);
       const { fromName, ...rest } = mail;
       // Override only the display name (keep the configured/verified address)
       // when a sender name is supplied (white-label); otherwise unchanged.
@@ -54,6 +60,7 @@ export default class SMTP implements IEmailAdapter {
         ? { name: fromName, address: emailAddressOnly(this.input.from) }
         : this.input.from;
       await this.transporter.sendMail({ ...rest, from });
+	logger.debug(`<<< Exiting mailSend(mail=${mail})`);
     }
   }
 
@@ -64,6 +71,8 @@ export default class SMTP implements IEmailAdapter {
         subject: 'Test email',
         html: 'Test email',
       } as any);
+	logger.debug('>>> Entering test()');
+	logger.debug('<<< Exiting test()');
       return true;
     } catch (e) {
       console.log('SMTP test error :: ', e);

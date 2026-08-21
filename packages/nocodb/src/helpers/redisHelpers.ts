@@ -1,3 +1,4 @@
+const logger = new Logger('CacheMgr');
 export enum NC_REDIS_TYPE {
   CACHE = 'CACHE',
   JOB = 'JOB',
@@ -9,6 +10,7 @@ export const NC_REDIS_GRACE_TTL =
   +process.env.NC_REDIS_GRACE_TTL || 60 * 60 * 24 * 1; // 1 day
 
 export const getRedisURL = (type?: NC_REDIS_TYPE) => {
+logger.debug(`>>> Entering getRedisURL(type=${type})`);
   switch (type) {
     case NC_REDIS_TYPE.CACHE:
       return process.env.NC_CACHE_REDIS_URL || process.env.NC_REDIS_URL;
@@ -25,6 +27,7 @@ export const getRedisURL = (type?: NC_REDIS_TYPE) => {
         process.env.NC_REDIS_URL
       );
     default:
+	logger.debug(`<<< Exiting getRedisURL(type=${type})`);
       return process.env.NC_CACHE_REDIS_URL || process.env.NC_REDIS_URL;
   }
 };

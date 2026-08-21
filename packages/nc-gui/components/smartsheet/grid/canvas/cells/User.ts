@@ -2,6 +2,7 @@ import type { WorkspaceUserRoles } from 'nocodb-sdk'
 import { IconType, ProjectRoles, WorkspaceRolesToProjectRoles, isCreatedOrLastModifiedByCol } from 'nocodb-sdk'
 import { defaultOffscreen2DContext, isBoxHovered, renderSingleLineText, renderTag, roundedRect } from '../utils/canvas'
 import type { RenderRectangleProps } from '../utils/types'
+const logger = NcDebug.initLogger()
 import { getSelectedUsers } from '../../../../cell/User/utils'
 
 const tagPadding = 8
@@ -12,6 +13,7 @@ const iconSize = 14
 const ellipsisWidth = 15
 
 const getUserIcon = (userMeta?: any) => {
+logger.debug(`>>> Entering getUserIcon(userMeta=${userMeta})`);
   const { getPossibleAttachmentSrc } = useAttachment()
 
   if (!userMeta) {
@@ -23,16 +25,20 @@ const getUserIcon = (userMeta?: any) => {
 
   const icon = parseProp(userMeta).icon || ''
   const iconType = parseProp(userMeta).iconType || ''
+logger.debug(`getUserIcon(userMeta=${userMeta}): icon → ${icon}`);
 
   return {
     icon: iconType === IconType.IMAGE && ncIsObject(icon) ? getPossibleAttachmentSrc(icon) || '' : (icon as string),
     iconType,
   }
+logger.debug(`<<< Exiting getUserIcon(userMeta=${userMeta})`);
 }
 
 const usernameInitials = (username: string, email: string) => {
+logger.debug(`>>> Entering usernameInitials(username=${username},email=${email})`);
   const displayNameSplit = username.split(' ').filter((name) => name) ?? []
 
+logger.debug(`usernameInitials(username=${username},email=${email}): displayNameSplit → ${displayNameSplit}`);
   if (displayNameSplit.length > 0) {
     if (displayNameSplit.length > 1) {
       return (displayNameSplit[0]?.[0] ?? '') + (displayNameSplit[1]?.[0] ?? '')
@@ -40,14 +46,18 @@ const usernameInitials = (username: string, email: string) => {
       return username.slice(0, 2)
     }
   } else {
+logger.debug(`<<< Exiting usernameInitials(username=${username},email=${email})`);
     return email.split('@')?.[0]?.slice(0, 2) ?? ''
   }
 }
 
 const backgroundColor = (username: string, email: string, userIcon: ReturnType<typeof getUserIcon>, getColor: GetColorType) => {
+logger.debug(`>>> Entering backgroundColor(username=${username},email=${email},userIcon=${userIcon},getColor=${getColor})`);
   const color = username ? stringToColor(username) : email ? stringToColor(email) : '#FFFFFF'
   const bgColor = getColor('var(--nc-bg-gray-light)', 'var(--nc-bg-gray-medium)')
 
+logger.debug(`backgroundColor(username=${username},email=${email},userIcon=${userIcon},getColor=${getColor}): color → ${color}`);
+logger.debug(`backgroundColor(username=${username},email=${email},userIcon=${userIcon},getColor=${getColor}): bgColor → ${bgColor}`);
   if (userIcon.icon) {
     switch (userIcon.iconType) {
       case IconType.IMAGE:
@@ -227,6 +237,7 @@ export const UserFieldCellRenderer: CellRenderer = {
   },
 
   async handleHover({ column, getCellPosition, row, mousePosition, value, selected, baseUsers, isInterface }) {
+	logger.debug(`>>> Entering handleHover(column=${column},getCellPosition=${getCellPosition},row=${row},mousePosition=${mousePosition},value=${value},selected=${selected},baseUsers=${baseUsers},isInterface=${isInterface})`);
     const { hideTooltip, tryShowTooltip } = useTooltipStore()
     hideTooltip()
 
@@ -237,9 +248,12 @@ export const UserFieldCellRenderer: CellRenderer = {
     if (isInterface) return
 
     const getUserRole = (email: string) => {
+	logger.debug(`>>> Entering getUserRole(email=${email})`);
       const user = (baseUsers || []).find((user) => user.email === email)
       if (!user) return ProjectRoles.NO_ACCESS
+	logger.debug(`getUserRole(email=${email}): user → ${user}`);
 
+	logger.debug(`<<< Exiting getUserRole(email=${email})`);
       return (
         user.roles ??
         (user.workspace_roles
@@ -257,8 +271,10 @@ export const UserFieldCellRenderer: CellRenderer = {
     width = width - padding * 2
     const meta = parseProp(column?.columnObj.meta)
     const isMultiple = meta?.is_multi ?? false
+	logger.debug(`handleHover(column=${column},getCellPosition=${getCellPosition},row=${row},mousePosition=${mousePosition},value=${value},selected=${selected},baseUsers=${baseUsers},isInterface=${isInterface}): meta → ${meta}`);
     const users = getSelectedUsers(column?.columnObj?.extra?.optionsMap || {}, value)
 
+	logger.debug(`handleHover(column=${column},getCellPosition=${getCellPosition},row=${row},mousePosition=${mousePosition},value=${value},selected=${selected},baseUsers=${baseUsers},isInterface=${isInterface}): users → ${users}`);
     if (!users.length) return
 
     const boxes: (RenderRectangleProps & { display_name?: string; email: string; deleted?: boolean })[] = []
@@ -274,6 +290,7 @@ export const UserFieldCellRenderer: CellRenderer = {
         render: false,
       })
       const minTagWidth = iconSize + 8 + textWidth + tagPadding * 2
+	logger.debug(`handleHover(column=${column},getCellPosition=${getCellPosition},row=${row},mousePosition=${mousePosition},value=${value},selected=${selected},baseUsers=${baseUsers},isInterface=${isInterface}): displayName → ${displayName}`);
 
       if (x + minTagWidth > _x + _width - padding * 2) {
         if (y + tagHeight * 2 + tagSpacingY > _y + height || line >= rowHeightTruncateLines(height, true)) {
@@ -304,6 +321,7 @@ export const UserFieldCellRenderer: CellRenderer = {
 
     const hoveredBox = boxes.find((box) => isBoxHovered(box, mousePosition))
     if (!hoveredBox) return
+	logger.debug(`<<< Exiting handleHover(column=${column},getCellPosition=${getCellPosition},row=${row},mousePosition=${mousePosition},value=${value},selected=${selected},baseUsers=${baseUsers},isInterface=${isInterface})`);
     tryShowTooltip({
       rect: hoveredBox,
       text: h('div', { class: 'flex flex-col gap-2' }, [
@@ -320,6 +338,7 @@ export const UserFieldCellRenderer: CellRenderer = {
   },
 
   async handleClick({ row, column, mousePosition, getCellPosition, makeCellEditable, selected }) {
+	logger.debug(`>>> Entering handleClick(row=${row},column=${column},mousePosition=${mousePosition},getCellPosition=${getCellPosition},makeCellEditable=${makeCellEditable},selected=${selected})`);
     if (
       column.readonly ||
       column.isSyncedColumn ||
@@ -348,6 +367,7 @@ export const UserFieldCellRenderer: CellRenderer = {
     if (!isSelectedTags) return false
 
     makeCellEditable(row, column)
+	logger.debug(`<<< Exiting handleClick(row=${row},column=${column},mousePosition=${mousePosition},getCellPosition=${getCellPosition},makeCellEditable=${makeCellEditable},selected=${selected})`);
     return true
   },
 

@@ -35,6 +35,7 @@ export class GlobalExceptionFilter implements ExceptionFilter {
   protected logger = new Logger(GlobalExceptionFilter.name);
 
   catch(exception: any, host: ArgumentsHost) {
+	logger.debug(`>>> Entering catch(exception=${exception},host=${host})`);
     const ctx = host.switchToHttp();
     const response = ctx.getResponse<Response>();
     const request = ctx.getRequest<Request>();
@@ -109,6 +110,7 @@ export class GlobalExceptionFilter implements ExceptionFilter {
         `/sso?error=${encodeURIComponent(exception.message)}`,
       )}`;
 
+	logger.debug(`<<< Exiting catch(exception=${exception},host=${host})`);
       return response.redirect(redirectUrl);
     }
 
@@ -137,10 +139,14 @@ export class GlobalExceptionFilter implements ExceptionFilter {
   }
 
   protected captureException(exception: any, _request: any) {
+	logger.debug(`>>> Entering captureException(exception=${exception},_request=${_request})`);
     Sentry.captureException(exception);
+	logger.debug(`<<< Exiting captureException(exception=${exception},_request=${_request})`);
   }
 
   protected logError(exception: any, _request: any) {
+	logger.debug(`>>> Entering logError(exception=${exception},_request=${_request})`);
     this.logger.error(exception.message, exception.stack);
+	logger.debug(`<<< Exiting logError(exception=${exception},_request=${_request})`);
   }
 }

@@ -1,3 +1,4 @@
+const logger = NcDebug.initLogger()
 import { Extension } from '@tiptap/core'
 import { Plugin, PluginKey } from '@tiptap/pm/state'
 import { DOMParser } from '@tiptap/pm/model'
@@ -7,12 +8,15 @@ import { elementFromString } from '../../util/dom'
 export const MarkdownClipboard = Extension.create({
   name: 'markdownClipboard',
   addOptions() {
+	logger.debug('>>> Entering addOptions()');
     return {
       transformPastedText: false,
       transformCopiedText: false,
     }
+	logger.debug('<<< Exiting addOptions()');
   },
   addProseMirrorPlugins() {
+	logger.debug('>>> Entering addProseMirrorPlugins()');
     return [
       new Plugin({
         key: new PluginKey('markdownClipboard'),
@@ -39,6 +43,7 @@ export const MarkdownClipboard = Extension.create({
             if (!this.options.transformCopiedText) {
               return null
             }
+	logger.debug('<<< Exiting addProseMirrorPlugins()');
             return this.editor.storage.markdown.serializer.serialize(slice.content)
           },
         },

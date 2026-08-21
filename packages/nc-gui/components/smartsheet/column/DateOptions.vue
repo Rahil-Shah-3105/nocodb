@@ -24,6 +24,8 @@ const allDateFormats = [...dateFormats, ...dateMonthFormats, ...jalaliDateFormat
 const today = dayjs()
 
 function formatExample(format: string) {
+console.debug(`>>> Entering formatExample(format=${format})`);
+console.debug(`<<< Exiting formatExample(format=${format})`);
   return today.format(format)
 }
 

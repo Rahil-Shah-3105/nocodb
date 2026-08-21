@@ -1,7 +1,9 @@
 import type { Knex } from 'knex';
+const logger = new Logger('CacheMgr');
 import { MetaTable } from '~/utils/globals';
 
 const up = async (knex: Knex) => {
+logger.debug(`>>> Entering up(knex=${knex})`);
   // Create sandboxes table for development environment feature
   await knex.schema.createTable(MetaTable.SANDBOXES, (table) => {
     table.string('id', 20).primary();
@@ -43,9 +45,11 @@ const up = async (knex: Knex) => {
     table.index(['is_sandbox'], 'nc_bases_is_sandbox_idx');
     table.index(['is_sandbox_master'], 'nc_bases_is_sandbox_master_idx');
   });
+logger.debug(`<<< Exiting up(knex=${knex})`);
 };
 
 const down = async (knex: Knex) => {
+logger.debug(`>>> Entering down(knex=${knex})`);
   // Drop indexes from bases table
   await knex.schema.alterTable(MetaTable.PROJECT, (table) => {
     table.dropIndex(['is_sandbox'], 'nc_bases_is_sandbox_idx');
@@ -60,6 +64,7 @@ const down = async (knex: Knex) => {
 
   // Drop sandboxes table
   await knex.schema.dropTable(MetaTable.SANDBOXES);
+logger.debug(`<<< Exiting down(knex=${knex})`);
 };
 
 export { up, down };

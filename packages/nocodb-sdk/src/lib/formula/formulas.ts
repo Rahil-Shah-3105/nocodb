@@ -7,6 +7,7 @@ import {
   FormulaMetaCustomValidation,
 } from './types';
 import UITypes, { isVirtualCol } from '~/lib/UITypes';
+import logger from "../../utils/logger.js";
 import { isSystemColumn } from '~/lib/helperFunctions';
 export const API_DOC_PREFIX = 'https://nocodb.com/docs/product-docs/fields';
 
@@ -14,6 +15,7 @@ const customValidationArray: FormulaMetaCustomValidation = (
   _argTypes: FormulaDataTypes[],
   parsedTree: CallExpressionNode
 ) => {
+logger.debug(`>>> Entering customValidationArray(_argTypes=${_argTypes},parsedTree=${parsedTree})`);
   if (
     // check if first parameter exists
     !parsedTree.arguments?.[0] ||
@@ -21,6 +23,7 @@ const customValidationArray: FormulaMetaCustomValidation = (
       // data type array is backward compatibility
       parsedTree.arguments?.[0]?.dataType !== FormulaDataTypes.ARRAY)
   ) {
+	logger.debug(`<<< Exiting customValidationArray(_argTypes=${_argTypes},parsedTree=${parsedTree})`);
     throw new FormulaError(
       FormulaErrorType.TYPE_MISMATCH,
       { key: 'msg.formula.firstParamArray' },
@@ -281,6 +284,8 @@ export const formulas: Record<string, FormulaMeta> = {
             );
           }
         }
+		logger.debug(`>>> Entering custom(argTypes=${argTypes},parsedTree=${parsedTree})`);
+		logger.debug(`<<< Exiting custom(argTypes=${argTypes},parsedTree=${parsedTree})`);
       },
     },
     description:
@@ -884,6 +889,7 @@ export const formulas: Record<string, FormulaMeta> = {
         type: FormulaDataTypes.NUMERIC,
       },
       custom(_argTypes: FormulaDataTypes[], parsedTree: any) {
+		logger.debug(`>>> Entering custom(_argTypes=${_argTypes},parsedTree=${parsedTree})`);
         if (parsedTree.arguments[0].type === JSEPNode.LITERAL) {
           if (!validateDateWithUnknownFormat(parsedTree.arguments[0].value)) {
             throw new FormulaError(
@@ -912,6 +918,7 @@ export const formulas: Record<string, FormulaMeta> = {
               'saturday',
             ].includes(value.toLowerCase())
           ) {
+			logger.debug(`<<< Exiting custom(_argTypes=${_argTypes},parsedTree=${parsedTree})`);
             throw new FormulaError(
               FormulaErrorType.TYPE_MISMATCH,
               { key: 'msg.formula.secondParamWeekDayHaveDate' },
@@ -1342,6 +1349,7 @@ export const formulas: Record<string, FormulaMeta> = {
         min: 0,
       },
       custom(_argTypes: FormulaDataTypes[], parsedTree: any, columns) {
+		logger.debug(`>>> Entering custom(_argTypes=${_argTypes},parsedTree=${parsedTree},columns=${columns})`);
         if (parsedTree.arguments.length) {
           // check if meta column exists or not, if not throw error when user provides args}
           if (
@@ -1371,6 +1379,7 @@ export const formulas: Record<string, FormulaMeta> = {
               (isSystemColumn(c) || isVirtualCol(c))
           );
           if (virtualOrSystemColRef) {
+			logger.debug(`<<< Exiting custom(_argTypes=${_argTypes},parsedTree=${parsedTree},columns=${columns})`);
             throw new FormulaError(
               FormulaErrorType.INVALID_ARG,
               {},

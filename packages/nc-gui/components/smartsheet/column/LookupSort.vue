@@ -71,6 +71,7 @@ const availableColumns = computed<ColumnType[]>(() =>
 
 // Edit flow only: hydrate the local set from the persisted lookup sorts.
 const loadSorts = async () => {
+console.debug('>>> Entering loadSorts()');
   if (!props.columnId || !wsId.value || !baseId.value) return
   const list =
     (
@@ -80,9 +81,11 @@ const loadSorts = async () => {
       })) as { list: SortType[] }
     )?.list ?? []
   sorts.value = list.map((s) => ({ ...s }))
+console.debug('<<< Exiting loadSorts()');
 }
 
 const addSort = () => {
+console.debug('>>> Entering addSort()');
   const next = availableColumns.value[0]
   if (!next) return
   sorts.value = [...sorts.value, { fk_column_id: next.id, direction: 'asc', status: 'create' }]
@@ -91,23 +94,29 @@ const addSort = () => {
 // Field/direction change — the row object is mutated in place by SmartsheetSortList,
 // so we only need to (re)tag it. New rows keep 'create'; saved rows become 'update'.
 const onSaveOrUpdate = (sort: LookupSort) => {
+console.debug(`>>> Entering onSaveOrUpdate(sort=${sort})`);
   if (sort.id && sort.status !== 'create') sort.status = 'update'
+console.debug(`<<< Exiting onSaveOrUpdate(sort=${sort})`);
 }
 
 const onRemove = (sort: LookupSort) => {
+console.debug(`>>> Entering onRemove(sort=${sort})`);
   if (sort.id) {
     // Persisted row → keep it tagged for deletion on save.
     sort.status = 'delete'
+	logger.debug(`onRemove(sort=${sort}): sort.status → ${sort.status}`);
     sorts.value = [...sorts.value]
   } else {
     // Never-saved row → just drop it.
     sorts.value = sorts.value.filter((s) => s !== sort)
   }
+console.debug(`<<< Exiting onRemove(sort=${sort})`);
 }
 
 // Per-row enable/disable — mirrors the toolbar sort. sortV2 skips disabled sorts,
 // so a disabled lookup sort simply stops ordering the relation sub-query.
 const onToggleEnabled = (sort: LookupSort) => {
+console.debug(`>>> Entering onToggleEnabled(sort=${sort})`);
   sort.enabled = sort.enabled === false
   if (sort.id && sort.status !== 'create') sort.status = 'update'
   sorts.value = [...sorts.value]
@@ -118,6 +127,7 @@ const onToggleEnabled = (sort: LookupSort) => {
 // single row changes. New (unsaved) rows persist in array order via Sort.insert;
 // saved rows persist the fractional order via Sort.update on column save.
 const onMove = (event: { moved?: { newIndex: number; oldIndex: number } }) => {
+console.debug(`>>> Entering onMove(event=${event})`);
   if (!event?.moved) return
   const { newIndex, oldIndex } = event.moved
   if (newIndex === oldIndex) return
@@ -138,6 +148,7 @@ const onMove = (event: { moved?: { newIndex: number; oldIndex: number } }) => {
 
   // Keep delete-tagged rows in the persisted set; show the reordered visible set.
   sorts.value = [...visible, ...sorts.value.filter((s) => s.status === 'delete')]
+console.debug(`<<< Exiting onMove(event=${event})`);
 }
 
 onMounted(loadSorts)

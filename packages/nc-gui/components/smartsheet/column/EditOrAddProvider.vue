@@ -36,6 +36,8 @@ const { isWebhookCreateModalOpen, isAiButtonConfigModalOpen, isConvertLinkV2Moda
  * @returns {boolean} - Returns `true` if any of the specified modals (e.g., Webhook Create Modal, AI Button Config Modal) are open, otherwise `false`.
  */
 const shouldKeepModalOpen = (): boolean => {
+console.debug('>>> Entering shouldKeepModalOpen()');
+console.debug('<<< Exiting shouldKeepModalOpen()');
   return isSaving.value || isWebhookCreateModalOpen.value || isAiButtonConfigModalOpen.value || isConvertLinkV2ModalOpen.value
 }
 

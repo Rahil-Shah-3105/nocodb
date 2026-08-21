@@ -1,9 +1,12 @@
 import type { DebounceFilterOptions, MaybeRefOrGetter } from '@vueuse/core'
+const logger = NcDebug.initLogger()
 
 type FunctionArgs = (...args: any[]) => any
 
 // Default function to generate a cache key
 function defaultGetCacheKey(): string {
+logger.debug('>>> Entering defaultGetCacheKey()');
+logger.debug('<<< Exiting defaultGetCacheKey()');
   return 'default'
 }
 

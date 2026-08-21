@@ -1,3 +1,4 @@
+const logger = new Logger('CacheMgr');
 import {
   Body,
   Controller,
@@ -35,6 +36,8 @@ export class OrgUsersController {
     blockOAuthTokenAccess: true,
   })
   async userList(@Req() req: NcRequest) {
+	logger.debug(`>>> Entering userList(req=${req})`);
+	logger.debug(`<<< Exiting userList(req=${req})`);
     return new PagedResponseImpl(
       await this.orgUsersService.userList({
         query: req.query,
@@ -59,6 +62,8 @@ export class OrgUsersController {
     @Param('userId') userId: string,
     @Request() req: NcRequest,
   ) {
+	logger.debug(`>>> Entering userUpdate(body=${body},userId=${userId},req=${req})`);
+	logger.debug(`<<< Exiting userUpdate(body=${body},userId=${userId},req=${req})`);
     return await this.orgUsersService.userUpdate({
       user: body,
       userId,
@@ -74,10 +79,12 @@ export class OrgUsersController {
     blockOAuthTokenAccess: true,
   })
   async userDelete(@Param('userId') userId: string, @Req() req: NcRequest) {
+	logger.debug(`>>> Entering userDelete(userId=${userId},req=${req})`);
     await this.orgUsersService.userDelete({
       userId,
       req,
     });
+	logger.debug(`<<< Exiting userDelete(userId=${userId},req=${req})`);
     return { msg: 'The user has been deleted successfully' };
   }
 
@@ -90,11 +97,14 @@ export class OrgUsersController {
     blockOAuthTokenAccess: true,
   })
   async userAdd(@Body() body, @Req() req: NcRequest) {
+	logger.debug(`>>> Entering userAdd(body=${body},req=${req})`);
     const result = await this.orgUsersService.userAdd({
       user: req.body,
       req,
     });
 
+	logger.debug(`userAdd(body=${body},req=${req}): result → ${result}`);
+	logger.debug(`<<< Exiting userAdd(body=${body},req=${req})`);
     return result;
   }
 
@@ -107,7 +117,9 @@ export class OrgUsersController {
     blockOAuthTokenAccess: true,
   })
   async userSettings(@Body() body): Promise<any> {
+	logger.debug(`>>> Entering userSettings(body=${body})`);
     await this.orgUsersService.userSettings(body);
+	logger.debug(`<<< Exiting userSettings(body=${body})`);
     return {};
   }
 
@@ -123,11 +135,13 @@ export class OrgUsersController {
     @Req() req: NcRequest,
     @Param('userId') userId: string,
   ): Promise<any> {
+	logger.debug(`>>> Entering userInviteResend(req=${req},userId=${userId})`);
     await this.orgUsersService.userInviteResend({
       userId,
       req,
     });
 
+	logger.debug(`<<< Exiting userInviteResend(req=${req},userId=${userId})`);
     return { msg: 'The invitation has been sent to the user' };
   }
 
@@ -143,11 +157,14 @@ export class OrgUsersController {
     @Req() req: NcRequest,
     @Param('userId') userId: string,
   ) {
+	logger.debug(`>>> Entering generateResetUrl(req=${req},userId=${userId})`);
     const result = await this.orgUsersService.generateResetUrl({
       siteUrl: req.ncSiteUrl,
       userId,
     });
 
+	logger.debug(`generateResetUrl(req=${req},userId=${userId}): result → ${result}`);
+	logger.debug(`<<< Exiting generateResetUrl(req=${req},userId=${userId})`);
     return result;
   }
 
@@ -159,7 +176,9 @@ export class OrgUsersController {
     blockOAuthTokenAccess: true,
   })
   async appSettingsGet() {
+	logger.debug('>>> Entering appSettingsGet()');
     const settings = await this.orgUsersService.appSettingsGet();
+	logger.debug(`appSettingsGet(): settings → ${settings}`);
     return settings;
   }
 
@@ -172,10 +191,12 @@ export class OrgUsersController {
     blockOAuthTokenAccess: true,
   })
   async appSettingsSet(@Body() body) {
+	logger.debug(`>>> Entering appSettingsSet(body=${body})`);
     await this.orgUsersService.appSettingsSet({
       settings: body,
     });
 
+	logger.debug(`<<< Exiting appSettingsSet(body=${body})`);
     return { msg: 'The app settings have been saved' };
   }
 }

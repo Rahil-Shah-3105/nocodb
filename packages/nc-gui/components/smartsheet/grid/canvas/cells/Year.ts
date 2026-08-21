@@ -1,4 +1,5 @@
 import dayjs from 'dayjs'
+const logger = NcDebug.initLogger()
 import { defaultOffscreen2DContext, isBoxHovered, renderSingleLineText, renderTagLabel, truncateText } from '../utils/canvas'
 
 export const YearCellRenderer: CellRenderer = {
@@ -51,10 +52,12 @@ export const YearCellRenderer: CellRenderer = {
     }
   },
   async handleClick(ctx) {
+	logger.debug(`>>> Entering handleClick(ctx=${ctx})`);
     const { row, column, makeCellEditable, getCellPosition, mousePosition, value, selected } = ctx
     if (!selected || !row?.rowMeta?.rowIndex) return false
     const bound = getCellPosition(column, row.rowMeta.rowIndex)
     const padding = 8
+	logger.debug(`handleClick(ctx=${ctx}): bound → ${bound}`);
 
     const canvasContext = defaultOffscreen2DContext
 
@@ -62,9 +65,12 @@ export const YearCellRenderer: CellRenderer = {
     if (value) {
       const year = dayjs(value.toString(), 'YYYY')
       if (year.isValid()) {
+	logger.debug(`handleClick(ctx=${ctx}): year → ${year}`);
         const text = year.format('YYYY')
         canvasContext.font = '500 13px Inter'
+		logger.debug(`handleClick(ctx=${ctx}): text → ${text}`);
         textWidth = canvasContext.measureText(text).width
+		logger.debug(`handleClick(ctx=${ctx}): canvasContext.font → ${canvasContext.font}`);
       }
     } else {
       canvasContext.font = '400 13px Inter'
@@ -82,6 +88,7 @@ export const YearCellRenderer: CellRenderer = {
       makeCellEditable(row, column)
       return true
     }
+	logger.debug(`<<< Exiting handleClick(ctx=${ctx})`);
     return false
   },
   async handleKeyDown(ctx) {

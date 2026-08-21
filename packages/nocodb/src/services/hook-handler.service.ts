@@ -42,11 +42,14 @@ export class HookHandlerService implements OnModuleInit, OnModuleDestroy {
     context: NcContext,
     param: { hookName; prevData; newData; user; viewId; modelId },
   ): Promise<void> {
+	const _start_handleHooks = Date.now();
     const { hookName, prevData, newData, user, viewId, modelId } = param;
     const [event, operation] = hookName.split('.');
 
     const view = await View.get(context, viewId);
+	logger.debug(`handleHooks(context=${context},param=${param}): view → ${view}`);
     const model = await Model.get(context, modelId);
+	logger.debug(`handleHooks(context=${context},param=${param}): model → ${model}`);
 
     // handle form view data submission
     if (
@@ -55,13 +58,16 @@ export class HookHandlerService implements OnModuleInit, OnModuleDestroy {
       view &&
       view.type === ViewTypes.FORM
     ) {
+	logger.debug(`>>> Entering handleHooks(context=${context},param=${param})`);
       try {
         const formView = await view.getView<FormView>(context);
+		logger.debug(`handleHooks(context=${context},param=${param}): formView → ${formView}`);
 
         const emails = Object.entries(JSON.parse(formView?.email) || {})
           .filter((a) => a[1])
           .map((a) => a[0]);
 
+		logger.debug(`handleHooks(context=${context},param=${param}): emails → ${emails}`);
         if (emails?.length) {
           const { columns } = await FormView.getWithInfo(
             context,
@@ -70,6 +76,7 @@ export class HookHandlerService implements OnModuleInit, OnModuleDestroy {
           const allColumns = await model.getColumns(context);
           const fieldById = columns.reduce(
             (o: Record<string, FormColumnType>, f: FormColumnType) => {
+			logger.debug(`handleHooks(context=${context},param=${param}): allColumns → ${allColumns}`);
               return Object.assign(o, { [f.fk_column_id]: f });
             },
             {},
@@ -105,10 +112,15 @@ export class HookHandlerService implements OnModuleInit, OnModuleDestroy {
             });
 
           const source = await Source.get(context, model.source_id);
+		logger.debug(`handleHooks(context=${context},param=${param}): source → ${source}`);
 
           const models = await source.getModels(context);
+		logger.debug(`handleHooks(context=${context},param=${param}): models → ${models}`);
 
           const metas = models.reduce((o, m) => {
+			logger.info(`handleHooks(context=${context}, param=${param}): API call took ${Date.now() - _start_handleHooks} ms`);
+			logger.debug(`<<< Exiting handleHooks(context=${context},param=${param})`);
+		logger.debug(`handleHooks(context=${context},param=${param}): metas → ${metas}`);
             return Object.assign(o, { [m.id]: m });
           }, {});
 
@@ -142,7 +154,9 @@ export class HookHandlerService implements OnModuleInit, OnModuleDestroy {
             metas,
           );
 
+		logger.debug(`handleHooks(context=${context},param=${param}): relatedModelIds → ${relatedModelIds}`);
           formView.title = view.title;
+		logger.debug(`handleHooks(context=${context},param=${param}): formView.title → ${formView.title}`);
           const base = await Base.get(context, model.base_id);
 
           await this.mailService.sendMail({
@@ -203,6 +217,7 @@ export class HookHandlerService implements OnModuleInit, OnModuleDestroy {
 
   onModuleInit(): any {
     this.unsubscribe = this.eventEmitter.on(HANDLE_WEBHOOK, async (arg) => {
+	logger.debug('>>> Entering onModuleInit()');
       try {
         const { context, ...rest } = arg;
         return this.handleHooks(
@@ -210,6 +225,7 @@ export class HookHandlerService implements OnModuleInit, OnModuleDestroy {
           rest,
         );
       } catch (e) {
+		logger.debug('<<< Exiting onModuleInit()');
         this.logger.error({
           error: e,
           details: 'Error while handle webook on HookHandlerService',
@@ -219,6 +235,8 @@ export class HookHandlerService implements OnModuleInit, OnModuleDestroy {
   }
 
   onModuleDestroy() {
+	logger.debug('>>> Entering onModuleDestroy()');
     this.unsubscribe?.();
+	logger.debug('<<< Exiting onModuleDestroy()');
   }
 }

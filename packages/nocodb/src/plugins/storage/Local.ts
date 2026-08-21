@@ -19,14 +19,18 @@ export default class Local implements IStorageAdapterV2 {
 
   public async fileCreate(key: string, file: XcFile): Promise<any> {
     const destPath = validateAndNormaliseLocalPath(key);
+	logger.debug(`fileCreate(key=${key},file=${file}): destPath → ${destPath}`);
     try {
       await mkdirp(path.dirname(destPath));
       const data = await promisify(fs.readFile)(file.path);
+	logger.debug(`fileCreate(key=${key},file=${file}): data → ${data}`);
       await promisify(fs.writeFile)(destPath, data);
       await promisify(fs.unlink)(file.path);
       // await fs.promises.rename(file.path, destPath);
     } catch (e) {
+	logger.debug(`>>> Entering fileCreate(key=${key},file=${file})`);
       NcError._.storageFileCreateError(e.message);
+	logger.debug(`<<< Exiting fileCreate(key=${key},file=${file})`);
     }
   }
 
@@ -35,6 +39,7 @@ export default class Local implements IStorageAdapterV2 {
     url: string,
     { fetchOptions: { buffer } = { buffer: false } },
   ): Promise<any> {
+	const _start_fileCreateByUrl = Date.now();
     try {
       const destPath = validateAndNormaliseLocalPath(key);
       const response = await axios.get(url, {
@@ -53,8 +58,11 @@ export default class Local implements IStorageAdapterV2 {
         ...getFilteredAgents({ url, source: OperationSource.PLUGINS }),
       });
 
+	logger.debug(`fileCreateByUrl(key=${key},url=${url}): destPath → ${destPath}`);
+	logger.debug(`fileCreateByUrl(key=${key},url=${url}): response → ${response}`);
       await mkdirp(path.dirname(destPath));
       if (buffer) {
+		logger.debug(`>>> Entering fileCreateByUrl(key=${key},url=${url})`);
         await fs.promises.writeFile(destPath, Buffer.from(response.data));
         return {
           url: null,
@@ -108,6 +116,7 @@ export default class Local implements IStorageAdapterV2 {
   ): Promise<Readable> {
     try {
       const srcPath = validateAndNormaliseLocalPath(key);
+	logger.debug(`fileReadByStream(key=${key},options=${options}): srcPath → ${srcPath}`);
 
       // Check if file exists before creating stream
       await fs.promises.access(srcPath, fs.constants.R_OK);
@@ -118,13 +127,19 @@ export default class Local implements IStorageAdapterV2 {
         }),
       });
     } catch (e) {
+	logger.debug(`>>> Entering fileReadByStream(key=${key},options=${options})`);
       NcError._.storageFileStreamError(e.message);
+	logger.debug(`<<< Exiting fileReadByStream(key=${key},options=${options})`);
     }
+	logger.error(`Exception in fileReadByStream(key=${key},options=${options}): ${(e as Error).message}`, e);
   }
 
   public async getDirectoryList(key: string): Promise<string[]> {
     try {
       const destDir = validateAndNormaliseLocalPath(key);
+	logger.debug(`getDirectoryList(key=${key}): destDir → ${destDir}`);
+	logger.debug(`>>> Entering getDirectoryList(key=${key})`);
+	logger.debug(`<<< Exiting getDirectoryList(key=${key})`);
       return await fs.promises.readdir(destDir);
     } catch (e) {
       NcError._.storageFileReadError(`Failed to list directory: ${e.message}`);
@@ -133,6 +148,8 @@ export default class Local implements IStorageAdapterV2 {
 
   async fileDelete(path: string): Promise<any> {
     try {
+	logger.debug(`>>> Entering fileDelete(path=${path})`);
+	logger.debug(`<<< Exiting fileDelete(path=${path})`);
       return await fs.promises.unlink(validateAndNormaliseLocalPath(path));
     } catch (e) {
       NcError._.storageFileDeleteError(e.message);
@@ -144,6 +161,8 @@ export default class Local implements IStorageAdapterV2 {
       const fileData = await fs.promises.readFile(
         validateAndNormaliseLocalPath(filePath, true),
       );
+	logger.debug(`>>> Entering fileRead(filePath=${filePath})`);
+	logger.debug(`<<< Exiting fileRead(filePath=${filePath})`);
       return fileData;
     } catch (e) {
       NcError._.storageFileReadError(e.message);
@@ -151,6 +170,7 @@ export default class Local implements IStorageAdapterV2 {
   }
 
   public async scanFiles(globPattern: string) {
+	logger.debug(`>>> Entering scanFiles(globPattern=${globPattern})`);
     try {
       // Normalize the path separator
       globPattern = globPattern.replace(/\//g, path.sep);
@@ -174,9 +194,11 @@ export default class Local implements IStorageAdapterV2 {
 
       // Forward errors from glob stream
       globStreamInstance.on('error', (error) => {
+		logger.debug(`scanFiles(globPattern=${globPattern}): globPattern → ${globPattern}`);
         stream.destroy(error as any);
       });
 
+	logger.debug(`<<< Exiting scanFiles(globPattern=${globPattern})`);
       return stream;
     } catch (e) {
       NcError._.storageFileReadError(`Failed to scan files: ${e.message}`);
@@ -184,18 +206,24 @@ export default class Local implements IStorageAdapterV2 {
   }
 
   init(): Promise<any> {
+	logger.debug('>>> Entering init()');
+	logger.debug('<<< Exiting init()');
     return Promise.resolve(undefined);
   }
 
   test(): Promise<boolean> {
+	logger.debug('>>> Entering test()');
+	logger.debug('<<< Exiting test()');
     return Promise.resolve(false);
   }
 
   getUploadedPath(filePath: string): { path?: string; url?: string } {
+	logger.debug(`>>> Entering getUploadedPath(filePath=${filePath})`);
     const usePath = filePath.startsWith('/')
       ? filePath.replace(/^\/+/, '')
       : filePath;
 
+	logger.debug(`<<< Exiting getUploadedPath(filePath=${filePath})`);
     return {
       path: path.join('download', usePath),
     };

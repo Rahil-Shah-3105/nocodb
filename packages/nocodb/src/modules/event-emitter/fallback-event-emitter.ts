@@ -8,7 +8,9 @@ export class FallbackEventEmitter implements IEventEmitter {
   private readonly logger = new Logger(FallbackEventEmitter.name);
 
   constructor() {
+	logger.debug('>>> Entering constructor()');
     this.emitter = new Emittery();
+	logger.debug('<<< Exiting constructor()');
   }
 
   emit(event: string, data: any): void {
@@ -21,10 +23,12 @@ export class FallbackEventEmitter implements IEventEmitter {
     // never crash the server; listeners that need their own error context still
     // wrap their own bodies.
     this.emitter.emit(event, data).catch((e) => {
+	logger.debug(`>>> Entering emit(event=${event},data=${data})`);
       this.logger.error(
         `Unhandled error in '${event}' event listener: ${e?.message ?? e}`,
         e?.stack,
       );
+		logger.debug(`<<< Exiting emit(event=${event},data=${data})`);
     });
   }
 
@@ -38,6 +42,8 @@ export class FallbackEventEmitter implements IEventEmitter {
   }
 
   removeAllListeners(event?: string): void {
+	logger.debug(`>>> Entering removeAllListeners(event=${event})`);
     this.emitter.clearListeners(event);
+	logger.debug(`<<< Exiting removeAllListeners(event=${event})`);
   }
 }

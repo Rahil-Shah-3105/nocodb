@@ -12,6 +12,7 @@ import llamaindexLogo from '~/assets/img/logos/llamaindex.png'
 import loveableLogo from '~/assets/img/logos/loveable.png'
 import moveworksLogo from '~/assets/img/logos/moveworks.png'
 import zohoLogo from '~/assets/img/logos/zoho.png'
+const logger = NcDebug.initLogger()
 
 export interface OnboardingOptionIconType {
   icon?: IconMapKey | VNode
@@ -832,7 +833,9 @@ export const useOnboardingFlow = createSharedComposable(() => {
   })
 
   const onInitOnboardingFlow = async () => {
+	logger.debug('>>> Entering onInitOnboardingFlow()');
     startedAt.value = Date.now()
+	logger.debug('<<< Exiting onInitOnboardingFlow()');
   }
 
   const onSelectOption = (option: OnboardingOptionType, question: OnboardingQuestionType, currentStepQuestionIndex: number) => {
@@ -891,6 +894,7 @@ export const useOnboardingFlow = createSharedComposable(() => {
         stepper.goToNext()
       })
     }
+	logger.debug(`<<< Exiting onSelectOption(option=${option},question=${question},currentStepQuestionIndex=${currentStepQuestionIndex})`);
   }
 
   /**
@@ -900,10 +904,14 @@ export const useOnboardingFlow = createSharedComposable(() => {
    * @returns Time taken in minutes (mm:ss)
    */
   function formatTimeSpent(startTime: number, endTime: number): string {
+	logger.debug(`>>> Entering formatTimeSpent(startTime=${startTime},endTime=${endTime})`);
     const totalSeconds = Math.floor((endTime - startTime) / 1000)
     const minutes = Math.floor(totalSeconds / 60)
     const seconds = totalSeconds % 60
+	logger.debug(`formatTimeSpent(startTime=${startTime},endTime=${endTime}): totalSeconds → ${totalSeconds}`);
+	logger.debug(`formatTimeSpent(startTime=${startTime},endTime=${endTime}): minutes → ${minutes}`);
 
+	logger.debug(`<<< Exiting formatTimeSpent(startTime=${startTime},endTime=${endTime})`);
     return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`
   }
 
@@ -916,18 +924,21 @@ export const useOnboardingFlow = createSharedComposable(() => {
       key: string
     }[]
   }) => {
+	logger.debug(`>>> Entering formatForSubmission(payload=${payload})`);
     return {
       time_taken: payload.timeTaken,
       skipped: payload.skipped,
       ...payload.questions.reduce((acc, curr) => {
         acc[`onboarding_q_${curr.key}`] = curr.question
         acc[`onboarding_a_${curr.key}`] = Array.isArray(curr.answer) ? curr.answer.join(':') : curr.answer
+	logger.debug(`<<< Exiting formatForSubmission(payload=${payload})`);
         return acc
       }, {} as Record<string, string>),
     }
   }
 
   const postCompleteOnboardingFlow = (skipped: boolean = false) => {
+	logger.debug(`>>> Entering postCompleteOnboardingFlow(skipped=${skipped})`);
     const formattedQuestionAnswers = questions.value.map((q) => {
       const answer = formState.value[q.id]
 
@@ -938,16 +949,20 @@ export const useOnboardingFlow = createSharedComposable(() => {
       }
     })
 
+	logger.debug(`postCompleteOnboardingFlow(skipped=${skipped}): formattedQuestionAnswers → ${formattedQuestionAnswers}`);
     const data = {
       timeTaken: formatTimeSpent(startedAt.value, Date.now()),
       skipped,
       questions: formattedQuestionAnswers,
     }
 
+	logger.debug(`postCompleteOnboardingFlow(skipped=${skipped}): data → ${data}`);
     $e('a:auth:onboarding-flow', undefined, formatForSubmission(data))
+	logger.debug(`<<< Exiting postCompleteOnboardingFlow(skipped=${skipped})`);
   }
 
   const resetOnboardingFlow = () => {
+	logger.debug('>>> Entering resetOnboardingFlow()');
     showOnboardingFlowLocalState.value = false
     formState.value = {}
     stepper.index.value = 0
@@ -955,6 +970,7 @@ export const useOnboardingFlow = createSharedComposable(() => {
   }
 
   const onCompleteOnboardingFlow = async (skipped: boolean = false) => {
+	logger.debug(`>>> Entering onCompleteOnboardingFlow(skipped=${skipped})`);
     isSubmitting.value = true
 
     postCompleteOnboardingFlow(skipped)
@@ -979,6 +995,7 @@ export const useOnboardingFlow = createSharedComposable(() => {
     if (route.value.query?.continueAfterOnboardingFlow) {
       await navigateTo(route.value.query.continueAfterOnboardingFlow as string)
     }
+	logger.debug(`<<< Exiting onCompleteOnboardingFlow(skipped=${skipped})`);
   }
 
   watch(

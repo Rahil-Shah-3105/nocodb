@@ -1,3 +1,4 @@
+const logger = new Logger('CacheMgr');
 import {
   Body,
   Controller,
@@ -44,6 +45,7 @@ export class DataAliasController {
     @Query('includeSortAndFilterColumns')
     includeSortAndFilterColumns: string,
   ) {
+	logger.debug(`>>> Entering dataList(context=${context},req=${req},res=${res},baseName=${baseName},tableName=${tableName},viewName=${viewName},opt=${opt},getHiddenColumns=${getHiddenColumns},includeSortAndFilterColumns=${includeSortAndFilterColumns})`);
     context.cache = true;
     const startTime = process.hrtime();
     const responseData = await this.datasService.dataList(context, {
@@ -62,11 +64,14 @@ export class DataAliasController {
       process.hrtime(startTime),
     );
     res.setHeader('xc-db-response', elapsedMilliSeconds);
+	logger.debug(`dataList(context=${context},req=${req},res=${res},baseName=${baseName},tableName=${tableName},viewName=${viewName},opt=${opt},getHiddenColumns=${getHiddenColumns},includeSortAndFilterColumns=${includeSortAndFilterColumns}): responseData → ${responseData}`);
+	logger.debug(`dataList(context=${context},req=${req},res=${res},baseName=${baseName},tableName=${tableName},viewName=${viewName},opt=${opt},getHiddenColumns=${getHiddenColumns},includeSortAndFilterColumns=${includeSortAndFilterColumns}): context.cache → ${context.cache}`);
     if (responseData['stats']) {
       responseData['stats'].apiHandlingTime = elapsedMilliSeconds;
     }
 
     res.json(responseData);
+	logger.debug(`<<< Exiting dataList(context=${context},req=${req},res=${res},baseName=${baseName},tableName=${tableName},viewName=${viewName},opt=${opt},getHiddenColumns=${getHiddenColumns},includeSortAndFilterColumns=${includeSortAndFilterColumns})`);
   }
 
   @Get([
@@ -81,6 +86,8 @@ export class DataAliasController {
     @Param('tableName') tableName: string,
     @Param('viewName') viewName: string,
   ) {
+	logger.debug(`>>> Entering dataFindOne(context=${context},req=${req},baseName=${baseName},tableName=${tableName},viewName=${viewName})`);
+	logger.debug(`<<< Exiting dataFindOne(context=${context},req=${req},baseName=${baseName},tableName=${tableName},viewName=${viewName})`);
     return await this.datasService.dataFindOne(context, {
       query: req.query,
       baseName: baseName,
@@ -101,7 +108,9 @@ export class DataAliasController {
     @Param('tableName') tableName: string,
     @Param('viewName') viewName: string,
   ) {
+	logger.debug(`>>> Entering dataGroupBy(context=${context},req=${req},baseName=${baseName},tableName=${tableName},viewName=${viewName})`);
     context.cache = true;
+	logger.debug(`<<< Exiting dataGroupBy(context=${context},req=${req},baseName=${baseName},tableName=${tableName},viewName=${viewName})`);
     return await this.datasService.dataGroupBy(context, {
       query: req.query,
       baseName: baseName,
@@ -122,7 +131,9 @@ export class DataAliasController {
     @Param('tableName') tableName: string,
     @Param('viewName') viewName: string,
   ) {
+	logger.debug(`>>> Entering dataGroupByCount(context=${context},req=${req},baseName=${baseName},tableName=${tableName},viewName=${viewName})`);
     context.cache = true;
+	logger.debug(`<<< Exiting dataGroupByCount(context=${context},req=${req},baseName=${baseName},tableName=${tableName},viewName=${viewName})`);
     return await this.datasService.dataGroupByCount(context, {
       query: req.query,
       baseName: baseName,
@@ -144,6 +155,7 @@ export class DataAliasController {
     @Param('tableName') tableName: string,
     @Param('viewName') viewName: string,
   ) {
+	logger.debug(`>>> Entering dataCount(context=${context},req=${req},res=${res},baseName=${baseName},tableName=${tableName},viewName=${viewName})`);
     context.cache = true;
     const countResult = await this.datasService.dataCount(context, {
       query: req.query,
@@ -152,6 +164,8 @@ export class DataAliasController {
       viewName: viewName,
     });
 
+	logger.debug(`dataCount(context=${context},req=${req},res=${res},baseName=${baseName},tableName=${tableName},viewName=${viewName}): countResult → ${countResult}`);
+	logger.debug(`dataCount(context=${context},req=${req},res=${res},baseName=${baseName},tableName=${tableName},viewName=${viewName}): context.cache → ${context.cache}`);
     res.json(countResult);
   }
 
@@ -172,6 +186,8 @@ export class DataAliasController {
     @Query('before') before: string,
     @Query('undo') undo: string,
   ) {
+	logger.debug(`>>> Entering dataInsert(context=${context},req=${req},baseName=${baseName},tableName=${tableName},viewName=${viewName},body=${body},opt=${opt},before=${before},undo=${undo})`);
+	logger.debug(`<<< Exiting dataInsert(context=${context},req=${req},baseName=${baseName},tableName=${tableName},viewName=${viewName},body=${body},opt=${opt},before=${before},undo=${undo})`);
     return await this.datasService.dataInsert(context, {
       baseName: baseName,
       tableName: tableName,
@@ -200,6 +216,8 @@ export class DataAliasController {
     @Param('rowId') rowId: string,
     @Query('opt') opt: string,
   ) {
+	logger.debug(`>>> Entering dataUpdate(context=${context},req=${req},baseName=${baseName},tableName=${tableName},viewName=${viewName},rowId=${rowId},opt=${opt})`);
+	logger.debug(`<<< Exiting dataUpdate(context=${context},req=${req},baseName=${baseName},tableName=${tableName},viewName=${viewName},rowId=${rowId},opt=${opt})`);
     return await this.datasService.dataUpdate(context, {
       baseName: baseName,
       tableName: tableName,
@@ -224,6 +242,8 @@ export class DataAliasController {
     @Param('viewName') viewName: string,
     @Param('rowId') rowId: string,
   ) {
+	logger.debug(`>>> Entering dataDelete(context=${context},req=${req},baseName=${baseName},tableName=${tableName},viewName=${viewName},rowId=${rowId})`);
+	logger.debug(`<<< Exiting dataDelete(context=${context},req=${req},baseName=${baseName},tableName=${tableName},viewName=${viewName},rowId=${rowId})`);
     return await this.datasService.dataDelete(context, {
       baseName: baseName,
       tableName: tableName,
@@ -248,7 +268,9 @@ export class DataAliasController {
     @Query('opt') opt: string,
     @Query('getHiddenColumn') getHiddenColumn: string,
   ) {
+	logger.debug(`>>> Entering dataRead(context=${context},req=${req},baseName=${baseName},tableName=${tableName},viewName=${viewName},rowId=${rowId},opt=${opt},getHiddenColumn=${getHiddenColumn})`);
     context.cache = true;
+	logger.debug(`<<< Exiting dataRead(context=${context},req=${req},baseName=${baseName},tableName=${tableName},viewName=${viewName},rowId=${rowId},opt=${opt},getHiddenColumn=${getHiddenColumn})`);
     return await this.datasService.dataRead(context, {
       baseName: baseName,
       tableName: tableName,
@@ -274,6 +296,7 @@ export class DataAliasController {
     @Param('viewName') viewName: string,
     @Param('rowId') rowId: string,
   ) {
+	logger.debug(`>>> Entering dataExist(context=${context},req=${req},res=${res},baseName=${baseName},tableName=${tableName},viewName=${viewName},rowId=${rowId})`);
     context.cache = true;
     const exists = await this.datasService.dataExist(context, {
       baseName: baseName,
@@ -283,6 +306,8 @@ export class DataAliasController {
       query: req.query,
     });
 
+	logger.debug(`dataExist(context=${context},req=${req},res=${res},baseName=${baseName},tableName=${tableName},viewName=${viewName},rowId=${rowId}): exists → ${exists}`);
+	logger.debug(`dataExist(context=${context},req=${req},res=${res},baseName=${baseName},tableName=${tableName},viewName=${viewName},rowId=${rowId}): context.cache → ${context.cache}`);
     res.json(exists);
   }
 
@@ -302,6 +327,7 @@ export class DataAliasController {
     @Param('viewName') viewName: string,
     @Param('columnId') columnId: string,
   ) {
+	logger.debug(`>>> Entering groupedDataList(context=${context},req=${req},res=${res},baseName=${baseName},tableName=${tableName},viewName=${viewName},columnId=${columnId})`);
     context.cache = true;
     const startTime = process.hrtime();
     const groupedData = await this.datasService.groupedDataList(context, {
@@ -312,7 +338,10 @@ export class DataAliasController {
       columnId: columnId,
     });
     const elapsedSeconds = parseHrtimeToMilliSeconds(process.hrtime(startTime));
+	logger.debug(`groupedDataList(context=${context},req=${req},res=${res},baseName=${baseName},tableName=${tableName},viewName=${viewName},columnId=${columnId}): groupedData → ${groupedData}`);
+	logger.debug(`groupedDataList(context=${context},req=${req},res=${res},baseName=${baseName},tableName=${tableName},viewName=${viewName},columnId=${columnId}): elapsedSeconds → ${elapsedSeconds}`);
     res.setHeader('xc-db-response', elapsedSeconds);
     res.json(groupedData);
+	logger.debug(`<<< Exiting groupedDataList(context=${context},req=${req},res=${res},baseName=${baseName},tableName=${tableName},viewName=${viewName},columnId=${columnId})`);
   }
 }

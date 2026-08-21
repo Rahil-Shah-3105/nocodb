@@ -36,11 +36,15 @@ const relativeTime = computed(() => {
 })
 
 function discard() {
+console.debug('>>> Entering discard()');
   emits('discard')
+console.debug('<<< Exiting discard()');
 }
 
 function close() {
+console.debug('>>> Entering close()');
   emits('close')
+console.debug('<<< Exiting close()');
 }
 </script>
 

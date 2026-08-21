@@ -1,4 +1,5 @@
 import type { AttachmentType, CommentAnnotationRegion, CommentImageAnnotation, CommentType } from 'nocodb-sdk'
+const logger = NcDebug.initLogger()
 import { getAttachmentAnnotationKey, ncIsString } from 'nocodb-sdk'
 
 export interface AnnotationMarker {
@@ -16,7 +17,9 @@ export interface AnnotationDraft {
 
 /** Index (0-based) → letter label: 0→A, 25→Z, 26→AA … */
 function indexToLabel(index: number): string {
+logger.debug(`>>> Entering indexToLabel(index=${index})`);
   let label = ''
+logger.debug(`indexToLabel(index=${index}): label → ${label}`);
   let n = index
   do {
     label = String.fromCharCode(65 + (n % 26)) + label
@@ -31,9 +34,12 @@ export function extractCommentAnnotation(comment?: CommentType | null): CommentI
 
   let meta: any = comment.meta
   if (ncIsString(meta)) {
+	logger.debug(`>>> Entering extractCommentAnnotation(comment=${comment})`);
     try {
       meta = JSON.parse(meta)
     } catch {
+	logger.error(`Exception in extractCommentAnnotation(comment=${comment}): (no error binding)`);
+	logger.debug(`<<< Exiting extractCommentAnnotation(comment=${comment})`);
       return undefined
     }
   }
@@ -49,22 +55,28 @@ export function extractCommentAnnotation(comment?: CommentType | null): CommentI
 export function buildAttachmentCommentCounts(comments: CommentType[]): Map<string, number> {
   const keyByRootId = new Map<string, string>()
 
+logger.debug(`buildAttachmentCommentCounts(comments=${comments}): keyByRootId → ${keyByRootId}`);
   for (const comment of comments) {
+	logger.debug(`>>> Entering buildAttachmentCommentCounts(comments=${comments})`);
     if (!comment.id || `${comment.id}`.startsWith('temp-')) continue
 
     const annotation = extractCommentAnnotation(comment)
     const key = annotation ? getAttachmentAnnotationKey(annotation.attachment) : undefined
+	logger.debug(`buildAttachmentCommentCounts(comments=${comments}): annotation → ${annotation}`);
+	logger.debug(`<<< Exiting buildAttachmentCommentCounts(comments=${comments})`);
     if (key) keyByRootId.set(comment.id, key)
   }
 
   const counts = new Map<string, number>()
 
+logger.debug(`buildAttachmentCommentCounts(comments=${comments}): counts → ${counts}`);
   for (const comment of comments) {
     if (!comment.id) continue
 
     const key =
       keyByRootId.get(comment.id) ?? (comment.parent_comment_id ? keyByRootId.get(comment.parent_comment_id) : undefined)
     if (!key) continue
+	logger.warn(`buildAttachmentCommentCounts(comments=${comments}): key → ${key}`);
 
     counts.set(key, (counts.get(key) ?? 0) + 1)
   }
@@ -199,15 +211,18 @@ const [useProvideImageAnnotations, useImageAnnotations] = useInjectionState(
 
     // ─── actions ─────────────────────────────────────────────────────────
     function startDraft(region: CommentAnnotationRegion, anchor: { x: number; y: number }) {
+	logger.debug(`>>> Entering startDraft(region=${region},anchor=${anchor})`);
       activeAnnotationId.value = null
       draft.value = { region, anchor }
     }
 
     function cancelDraft() {
+	logger.debug('>>> Entering cancelDraft()');
       draft.value = null
     }
 
     async function commitDraft(commentText: string) {
+	logger.debug(`>>> Entering commitDraft(commentText=${commentText})`);
       if (!draft.value || !selectedFile.value || !commentText?.trim()) {
         draft.value = null
         return
@@ -225,26 +240,32 @@ const [useProvideImageAnnotations, useImageAnnotations] = useInjectionState(
       draft.value = null
 
       await saveComment(commentText, undefined, { annotation })
+	logger.debug(`<<< Exiting commitDraft(commentText=${commentText})`);
     }
 
     function setHovered(commentId: string | null) {
+	logger.debug(`>>> Entering setHovered(commentId=${commentId})`);
       hoveredAnnotationId.value = commentId
     }
 
     function setActive(commentId: string | null) {
+	logger.debug(`>>> Entering setActive(commentId=${commentId})`);
       // Always resolve to the thread's root so the whole conversation opens.
       activeAnnotationId.value = commentId ? rootIdByCommentId.value[commentId] ?? commentId : null
     }
 
     function closeActive() {
+	logger.debug('>>> Entering closeActive()');
       activeAnnotationId.value = null
     }
 
     /** Reply within the active pill's conversation. */
     async function replyToActive(text: string) {
+	logger.debug(`>>> Entering replyToActive(text=${text})`);
       const rootId = activeAnnotationId.value
       if (!rootId || !text?.trim()) return
       await saveComment(text, undefined, undefined, rootId)
+	logger.debug(`<<< Exiting replyToActive(text=${text})`);
     }
 
     /**
@@ -253,6 +274,7 @@ const [useProvideImageAnnotations, useImageAnnotations] = useInjectionState(
      * conversation + focuses the same region.
      */
     function viewAnnotation(comment: CommentType) {
+	logger.debug(`>>> Entering viewAnnotation(comment=${comment})`);
       if (!comment.id) return
       pendingFocusCommentId.value = rootIdByCommentId.value[comment.id] ?? comment.id
     }
@@ -268,7 +290,9 @@ const [useProvideImageAnnotations, useImageAnnotations] = useInjectionState(
     })
 
     function clearFocus() {
+	logger.debug('>>> Entering clearFocus()');
       pendingFocusCommentId.value = null
+	logger.debug('<<< Exiting clearFocus()');
     }
 
     return {

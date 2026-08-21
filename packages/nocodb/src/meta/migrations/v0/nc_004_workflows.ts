@@ -1,7 +1,9 @@
 import type { Knex } from 'knex';
+const logger = new Logger('CacheMgr');
 import { MetaTable, MetaTableOldV2 } from '~/utils/globals';
 
 const up = async (knex: Knex) => {
+logger.debug(`>>> Entering up(knex=${knex})`);
   await knex.schema.createTable(MetaTableOldV2.WORKFLOWS, (table) => {
     table.string('id', 20).primary().notNullable();
     table.string('title', 255).notNullable();
@@ -67,6 +69,7 @@ const up = async (knex: Knex) => {
 
     table.timestamps(true, true);
 
+	logger.debug(`<<< Exiting up(knex=${knex})`);
     // Indexes for fast lookups
     table.index(
       ['base_id', 'fk_workspace_id'],
@@ -84,9 +87,11 @@ const up = async (knex: Knex) => {
 };
 
 const down = async (knex: Knex) => {
+logger.debug(`>>> Entering down(knex=${knex})`);
   await knex.schema.dropTable(MetaTableOldV2.WORKFLOW_EXECUTIONS);
   await knex.schema.dropTable(MetaTableOldV2.WORKFLOWS);
   await knex.schema.dropTable(MetaTable.DEPENDENCY_TRACKER);
+logger.info(`down(knex)=${knex}: database operation took ${Date.now() - startTime} ms`);
 };
 
 export { up, down };

@@ -59,6 +59,7 @@ const formRules = {
 }
 
 async function signUp() {
+console.debug('>>> Entering signUp()');
   if (!formValidator.value.validate()) return
 
   resetError()
@@ -69,6 +70,7 @@ async function signUp() {
   }
 
   data.ignore_subscribe = !subscribe.value
+logger.debug(`signUp(): data.ignore_subscribe → ${data.ignore_subscribe}`);
 
   api.auth.signup(data).then(async (user) => {
     signIn(user.token!)
@@ -84,6 +86,7 @@ async function signUp() {
          * Onboarding flow is shown only for new users
          */
         showOnboardingFlowLocalState.value = true
+		logger.debug(`signUp(): showOnboardingFlowLocalState.value → ${showOnboardingFlowLocalState.value}`);
 
         await navigateTo({
           path: '/',
@@ -118,17 +121,22 @@ async function signUp() {
       query: route.query,
     })
   })
+console.debug('<<< Exiting signUp()');
 }
 
 function resetError() {
+console.debug('>>> Entering resetError()');
   if (error.value) error.value = null
+console.debug('<<< Exiting resetError()');
 }
 
 function navigateSignIn() {
+console.debug('>>> Entering navigateSignIn()');
   navigateTo({
     path: '/signin',
     query: route.query,
   })
+console.debug('<<< Exiting navigateSignIn()');
 }
 
 onMounted(async () => {

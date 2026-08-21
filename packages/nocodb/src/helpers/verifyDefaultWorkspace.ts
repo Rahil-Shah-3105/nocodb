@@ -16,6 +16,7 @@ export const verifyDefaultWorkspace = async (
   user?: User,
   ncMeta = Noco.ncMeta,
 ) => {
+logger.debug(`>>> Entering verifyDefaultWorkspace(user=${user},ncMeta=${ncMeta})`);
   // Skip for cloud/pure EE — they manage workspaces via EE service.
   // On-prem always needs a default workspace regardless of license state.
   if (Noco.isEE() && !isOnPrem) {
@@ -37,6 +38,7 @@ export const verifyDefaultWorkspace = async (
   // if store has default ws id, we use that
   if (ncDefaultWorkspaceId?.value) {
     Noco.ncDefaultWorkspaceId = ncDefaultWorkspaceId.value;
+	logger.debug(`verifyDefaultWorkspace(user=${user},ncMeta=${ncMeta}): Noco.ncDefaultWorkspaceId → ${Noco.ncDefaultWorkspaceId}`);
     return;
   }
 
@@ -98,9 +100,11 @@ export const verifyDefaultWorkspace = async (
   );
 
   Noco.ncDefaultWorkspaceId = workspace.id;
+logger.debug(`<<< Exiting verifyDefaultWorkspace(user=${user},ncMeta=${ncMeta})`);
 };
 
 export const verifyDefaultWsOwner = async (ncMeta = Noco.ncMeta) => {
+logger.debug(`>>> Entering verifyDefaultWsOwner(ncMeta=${ncMeta})`);
   // Skip for cloud/pure EE — on-prem always needs default workspace owner
   if (Noco.isEE() && !isOnPrem) {
     return;
@@ -148,6 +152,7 @@ export const verifyDefaultWsOwner = async (ncMeta = Noco.ncMeta) => {
       ncMeta,
     );
   }
+logger.debug(`<<< Exiting verifyDefaultWsOwner(ncMeta=${ncMeta})`);
 };
 
 /**
@@ -164,6 +169,7 @@ export const ensureUserInDefaultWorkspace = async (
   role: WorkspaceUserRoles = WorkspaceUserRoles.NO_ACCESS,
   ncMeta = Noco.ncMeta,
 ) => {
+logger.debug(`>>> Entering ensureUserInDefaultWorkspace(userId=${userId},role=${role},ncMeta=${ncMeta})`);
   // Cloud EE manages workspace membership via its own service
   if (Noco.isEE() && !isOnPrem) return;
 
@@ -184,5 +190,6 @@ export const ensureUserInDefaultWorkspace = async (
   } catch {
     // Already in workspace — ignore duplicate
     logger.debug(`User ${userId} already in default workspace`);
+	logger.debug(`<<< Exiting ensureUserInDefaultWorkspace(userId=${userId},role=${role},ncMeta=${ncMeta})`);
   }
 };

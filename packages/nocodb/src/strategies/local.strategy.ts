@@ -4,6 +4,7 @@ import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { AppEvents, extractRolesObj } from 'nocodb-sdk';
 import type { AppConfig } from '~/interface/config';
+const logger = new Logger('CacheMgr');
 import { AuthService } from '~/modules/auth/auth.service';
 import { NcError } from '~/helpers/catchError';
 import { AppHooksService } from '~/services/app-hooks/app-hooks.service';
@@ -40,6 +41,7 @@ export class LocalStrategy extends PassportStrategy(Strategy) {
 
     user.roles = extractRolesObj(user.roles);
 
+	logger.debug(`<<< Exiting PassportStrategy(Strategy=${Strategy})`);
     return user;
   }
 }

@@ -6,6 +6,7 @@ const props = defineProps<{
 const baseCreateDlg = ref(false)
 
 const openCreateProjectDlg = () => {
+console.debug('>>> Entering openCreateProjectDlg()');
   baseCreateDlg.value = true
 }
 </script>

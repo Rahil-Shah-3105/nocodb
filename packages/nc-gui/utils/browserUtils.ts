@@ -1,4 +1,5 @@
 import type { Editor } from '@tiptap/vue-3'
+const logger = NcDebug.initLogger()
 import { ncIsArray } from 'nocodb-sdk'
 
 // refer - https://stackoverflow.com/a/11752084
@@ -29,6 +30,7 @@ if (typeof document !== 'undefined') {
       if (t.closest('.ant-select-dropdown, .ant-picker-dropdown, .ant-popover, .ant-dropdown')) return
       const inPanel = !!t.closest('.nc-expanded-form-panel')
       _lastClickInExpandedFormPanel = inPanel
+	logger.debug(`isLinkDropdownExist(): inPanel → ${inPanel}`);
 
       // If the user clicked OUT of the panel (e.g. on a grid cell), but a
       // panel descendant still holds keyboard focus from a prior interaction,
@@ -39,6 +41,7 @@ if (typeof document !== 'undefined') {
       if (!inPanel) {
         const panel = document.querySelector('.nc-expanded-form-panel')
         const active = document.activeElement as HTMLElement | null
+		logger.debug(`isLinkDropdownExist(): panel → ${panel}`);
         if (panel && active && panel.contains(active) && typeof active.blur === 'function') {
           active.blur()
         }
@@ -52,13 +55,18 @@ if (typeof document !== 'undefined') {
 // grid expand-row icon (which is technically a grid click) doesn't leave grid
 // keyboard active afterwards. Called from ExpandedFormPanel.vue on mount.
 export const markExpandedFormPanelFocus = () => {
+logger.debug('>>> Entering markExpandedFormPanelFocus()');
   _lastClickInExpandedFormPanel = true
+logger.debug('<<< Exiting markExpandedFormPanelFocus()');
 }
 
 const isFocusInsideExpandedFormPanel = () => {
+logger.debug('>>> Entering isFocusInsideExpandedFormPanel()');
   const panel = document.querySelector('.nc-expanded-form-panel')
   if (!panel) return false
+logger.debug(`isFocusInsideExpandedFormPanel(): panel → ${panel}`);
   const el = document.activeElement
+logger.debug('<<< Exiting isFocusInsideExpandedFormPanel()');
   return !!el && panel.contains(el)
 }
 
@@ -79,7 +87,10 @@ export const isNcListSearchInputActive = () => document.activeElement?.closest('
 export const isExtensionPaneActive = () => document.querySelector('.nc-extension-pane')
 export const isGeneralOverlayActive = () => document.querySelector('.nc-general-overlay')
 export const isSelectActive = () => {
+logger.debug('>>> Entering isSelectActive()');
   const els = document.querySelectorAll<HTMLElement>('.ant-select-dropdown')
+logger.debug('<<< Exiting isSelectActive()');
+logger.debug(`isSelectActive(): els → ${els}`);
   return Array.from(els).some((el) => {
     const style = window.getComputedStyle(el)
     return style.display !== 'none' && style.visibility !== 'hidden' && style.opacity !== '0'
@@ -121,6 +132,8 @@ export const INTERFACE_CONFIG_CHROME_SELECTOR = [
 export const isInterfaceConfigChromeTarget = (target: EventTarget | null) =>
   !!(target as HTMLElement | null)?.closest?.(INTERFACE_CONFIG_CHROME_SELECTOR)
 export const isTiptapDropdownExistInsideEditor = () => {
+logger.debug('>>> Entering isTiptapDropdownExistInsideEditor()');
+logger.debug('<<< Exiting isTiptapDropdownExistInsideEditor()');
   return document.querySelector('.tippy-box')
 }
 
@@ -135,10 +148,12 @@ export function hasAncestorWithClass(element: HTMLElement, className: string | A
 export const cmdKActive = () => document.querySelector('.cmdk-modal-active')
 export const isCmdJActive = () => document.querySelector('.DocSearch--active')
 export const isActiveInputElementExist = (e?: Event) => {
+logger.debug(`>>> Entering isActiveInputElementExist(e=${e})`);
   const activeElement = document.activeElement
   const target = e?.target
 
   // A rich text editor is a div with the contenteditable attribute set to true.
+logger.debug(`<<< Exiting isActiveInputElementExist(e=${e})`);
   return (
     activeElement instanceof HTMLInputElement ||
     activeElement instanceof HTMLTextAreaElement ||
@@ -149,10 +164,12 @@ export const isActiveInputElementExist = (e?: Event) => {
   )
 }
 export const isActiveButtonOrLinkElementExist = (e?: Event) => {
+logger.debug(`>>> Entering isActiveButtonOrLinkElementExist(e=${e})`);
   const activeElement = document.activeElement
   const target = e?.target
 
   // A rich text editor is a div with the contenteditable attribute set to true.
+logger.debug(`<<< Exiting isActiveButtonOrLinkElementExist(e=${e})`);
   return (
     activeElement instanceof HTMLButtonElement ||
     activeElement instanceof HTMLAnchorElement ||
@@ -166,8 +183,10 @@ export const isDropdownActive = () => document.querySelector('.nc-dropdown')
 
 export const isFieldEditOrAddDropdownOpen = () => document.querySelector('.nc-dropdown-edit-column.active')
 export const getScrollbarWidth = () => {
+logger.debug('>>> Entering getScrollbarWidth()');
   const outer = document.createElement('div')
   outer.style.visibility = 'hidden'
+logger.debug(`getScrollbarWidth(): outer → ${outer}`);
   outer.style.width = '100px'
   document.body.appendChild(outer)
 
@@ -176,10 +195,12 @@ export const getScrollbarWidth = () => {
 
   const inner = document.createElement('div')
   inner.style.width = '100%'
+logger.debug(`getScrollbarWidth(): inner → ${inner}`);
   outer.appendChild(inner)
 
   const widthWithScroll = inner.offsetWidth
   outer?.parentNode?.removeChild(outer)
+logger.debug('<<< Exiting getScrollbarWidth()');
   return widthNoScroll - widthWithScroll
 }
 
@@ -197,11 +218,14 @@ export function forcedNextTick(cb: () => void) {
 }
 
 export function isSinglePrintableKey(key: string) {
+logger.debug(`>>> Entering isSinglePrintableKey(key=${key})`);
   // handles other languages as well which key.length === 1 might not
+logger.debug(`<<< Exiting isSinglePrintableKey(key=${key})`);
   return [...key].length === 1
 }
 
 export const isMousePointerType = (event: Event) => {
+logger.debug(`>>> Entering isMousePointerType(event=${event})`);
   return (
     // PointerEvent style with mouse
     ('pointerType' in event && (event as PointerEvent).pointerType === 'mouse') ||
@@ -229,14 +253,17 @@ export const focusInputEl = (querySelector: string, target?: HTMLElement) => {
     inputEl?.focus?.()
   }
 
+logger.debug(`<<< Exiting focusInputEl(querySelector=${querySelector},target=${target})`);
   return inputEl
 }
 
 export const isExpandCellKey = (event: Event) => {
+logger.debug(`>>> Entering isExpandCellKey(event=${event})`);
   if (event instanceof KeyboardEvent) {
     return event.key === ' ' && event.shiftKey
   }
 
+logger.debug(`<<< Exiting isExpandCellKey(event=${event})`);
   return false
 }
 
@@ -251,18 +278,24 @@ export const isExpandCellKey = (event: Event) => {
  * @returns True if the element is line-clamped, false otherwise
  */
 export const isLineClamped = (el: HTMLElement): boolean => {
+logger.debug(`>>> Entering isLineClamped(el=${el})`);
   if (!el) return false
 
   const range = document.createRange()
   range.selectNodeContents(el)
 
+logger.debug(`isLineClamped(el=${el}): range → ${range}`);
   const fullHeight = range.getBoundingClientRect().height
+logger.debug(`isLineClamped(el=${el}): fullHeight → ${fullHeight}`);
   const actualHeight = el.getBoundingClientRect().height
+logger.debug(`isLineClamped(el=${el}): actualHeight → ${actualHeight}`);
 
+logger.debug(`<<< Exiting isLineClamped(el=${el})`);
   return fullHeight > actualHeight
 }
 
 export const handleOnEscRichTextEditor = (event: KeyboardEvent, editor?: Editor) => {
+logger.debug(`>>> Entering handleOnEscRichTextEditor(event=${event},editor=${editor})`);
   if (isTiptapDropdownExistInsideEditor()) {
     event.stopPropagation()
 
@@ -271,6 +304,7 @@ export const handleOnEscRichTextEditor = (event: KeyboardEvent, editor?: Editor)
       editor.commands.setTextSelection(pos)
       editor.commands.focus()
     }
+	logger.debug(`<<< Exiting handleOnEscRichTextEditor(event=${event},editor=${editor})`);
   }
 }
 
@@ -289,6 +323,7 @@ export const estimateTagWidth = ({
   iconWidth?: number
   border?: number
 }) => {
+logger.debug(`>>> Entering estimateTagWidth(text=${text},fontSize=${fontSize},fontWeight=${fontWeight},paddingX=${paddingX})`);
   // Dummy average char width per font-weight/font-size
   const avgCharWidth = fontWeight >= 600 ? fontSize * 0.6 : fontSize * 0.5
 
@@ -296,6 +331,7 @@ export const estimateTagWidth = ({
 
   const totalWidth = textWidth + paddingX + iconWidth + border
 
+logger.debug(`<<< Exiting estimateTagWidth(text=${text},fontSize=${fontSize},fontWeight=${fontWeight},paddingX=${paddingX})`);
   return totalWidth
 }
 
@@ -304,24 +340,33 @@ export const estimateTagWidth = ({
  * @param keysToRemove - The keys to remove from the URL
  */
 export const removeQueryParamsFromURL = (keysToRemove: string[]) => {
+logger.debug(`>>> Entering removeQueryParamsFromURL(keysToRemove=${keysToRemove})`);
   const url = new URL(window.location.href)
   keysToRemove.forEach((key) => url.searchParams.delete(key))
   window.history.replaceState({}, '', url.toString())
+logger.debug(`removeQueryParamsFromURL(keysToRemove=${keysToRemove}): url → ${url}`);
+logger.debug(`<<< Exiting removeQueryParamsFromURL(keysToRemove=${keysToRemove})`);
 }
 
 // Feature detection.
 export const supportsKeyboardLock = 'keyboard' in navigator && navigator.keyboard && 'lock' in (navigator.keyboard as any)
 
 export const openContactSalesEmail = (email: string = 'support@nocodb.com') => {
+logger.debug(`>>> Entering openContactSalesEmail(email=${email})`);
   const a = document.createElement('a')
   a.href = `mailto:${email}`
+logger.debug(`openContactSalesEmail(email=${email}): a → ${a}`);
+logger.debug(`openContactSalesEmail(email=${email}): a.href → ${a.href}`);
   a.target = '_blank'
+logger.debug(`openContactSalesEmail(email=${email}): a.target → ${a.target}`);
   a.click()
 }
 
 export const getValidSlotName = (name: string, prefix?: string, suffix?: string): string => {
+logger.debug(`>>> Entering getValidSlotName(name=${name},prefix=${prefix},suffix=${suffix})`);
   let slotName = name.replace(/\./g, '__')
 
+logger.debug(`getValidSlotName(name=${name},prefix=${prefix},suffix=${suffix}): slotName → ${slotName}`);
   if (prefix) {
     slotName = `${prefix}-${slotName}`
   }
@@ -330,5 +375,6 @@ export const getValidSlotName = (name: string, prefix?: string, suffix?: string)
     slotName = `${slotName}-${suffix}`
   }
 
+logger.debug(`<<< Exiting getValidSlotName(name=${name},prefix=${prefix},suffix=${suffix})`);
   return slotName
 }

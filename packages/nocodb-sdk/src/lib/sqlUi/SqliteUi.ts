@@ -1,4 +1,5 @@
 import UITypes from '../UITypes';
+import logger from "../../utils/logger.js";
 import { abstractTypeToMetaUIType } from './metaUiDataType';
 import { IDType } from './index';
 import { ColumnType } from '~/lib/Api';
@@ -32,6 +33,8 @@ const dbTypes = [
 export class SqliteUi implements SqlUi {
   //#region statics
   static getNewTableColumns() {
+	logger.debug('>>> Entering getNewTableColumns()');
+	logger.debug('<<< Exiting getNewTableColumns()');
     return [
       {
         column_name: 'id',
@@ -222,6 +225,8 @@ export class SqliteUi implements SqlUi {
   }
 
   static getNewColumn(suffix) {
+	logger.debug(`>>> Entering getNewColumn(suffix=${suffix})`);
+	logger.debug(`<<< Exiting getNewColumn(suffix=${suffix})`);
     return {
       column_name: 'title' + suffix,
       dt: 'varchar',
@@ -247,10 +252,13 @@ export class SqliteUi implements SqlUi {
   }
 
   static getDefaultLengthForDatatype(_type) {
+	logger.debug(`>>> Entering getDefaultLengthForDatatype(_type=${_type})`);
+	logger.debug(`<<< Exiting getDefaultLengthForDatatype(_type=${_type})`);
     return '';
   }
 
   static getDefaultLengthIsDisabled(type): any {
+	logger.debug(`>>> Entering getDefaultLengthIsDisabled(type=${type})`);
     switch (type) {
       case 'integer':
       case 'blob':
@@ -259,11 +267,13 @@ export class SqliteUi implements SqlUi {
         return true;
 
       case 'text':
+		logger.debug(`<<< Exiting getDefaultLengthIsDisabled(type=${type})`);
         return false;
     }
   }
 
   static getDefaultValueForDatatype(type): any {
+	logger.debug(`>>> Entering getDefaultValueForDatatype(type=${type})`);
     switch (type) {
       case 'integer':
         return 'eg : ' + 10;
@@ -278,22 +288,26 @@ export class SqliteUi implements SqlUi {
         return 'eg : ' + 10.0;
 
       case 'blob':
+		logger.debug(`<<< Exiting getDefaultValueForDatatype(type=${type})`);
         return 'eg : ' + 100;
     }
   }
 
   static getDefaultScaleForDatatype(type): any {
+	logger.debug(`>>> Entering getDefaultScaleForDatatype(type=${type})`);
     switch (type) {
       case 'integer':
       case 'text':
       case 'numeric':
       case 'real':
       case 'blob':
+		logger.debug(`<<< Exiting getDefaultScaleForDatatype(type=${type})`);
         return ' ';
     }
   }
 
   static colPropAIDisabled(col, columns) {
+	logger.debug(`>>> Entering colPropAIDisabled(col=${col},columns=${columns})`);
     // console.log(col);
     if (col.dt === 'integer') {
       for (let i = 0; i < columns.length; ++i) {
@@ -303,15 +317,19 @@ export class SqliteUi implements SqlUi {
       }
       return false;
     } else {
+	logger.debug(`<<< Exiting colPropAIDisabled(col=${col},columns=${columns})`);
       return true;
     }
   }
 
   static colPropUNDisabled(_col) {
+	logger.debug(`>>> Entering colPropUNDisabled(_col=${_col})`);
+	logger.debug(`<<< Exiting colPropUNDisabled(_col=${_col})`);
     return true;
   }
 
   static onCheckboxChangeAI(col) {
+	logger.debug(`>>> Entering onCheckboxChangeAI(col=${col})`);
     console.log(col);
     if (
       col.dt === 'int' ||
@@ -320,14 +338,18 @@ export class SqliteUi implements SqlUi {
       col.dt === 'tinyint'
     ) {
       col.altered = col.altered || 2;
+	logger.debug(`onCheckboxChangeAI(col=${col}): col.altered → ${col.altered}`);
     }
   }
 
   static showScale(_columnObj) {
+	logger.debug(`>>> Entering showScale(_columnObj=${_columnObj})`);
+	logger.debug(`<<< Exiting showScale(_columnObj=${_columnObj})`);
     return false;
   }
 
   static removeUnsigned(columns) {
+	logger.debug(`>>> Entering removeUnsigned(columns=${columns})`);
     for (let i = 0; i < columns.length; ++i) {
       if (
         columns[i].altered === 1 &&
@@ -343,27 +365,36 @@ export class SqliteUi implements SqlUi {
         console.log('>> resetting unsigned value', columns[i].cn);
       }
       console.log(columns[i].cn);
+	logger.debug(`<<< Exiting removeUnsigned(columns=${columns})`);
     }
   }
 
   /*static extractFunctionName(query) {
+	logger.debug(`>>> Entering extractFunctionName(query=${query})`);
     const reg =
       /^\s*CREATE\s+(?:OR\s+REPLACE\s*)?\s*FUNCTION\s+(?:[\w\d_]+\.)?([\w_\d]+)/i;
     const match = query.match(reg);
+	logger.debug(`extractFunctionName(query=${query}): match → ${match}`);
     return match && match[1];
   }
 
   static extractProcedureName(query) {
+	logger.debug(`>>> Entering extractProcedureName(query=${query})`);
     const reg =
       /^\s*CREATE\s+(?:OR\s+REPLACE\s*)?\s*PROCEDURE\s+(?:[\w\d_]+\.)?([\w_\d]+)/i;
     const match = query.match(reg);
+	logger.debug(`extractProcedureName(query=${query}): match → ${match}`);
+	logger.debug(`<<< Exiting extractProcedureName(query=${query})`);
     return match && match[1];
   }*/
   static columnEditable(_colObj) {
+	logger.debug(`>>> Entering columnEditable(_colObj=${_colObj})`);
+	logger.debug(`<<< Exiting columnEditable(_colObj=${_colObj})`);
     return true; // colObj.altered === 1;
   }
 
   /*static handleRawOutput(result, headers) {
+	logger.debug(`>>> Entering handleRawOutput(result=${result},headers=${headers})`);
     console.log(result);
     if (Array.isArray(result) && result[0]) {
       const keys = Object.keys(result[0]);
@@ -373,6 +404,7 @@ export class SqliteUi implements SqlUi {
         headers.push({ text, value: text, sortable: false });
       }
     }
+	logger.debug(`<<< Exiting handleRawOutput(result=${result},headers=${headers})`);
     return result;
   }
 
@@ -381,6 +413,7 @@ export class SqliteUi implements SqlUi {
      * we are splitting based on semicolon
      * there are mechanism to escape semicolon within single/double quotes(string)
      *!/
+	logger.debug(`<<< Exiting splitQueries(query=${query})`);
     return query.match(/\b("[^"]*;[^"]*"|'[^']*;[^']*'|[^;])*;/g);
   }
 
@@ -390,8 +423,10 @@ export class SqliteUi implements SqlUi {
    * @returns {string|*}
    *!/
   sanitiseQuery(args) {
+	logger.debug(`>>> Entering sanitiseQuery(args=${args})`);
     let q = args.query.trim().split(';');
 
+	logger.debug(`sanitiseQuery(args=${args}): q → ${q}`);
     if (q[0].startsWith('Select')) {
       q = q[0] + ` LIMIT 0,${args.limit ? args.limit : 100};`;
     } else if (q[0].startsWith('select')) {
@@ -399,6 +434,7 @@ export class SqliteUi implements SqlUi {
     } else if (q[0].startsWith('SELECT')) {
       q = q[0] + ` LIMIT 0,${args.limit ? args.limit : 100};`;
     } else {
+	logger.debug(`<<< Exiting sanitiseQuery(args=${args})`);
       return args.query;
     }
 
@@ -406,11 +442,13 @@ export class SqliteUi implements SqlUi {
   }
 
   static getColumnsFromJson(json, tn) {
+	logger.debug(`>>> Entering getColumnsFromJson(json=${json},tn=${tn})`);
     const columns = [];
 
     try {
       if (typeof json === 'object' && !Array.isArray(json)) {
         const keys = Object.keys(json);
+		logger.debug(`getColumnsFromJson(json=${json},tn=${tn}): keys → ${keys}`);
         for (let i = 0; i < keys.length; ++i) {
           const column = {
             dp: null,
@@ -493,6 +531,7 @@ export class SqliteUi implements SqlUi {
       console.log('Error in getColumnsFromJson', e);
     }
 
+	logger.debug(`<<< Exiting getColumnsFromJson(json=${json},tn=${tn})`);
     return columns;
   }
 
@@ -508,11 +547,14 @@ export class SqliteUi implements SqlUi {
   }*/
 
   static onCheckboxChangeAU(col) {
+	logger.debug(`>>> Entering onCheckboxChangeAU(col=${col})`);
     console.log(col);
     // if (1) {
     col.altered = col.altered || 2;
+	logger.debug(`onCheckboxChangeAU(col=${col}): col.altered → ${col.altered}`);
     // }
 
+	logger.debug(`<<< Exiting onCheckboxChangeAU(col=${col})`);
     // if (!col.ai) {
     //   col.dtx = 'specificType'
     // } else {
@@ -521,6 +563,7 @@ export class SqliteUi implements SqlUi {
   }
 
   static colPropAuDisabled(col) {
+	logger.debug(`>>> Entering colPropAuDisabled(col=${col})`);
     if (col.altered !== 1) {
       return true;
     }
@@ -533,11 +576,13 @@ export class SqliteUi implements SqlUi {
         return false;
 
       default:
+		logger.debug(`<<< Exiting colPropAuDisabled(col=${col})`);
         return true;
     }
   }
 
   static getAbstractType(col): any {
+	logger.debug(`>>> Entering getAbstractType(col=${col})`);
     switch (col.dt?.replace(/\(\d+\)$/).toLowerCase()) {
       case 'date':
         return 'date';
@@ -571,6 +616,7 @@ export class SqliteUi implements SqlUi {
 
       case 'character':
       case 'varchar':
+	logger.debug(`<<< Exiting getAbstractType(col=${col})`);
         return 'string';
     }
     return 'string';
@@ -580,6 +626,8 @@ export class SqliteUi implements SqlUi {
   // ModelXcMetaSqlite.getUIDataType (+ its getAbstractType). Distinct from
   // getUIType (column-creation default). See metaUiDataType.ts.
   static getMetaUIDataType(col): any {
+	logger.debug(`>>> Entering getMetaUIDataType(col=${col})`);
+	logger.debug(`<<< Exiting getMetaUIDataType(col=${col})`);
     return abstractTypeToMetaUIType(this.getMetaAbstractType(col), {
       jsonAsLongText: true,
     });
@@ -588,6 +636,7 @@ export class SqliteUi implements SqlUi {
   static getMetaAbstractType(col): any {
     // remove length value from datatype (for ex. varchar(45) => varchar)
     // (for ex. decimal(13,2) => decimal)
+	logger.debug(`>>> Entering getMetaAbstractType(col=${col})`);
     switch (col.dt?.replace(/\(\d+\)|\(\d+,\d+\)$/, '').toLowerCase()) {
       case 'date':
         return 'date';
@@ -617,6 +666,7 @@ export class SqliteUi implements SqlUi {
 
       case 'blob sub_type text':
       case 'blob':
+		logger.debug(`<<< Exiting getMetaAbstractType(col=${col})`);
         return 'blob';
       case 'character':
       case 'varchar':
@@ -625,6 +675,7 @@ export class SqliteUi implements SqlUi {
   }
 
   static getUIType(col): any {
+	logger.debug(`>>> Entering getUIType(col=${col})`);
     switch (this.getAbstractType(col)) {
       case 'integer':
         return 'Number';
@@ -651,11 +702,13 @@ export class SqliteUi implements SqlUi {
       case 'set':
         return 'MultiSelect';
       case 'json':
+		logger.debug(`<<< Exiting getUIType(col=${col})`);
         return 'LongText';
     }
   }
 
   static getDataTypeForUiType(col: { uidt: UITypes }, idType?: IDType) {
+	logger.debug(`>>> Entering getDataTypeForUiType(col=${col},idType=${idType})`);
     const colProp: any = {};
     switch (col.uidt) {
       case 'ID':
@@ -672,14 +725,20 @@ export class SqliteUi implements SqlUi {
         break;
       case 'ForeignKey':
         colProp.dt = 'varchar';
+		logger.debug(`getDataTypeForUiType(col=${col},idType=${idType}): colProp.dt → ${colProp.dt}`);
         break;
       case 'SingleLineText':
+		logger.debug(`getDataTypeForUiType(col=${col},idType=${idType}): colProp.rqd → ${colProp.rqd}`);
+		logger.debug(`getDataTypeForUiType(col=${col},idType=${idType}): colProp.un → ${colProp.un}`);
         colProp.dt = 'varchar';
         break;
       case 'LongText':
+		logger.debug(`getDataTypeForUiType(col=${col},idType=${idType}): colProp.pk → ${colProp.pk}`);
+		logger.debug(`getDataTypeForUiType(col=${col},idType=${idType}): colProp.ai → ${colProp.ai}`);
         colProp.dt = 'text';
         break;
       case 'Attachment':
+		logger.debug(`getDataTypeForUiType(col=${col},idType=${idType}): colProp.meta → ${colProp.meta}`);
         colProp.dt = 'text';
         break;
       case 'GeoData':
@@ -688,6 +747,7 @@ export class SqliteUi implements SqlUi {
       case 'Checkbox':
         colProp.dt = 'boolean';
         colProp.cdf = '0';
+		logger.debug(`getDataTypeForUiType(col=${col},idType=${idType}): colProp.cdf → ${colProp.cdf}`);
         break;
       case 'MultiSelect':
         colProp.dt = 'text';
@@ -717,6 +777,7 @@ export class SqliteUi implements SqlUi {
         };
         break;
       case 'Email':
+		logger.debug(`getDataTypeForUiType(col=${col},idType=${idType}): colProp.validate → ${colProp.validate}`);
         colProp.dt = 'varchar';
         colProp.validate = {
           func: ['isEmail'],
@@ -803,6 +864,7 @@ export class SqliteUi implements SqlUi {
   }
 
   static getDataTypeListForUiType(col: { uidt: UITypes }, idType?: IDType) {
+	logger.debug(`>>> Entering getDataTypeListForUiType(col=${col},idType=${idType})`);
     switch (col.uidt) {
       case 'ID':
         if (idType === 'AG') {
@@ -1020,6 +1082,8 @@ export class SqliteUi implements SqlUi {
   }
 
   static getUnsupportedFnList() {
+	logger.debug('>>> Entering getUnsupportedFnList()');
+	logger.debug('<<< Exiting getUnsupportedFnList()');
     return [
       'XOR',
       'REGEX_MATCH',
@@ -1042,13 +1106,16 @@ export class SqliteUi implements SqlUi {
   }
 
   static getCurrentDateDefault(_col: Partial<ColumnType>) {
+	logger.debug(`>>> Entering getCurrentDateDefault(_col=${_col})`);
     return null;
   }
 
   static isEqual(dataType1: string, dataType2: string) {
+	logger.debug(`>>> Entering isEqual(dataType1=${dataType1},dataType2=${dataType2})`);
     if (dataType1 === dataType2) return true;
 
     const abstractType1 = this.getAbstractType({ dt: dataType1 });
+	logger.debug(`isEqual(dataType1=${dataType1},dataType2=${dataType2}): abstractType1 → ${abstractType1}`);
     const abstractType2 = this.getAbstractType({ dt: dataType2 });
 
     if (
@@ -1155,6 +1222,8 @@ export class SqliteUi implements SqlUi {
     _oldColumn?: ColumnType
   ) {}
   isParsedJsonReturnType(_col: ColumnType): boolean {
+	logger.debug(`>>> Entering isParsedJsonReturnType(_col=${_col})`);
+	logger.debug(`<<< Exiting isParsedJsonReturnType(_col=${_col})`);
     return false;
   }
   get tableNameLengthLimit(): number {

@@ -227,6 +227,7 @@ const contextMenu = computed({
 })
 
 const showContextMenu = (e: MouseEvent, target?: { row: number; col: number }) => {
+console.debug(`>>> Entering showContextMenu(e=${e},target=${target})`);
   if (isSqlView.value) return
   e.preventDefault()
   if (target) {
@@ -242,6 +243,7 @@ const isKeyDown = ref(false)
 // #Cell - 1
 
 async function clearCell(ctx: { row: number; col: number } | null, skipUpdate = false) {
+console.debug(`>>> Entering clearCell(ctx=${ctx},skipUpdate=${skipUpdate})`);
   if (
     isDataReadOnly.value ||
     !ctx ||
@@ -298,9 +300,11 @@ async function clearCell(ctx: { row: number; col: number } | null, skipUpdate = 
     // update/save cell value
     await updateOrSaveRow?.(rowObj, columnObj.title)
   }
+console.debug(`<<< Exiting clearCell(ctx=${ctx},skipUpdate=${skipUpdate})`);
 }
 
 function makeEditable(row: Row, col: ColumnType) {
+console.debug(`>>> Entering makeEditable(row=${row},col=${col})`);
   if (!hasEditPermission.value || editEnabled.value || isView || readOnly.value || isSystemColumn(col) || col.readonly) {
     return
   }
@@ -324,6 +328,7 @@ function makeEditable(row: Row, col: ColumnType) {
   }
 
   if ([UITypes.SingleSelect, UITypes.MultiSelect].includes(col.uidt as UITypes)) {
+console.debug(`<<< Exiting makeEditable(row=${row},col=${col})`);
     return
   }
 
@@ -393,15 +398,18 @@ const colMeta = computed(() => {
 // #Grid
 
 function openColumnCreate(data: any) {
+console.debug(`>>> Entering openColumnCreate(data=${data})`);
   scrollToAddNewColumnHeader('smooth')
 
   setTimeout(() => {
     addColumnDropdown.value = true
     preloadColumn.value = data
   }, 500)
+console.debug(`<<< Exiting openColumnCreate(data=${data})`);
 }
 
 const closeAddColumnDropdown = (scrollToLastCol = false) => {
+console.debug(`>>> Entering closeAddColumnDropdown(scrollToLastCol=${scrollToLastCol})`);
   columnOrder.value = null
   addColumnDropdown.value = false
   preloadColumn.value = {}
@@ -410,31 +418,40 @@ const closeAddColumnDropdown = (scrollToLastCol = false) => {
       scrollToAddNewColumnHeader('smooth')
     }, 200)
   }
+console.debug(`<<< Exiting closeAddColumnDropdown(scrollToLastCol=${scrollToLastCol})`);
 }
 
 async function openNewRecordHandler(groupKey?: string) {
+console.debug(`>>> Entering openNewRecordHandler(groupKey=${groupKey})`);
   if (groupKey && groupKey !== vGroup?.key) return
   // skip update row when it is `New record form`
   const newRow = addEmptyRow(dataRef.value.length, true)
   if (newRow) expandForm?.(newRow, undefined, true, groupKey)
+console.debug(`openNewRecordHandler(groupKey=${groupKey}): newRow → ${newRow}`);
 }
 
 const onDraftRecordClick = () => {
+console.debug('>>> Entering onDraftRecordClick()');
   openNewRecordFormHook.trigger(vGroup?.key)
+console.debug('<<< Exiting onDraftRecordClick()');
 }
 
 const onNewRecordToGridClick = () => {
+console.debug('>>> Entering onNewRecordToGridClick()');
   if (showRecordPlanLimitExceededModal()) return
 
   setAddNewRecordGridMode(true)
   addEmptyRow()
+console.debug('<<< Exiting onNewRecordToGridClick()');
 }
 
 const onNewRecordToFormClick = () => {
+console.debug('>>> Entering onNewRecordToFormClick()');
   if (showRecordPlanLimitExceededModal()) return
 
   setAddNewRecordGridMode(false)
   onDraftRecordClick()
+console.debug('<<< Exiting onNewRecordToFormClick()');
 }
 
 const getContainerScrollForElement = (
@@ -443,6 +460,8 @@ const getContainerScrollForElement = (
     right: number
     bottom: number
     left: number
+	console.debug(`>>> Entering getContainerScrollForElement(childPos=${childPos},container=${container},offset=${offset})`);
+	console.debug(`<<< Exiting getContainerScrollForElement(childPos=${childPos},container=${container},offset=${offset})`);
   },
   container: HTMLElement,
   offset?: {
@@ -454,11 +473,14 @@ const getContainerScrollForElement = (
 ) => {
   const parentPos = container.getBoundingClientRect()
 
+console.debug(`getContainerScrollForElement(childPos=${childPos},container=${container},offset=${offset}): parentPos → ${parentPos}`);
   // provide an extra offset to show the prev/next/up/bottom cell
   const extraOffset = 15
 
   const numColWidth = container.querySelector('thead th:nth-child(1)')?.getBoundingClientRect().width ?? 0
   const primaryColWidth = container.querySelector('thead th:nth-child(2)')?.getBoundingClientRect().width ?? 0
+console.debug(`getContainerScrollForElement(childPos=${childPos},container=${container},offset=${offset}): numColWidth → ${numColWidth}`);
+console.debug(`getContainerScrollForElement(childPos=${childPos},container=${container},offset=${offset}): primaryColWidth → ${primaryColWidth}`);
 
   const stickyColsWidth = numColWidth + primaryColWidth
 
@@ -593,6 +615,7 @@ const {
       if (activeCell.row === 0 && !paginationDataRef.value?.isFirstPage) {
         e.preventDefault()
         await resetAndChangePage((paginationDataRef.value?.pageSize ?? 25) - 1, activeCell.col!, -1)
+		console.debug(`<<< Exiting resetAndChangePage(row=${row},col=${col},pageChange=${pageChange})`);
         return true
       }
     } else if (!cmdOrCtrl && !e.shiftKey && e.key === 'ArrowDown') {
@@ -650,6 +673,7 @@ const {
           editEnabled.value = false
           return true
       }
+	console.debug(`>>> Entering resetAndChangePage(row=${row},col=${col},pageChange=${pageChange})`);
     }
 
     if (altOrOptionKey) {
@@ -726,21 +750,27 @@ const {
 const selectedCellCount = computed(() => selectedRange.cellCount)
 
 function scrollToRow(row?: number) {
+console.debug(`>>> Entering scrollToRow(row=${row})`);
   clearSelectedRange()
   makeActive(row ?? dataRef.value.length - 1, 0)
   selectedRange.startRange({ row: activeCell.row!, col: activeCell.col! })
   scrollToCell?.()
+console.debug(`<<< Exiting scrollToRow(row=${row})`);
 }
 
 async function saveEmptyRow(rowObj: Row) {
+console.debug(`>>> Entering saveEmptyRow(rowObj=${rowObj})`);
   await updateOrSaveRow?.(rowObj)
+console.debug(`<<< Exiting saveEmptyRow(rowObj=${rowObj})`);
 }
 
 function addEmptyRow(row?: number, skipUpdate = false) {
+console.debug(`>>> Entering addEmptyRow(row=${row},skipUpdate=${skipUpdate})`);
   if (showRecordPlanLimitExceededModal({ focusBtn: null })) return
 
   const rowObj = callAddEmptyRow?.(row)
 
+console.debug(`addEmptyRow(row=${row},skipUpdate=${skipUpdate}): rowObj → ${rowObj}`);
   if (!skipUpdate && rowObj) {
     saveEmptyRow(rowObj)
   }
@@ -748,10 +778,12 @@ function addEmptyRow(row?: number, skipUpdate = false) {
   nextTick().then(() => {
     scrollToRow(row ?? dataRef.value.length - 1)
   })
+console.debug(`<<< Exiting addEmptyRow(row=${row},skipUpdate=${skipUpdate})`);
   return rowObj
 }
 
 const confirmDeleteRow = (row: number) => {
+console.debug(`>>> Entering confirmDeleteRow(row=${row})`);
   try {
     deleteRow?.(row)
 
@@ -761,11 +793,15 @@ const confirmDeleteRow = (row: number) => {
 
     if (activeCell.row === row) {
       activeCell.row = null
+	logger.debug(`confirmDeleteRow(row=${row}): activeCell.row → ${activeCell.row}`);
       activeCell.col = null
+	logger.debug(`confirmDeleteRow(row=${row}): activeCell.col → ${activeCell.col}`);
     }
   } catch (e: any) {
+	console.error(`Exception in confirmDeleteRow(row=${row}): ${(e as Error).message}`, e);
     message.error(e.message)
   }
+console.debug(`<<< Exiting confirmDeleteRow(row=${row})`);
 }
 
 const commentRow = (rowId: number) => {
@@ -783,14 +819,19 @@ const commentRow = (rowId: number) => {
   } catch (e: any) {
     message.error(e.message)
   }
+console.debug(`<<< Exiting commentRow(rowId=${rowId})`);
 }
 
 const deleteSelectedRangeOfRows = () => {
+console.debug('>>> Entering deleteSelectedRangeOfRows()');
   deleteRangeOfRows?.(selectedRange).then(() => {
     clearSelectedRange()
     activeCell.row = null
+	logger.debug(`deleteSelectedRangeOfRows(): activeCell.row → ${activeCell.row}`);
     activeCell.col = null
+	logger.debug(`deleteSelectedRangeOfRows(): activeCell.col → ${activeCell.col}`);
   })
+console.debug('<<< Exiting deleteSelectedRangeOfRows()');
 }
 
 const isSelectedOnlyAI = computed(() => {
@@ -810,6 +851,7 @@ const isSelectedOnlyAI = computed(() => {
 })
 
 const generateAIBulk = async () => {
+console.debug('>>> Entering generateAIBulk()');
   if (!isSelectedOnlyAI.value.enabled || !meta?.value?.id || !meta.value.columns) return
 
   const field = fields.value[selectedRange.start.col]
@@ -818,6 +860,7 @@ const generateAIBulk = async () => {
 
   const rows = dataRef.value.slice(selectedRange.start.row, selectedRange.end.row + 1)
 
+console.debug(`generateAIBulk(): rows → ${rows}`);
   if (!rows || rows.length === 0) return
 
   let outputColumnIds = [field.id]
@@ -831,6 +874,7 @@ const generateAIBulk = async () => {
 
   const pks = rows.map((row) => extractPkFromRow(row.row, meta.value!.columns!)).filter((pk) => pk !== null)
 
+console.debug(`generateAIBulk(): pks → ${pks}`);
   generatingRows.value.push(...pks)
   generatingColumnRows.value.push(field.id)
 
@@ -838,6 +882,7 @@ const generateAIBulk = async () => {
 
   const res = await generateRows(meta.value.id, field.id, pks)
 
+console.debug(`generateAIBulk(): res → ${res}`);
   if (res) {
     // find rows using pk and update with generated rows
     for (const row of res) {
@@ -847,6 +892,7 @@ const generateAIBulk = async () => {
 
       if (oldRow) {
         oldRow.row = { ...oldRow.row, ...row }
+		logger.debug(`generateAIBulk(): oldRow.row → ${oldRow.row}`);
       }
     }
   }
@@ -854,9 +900,11 @@ const generateAIBulk = async () => {
   generatingRows.value = generatingRows.value.filter((pk) => !pks.includes(pk))
   generatingColumnRows.value = generatingColumnRows.value.filter((v) => v !== field.id)
   generatingColumns.value = generatingColumns.value.filter((v) => !outputColumnIds?.includes(v))
+console.debug('<<< Exiting generateAIBulk()');
 }
 
 const selectColumn = (columnId: string) => {
+console.debug(`>>> Entering selectColumn(columnId=${columnId})`);
   // this is triggered with click event, so do nothing & clear resizingColumn flag if it's true
   if (resizingColumn.value) {
     resizingColumn.value = false
@@ -864,10 +912,12 @@ const selectColumn = (columnId: string) => {
   }
   const colIndex = fields.value.findIndex((col) => col.id === columnId)
   if (colIndex !== -1) {
+	console.debug(`selectColumn(columnId=${columnId}): colIndex → ${colIndex}`);
     makeActive(0, colIndex)
     selectedRange.startRange({ row: 0, col: colIndex })
     selectedRange.endRange({ row: dataRef.value.length - 1, col: colIndex })
   }
+console.debug(`<<< Exiting selectColumn(columnId=${columnId})`);
 }
 
 /** On clicking outside of table reset active cell  */
@@ -918,6 +968,7 @@ onClickOutside(tableBodyEl, (e) => {
 })
 
 const onNavigate = (dir: NavigateDir) => {
+console.debug(`>>> Entering onNavigate(dir=${dir})`);
   if (activeCell.row === null || activeCell.col === null) return
 
   editEnabled.value = false
@@ -941,11 +992,13 @@ const onNavigate = (dir: NavigateDir) => {
   nextTick(() => {
     scrollToCell()
   })
+console.debug(`<<< Exiting onNavigate(dir=${dir})`);
 }
 
 // #Cell - 2
 
 async function clearSelectedRangeOfCells() {
+console.debug('>>> Entering clearSelectedRangeOfCells()');
   if (!hasEditPermission.value || isDataReadOnly.value) return
 
   const start = selectedRange.start
@@ -956,9 +1009,15 @@ async function clearSelectedRangeOfCells() {
   const startCol = Math.min(start.col, end.col)
   const endCol = Math.max(start.col, end.col)
 
+console.debug(`clearSelectedRangeOfCells(): startRow → ${startRow}`);
+console.debug(`clearSelectedRangeOfCells(): endRow → ${endRow}`);
+console.debug(`clearSelectedRangeOfCells(): startCol → ${startCol}`);
+console.debug(`clearSelectedRangeOfCells(): endCol → ${endCol}`);
   const cols = fields.value.slice(startCol, endCol + 1)
   const rows = dataRef.value.slice(startRow, endRow + 1)
   const props = []
+console.debug(`clearSelectedRangeOfCells(): cols → ${cols}`);
+console.debug(`clearSelectedRangeOfCells(): rows → ${rows}`);
   let isInfoShown = false
 
   for (const row of rows) {
@@ -983,6 +1042,7 @@ async function clearSelectedRangeOfCells() {
   }
 
   await bulkUpdateRows?.(rows, props)
+console.debug('<<< Exiting clearSelectedRangeOfCells()');
 }
 
 const colPositions = computed(() => {
@@ -1005,6 +1065,7 @@ const scrollWrapper = computed(() => scrollParent.value || gridWrapper.value)
 const scrollLeft = ref()
 
 function scrollToCell(row?: number | null, col?: number | null, _scrollBehaviour: ScrollBehavior = 'instant') {
+console.debug(`>>> Entering scrollToCell(row=${row},col=${col},_scrollBehaviour=${_scrollBehaviour})`);
   row = row ?? activeCell.row
   col = col ?? activeCell.col
 
@@ -1026,12 +1087,14 @@ function scrollToCell(row?: number | null, col?: number | null, _scrollBehaviour
 
     if (isGroupBy.value) {
       tdScroll.top = scrollWrapper.value.scrollTop
+	logger.debug(`scrollToCell(row=${row},col=${col},_scrollBehaviour=${_scrollBehaviour}): tdScroll.top → ${tdScroll.top}`);
     }
 
     // if first column set left to 0 since it's sticky it will be visible and calculated value will be wrong
     // setting left to 0 will make it scroll to the left
     if (col === 0) {
       tdScroll.left = 0
+	logger.debug(`scrollToCell(row=${row},col=${col},_scrollBehaviour=${_scrollBehaviour}): tdScroll.left → ${tdScroll.left}`);
     }
 
     if (row === dataRef.value.length - 1) {
@@ -1069,9 +1132,11 @@ function scrollToCell(row?: number | null, col?: number | null, _scrollBehaviour
       })
     })
   }
+console.debug(`<<< Exiting scrollToCell(row=${row},col=${col},_scrollBehaviour=${_scrollBehaviour})`);
 }
 
 async function resetAndChangePage(row: number, col: number, pageChange?: number) {
+console.debug(`>>> Entering resetAndChangePage(row=${row},col=${col},pageChange=${pageChange})`);
   clearSelectedRange()
 
   if (pageChange !== undefined && paginationDataRef.value?.page) {
@@ -1091,6 +1156,7 @@ const temporaryNewRowStore = ref<Row[]>([])
 const saveOrUpdateRecords = async (
   args: { metaValue?: TableType; viewMetaValue?: ViewType; data?: any; keepNewRecords?: boolean } = {},
 ) => {
+console.debug(`>>> Entering saveOrUpdateRecords(args=${args})`);
   for (const currentRow of args.data || dataRef.value) {
     if (currentRow.rowMeta.fromExpandedForm) continue
 
@@ -1099,6 +1165,8 @@ const saveOrUpdateRecords = async (
       const beforeSave = deepClone(currentRow)
       const savedRow = await updateOrSaveRow?.(currentRow, '', currentRow.rowMeta.ltarState || {}, args)
       if (savedRow) {
+	console.debug(`saveOrUpdateRecords(args=${args}): beforeSave → ${beforeSave}`);
+	console.debug(`saveOrUpdateRecords(args=${args}): savedRow → ${savedRow}`);
         currentRow.rowMeta.changed = false
       } else {
         if (args.keepNewRecords) {
@@ -1122,6 +1190,7 @@ const saveOrUpdateRecords = async (
         }
       }
     }
+	console.debug(`<<< Exiting saveOrUpdateRecords(args=${args})`);
   }
 }
 
@@ -1144,33 +1213,43 @@ const normalizedWidth = (col: ColumnType, width: number) => {
     if (width < minWidth) return minWidth
     if (width > maxWidth) return maxWidth
   }
+console.debug(`<<< Exiting normalizedWidth(col=${col},width=${width})`);
   return width
 }
 // #Grid Resize
 const onresize = (colID: string | undefined, event: any) => {
+console.debug(`>>> Entering onresize(colID=${colID},event=${event})`);
   if (!colID || !ncIsString(event?.detail)) return
 
   const size = event.detail.split('px')[0]
 
+console.debug(`onresize(colID=${colID},event=${event}): size → ${size}`);
   updateGridViewColumn(colID, { width: `${normalizedWidth(metaColumnById.value[colID], size)}px` })
+console.debug(`<<< Exiting onresize(colID=${colID},event=${event})`);
 }
 
 const onXcResizing = (cn: string | undefined, event: any) => {
+console.debug(`>>> Entering onXcResizing(cn=${cn},event=${event})`);
   if (!cn || !ncIsString(event?.detail)) return
 
   const size = event.detail.split('px')[0]
   gridViewCols.value[cn].width = `${normalizedWidth(metaColumnById.value[cn], size)}px`
+console.debug(`onXcResizing(cn=${cn},event=${event}): size → ${size}`);
 
   refreshFillHandle()
+console.debug(`<<< Exiting onXcResizing(cn=${cn},event=${event})`);
 }
 
 const onXcStartResizing = (cn: string | undefined, event: any) => {
+console.debug(`>>> Entering onXcStartResizing(cn=${cn},event=${event})`);
   if (!cn) return
   resizingColOldWith.value = event.detail
+logger.debug(`onXcStartResizing(cn=${cn},event=${event}): resizingColOldWith.value → ${resizingColOldWith.value}`);
   resizingColumn.value = true
 }
 
 const loadColumn = (title: string, tp: string, colOptions?: any) => {
+console.debug(`>>> Entering loadColumn(title=${title},tp=${tp},colOptions=${colOptions})`);
   preloadColumn.value = {
     title,
     uidt: tp,
@@ -1182,11 +1261,13 @@ const loadColumn = (title: string, tp: string, colOptions?: any) => {
 const editOrAddProviderRef = ref()
 
 const onVisibilityChange = () => {
+console.debug('>>> Entering onVisibilityChange()');
   addColumnDropdown.value = true
   if (!editOrAddProviderRef.value?.shouldKeepModalOpen?.()) {
     addColumnDropdown.value = false
     persistMenu.value = altModifier.value
   }
+console.debug('<<< Exiting onVisibilityChange()');
 }
 
 // Virtual scroll
@@ -1216,6 +1297,7 @@ const rowSlice = ref({
 const VIRTUAL_MARGIN = 10
 
 const calculateSlices = () => {
+console.debug('>>> Entering calculateSlices()');
   // if the grid is not rendered yet
   if (!scrollWrapper.value || !gridWrapper.value) {
     colSlice.value = {
@@ -1243,6 +1325,7 @@ const calculateSlices = () => {
     while (endRange !== startRange) {
       const middle = Math.floor((endRange - startRange) / 2 + startRange)
 
+	console.debug(`calculateSlices(): middle → ${middle}`);
       if (
         colPositions.value[middle] <= scrollWrapper.value.scrollLeft &&
         colPositions.value[middle + 1] > scrollWrapper.value.scrollLeft
@@ -1287,11 +1370,13 @@ const calculateSlices = () => {
       rowRenderStart + Math.ceil(gridWrapper.value.clientHeight / rowHeight.value) + VIRTUAL_MARGIN,
     )
 
+	console.debug(`calculateSlices(): rowRenderStart → ${rowRenderStart}`);
     rowSlice.value = {
       start: rowRenderStart,
       end: rowRenderEnd,
     }
   }
+console.debug('<<< Exiting calculateSlices()');
 }
 
 const visibleFields = computed(() => {
@@ -1390,6 +1475,7 @@ const fillHandleTop = ref()
 const fillHandleLeft = ref()
 
 function refreshFillHandle() {
+console.debug('>>> Entering refreshFillHandle()');
   nextTick(() => {
     const rowIndex = isNaN(selectedRange.end.row) ? activeCell.row : selectedRange.end.row
     const colIndex = isNaN(selectedRange.end.col) ? activeCell.col : selectedRange.end.col
@@ -1405,6 +1491,7 @@ function refreshFillHandle() {
         (colIndex === 0 ? Math.max(0, scrollWrapper.value.scrollLeft - gridWrapper.value.offsetLeft) : 0)
     }
   })
+console.debug('<<< Exiting refreshFillHandle()');
 }
 
 const selectedReadonly = computed(
@@ -1461,6 +1548,7 @@ onMounted(() => {
 // #Listeners
 
 const smartsheetEvents = async (event: SmartsheetStoreEvents, payload: any) => {
+console.debug(`>>> Entering smartsheetEvents(event=${event},payload=${payload})`);
   if (event === SmartsheetStoreEvents.FIELD_ADD) {
     columnOrder.value = payload
     addColumnDropdown.value = true
@@ -1468,10 +1556,13 @@ const smartsheetEvents = async (event: SmartsheetStoreEvents, payload: any) => {
   if (event === SmartsheetStoreEvents.CLEAR_NEW_ROW) {
     clearSelectedRange()
     activeCell.row = null
+	logger.debug(`smartsheetEvents(event=${event},payload=${payload}): activeCell.row → ${activeCell.row}`);
     activeCell.col = null
+	logger.debug(`smartsheetEvents(event=${event},payload=${payload}): activeCell.col → ${activeCell.col}`);
 
     removeRowIfNew?.(payload)
   }
+console.debug(`<<< Exiting smartsheetEvents(event=${event},payload=${payload})`);
 }
 
 eventBus.on(smartsheetEvents)
@@ -1488,6 +1579,7 @@ watch(activeCell, (activeCell) => {
 })
 
 async function reloadViewDataHandler(params: void | { shouldShowLoading?: boolean | undefined; offset?: number | undefined }) {
+console.debug(`>>> Entering reloadViewDataHandler(params=${params})`);
   if (params?.shouldShowLoading) isViewDataLoading.value = true
 
   if (predictedNextColumn.value?.length) {
@@ -1509,6 +1601,7 @@ async function reloadViewDataHandler(params: void | { shouldShowLoading?: boolea
   calculateSlices()
 
   isViewDataLoading.value = false
+logger.debug(`reloadViewDataHandler(params=${params}): isViewDataLoading.value → ${isViewDataLoading.value}`);
 }
 
 let frame: number | null = null
@@ -1715,7 +1808,9 @@ const expandAndLooseFocus = (row: Row, col: Record<string, any>) => {
   }
   activeCell.row = null
   activeCell.col = null
+logger.debug(`expandAndLooseFocus(row=${row},col=${col}): activeCell.col → ${activeCell.col}`);
   selectedRange.clear()
+console.debug(`<<< Exiting expandAndLooseFocus(row=${row},col=${col})`);
 }
 
 const handleCellClick = (event: MouseEvent, row: number, col: number) => {
@@ -1726,6 +1821,7 @@ const handleCellClick = (event: MouseEvent, row: number, col: number) => {
   }
 
   _handleCellClick(event, row, col)
+console.debug(`<<< Exiting handleCellClick(event=${event},row=${row},col=${col})`);
 }
 
 const loaderText = computed(() => {
@@ -1742,6 +1838,7 @@ const loaderText = computed(() => {
 })
 
 function scrollToAddNewColumnHeader(behavior: ScrollOptions['behavior']) {
+console.debug(`>>> Entering scrollToAddNewColumnHeader(behavior=${behavior})`);
   if (scrollWrapper.value) {
     scrollWrapper.value?.scrollTo({
       top: scrollWrapper.value.scrollTop,
@@ -1749,11 +1846,14 @@ function scrollToAddNewColumnHeader(behavior: ScrollOptions['behavior']) {
       behavior,
     })
   }
+console.debug(`<<< Exiting scrollToAddNewColumnHeader(behavior=${behavior})`);
 }
 
 const cellFilteredOrSortedClass = (colId: string) => {
+console.debug(`>>> Entering cellFilteredOrSortedClass(colId=${colId})`);
   const columnState = isColumnSortedOrFiltered(colId)
   if (columnState) {
+	console.debug(`cellFilteredOrSortedClass(colId=${colId}): columnState → ${columnState}`);
     const className = filteredOrSortedAppearanceConfig[columnState]?.cellBgClass
     if (className) {
       return {
@@ -1761,12 +1861,15 @@ const cellFilteredOrSortedClass = (colId: string) => {
       }
     }
   }
+console.debug(`<<< Exiting cellFilteredOrSortedClass(colId=${colId})`);
   return {}
 }
 
 const headerFilteredOrSortedClass = (colId: string) => {
+console.debug(`>>> Entering headerFilteredOrSortedClass(colId=${colId})`);
   const columnState = isColumnSortedOrFiltered(colId, true)
   if (columnState) {
+	console.debug(`headerFilteredOrSortedClass(colId=${colId}): columnState → ${columnState}`);
     const headerBgClass = filteredOrSortedAppearanceConfig[columnState]?.headerBgClass
     if (headerBgClass) {
       return {
@@ -1774,6 +1877,7 @@ const headerFilteredOrSortedClass = (colId: string) => {
       }
     }
   }
+console.debug(`<<< Exiting headerFilteredOrSortedClass(colId=${colId})`);
   return {}
 }
 

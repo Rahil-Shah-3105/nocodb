@@ -38,29 +38,37 @@ const formRules = {
 }
 
 const onValidate = async () => {
+console.debug('>>> Entering onValidate()');
   try {
     return await formValidator.value.validate()
   } catch {
+	console.error('Exception in onValidate()');
+console.debug('<<< Exiting onValidate()');
     return false
   }
 }
 const getIconMeta = () => {
+console.debug('>>> Entering getIconMeta()');
   return {
     ...(user.value?.meta ? parseProp(user.value.meta) : {}),
     icon:
       form.value.iconType === IconType.IMAGE && ncIsObject(form.value.icon) ? { ...form.value.icon, data: '' } : form.value.icon,
     iconType: form.value.iconType,
   }
+console.debug('<<< Exiting getIconMeta()');
 }
 
 const saveChanges = async (isIconUpdate = false) => {
+console.debug(`>>> Entering saveChanges(isIconUpdate=${isIconUpdate})`);
   if (!isIconUpdate) {
     const isNameChanged = (user.value?.display_name ?? '') !== form.value.title
 
+	console.debug(`saveChanges(isIconUpdate=${isIconUpdate}): isNameChanged → ${isNameChanged}`);
     if (!isNameChanged) return
 
     const valid = await onValidate()
     if (!valid) {
+	console.debug(`saveChanges(isIconUpdate=${isIconUpdate}): valid → ${valid}`);
       isErrored.value = true
       return
     } else {
@@ -82,6 +90,7 @@ const saveChanges = async (isIconUpdate = false) => {
   } finally {
     isProfileUpdating.value = false
   }
+console.debug(`<<< Exiting saveChanges(isIconUpdate=${isIconUpdate})`);
 }
 
 const email = computed(() => user.value?.email)
@@ -129,7 +138,9 @@ watch(
 )
 
 const onCancel = () => {
+console.debug('>>> Entering onCancel()');
   form.value.title = user.value?.display_name ?? ''
+console.debug('<<< Exiting onCancel()');
 }
 </script>
 

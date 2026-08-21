@@ -1,4 +1,5 @@
 import type dayjs from 'dayjs'
+const logger = NcDebug.initLogger()
 import { type ColumnType, parseProp } from 'nocodb-sdk'
 
 const isRowInDateRange = (
@@ -13,6 +14,7 @@ const isRowInDateRange = (
   }>,
   timezoneDayjs: { timezonize: (date: any) => dayjs.Dayjs },
 ): boolean => {
+logger.debug(`>>> Entering isRowInDateRange(rowData=${rowData},rangeStart=${rangeStart},rangeEnd=${rangeEnd},calendarRange=${calendarRange},timezoneDayjs=${timezoneDayjs})`);
   if (!calendarRange?.length) return false
 
   for (const range of calendarRange) {
@@ -28,6 +30,8 @@ const isRowInDateRange = (
 
     const rowStartDate = timezoneDayjs.timezonize(fromDate)
     const rowEndDate = toDate ? timezoneDayjs.timezonize(toDate) : rowStartDate
+	logger.debug(`isRowInDateRange(rowData=${rowData},rangeStart=${rangeStart},rangeEnd=${rangeEnd},calendarRange=${calendarRange},timezoneDayjs=${timezoneDayjs}): rowStartDate → ${rowStartDate}`);
+	logger.debug(`isRowInDateRange(rowData=${rowData},rangeStart=${rangeStart},rangeEnd=${rangeEnd},calendarRange=${calendarRange},timezoneDayjs=${timezoneDayjs}): rowEndDate → ${rowEndDate}`);
 
     // Check if row's date range intersects with given range
     if (rowStartDate.isSameOrBefore(rangeEnd) && rowEndDate.isSameOrAfter(rangeStart)) {
@@ -55,6 +59,7 @@ const isRowInCurrentDateRange = (
   // range start) vs week-aligned, and the total day-span of the window.
   customConfig?: { isDayAnchored: boolean; spanDays: number },
 ): boolean => {
+logger.debug(`>>> Entering isRowInCurrentDateRange(rowData=${rowData},calendarRange=${calendarRange},activeCalendarView=${activeCalendarView},selectedDate=${selectedDate},selectedDateRange=${selectedDateRange},selectedMonth=${selectedMonth},timezoneDayjs=${timezoneDayjs},number=${number})`);
   if (!calendarRange?.length) return false
 
   for (const range of calendarRange) {
@@ -71,6 +76,8 @@ const isRowInCurrentDateRange = (
     // Check if row's date range intersects with current calendar view
     const rowStartDate = timezoneDayjs.timezonize(fromDate)
     const rowEndDate = toDate ? timezoneDayjs.timezonize(toDate) : rowStartDate
+	logger.debug(`isRowInCurrentDateRange(rowData=${rowData},calendarRange=${calendarRange},activeCalendarView=${activeCalendarView},selectedDate=${selectedDate},selectedDateRange=${selectedDateRange},selectedMonth=${selectedMonth},timezoneDayjs=${timezoneDayjs},number=${number}): rowStartDate → ${rowStartDate}`);
+	logger.debug(`isRowInCurrentDateRange(rowData=${rowData},calendarRange=${calendarRange},activeCalendarView=${activeCalendarView},selectedDate=${selectedDate},selectedDateRange=${selectedDateRange},selectedMonth=${selectedMonth},timezoneDayjs=${timezoneDayjs},number=${number}): rowEndDate → ${rowEndDate}`);
 
     let viewStartDate: dayjs.Dayjs
     let viewEndDate: dayjs.Dayjs
@@ -132,6 +139,7 @@ const isRowInCurrentDateRange = (
     }
   }
 
+logger.debug(`<<< Exiting isRowInCurrentDateRange(rowData=${rowData},calendarRange=${calendarRange},activeCalendarView=${activeCalendarView},selectedDate=${selectedDate},selectedDateRange=${selectedDateRange},selectedMonth=${selectedMonth},timezoneDayjs=${timezoneDayjs},number=${number})`);
   return false
 }
 
@@ -155,6 +163,7 @@ const isRowMatchingSidebarFilter = (
   // Window descriptor for the custom timescale (see isRowInCurrentDateRange).
   customConfig?: { isDayAnchored: boolean; spanDays: number },
 ): boolean => {
+logger.debug(`>>> Entering isRowMatchingSidebarFilter(rowData=${rowData},sideBarFilterOption=${sideBarFilterOption},calendarRange=${calendarRange},selectedDate=${selectedDate},selectedDateRange=${selectedDateRange},selectedMonth=${selectedMonth},selectedTime=${selectedTime},timezoneDayjs=${timezoneDayjs},number=${number})`);
   if (!calendarRange?.length) return false
 
   // Apply the same logic as sideBarFilter computed property
@@ -241,6 +250,7 @@ const isRowMatchingSidebarFilter = (
     }
 
     default:
+	logger.debug(`<<< Exiting isRowMatchingSidebarFilter(rowData=${rowData},sideBarFilterOption=${sideBarFilterOption},calendarRange=${calendarRange},selectedDate=${selectedDate},selectedDateRange=${selectedDateRange},selectedMonth=${selectedMonth},selectedTime=${selectedTime},timezoneDayjs=${timezoneDayjs},number=${number})`);
       return false
   }
 }
@@ -250,6 +260,8 @@ const isRowMatchingSidebarFilter = (
 // times) read this so their labels follow the field's Time format setting
 // instead of being hard-wired to 12h.
 const is12hrTimeColumn = (col?: ColumnType | null): boolean => {
+logger.debug(`>>> Entering is12hrTimeColumn(col=${col})`);
+logger.debug(`<<< Exiting is12hrTimeColumn(col=${col})`);
   return !!parseProp(col?.meta)?.is12hrFormat
 }
 

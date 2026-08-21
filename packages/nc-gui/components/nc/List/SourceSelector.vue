@@ -94,6 +94,7 @@ onMounted(() => {
 })
 
 const onUpdateValue = (value: string) => {
+console.debug(`>>> Entering onUpdateValue(value=${value})`);
   sourceId.value = value
 }
 

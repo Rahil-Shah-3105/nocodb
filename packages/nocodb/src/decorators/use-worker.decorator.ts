@@ -11,6 +11,8 @@ const logger = new Logger('UseWorker');
 
 export function UseWorker(): MethodDecorator {
   const injectJobsService = Inject('JobsService');
+logger.debug(`UseWorker(): injectJobsService → ${injectJobsService}`);
+logger.debug('>>> Entering UseWorker()');
 
   return (target, key, descriptor: PropertyDescriptor) => {
     if (!PubSubRedis.available) return descriptor;
@@ -23,12 +25,16 @@ export function UseWorker(): MethodDecorator {
     const method = key.toString();
 
     descriptor.value = async function (...args: any[]) {
+	logger.debug(`>>> Entering function(args=${args})`);
       const serializedArgs = serializeWorkerArgs(args, method, service);
 
+	logger.debug(`function(args=${args}): serializedArgs → ${serializedArgs}`);
       const jobService: IJobsService = this.jobsService;
 
       const jobId = `job${nanoidv2()}`;
+	logger.debug(`function(args=${args}): jobId → ${jobId}`);
 
+	logger.debug(`<<< Exiting function(args=${args})`);
       return await new Promise((resolve, reject) => {
         PubSubRedis.subscribe<{
           success: boolean;
@@ -66,6 +72,7 @@ export function UseWorker(): MethodDecorator {
       });
     };
 
+	logger.debug('<<< Exiting UseWorker()');
     return descriptor;
   };
 }

@@ -20,6 +20,7 @@ const filteredIcons = computed(() => {
 })
 
 const copyIconName = async (iconName: string) => {
+console.debug(`>>> Entering copyIconName(iconName=${iconName})`);
   try {
     await navigator.clipboard.writeText(iconName)
     copiedIcon.value = iconName
@@ -29,10 +30,13 @@ const copyIconName = async (iconName: string) => {
   } catch (err) {
     console.error('Failed to copy:', err)
   }
+console.debug(`<<< Exiting copyIconName(iconName=${iconName})`);
 }
 
 // Get icon component
 const getIconComponent = (iconName: string) => {
+console.debug(`>>> Entering getIconComponent(iconName=${iconName})`);
+console.debug(`<<< Exiting getIconComponent(iconName=${iconName})`);
   return iconMap[iconName as keyof typeof iconMap]
 }
 </script>

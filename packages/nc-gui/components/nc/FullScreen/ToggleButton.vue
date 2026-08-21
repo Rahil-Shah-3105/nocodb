@@ -36,6 +36,7 @@ watch(isFullScreen, async (newValue, _oldValue, onCleanup) => {
 })
 
 const toggleFullScreenState = () => {
+console.debug('>>> Entering toggleFullScreenState()');
   // If it is inside iframe then open in new tab
   if (ncIsIframe()) {
     window.open(window.location.href, '_blank')
@@ -47,6 +48,7 @@ const toggleFullScreenState = () => {
   }
 
   _toggleFullScreenState()
+console.debug('<<< Exiting toggleFullScreenState()');
 }
 
 /**

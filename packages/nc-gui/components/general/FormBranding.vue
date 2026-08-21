@@ -5,12 +5,14 @@ const { isWhiteLabelled, faviconUrl, productName, config } = useBranding()
 // (if any) instead of nocodb.com — most on-prem deployments will leave this
 // blank and the wordmark becomes a static decoration.
 const onClick = () => {
+console.debug('>>> Entering onClick()');
   if (isWhiteLabelled.value) {
     const url = config.value?.email?.footerUrl
     if (url) openLink(url)
     return
   }
   openLink('https://www.nocodb.com')
+console.debug('<<< Exiting onClick()');
 }
 </script>
 

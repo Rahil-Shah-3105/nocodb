@@ -1,3 +1,4 @@
+const logger = NcDebug.initLogger()
 import { type BoolType, SSLUsage } from 'nocodb-sdk'
 import { ClientType } from '~/lib/enums'
 
@@ -218,11 +219,13 @@ const sampleConnectionData: { [key in ConnectionClientType]: DefaultConnection }
 }
 
 export const getDefaultConnectionConfig = (client: ClientType): ProjectCreateForm['dataSource'] => {
+logger.debug(`>>> Entering getDefaultConnectionConfig(client=${client})`);
   return {
     client,
     connection: sampleConnectionData[client],
     searchPath: client === ClientType.PG ? ['public'] : client === ClientType.MSSQL ? ['dbo'] : undefined,
   }
+logger.debug(`<<< Exiting getDefaultConnectionConfig(client=${client})`);
 }
 
 enum CertTypes {
@@ -264,6 +267,7 @@ const errorHandlers = [
 ]
 
 function generateConfigFix(e: any) {
+logger.debug(`>>> Entering generateConfigFix(e=${e})`);
   for (const handler of errorHandlers) {
     const errorMessage = e?.response?.data?.msg
     const errorCode = e?.response?.data?.sql_code
@@ -274,10 +278,12 @@ function generateConfigFix(e: any) {
       errorMessage && handler.messages.some((msg) => errorMessage?.toLowerCase()?.includes?.(msg?.toLowerCase()))
     const codeMatches = errorCode && handler.codes.includes(errorCode)
 
+	logger.debug(`generateConfigFix(e=${e}): codeMatches → ${codeMatches}`);
     if (messageMatches || codeMatches) {
       return handler.action
     }
   }
+logger.debug(`<<< Exiting generateConfigFix(e=${e})`);
 }
 
 export {

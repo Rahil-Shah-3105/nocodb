@@ -39,10 +39,13 @@ onBeforeUnmount(() => {
 })
 
 const handleError = async () => {
+console.debug('>>> Entering handleError()');
   const isURLExp = await isURLExpired(props.src?.[0])
   if (isURLExp.isExpired) {
+	console.debug(`handleError(): isURLExp → ${isURLExp}`);
     emit('error')
   }
+console.debug('<<< Exiting handleError()');
 }
 </script>
 

@@ -115,10 +115,12 @@ const categoryGroupOrder = computed(() => {
 })
 
 const handleSelect = (option: NcListItemType) => {
+console.debug(`>>> Entering handleSelect(option=${option})`);
   if (option?.integration) {
     addIntegration(option.integration)
     isOpen.value = false
   }
+console.debug(`<<< Exiting handleSelect(option=${option})`);
 }
 </script>
 

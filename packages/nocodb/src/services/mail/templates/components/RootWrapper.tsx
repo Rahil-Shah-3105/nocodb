@@ -2,13 +2,16 @@ import { Font, Tailwind } from '@react-email/components';
 import * as React from 'react';
 import tinycolor from 'tinycolor2';
 import type { WhiteLabelConfig } from 'nocodb-sdk';
+const logger = new Logger('CacheMgr');
 
 // CTA buttons use `bg-brand-500`; when white-labelled, swap the 500 shade for
 // the configured brand colour (falls back to NocoDB blue otherwise). Only 500
 // is overridden — it's the only brand shade the email templates use.
 const resolveBrand500 = (branding?: WhiteLabelConfig | null): string => {
+logger.debug(`>>> Entering resolveBrand500(branding=${branding})`);
   const seed = branding?.enabled ? branding.brandColor : null;
   const c = seed ? tinycolor(seed) : null;
+logger.debug(`resolveBrand500(branding=${branding}): c → ${c}`);
   return c && c.isValid() ? c.toHexString().toUpperCase() : '#3366FF';
 };
 
@@ -19,6 +22,8 @@ export const RootWrapper = ({
   children: React.ReactNode;
   branding?: WhiteLabelConfig | null;
 }) => {
+logger.debug(`>>> Entering RootWrapper(children=${children},branding=${branding})`);
+logger.debug(`<<< Exiting RootWrapper(children=${children},branding=${branding})`);
   return (
     <Tailwind
       config={{

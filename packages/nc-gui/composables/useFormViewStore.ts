@@ -3,6 +3,7 @@ import type { RuleObject } from 'ant-design-vue/es/form'
 import type { ColumnType, FilterType, FormType, TableType, ViewType } from 'nocodb-sdk'
 import { RelationTypes, UITypes, groupFormColumnsByRow, isLinksOrLTAR } from 'nocodb-sdk'
 import type { ValidateInfo } from 'ant-design-vue/es/form/useForm'
+const logger = NcDebug.initLogger()
 
 const useForm = Form.useForm
 
@@ -152,6 +153,7 @@ const [useProvideFormViewStore, useFormViewStore] = useInjectionState(
     const { validate, validateInfos, clearValidate } = useForm(fieldMappingFormState, validators)
 
     const validateActiveField = async (col: ColumnType) => {
+	logger.debug(`>>> Entering validateActiveField(col=${col})`);
       if (!col.title) return
 
       if (fieldMappings.value[col.title] === undefined) {
@@ -162,6 +164,7 @@ const [useProvideFormViewStore, useFormViewStore] = useInjectionState(
       try {
         await validate(fieldMappings.value[col.title])
       } catch {}
+	logger.error(`Exception in validateActiveField(col=${col}): (no error binding)`);
     }
 
     const isValidRedirectUrl = (): ValidateInfo => {
@@ -217,6 +220,7 @@ const [useProvideFormViewStore, useFormViewStore] = useInjectionState(
      * Throws on API failure so callers can roll back optimistic UI state.
      */
     async function bulkUpdateColumns(updates: Array<{ id: string; row_id?: string | null; order?: number }>) {
+	logger.debug(`>>> Entering bulkUpdateColumns(updates=${updates})`);
       if (!isEditable || !updates.length || !viewMeta.value?.id) return
 
       await $api.internal.postOperation(
@@ -225,9 +229,11 @@ const [useProvideFormViewStore, useFormViewStore] = useInjectionState(
         { operation: 'formColumnBulkUpdate', viewId: viewMeta.value.id },
         { updates },
       )
+	logger.debug(`<<< Exiting bulkUpdateColumns(updates=${updates})`);
     }
 
     function isRequired(_columnObj: Record<string, any>, required = false) {
+	logger.debug(`>>> Entering isRequired(_columnObj=${_columnObj},required=${required})`);
       let columnObj = _columnObj
       if (isLinksOrLTAR(columnObj.uidt) && columnObj.colOptions && columnObj.colOptions.type === RelationTypes.BELONGS_TO) {
         columnObj = (_meta?.value?.columns || []).find(
@@ -235,10 +241,12 @@ const [useProvideFormViewStore, useFormViewStore] = useInjectionState(
         ) as Record<string, any>
       }
 
+	logger.debug(`<<< Exiting isRequired(_columnObj=${_columnObj},required=${required})`);
       return required || (columnObj && columnObj.rqd && !columnObj.cdf)
     }
 
     const loadAllviewFilters = async () => {
+	logger.debug('>>> Entering loadAllviewFilters()');
       if (!viewMeta.value?.id) return
       try {
         const formViewFilters =
@@ -254,16 +262,21 @@ const [useProvideFormViewStore, useFormViewStore] = useInjectionState(
 
         const formFilter = new FormFilters({ data: formViewFilters, baseId: viewMeta.value.base_id })
 
+		logger.debug(`loadAllviewFilters(): formFilter → ${formFilter}`);
         const allFilters = formFilter.getNestedGroupedFilters()
 
+		logger.debug(`loadAllviewFilters(): allFilters → ${allFilters}`);
         allViewFilters.value = { ...allFilters }
       } catch (e: any) {
         console.error('Error loading view filters:', e)
       }
+		logger.debug('<<< Exiting loadAllviewFilters()');
     }
 
     async function checkFieldVisibility() {
+	logger.debug('>>> Entering checkFieldVisibility()');
       await fieldVisibilityValidator.value.validateVisibility()
+	logger.debug('<<< Exiting checkFieldVisibility()');
     }
 
     return {
@@ -297,8 +310,10 @@ const [useProvideFormViewStore, useFormViewStore] = useInjectionState(
 export { useProvideFormViewStore }
 
 export function useFormViewStoreOrThrow() {
+logger.debug('>>> Entering useFormViewStoreOrThrow()');
   const sharedFormStore = useFormViewStore()
 
+logger.debug(`useFormViewStoreOrThrow(): sharedFormStore → ${sharedFormStore}`);
   if (sharedFormStore == null) throw new Error('Please call `useProvideFormViewStore` on the appropriate parent component')
 
   return sharedFormStore

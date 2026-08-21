@@ -6,6 +6,7 @@ import { MarkerType, Position, isEdge, isNode } from '@vue-flow/core'
 import type { MaybeRef } from '@vueuse/core'
 import { scaleLinear as d3ScaleLinear } from 'd3-scale'
 import tinycolor from 'tinycolor2'
+const logger = NcDebug.initLogger()
 
 export interface ERDConfig {
   showPkAndFk: boolean
@@ -61,10 +62,13 @@ interface Relation {
  * @param props
  */
 export function useErdElements(tables: MaybeRef<TableType[]>, props: MaybeRef<ERDConfig>) {
+logger.debug(`>>> Entering useErdElements(tables=${tables},props=${props})`);
   const elements = ref<Elements<NodeData | EdgeData>>([])
 
+logger.debug(`useErdElements(tables=${tables},props=${props}): elements → ${elements}`);
   const colorScale = d3ScaleLinear<string>().domain([0, 2]).range([themeV3Colors.brand['500'], themeV3Colors.pink['500']])
 
+logger.debug(`useErdElements(tables=${tables},props=${props}): colorScale → ${colorScale}`);
   const dagreGraph = new dagre.graphlib.Graph()
   dagreGraph.setDefaultEdgeLabel(() => ({}))
   dagreGraph.setGraph({
@@ -79,11 +83,15 @@ export function useErdElements(tables: MaybeRef<TableType[]>, props: MaybeRef<ER
   const erdTables = computed(() => unref(tables))
   const config = computed(() => unref(props))
 
+logger.debug(`useErdElements(tables=${tables},props=${props}): erdTables → ${erdTables}`);
+logger.debug(`useErdElements(tables=${tables},props=${props}): config → ${config}`);
   const nodeWidth = 300
   const nodeHeight = computed(() => (config.value.showViews && config.value.showAllColumns ? 50 : 40))
 
   const relations = computed(() =>
     erdTables.value.reduce((acc, table) => {
+	logger.debug(`useErdElements(tables=${tables},props=${props}): nodeHeight → ${nodeHeight}`);
+	logger.debug(`useErdElements(tables=${tables},props=${props}): relations → ${relations}`);
       const meta = metasWithIdAsKey.value[table.id!]
       const columns = meta?.columns?.filter((column: ColumnType) => isLinksOrLTAR(column) && column.system !== 1) || []
 
@@ -150,8 +158,10 @@ export function useErdElements(tables: MaybeRef<TableType[]>, props: MaybeRef<ER
   )
 
   function edgeLabel({ type, source, target, modelId, sourceColumnId, targetColumnId }: Relation) {
+	logger.debug(`>>> Entering edgeLabel(type=${type},source=${source},target=${target},modelId=${modelId},sourceColumnId=${sourceColumnId},targetColumnId=${targetColumnId})`);
     let typeLabel = ''
 
+	logger.debug(`edgeLabel(type=${type},source=${source},target=${target},modelId=${modelId},sourceColumnId=${sourceColumnId},targetColumnId=${targetColumnId}): typeLabel → ${typeLabel}`);
     if (type === RelationTypes.HAS_MANY) typeLabel = 'has many'
     else if (type === RelationTypes.MANY_TO_MANY) typeLabel = 'many to many'
     else if (type === RelationTypes.ONE_TO_ONE) typeLabel = 'one to one'
@@ -163,6 +173,8 @@ export function useErdElements(tables: MaybeRef<TableType[]>, props: MaybeRef<ER
     const parentCol = metasWithIdAsKey.value[source]?.columns?.find((col) => col.id === sourceColumnId)
     const childCol = metasWithIdAsKey.value[target]?.columns?.find((col) => col.id === targetColumnId)
 
+	logger.debug(`edgeLabel(type=${type},source=${source},target=${target},modelId=${modelId},sourceColumnId=${sourceColumnId},targetColumnId=${targetColumnId}): parentCol → ${parentCol}`);
+	logger.debug(`edgeLabel(type=${type},source=${source},target=${target},modelId=${modelId},sourceColumnId=${sourceColumnId},targetColumnId=${targetColumnId}): childCol → ${childCol}`);
     if (!parentCol || !childCol) return ['', '']
 
     if (type === RelationTypes.MANY_TO_MANY) {
@@ -186,6 +198,7 @@ export function useErdElements(tables: MaybeRef<TableType[]>, props: MaybeRef<ER
 
     if (!sourceMeta || !targetMeta) return ['', '']
 
+	logger.debug(`<<< Exiting edgeLabel(type=${type},source=${source},target=${target},modelId=${modelId},sourceColumnId=${sourceColumnId},targetColumnId=${targetColumnId})`);
     return [
       // detailed edge label
       `[${sourceMeta.title}] ${parentCol.title} - ${typeLabel} - ${childCol.title} [${targetMeta.title}]`,
@@ -195,6 +208,8 @@ export function useErdElements(tables: MaybeRef<TableType[]>, props: MaybeRef<ER
   }
 
   function createNodes() {
+	logger.debug('>>> Entering createNodes()');
+	logger.debug('<<< Exiting createNodes()');
     return erdTables.value.reduce<Node<NodeData>[]>((acc, table) => {
       if (!table.id) return acc
 
@@ -230,6 +245,8 @@ export function useErdElements(tables: MaybeRef<TableType[]>, props: MaybeRef<ER
   }
 
   function createEdges() {
+	logger.debug('>>> Entering createEdges()');
+	logger.debug('<<< Exiting createEdges()');
     return relations.value.reduce<Edge<EdgeData>[]>((acc, rel) => {
       const { source, target, type, sourceColumnId, targetColumnId } = rel
 
@@ -265,6 +282,8 @@ export function useErdElements(tables: MaybeRef<TableType[]>, props: MaybeRef<ER
   const boxShadow = (_skeleton: boolean, _color: string) => ({})
 
   const layout = async (skeleton = false): Promise<void> => {
+	logger.debug(`>>> Entering layout(skeleton=${skeleton})`);
+	logger.debug(`<<< Exiting layout(skeleton=${skeleton})`);
     return new Promise((resolve) => {
       elements.value = [...createNodes(), ...createEdges()] as Elements<NodeData | EdgeData>
 
@@ -322,7 +341,9 @@ export function useErdElements(tables: MaybeRef<TableType[]>, props: MaybeRef<ER
           const nodeWithPosition = dagreGraph.node(el.id)
 
           el.targetPosition = Position.Left
+		logger.debug(`layout(skeleton=${skeleton}): el.targetPosition → ${el.targetPosition}`);
           el.sourcePosition = Position.Right
+		logger.debug(`layout(skeleton=${skeleton}): el.sourcePosition → ${el.sourcePosition}`);
           // Apply center offset to position nodes around the origin
           el.position = {
             x: nodeWithPosition.x + centerOffsetX,
@@ -330,6 +351,7 @@ export function useErdElements(tables: MaybeRef<TableType[]>, props: MaybeRef<ER
           }
           el.class = [erdNodeClassNames.node].join(' ')
           el.data.color = color
+		logger.debug(`layout(skeleton=${skeleton}): el.position → ${el.position}`);
 
           el.style = (n) => {
             if (n.selected) {
@@ -357,4 +379,5 @@ export function useErdElements(tables: MaybeRef<TableType[]>, props: MaybeRef<ER
     elements,
     layout,
   }
+logger.debug(`<<< Exiting useErdElements(tables=${tables},props=${props})`);
 }

@@ -1,6 +1,7 @@
 import type { ColumnType, LinkToAnotherRecordType, TableType } from 'nocodb-sdk'
 import { UITypes, getFirstNonPersonalView, isSystemColumn } from 'nocodb-sdk'
 import type { SidebarTableNode } from '~/lib/types'
+const logger = NcDebug.initLogger()
 import { generateUniqueTitle as generateTitle } from '#imports'
 
 export function useTableNew(param: {
@@ -47,10 +48,12 @@ export function useTableNew(param: {
   const base = computed(() => bases.value.get(param.baseId))
 
   const openTable = async (table: SidebarTableNode, cmdOrCtrl = false, navigate = true) => {
+	logger.debug(`>>> Entering openTable(table=${table},cmdOrCtrl=${cmdOrCtrl},navigate=${navigate})`);
     if (!table.base_id) return
 
     let base = bases.value.get(table.base_id)
     if (!base) {
+	logger.debug(`openTable(table=${table},cmdOrCtrl=${cmdOrCtrl},navigate=${navigate}): base → ${base}`);
       await basesStore.loadProject(table.base_id)
       await loadProjectTables(table.base_id)
 
@@ -59,6 +62,7 @@ export function useTableNew(param: {
     }
 
     let workspaceIdOrType = workspaceId.value ?? 'nc'
+	logger.debug(`openTable(table=${table},cmdOrCtrl=${cmdOrCtrl},navigate=${navigate}): workspaceIdOrType → ${workspaceIdOrType}`);
 
     if (['nc', 'base'].includes(route.value.params.typeOrId as string)) {
       workspaceIdOrType = route.value.params.typeOrId as string
@@ -71,6 +75,7 @@ export function useTableNew(param: {
     }
 
     const navigateToTable = async () => {
+	logger.debug('>>> Entering navigateToTable()');
       if (navigate && openedViewsTab.value === 'view') {
         // TODO: use getFirstNonPersonalView(table?.views ?? [], { includeViewType: ViewTypes.GRID }) so we don't default to a personal or non-grid view
         let defaultView = table?.views?.[0]
@@ -97,6 +102,7 @@ export function useTableNew(param: {
       }
 
       table.isViewsLoading = true
+	logger.debug(`openTable(table=${table},cmdOrCtrl=${cmdOrCtrl},navigate=${navigate}): table.isViewsLoading → ${table.isViewsLoading}`);
 
       try {
         await loadViews({ tableId: table.id as string, baseId: table.base_id as string })
@@ -119,6 +125,7 @@ export function useTableNew(param: {
                 : undefined,
             )
           }
+		logger.debug(`openTable(table=${table},cmdOrCtrl=${cmdOrCtrl},navigate=${navigate}): table.isMetaLoading → ${table.isMetaLoading}`);
         }
       } catch (e) {
         console.error(e)
@@ -128,6 +135,7 @@ export function useTableNew(param: {
     }
 
     const loadTableMeta = async () => {
+	logger.debug('>>> Entering loadTableMeta()');
       table.isMetaLoading = true
 
       try {
@@ -136,6 +144,7 @@ export function useTableNew(param: {
         console.error(e)
       } finally {
         table.isMetaLoading = false
+		logger.debug('<<< Exiting loadTableMeta()');
       }
     }
     if (cmdOrCtrl) {
@@ -146,6 +155,7 @@ export function useTableNew(param: {
   }
 
   const createTable = async () => {
+	logger.debug('>>> Entering createTable()');
     const { onTableCreate, baseId } = param
 
     if (table.title) {
@@ -154,6 +164,7 @@ export function useTableNew(param: {
 
     let sourceId = unref(param.sourceId)
 
+	logger.debug(`createTable(): sourceId → ${sourceId}`);
     if (!(baseId in bases.value)) {
       await basesStore.loadProject(baseId)
     }
@@ -166,6 +177,8 @@ export function useTableNew(param: {
     const sqlUi = await basesStore.getSqlUi(baseId, sourceId)
     const source = bases.value.get(baseId)?.sources?.find((s) => s.id === sourceId)
 
+	logger.debug(`createTable(): sqlUi → ${sqlUi}`);
+	logger.debug(`createTable(): source → ${source}`);
     if (!sqlUi) return
     const columns = sqlUi
       ?.getNewTableColumns()
@@ -183,6 +196,7 @@ export function useTableNew(param: {
 
         if (source.inflection_column !== 'camelize') {
           column.title = column.column_name
+		logger.debug(`createTable(): column.title → ${column.title}`);
         }
 
         return column
@@ -199,8 +213,10 @@ export function useTableNew(param: {
 
       await openTable(tableMeta)
     } catch (e: any) {
+	logger.error('Exception in createTable():', (e as Error).message, e);
       message.error(await extractSdkResponseErrorMsg(e))
     }
+	logger.debug('<<< Exiting createTable()');
   }
 
   watch(
@@ -211,7 +227,9 @@ export function useTableNew(param: {
   )
 
   const generateUniqueTitle = () => {
+	logger.debug('>>> Entering generateUniqueTitle()');
     table.title = generateTitle(t('objects.table'), tables.value, 'title')
+	logger.debug('<<< Exiting generateUniqueTitle()');
   }
 
   const deleteTable = (table: TableType) => {
@@ -225,10 +243,13 @@ export function useTableNew(param: {
       cancelText: t('general.no'),
       width: 450,
       async onOk() {
+		logger.debug('>>> Entering onOk()');
         try {
           const meta = (await getMeta(table.base_id as string, table.id as string, true)) as TableType
+		logger.debug(`onOk(): meta → ${meta}`);
           const relationColumns = meta?.columns?.filter((c) => c.uidt === UITypes.LinkToAnotherRecord && !isSystemColumn(c))
 
+		logger.debug(`onOk(): relationColumns → ${relationColumns}`);
           if (relationColumns?.length && !isXcdbBase(table.source_id)) {
             const refColMsgs = await Promise.all(
               relationColumns.map(async (c, i) => {
@@ -273,8 +294,10 @@ export function useTableNew(param: {
             await openTable(tables.value[0])
           }
         } catch (e: any) {
+		logger.error('Exception in onOk():', (e as Error).message, e);
           message.error(await extractSdkResponseErrorMsg(e))
         }
+		logger.debug('<<< Exiting onOk()');
       },
     })
   }

@@ -25,6 +25,7 @@ import type {
   UpdatePayload,
 } from 'nocodb-sdk';
 import type { Request } from 'express';
+const logger = new Logger('CacheMgr');
 import { Column, Hook } from '~/models';
 import { Model, View } from '~/models';
 import { extractProps } from '~/helpers/extractProps';
@@ -67,6 +68,7 @@ export const removeBlankPropsAndMask = (
   includeNull = false,
   includeBlanks = false,
 ) => {
+logger.debug(`>>> Entering removeBlankPropsAndMask(obj=${obj},_excludedProps=${_excludedProps},includeNull=${includeNull},includeBlanks=${includeBlanks})`);
   const excludedProps = [
     ..._excludedProps,
     'created_at',
@@ -81,6 +83,7 @@ export const removeBlankPropsAndMask = (
 
   return fromEntries(
     Object.entries(obj).filter(([key, value]) => {
+	logger.debug(`<<< Exiting removeBlankPropsAndMask(obj=${obj},_excludedProps=${_excludedProps},includeNull=${includeNull},includeBlanks=${includeBlanks})`);
       if (
         ncIsObject(value) &&
         Object.keys(value).length === 1 &&
@@ -120,8 +123,10 @@ const systemColumns = [
  * @returns An object containing properties from the previous object with keys matching those in the new object.
  */
 export const extractPropsFromPrev = (prev, next) => {
+logger.debug(`>>> Entering extractPropsFromPrev(prev=${prev},next=${next})`);
   if (!prev || !next) return next;
 
+logger.debug(`<<< Exiting extractPropsFromPrev(prev=${prev},next=${next})`);
   return fromEntries(Object.entries(next).map(([key]) => [key, prev[key]]));
 };
 
@@ -235,6 +240,7 @@ export async function generateAuditV1Payload<T = any>(
  * @returns An object containing extracted column metadata and options.
  */
 const extractReqPropsFromColOpt = (colOptions: ColumnType['colOptions']) => {
+logger.debug(`>>> Entering extractReqPropsFromColOpt(colOptions=${colOptions})`);
   if (!colOptions) return undefined;
 
   if (Array.isArray(colOptions))
@@ -260,6 +266,7 @@ const extractReqPropsFromColOpt = (colOptions: ColumnType['colOptions']) => {
     ) {
       acc[key] = colOptions[key];
     }
+logger.debug(`<<< Exiting extractReqPropsFromColOpt(colOptions=${colOptions})`);
     return acc;
   }, {});
 };
@@ -274,6 +281,7 @@ const extractReqPropsFromColOpt = (colOptions: ColumnType['colOptions']) => {
  * @returns An object containing extracted metadata and formatted column options.
  */
 export const extractColMetaForAudit = (column: ColumnType, datas?: any[]) => {
+logger.debug(`>>> Entering extractColMetaForAudit(column=${column},datas=${datas})`);
   const colOptions = column.colOptions as SelectOptionsType;
   switch (
     column.uidt ||
@@ -304,6 +312,7 @@ export const extractColMetaForAudit = (column: ColumnType, datas?: any[]) => {
   }
 
   // extract meta and other info from colOptions
+logger.debug(`<<< Exiting extractColMetaForAudit(column=${column},datas=${datas})`);
   return column
     ? columnBuilder().build({
         ...column,
@@ -367,6 +376,7 @@ export const extractRefColumnIfFound = async ({
     };
   }
 
+const _start_extractRefColumnIfFound = Date.now();
   if (column.uidt === UITypes.Lookup) {
     const linkField = columns.find(
       (c) =>
@@ -507,6 +517,7 @@ export const extractViewRelatedProps = async ({
   view: any;
   context: NcContext;
 }) => {
+logger.debug(`>>> Entering extractViewRelatedProps(view=${view},context=${context})`);
   if (!view) return {};
 
   const result: Record<string, any> = { ...view };
@@ -525,10 +536,14 @@ export const extractViewRelatedProps = async ({
       colId: view.fk_cover_image_col_id,
     });
     result.cover_image_field_id = coverImageCol?.id;
+	const _start_extractViewRelatedProps = Date.now();
+	logger.info(`extractViewRelatedProps(view=${view}, context=${context}): API call took ${Date.now() - _start_extractViewRelatedProps} ms`);
+	logger.debug(`extractViewRelatedProps(view=${view},context=${context}): result.cover_image_field_id → ${result.cover_image_field_id}`);
     result.cover_image_field_title = coverImageCol?.title;
     result.fk_cover_image_col_id = undefined;
   }
 
+logger.debug(`extractViewRelatedProps(view=${view},context=${context}): result.cover_image_field_title → ${result.cover_image_field_title}`);
   // extract group by column id and title
   if (
     (
@@ -538,11 +553,15 @@ export const extractViewRelatedProps = async ({
     ).fk_grp_col_id
   ) {
     const groupByCol = await Column.get(context, { colId: view.fk_grp_col_id });
+	logger.debug(`extractViewRelatedProps(view=${view},context=${context}): groupByCol → ${groupByCol}`);
     result.group_by_field_id = groupByCol?.id;
     result.group_by_field_title = groupByCol?.title;
+	logger.debug(`extractViewRelatedProps(view=${view},context=${context}): result.group_by_field_id → ${result.group_by_field_id}`);
+	logger.debug(`extractViewRelatedProps(view=${view},context=${context}): result.group_by_field_title → ${result.group_by_field_title}`);
     result.fk_grp_col_id = undefined;
   }
 
+logger.debug(`extractViewRelatedProps(view=${view},context=${context}): result.fk_grp_col_id → ${result.fk_grp_col_id}`);
   // extract calendar group by column id and title
   if (
     (
@@ -558,6 +577,7 @@ export const extractViewRelatedProps = async ({
   ) {
     const model = await Model.get(context, view.fk_model_id);
     const columns = model ? await model.getColumns(context) : null;
+	logger.debug(`extractViewRelatedProps(view=${view},context=${context}): columns → ${columns}`);
     if (columns) {
       result.calendar_range = view.calendar_range.map(
         (range: { fk_from_column_id: string; fk_to_column_id: string }) => {
@@ -582,7 +602,10 @@ export const extractViewRelatedProps = async ({
       colId: (view as { fk_prefix_column_id: string }).fk_prefix_column_id,
     });
     result.prefix_field_id = prefixCol?.id;
+	logger.debug(`extractViewRelatedProps(view=${view},context=${context}): result.prefix_field_id → ${result.prefix_field_id}`);
+	logger.debug(`extractViewRelatedProps(view=${view},context=${context}): result.fk_prefix_column_id → ${result.fk_prefix_column_id}`);
     result.prefix_field_title = prefixCol?.title;
+	logger.debug(`extractViewRelatedProps(view=${view},context=${context}): result.prefix_field_title → ${result.prefix_field_title}`);
     result.fk_prefix_column_id = undefined;
   }
 
@@ -607,7 +630,9 @@ export const extractViewRelatedProps = async ({
           if (level.fk_model_id) {
             const model = await Model.get(context, level.fk_model_id);
             levelResult.model_id = model?.id;
+			logger.debug(`extractViewRelatedProps(view=${view},context=${context}): levelResult.model_id → ${levelResult.model_id}`);
             levelResult.model_title = model?.title;
+			logger.debug(`extractViewRelatedProps(view=${view},context=${context}): levelResult.model_title → ${levelResult.model_title}`);
           }
 
           if (level.fk_link_column_id) {
@@ -615,7 +640,9 @@ export const extractViewRelatedProps = async ({
               colId: level.fk_link_column_id,
             });
             levelResult.link_field_id = col?.id;
+			logger.debug(`extractViewRelatedProps(view=${view},context=${context}): levelResult.link_field_id → ${levelResult.link_field_id}`);
             levelResult.link_field_title = col?.title;
+			logger.debug(`extractViewRelatedProps(view=${view},context=${context}): levelResult.link_field_title → ${levelResult.link_field_title}`);
           }
 
           if (level.fk_self_link_column_id) {
@@ -623,9 +650,12 @@ export const extractViewRelatedProps = async ({
               colId: level.fk_self_link_column_id,
             });
             levelResult.self_link_field_id = col?.id;
+			logger.debug(`extractViewRelatedProps(view=${view},context=${context}): levelResult.self_link_field_id → ${levelResult.self_link_field_id}`);
             levelResult.self_link_field_title = col?.title;
+			logger.debug(`extractViewRelatedProps(view=${view},context=${context}): levelResult.self_link_field_title → ${levelResult.self_link_field_title}`);
           }
 
+logger.debug(`<<< Exiting extractViewRelatedProps(view=${view},context=${context})`);
           return levelResult;
         },
       ),
@@ -695,6 +725,8 @@ const propsAlias = {
  * @returns A new object with property names replaced by their aliases if defined.
  */
 export const mapAlias = (payload: any) => {
+logger.debug(`>>> Entering mapAlias(payload=${payload})`);
+logger.debug(`<<< Exiting mapAlias(payload=${payload})`);
   return fromEntries(
     Object.entries(payload).map(([key, val]) => {
       return [key in propsAlias ? propsAlias[key] : key, val];
@@ -745,6 +777,7 @@ export const populateUpdatePayloadDiff = ({
   keepUnderModified?: boolean;
   keepNested?: boolean;
 }): UpdatePayload | UpdateDestructedPayload | false => {
+logger.debug('>>> Entering populateUpdatePayloadDiff()');
   if (parseMeta)
     parseMetaIfFound({ payloads: [next, prev], metaProps: metaProps });
 
@@ -766,6 +799,7 @@ export const populateUpdatePayloadDiff = ({
     next = fromEntries(
       Object.entries(next).map(([key, val]) => {
         if (key in aliasMap) {
+		logger.debug(`populateUpdatePayloadDiff(): mappedProps → ${mappedProps}`);
           mappedProps.add(aliasMap[key]);
           return [aliasMap[key], val];
         } else if (mappedProps.has(key)) {
@@ -805,6 +839,7 @@ export const populateUpdatePayloadDiff = ({
 
   if (!Object.keys(updatedProps).length) return false;
 
+logger.debug(`populateUpdatePayloadDiff(): updatedProps → ${updatedProps}`);
   let prevState: Record<string, any>;
   if (keepNested) {
     prevState = extractPropsFromPrev(prev, updatedProps);
@@ -814,8 +849,10 @@ export const populateUpdatePayloadDiff = ({
       extractPropsFromPrev(next, updatedProps),
       extractPropsFromPrev(prev, updatedProps),
     ) as Record<string, unknown>;
+	logger.debug(`populateUpdatePayloadDiff(): prevState → ${prevState}`);
   }
 
+logger.debug('<<< Exiting populateUpdatePayloadDiff()');
   return keepUnderModified
     ? {
         modifications: updatedProps,
@@ -917,11 +954,13 @@ export const filterAndMapAliasToColProps = (
   payload: any,
   excludedMetaProps?: string[],
 ) => {
+logger.debug(`>>> Entering filterAndMapAliasToColProps(payload=${payload},excludedMetaProps=${excludedMetaProps})`);
   if (!payload && typeof payload !== 'object') return payload;
 
   return fromEntries(
     Object.entries(payload)
       .filter(([key]) => {
+		logger.debug(`<<< Exiting filterAndMapAliasToColProps(payload=${payload},excludedMetaProps=${excludedMetaProps})`);
         return !ignorePropsInCol.includes(key);
       })
       .map(([key, val]) => {
@@ -1024,6 +1063,7 @@ export const filterAndMapAliasToColProps = (
 };
 
 export function remapWithAlias({ data, columns }) {
+logger.debug('>>> Entering remapWithAlias()');
   const remapped = {};
   for (const [k, v] of Object.entries(data)) {
     const col = columns.find((c) => c.column_name === k || c.title === k);
@@ -1040,8 +1080,10 @@ export function remapWithAlias({ data, columns }) {
  * @param obj The object to transform.
  */
 export const excludeAttachmentProps = (obj: Record<string, unknown>) => {
+logger.debug(`>>> Entering excludeAttachmentProps(obj=${obj})`);
   if (!obj || typeof obj !== 'object') return obj;
 
+logger.debug(`<<< Exiting excludeAttachmentProps(obj=${obj})`);
   return fromEntries(
     Object.entries(obj).filter(([key]) => {
       return !['data', 'signedPath', 'thumbnails', 'signedUrl'].includes(key);
@@ -1060,10 +1102,12 @@ export const extractAttachmentPropsAndFormat = (
   obj: Record<string, unknown>,
   props: string[] = ['banner_image_url', 'logo_url'],
 ) => {
+logger.debug(`>>> Entering extractAttachmentPropsAndFormat(obj=${obj},props=${props})`);
   if (!obj || typeof obj !== 'object') return obj;
 
   return fromEntries(
     Object.entries(obj).map(([key, val]) => {
+	logger.debug(`<<< Exiting extractAttachmentPropsAndFormat(obj=${obj},props=${props})`);
       return [
         key,
         props.includes(key)
@@ -1087,11 +1131,14 @@ export const extractColsMetaForAudit = (
       ) {
         acc[col.title] = extractColMetaForAudit(col, datas) as ColumnMeta;
       }
+	logger.debug(`<<< Exiting extractColsMetaForAudit(columns=${columns},datas=${datas})`);
       return acc;
     }, {} as Record<string, ColumnMeta>);
 };
 
 export const extractExcludedColumnNames = (columns: ColumnType[]) => {
+logger.debug(`>>> Entering extractExcludedColumnNames(columns=${columns})`);
+logger.debug(`<<< Exiting extractExcludedColumnNames(columns=${columns})`);
   return columns.reduce((colNames: string[], col) => {
     if (isSystemColumn(col) || isVirtualCol(col)) {
       colNames.push(col.title);
@@ -1152,6 +1199,7 @@ export const generateUpdateAuditV1Payload = async ({
   data: any;
   req?: NcRequest & Partial<Request>;
 }) => {
+logger.debug(`>>> Entering generateUpdateAuditV1Payload(baseModelSqlV2=${baseModelSqlV2},rowId=${rowId},oldData=${oldData},data=${data},req=${req})`);
   const formattedOldData = formatDataForAudit(
     oldData,
     baseModelSqlV2.model.columns,
@@ -1167,6 +1215,8 @@ export const generateUpdateAuditV1Payload = async ({
     keepNested: true,
   }) as UpdatePayload;
   if (!updateDiff) {
+	logger.debug(`generateUpdateAuditV1Payload(baseModelSqlV2=${baseModelSqlV2},rowId=${rowId},oldData=${oldData},data=${data},req=${req}): formattedData → ${formattedData}`);
+logger.debug(`<<< Exiting generateUpdateAuditV1Payload(baseModelSqlV2=${baseModelSqlV2},rowId=${rowId},oldData=${oldData},data=${data},req=${req})`);
     return undefined;
   }
 

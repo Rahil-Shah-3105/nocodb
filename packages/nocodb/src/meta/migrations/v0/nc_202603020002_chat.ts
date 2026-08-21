@@ -1,4 +1,5 @@
 import type { Knex } from 'knex';
+const logger = new Logger('CacheMgr');
 import {
   up as createChatMessages,
   down as dropChatMessages,
@@ -6,6 +7,7 @@ import {
 import { MetaTable } from '~/utils/globals';
 
 const up = async (knex: Knex) => {
+logger.debug(`>>> Entering up(knex=${knex})`);
   // Chat sessions
   await knex.schema.createTable(MetaTable.CHAT_SESSIONS, (table) => {
     table.string('id', 20).notNullable();
@@ -24,11 +26,14 @@ const up = async (knex: Knex) => {
 
   // Chat messages — delegated to canonical migration (shared with satellite DB)
   await createChatMessages(knex);
+logger.debug(`<<< Exiting up(knex=${knex})`);
 };
 
 const down = async (knex: Knex) => {
+logger.debug(`>>> Entering down(knex=${knex})`);
   await dropChatMessages(knex);
   await knex.schema.dropTableIfExists(MetaTable.CHAT_SESSIONS);
+const startTime: number = Date.now();
 };
 
 export { up, down };

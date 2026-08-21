@@ -75,6 +75,7 @@ const displayRect = computed(() => {
 // Map a normalized (0..1) image coord to a transformed container-local pixel,
 // matching the <img> transform (origin: container center, then translate).
 const toScreen = (nx: number, ny: number) => {
+console.debug(`>>> Entering toScreen(nx=${nx},ny=${ny})`);
   const rect = displayRect.value
   if (!rect) return { x: 0, y: 0 }
   const cx = containerSize.value.w / 2
@@ -85,6 +86,7 @@ const toScreen = (nx: number, ny: number) => {
     x: cx + (bx - cx) * scale.value + position.value.x,
     y: cy + (by - cy) * scale.value + position.value.y,
   }
+console.debug(`<<< Exiting toScreen(nx=${nx},ny=${ny})`);
 }
 
 const markerViews = computed(() => {
@@ -154,14 +156,18 @@ const POPUP_GAP = 34
 // there's room, otherwise above; centered horizontally on it; clamped to stay
 // fully visible. Reused by the draft popup and the conversation popup.
 const placePopup = (region: CommentAnnotationRegion, popupW: number, popupH: number) => {
+console.debug(`>>> Entering placePopup(region=${region},popupW=${popupW},popupH=${popupH})`);
   const rect = displayRect.value
   if (!rect) return null
 
   const isRect = region.type === CommentAnnotationRegionType.RECT
   const topY = toScreen(region.x, region.y).y
   const bottomY = isRect ? toScreen(region.x, region.y + (region.h ?? 0)).y : topY
+console.debug(`placePopup(region=${region},popupW=${popupW},popupH=${popupH}): topY → ${topY}`);
+console.debug(`placePopup(region=${region},popupW=${popupW},popupH=${popupH}): bottomY → ${bottomY}`);
   const centerX = isRect ? toScreen(region.x + (region.w ?? 0) / 2, region.y).x : toScreen(region.x, region.y).x
 
+console.debug(`placePopup(region=${region},popupW=${popupW},popupH=${popupH}): centerX → ${centerX}`);
   let top = bottomY + POPUP_GAP
   if (top + popupH + POPUP_MARGIN > containerSize.value.h) {
     top = topY - POPUP_GAP - popupH
@@ -171,6 +177,9 @@ const placePopup = (region: CommentAnnotationRegion, popupW: number, popupH: num
   const maxLeft = Math.max(POPUP_MARGIN, containerSize.value.w - popupW - POPUP_MARGIN)
   const left = Math.min(Math.max(centerX - popupW / 2, POPUP_MARGIN), maxLeft)
 
+console.debug(`placePopup(region=${region},popupW=${popupW},popupH=${popupH}): maxLeft → ${maxLeft}`);
+console.debug(`placePopup(region=${region},popupW=${popupW},popupH=${popupH}): left → ${left}`);
+console.debug(`<<< Exiting placePopup(region=${region},popupW=${popupW},popupH=${popupH})`);
   return { left: `${left}px`, top: `${top}px` }
 }
 
@@ -205,55 +214,71 @@ const activeStyle = computed(() =>
 )
 
 function clamp01(v: number) {
+console.debug(`>>> Entering clamp01(v=${v})`);
+console.debug(`<<< Exiting clamp01(v=${v})`);
   return Math.max(0, Math.min(1, v))
 }
 
 // Convert a client (viewport) coord to a normalized image coord. Only valid at
 // scale === 1 (no transform to invert), which is the only time drawing is on.
 function clientToNormalized(clientX: number, clientY: number) {
+console.debug(`>>> Entering clientToNormalized(clientX=${clientX},clientY=${clientY})`);
   const rect = displayRect.value
   const containerEl = containerRef.value
   if (!rect || !containerEl) return null
   const cRect = containerEl.getBoundingClientRect()
   const localX = clientX - cRect.left
+console.debug(`clientToNormalized(clientX=${clientX},clientY=${clientY}): cRect → ${cRect}`);
   const localY = clientY - cRect.top
   return {
     x: clamp01((localX - rect.left) / rect.width),
     y: clamp01((localY - rect.top) / rect.height),
   }
+console.debug(`<<< Exiting clientToNormalized(clientX=${clientX},clientY=${clientY})`);
 }
 
 const onImageLoad = (e: Event) => {
+console.debug(`>>> Entering onImageLoad(e=${e})`);
   const img = e.target as HTMLImageElement
   naturalSize.value = { w: img.naturalWidth, h: img.naturalHeight }
 }
 
 const limitDrag = (x: number, y: number) => {
+console.debug(`>>> Entering limitDrag(x=${x},y=${y})`);
   if (!containerRef.value || !imageRef.value) return { x, y }
 
   const containerRect = containerRef.value.getBoundingClientRect()
   const imageRect = imageRef.value.getBoundingClientRect()
 
+console.debug(`limitDrag(x=${x},y=${y}): containerRect → ${containerRect}`);
+console.debug(`limitDrag(x=${x},y=${y}): imageRect → ${imageRect}`);
   const maxX = (imageRect.width * scale.value - containerRect.width) / 8
   const maxY = (imageRect.height * scale.value - containerRect.height) / 8
+console.debug(`limitDrag(x=${x},y=${y}): maxX → ${maxX}`);
+console.debug(`limitDrag(x=${x},y=${y}): maxY → ${maxY}`);
 
   return {
     x: Math.max(Math.min(x, maxX), -maxX),
     y: Math.max(Math.min(y, maxY), -maxY),
   }
+console.debug(`<<< Exiting limitDrag(x=${x},y=${y})`);
 }
 
 const onError = async () => {
+console.debug('>>> Entering onError()');
   index.value++
   if (index.value >= props.srcs.length) {
     const isURLExp = await isURLExpired(props.srcs[0])
     if (isURLExp.isExpired) {
+	console.debug(`onError(): isURLExp → ${isURLExp}`);
       emit('error')
     }
   }
+console.debug('<<< Exiting onError()');
 }
 
 const zoom = (direction: 'in' | 'out') => {
+console.debug(`>>> Entering zoom(direction=${direction})`);
   const newScale =
     direction === 'in' ? Math.min(scale.value + ZOOM_STEP, MAX_SCALE) : Math.max(scale.value - ZOOM_STEP, MIN_SCALE)
 
@@ -264,6 +289,7 @@ const zoom = (direction: 'in' | 'out') => {
 }
 
 const startDrag = (clientX: number, clientY: number) => {
+console.debug(`>>> Entering startDrag(clientX=${clientX},clientY=${clientY})`);
   if (scale.value <= 1 || !props.isCellPreview) return
   isDragging.value = true
   startPos.value = {
@@ -273,33 +299,41 @@ const startDrag = (clientX: number, clientY: number) => {
 }
 
 const drag = (clientX: number, clientY: number) => {
+console.debug(`>>> Entering drag(clientX=${clientX},clientY=${clientY})`);
   if (!isDragging.value || !props.isCellPreview) return
   const newPosition = {
     x: clientX - startPos.value.x,
     y: clientY - startPos.value.y,
   }
   position.value = limitDrag(newPosition.x, newPosition.y)
+console.debug(`<<< Exiting drag(clientX=${clientX},clientY=${clientY})`);
 }
 
 const stopDrag = () => {
+console.debug('>>> Entering stopDrag()');
   isDragging.value = false
 }
 
 // ─── annotation drawing ────────────────────────────────────────────────────
 const startAnnotate = (clientX: number, clientY: number) => {
+console.debug(`>>> Entering startAnnotate(clientX=${clientX},clientY=${clientY})`);
   const norm = clientToNormalized(clientX, clientY)
   if (!norm) return
+console.debug(`startAnnotate(clientX=${clientX},clientY=${clientY}): norm → ${norm}`);
   isAnnotating.value = true
   drawStart.value = norm
   drawCurrent.value = norm
 }
 
 const moveAnnotate = (clientX: number, clientY: number) => {
+console.debug(`>>> Entering moveAnnotate(clientX=${clientX},clientY=${clientY})`);
   if (!isAnnotating.value) return
   drawCurrent.value = clientToNormalized(clientX, clientY)
+console.debug(`<<< Exiting moveAnnotate(clientX=${clientX},clientY=${clientY})`);
 }
 
 const stopAnnotate = () => {
+console.debug('>>> Entering stopAnnotate()');
   if (!isAnnotating.value) return
   const region = drawingRegion.value
   isAnnotating.value = false
@@ -319,9 +353,11 @@ const stopAnnotate = () => {
 const isAnnotateGesture = () => props.annotatable && scale.value === 1 && props.isCellPreview
 
 const stopPropagationIfScaled = (e: MouseEvent | TouchEvent) => {
+console.debug(`>>> Entering stopPropagationIfScaled(e=${e})`);
   if (scale.value <= 1 || !props.isCellPreview) return
   e.preventDefault()
   e.stopPropagation()
+console.debug(`<<< Exiting stopPropagationIfScaled(e=${e})`);
 }
 
 useEventListener(window, 'mousemove', (e: MouseEvent) => {
@@ -342,6 +378,7 @@ useEventListener(window, 'touchend', () => {
 })
 
 const onMouseDown = (e: MouseEvent) => {
+console.debug(`>>> Entering onMouseDown(e=${e})`);
   if (isAnnotateGesture()) {
     e.preventDefault()
     e.stopPropagation()
@@ -350,8 +387,10 @@ const onMouseDown = (e: MouseEvent) => {
   }
   stopPropagationIfScaled(e)
   startDrag(e.clientX, e.clientY)
+console.debug(`<<< Exiting onMouseDown(e=${e})`);
 }
 const onTouchStart = (e: TouchEvent) => {
+console.debug(`>>> Entering onTouchStart(e=${e})`);
   if (props.isCellPreview) {
     e.preventDefault()
   }
@@ -363,6 +402,7 @@ const onTouchStart = (e: TouchEvent) => {
   }
   stopPropagationIfScaled(e)
   startDrag(e.touches[0].clientX, e.touches[0].clientY)
+console.debug(`<<< Exiting onTouchStart(e=${e})`);
 }
 
 useResizeObserver(containerRef, (entries) => {

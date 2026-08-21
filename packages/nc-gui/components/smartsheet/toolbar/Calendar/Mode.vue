@@ -43,16 +43,20 @@ const isDraftCountValid = computed(() => {
 })
 
 const setActiveCalendarMode = (mode: 'day' | '3day' | 'week' | '2week' | 'month' | '6week' | 'year', event: MouseEvent) => {
+console.debug(`>>> Entering setActiveCalendarMode(mode=${mode},event=${event})`);
   changeCalendarView(mode)
   const tabElement = event.target as HTMLElement
   highlightStyle.value.left = `${tabElement.offsetLeft}px`
   highlightStyle.value.width = `${tabElement.offsetWidth}px`
+console.debug(`<<< Exiting setActiveCalendarMode(mode=${mode},event=${event})`);
 }
 
 const modeI18nKey = (mode: string) => {
+console.debug(`>>> Entering modeI18nKey(mode=${mode})`);
   if (mode === '3day') return 'objects.threeDay'
   if (mode === '2week') return 'objects.twoWeek'
   if (mode === '6week') return 'objects.sixWeek'
+console.debug(`<<< Exiting modeI18nKey(mode=${mode})`);
   return `objects.${mode}`
 }
 
@@ -88,11 +92,14 @@ const triggerLabel = computed(() => {
 // Move focus back to the count input so Enter applies. Used on open and after the user
 // picks a unit (which would otherwise leave focus on the select).
 function focusCountInput() {
+console.debug('>>> Entering focusCountInput()');
   nextTick(() => countInputRef.value?.focus?.())
+console.debug('<<< Exiting focusCountInput()');
 }
 
 // Open the custom config pane, seeding the draft from the persisted (or current) values.
 function openCustomPanel() {
+console.debug('>>> Entering openCustomPanel()');
   draftCount.value = customCount.value
   draftUnit.value = customUnit.value
   panel.value = 'custom'
@@ -100,17 +107,20 @@ function openCustomPanel() {
 }
 
 function selectMode(mode: 'day' | '3day' | 'week' | '2week' | 'month' | '6week' | 'year') {
+console.debug(`>>> Entering selectMode(mode=${mode})`);
   changeCalendarView(mode)
   dropdownOpen.value = false
 }
 
 function applyCustom() {
+console.debug('>>> Entering applyCustom()');
   if (!isDraftCountValid.value) return
   changeCalendarView('custom', { count: draftCount.value, unit: draftUnit.value })
   dropdownOpen.value = false
 }
 
 function cancelCustom() {
+console.debug('>>> Entering cancelCustom()');
   dropdownOpen.value = false
 }
 
@@ -149,6 +159,7 @@ const weekendOptions = computed<{ value: WeekendDisplay; label: string }[]>(() =
 ])
 
 const setWeekendDisplay = (value: WeekendDisplay) => {
+console.debug(`>>> Entering setWeekendDisplay(value=${value})`);
   if (isLocked.value) return
 
   $e('c:calendar:weekend-display', { display: value })
@@ -160,9 +171,11 @@ const setWeekendDisplay = (value: WeekendDisplay) => {
       collapse_weekend: value === 'collapse',
     },
   })
+console.debug(`<<< Exiting setWeekendDisplay(value=${value})`);
 }
 
 const updateHighlightPosition = () => {
+console.debug('>>> Entering updateHighlightPosition()');
   nextTick(() => {
     const activeTab = document.querySelector('.nc-calendar-mode-tab .tab.active') as HTMLElement
     if (activeTab) {
@@ -170,6 +183,7 @@ const updateHighlightPosition = () => {
       highlightStyle.value.width = `${activeTab.offsetWidth}px`
     }
   })
+console.debug('<<< Exiting updateHighlightPosition()');
 }
 
 onMounted(() => {

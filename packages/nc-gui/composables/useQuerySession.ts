@@ -1,3 +1,4 @@
+const logger = NcDebug.initLogger()
 /**
  * Guards against slow, out-of-order responses overwriting fresher state — purely
  * client-side, no request/response headers involved.
@@ -10,15 +11,18 @@
  * session don't invalidate each other.
  */
 export function useQuerySession() {
+logger.debug('>>> Entering useQuerySession()');
   let currentEpoch = 0
 
   /** Start a new session, superseding any in-flight request. */
   const refresh = () => {
+	logger.debug('>>> Entering refresh()');
     currentEpoch++
   }
 
   /** Snapshot the active session for a single request. */
   const track = () => {
+	logger.debug('>>> Entering track()');
     const epoch = currentEpoch
 
     return {
@@ -27,7 +31,9 @@ export function useQuerySession() {
       /** This request still owns the current session. */
       isCurrent: () => epoch === currentEpoch,
     }
+	logger.debug('<<< Exiting track()');
   }
 
+logger.debug('<<< Exiting useQuerySession()');
   return { refresh, track }
 }

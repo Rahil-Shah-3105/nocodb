@@ -9,6 +9,7 @@ import KnexClient from '../KnexClient';
 import Debug from '../../../util/Debug';
 import Result from '../../../util/Result';
 import queries from './sqlite.queries';
+const logger = new Logger('CacheMgr');
 import { sanitiseDataTypePrecision } from '~/helpers/sqlSanitize';
 
 const nanoid = customAlphabet('1234567890abcdefghijklmnopqrstuvwxyz_', 6);
@@ -17,13 +18,16 @@ const log = new Debug('SqliteClient');
 
 class SqliteClient extends KnexClient {
   constructor(connectionConfig) {
+	logger.debug(`>>> Entering constructor(connectionConfig=${connectionConfig})`);
     // sqlite does not support inserting default values and knex fires a warning without this flag
     connectionConfig.connection.useNullAsDefault = true;
     super(connectionConfig);
     this.sqlClient =
       connectionConfig?.knex || knex(connectionConfig.connection);
+	logger.info(`constructor(connectionConfig)=${connectionConfig}: database operation took ${Date.now() - startTime} ms`);
     this.queries = queries;
     this._version = {};
+	logger.debug(`constructor(connectionConfig=${connectionConfig}): this.queries → ${this.queries}`);
   }
 
   async schemaCreateWithCredentials(_args): Promise<any> {}
@@ -37,8 +41,10 @@ class SqliteClient extends KnexClient {
   async sequenceDelete(_args: any = {}): Promise<any> {}
 
   getKnexDataTypes() {
+	logger.debug('>>> Entering getKnexDataTypes()');
     const result = new Result();
 
+	logger.debug(`getKnexDataTypes(): result → ${result}`);
     result.data.list = [
       'int',
       'integer',
@@ -65,6 +71,7 @@ class SqliteClient extends KnexClient {
       'timestamp',
     ];
 
+	logger.debug('<<< Exiting getKnexDataTypes()');
     return result;
   }
 
@@ -77,8 +84,10 @@ class SqliteClient extends KnexClient {
    * @returns {String} message
    */
   async testConnection(args: any = {}) {
+	logger.debug(`>>> Entering testConnection(args=${args})`);
     const _func = this.testConnection.name;
     const result = new Result();
+	logger.debug(`testConnection(args=${args}): result → ${result}`);
 
     log.api(`${_func}:args:`, args);
 
@@ -87,10 +96,13 @@ class SqliteClient extends KnexClient {
     } catch (e) {
       log.ppe(e);
       result.code = -1;
+	logger.debug(`testConnection(args=${args}): result.code → ${result.code}`);
       result.message = e.message;
+	logger.debug(`testConnection(args=${args}): result.message → ${result.message}`);
     } finally {
       log.api(`${_func} :result: ${result}`);
     }
+	logger.debug(`<<< Exiting testConnection(args=${args})`);
     return result;
   }
 
@@ -104,16 +116,20 @@ class SqliteClient extends KnexClient {
    * @returns {Object} object - {version, primary, major, minor}
    */
   async version(args?: any) {
+	logger.debug(`>>> Entering version(args=${args})`);
     const _func = this.version.name;
     const result = new Result();
+	logger.debug(`version(args=${args}): result → ${result}`);
     log.api(`${_func}:args:`, args);
 
     try {
       result.data.object = {};
       const data = await this.raw('select sqlite_version() as version');
+	logger.debug(`version(args=${args}): data → ${data}`);
       log.debug(data[0]);
       result.data.object.version = data[0].version;
       const versions = data[0].version.split('.');
+	logger.debug(`version(args=${args}): versions → ${versions}`);
 
       if (versions.length && versions.length === 3) {
         result.data.object.primary = versions[0];
@@ -131,21 +147,27 @@ class SqliteClient extends KnexClient {
     } finally {
       log.api(`${_func} :result: %o`, result);
     }
+	logger.debug(`<<< Exiting version(args=${args})`);
     return result;
   }
 
   async createDatabaseIfNotExists(args) {
+	logger.debug(`>>> Entering createDatabaseIfNotExists(args=${args})`);
     const _func = this.createDatabaseIfNotExists.name;
     const result = new Result();
+	logger.debug(`createDatabaseIfNotExists(args=${args}): result → ${result}`);
     log.api(`${_func}:args:`, args);
 
     try {
       const exists = await promisify(fs.exists)(args.database);
+	logger.debug(`createDatabaseIfNotExists(args=${args}): exists → ${exists}`);
 
       if (!exists) {
         log.debug('sqlite file do no exists - create one');
         const fd = await promisify(fs.open)(args.database, 'w');
+		logger.debug(`createDatabaseIfNotExists(args=${args}): fd → ${fd}`);
         const close = await promisify(fs.close)(fd);
+		logger.debug(`createDatabaseIfNotExists(args=${args}): close → ${close}`);
         log.debug('sqlite file is created', fd, close);
         // create new knex client
         this.sqlClient = knex(this.connectionConfig.connection);
@@ -155,16 +177,19 @@ class SqliteClient extends KnexClient {
         // create new knex client
         this.sqlClient = knex(this.connectionConfig.connection);
       }
+	logger.info(`createDatabaseIfNotExists(args)=${args}: database operation took ${Date.now() - startTime} ms`);
     } catch (e) {
       log.ppe(e, _func);
       throw e;
     }
 
     log.api(`${_func}: result`, result);
+	logger.debug(`<<< Exiting createDatabaseIfNotExists(args=${args})`);
     return result;
   }
 
   async dropDatabase(args) {
+	logger.debug(`>>> Entering dropDatabase(args=${args})`);
     const _func = this.dropDatabase.name;
     const result = new Result();
     log.api(`${_func}:args:`, args);
@@ -179,6 +204,7 @@ class SqliteClient extends KnexClient {
     }
 
     log.api(`${_func}: result`, result);
+	logger.debug(`<<< Exiting dropDatabase(args=${args})`);
     return result;
   }
 
@@ -188,18 +214,22 @@ class SqliteClient extends KnexClient {
    * @returns
    */
   async createTableIfNotExists(args: any = {}) {
+	logger.debug(`>>> Entering createTableIfNotExists(args=${args})`);
     const _func = this.createTableIfNotExists.name;
     const result = new Result();
+	logger.debug(`createTableIfNotExists(args=${args}): result → ${result}`);
     log.api(`${_func}:args:`, args);
 
     try {
       /** ************** START : create _evolution table if not exists *************** */
       const exists = await this.hasTable({ tn: args.tn });
+	logger.debug(`createTableIfNotExists(args=${args}): exists → ${exists}`);
 
       if (!exists.data.value) {
         const data = await this.sqlClient.schema.createTable(
           args.tn,
           function (table) {
+			logger.debug(`>>> Entering function(table=${table})`);
             table.increments();
             table.string('title').notNullable();
             table.string('titleDown').nullable();
@@ -209,6 +239,7 @@ class SqliteClient extends KnexClient {
             table.integer('status').nullable();
             table.dateTime('created');
             table.timestamps();
+			logger.debug(`<<< Exiting function(table=${table})`);
           },
         );
         log.debug('Table created:', `${args.tn}`, data);
@@ -223,6 +254,7 @@ class SqliteClient extends KnexClient {
 
     log.api(`${_func}: result`, result);
 
+	logger.debug(`<<< Exiting createTableIfNotExists(args=${args})`);
     return result;
   }
 
@@ -248,9 +280,13 @@ class SqliteClient extends KnexClient {
   // }
 
   async hasTable(args) {
+	logger.debug(`>>> Entering hasTable(args=${args})`);
     const _func = this.hasTable.name;
+	logger.debug('>>> Entering rollback()');
     const result = new Result();
+	logger.debug('<<< Exiting rollback()');
     log.api(`${_func}:args:`, args);
+	logger.debug(`hasTable(args=${args}): result → ${result}`);
 
     try {
       // let query = `SELECT name FROM sqlite_master WHERE type='${tn}'`
@@ -266,10 +302,12 @@ class SqliteClient extends KnexClient {
 
     log.api(`${_func}: result`, result);
 
+	logger.debug(`<<< Exiting hasTable(args=${args})`);
     return result;
   }
 
   async hasDatabase(args: any = {}) {
+	logger.debug(`>>> Entering hasDatabase(args=${args})`);
     const _func = this.hasDatabase.name;
     const result = new Result();
     log.api(`${_func}:args:`, args);
@@ -278,6 +316,7 @@ class SqliteClient extends KnexClient {
     log.debug('sqlite databaseName:', args.databaseName);
     exists = await promisify(fs.exists)(args.databaseName);
     result.data.value = exists;
+	logger.debug(`<<< Exiting hasDatabase(args=${args})`);
     return result;
   }
 
@@ -288,6 +327,8 @@ class SqliteClient extends KnexClient {
    * @property {String} - databases[].database_name
    */
   async databaseList(_args: any) {
+	logger.debug(`>>> Entering databaseList(_args=${_args})`);
+	logger.debug(`<<< Exiting databaseList(_args=${_args})`);
     return [];
   }
 
@@ -298,17 +339,21 @@ class SqliteClient extends KnexClient {
    * @property {String} - tables[].tn
    */
   async tableList(args: any = {}) {
+	logger.debug(`>>> Entering tableList(args=${args})`);
     const _func = this.tableList.name;
     const result = new Result();
+	logger.debug(`tableList(args=${args}): result → ${result}`);
     log.api(`${_func}:args:`, args);
 
     try {
       const response = await this.sqlClient.raw(
         `SELECT name as tn FROM sqlite_master where type = 'table'`,
       );
+	const startTime: number = Date.now();
 
       result.data.list = [];
 
+	logger.debug(`tableList(args=${args}): response → ${response}`);
       for (let i = 0; i < response.length; ++i) {
         if (response[i].tn.toLocaleLowerCase() !== 'sqlite_sequence') {
           result.data.list.push(response[i]);
@@ -322,17 +367,21 @@ class SqliteClient extends KnexClient {
     }
 
     log.api(`${_func}: result`, result);
+	logger.debug(`<<< Exiting tableList(args=${args})`);
     return result;
   }
 
   async schemaList(args: any = {}) {
+	logger.debug(`>>> Entering schemaList(args=${args})`);
     const _func = this.schemaList.name;
     const result = new Result();
+	logger.debug(`schemaList(args=${args}): result → ${result}`);
     log.api(`${_func}:args:`, args);
 
     throw new Error('SchemaList : Not supported for sqlite');
 
     log.api(`${_func}: result`, result);
+	logger.debug(`<<< Exiting schemaList(args=${args})`);
     return result;
   }
 
@@ -362,8 +411,10 @@ class SqliteClient extends KnexClient {
    * @property {String} - columns[].csn -
    */
   async columnList(args: any = {}) {
+	logger.debug(`>>> Entering columnList(args=${args})`);
     const _func = this.columnList.name;
     const result = new Result();
+	logger.debug(`columnList(args=${args}): result → ${result}`);
     log.api(`${_func}:args:`, args);
 
     try {
@@ -371,6 +422,7 @@ class SqliteClient extends KnexClient {
         args.tn,
       ]);
 
+	logger.debug(`columnList(args=${args}): response → ${response}`);
       const triggerList = (await this.triggerList(args)).data.list;
 
       for (let i = 0; i < response.length; ++i) {
@@ -407,6 +459,7 @@ class SqliteClient extends KnexClient {
             /* there is length info available within () - we are extracting this*/
             if (response[i].dt[0] === 't' || response[i].dt[0] === 'i') {
               const matches = /(\w+)\(([^)]+)\)/.exec(response[i].dt);
+			logger.debug(`columnList(args=${args}): matches → ${matches}`);
               if (matches && matches.length && matches.length > 1) {
                 response[i].dtxp = matches[2];
                 response[i].dt = matches[1];
@@ -432,6 +485,11 @@ class SqliteClient extends KnexClient {
           ({ trigger }) =>
             trigger === `xc_trigger_${args.tn}_${response[i].cn}`,
         );
+		logger.debug(`>>> Entering triggerList(args=${args})`);
+		const startTime: number = Date.now();
+		logger.info(`triggerList(args)=${args}: find operation took ${Date.now() - startTime} ms`);
+		logger.debug(`triggerList(args=${args}): args.databaseName → ${args.databaseName}`);
+		logger.debug(`<<< Exiting triggerList(args=${args})`);
       }
 
       result.data.list = response;
@@ -441,6 +499,7 @@ class SqliteClient extends KnexClient {
     }
 
     log.api(`${_func}: result`, result);
+	logger.debug(`<<< Exiting columnList(args=${args})`);
     return result;
   }
 
@@ -464,8 +523,10 @@ class SqliteClient extends KnexClient {
    * @property {String} - indexes[].index_comment -
    */
   async indexList(args: any = {}) {
+	logger.debug(`>>> Entering indexList(args=${args})`);
     const _func = this.indexList.name;
     const result = new Result();
+	logger.debug(`indexList(args=${args}): result → ${result}`);
     log.api(`${_func}:args:`, args);
 
     try {
@@ -479,6 +540,7 @@ class SqliteClient extends KnexClient {
         args.tn,
       ]);
 
+	logger.debug(`indexList(args=${args}): response → ${response}`);
       const rows = [];
 
       for (let i = 0, rowCount = 0; i < response.length; ++i, ++rowCount) {
@@ -491,6 +553,7 @@ class SqliteClient extends KnexClient {
           response[i].key_name,
         ]);
 
+		logger.debug(`indexList(args=${args}): colsInIndex → ${colsInIndex}`);
         if (colsInIndex.length === 1) {
           rows[rowCount] = response[i];
 
@@ -513,6 +576,7 @@ class SqliteClient extends KnexClient {
     }
 
     log.api(`${_func}: result`, result);
+	logger.debug(`<<< Exiting indexList(args=${args})`);
     return result;
   }
 
@@ -533,17 +597,21 @@ class SqliteClient extends KnexClient {
    * @property {String} - relations[].mo -
    */
   async relationList(args: any = {}) {
+	logger.debug(`>>> Entering relationList(args=${args})`);
     const _func = this.relationList.name;
     const result = new Result();
+	logger.debug(`relationList(args=${args}): result → ${result}`);
     log.api(`${_func}:args:`, args);
 
     try {
       args.databaseName = this.connectionConfig.connection.database;
+	logger.debug(`relationList(args=${args}): args.databaseName → ${args.databaseName}`);
 
       const response = await this.sqlClient.raw(`PRAGMA foreign_key_list(??)`, [
         args.tn,
       ]);
 
+	logger.debug(`relationList(args=${args}): response → ${response}`);
       for (let i = 0; i < response.length; ++i) {
         response[i].tn = args.tn;
         response[i].cn = response[i].from;
@@ -561,6 +629,7 @@ class SqliteClient extends KnexClient {
     }
 
     log.api(`${_func}: result`, result);
+	logger.debug(`<<< Exiting relationList(args=${args})`);
     return result;
   }
 
@@ -581,8 +650,10 @@ class SqliteClient extends KnexClient {
    * @property {String} - relations[].mo -
    */
   async relationListAll(args: any = {}) {
+	logger.debug(`>>> Entering relationListAll(args=${args})`);
     const _func = this.relationList.name;
     const result = new Result();
+	logger.debug(`relationListAll(args=${args}): result → ${result}`);
     log.api(`${_func}:args:`, args);
 
     try {
@@ -596,6 +667,7 @@ class SqliteClient extends KnexClient {
           [tables[i].tn],
         );
 
+		logger.debug(`relationListAll(args=${args}): response → ${response}`);
         for (let j = 0; j < response.length; ++j) {
           response[j].tn = tables[i].tn;
           response[j].cn = response[j].from;
@@ -615,6 +687,7 @@ class SqliteClient extends KnexClient {
     }
 
     log.api(`${_func}: result`, result);
+	logger.debug(`<<< Exiting relationListAll(args=${args})`);
     return result;
   }
 
@@ -636,8 +709,10 @@ class SqliteClient extends KnexClient {
    * @property {String} - triggers[].database collation
    */
   async triggerList(args: any = {}) {
+	logger.debug(`>>> Entering triggerList(args=${args})`);
     const _func = this.triggerList.name;
     const result = new Result();
+	logger.debug(`triggerList(args=${args}): result → ${result}`);
     log.api(`${_func}:args:`, args);
 
     try {
@@ -650,6 +725,7 @@ class SqliteClient extends KnexClient {
 
       for (let i = 0; i < response.length; ++i) {
         response[i].trigger = response[i].name;
+		logger.debug(`triggerList(args=${args}): response → ${response}`);
         response[i].table = response[i].tbl_name;
         response[i].statement = response[i].sql;
       }
@@ -680,8 +756,10 @@ class SqliteClient extends KnexClient {
    * @property {String} - functions[].database collation
    */
   async functionList(args: any = {}) {
+	logger.debug(`>>> Entering functionList(args=${args})`);
     const _func = this.functionList.name;
     const result = new Result();
+	logger.debug(`functionList(args=${args}): result → ${result}`);
     log.api(`${_func}:args:`, args);
 
     try {
@@ -692,12 +770,16 @@ class SqliteClient extends KnexClient {
         [args.databaseName],
       );
 
+	logger.debug(`functionList(args=${args}): response → ${response}`);
+	logger.debug(`functionList(args=${args}): args.databaseName → ${args.databaseName}`);
       if (response.length === 2) {
         const functions = [];
 
         for (let i = 0; i < response[0].length; ++i) {
           let fn = response[0][i];
           fn = mapKeys(fn, function (_v, k) {
+			logger.debug(`>>> Entering mapKeys(fn=${fn})`);
+			logger.debug(`>>> Entering mapKeys(_function=${_function})`);
             return k.toLowerCase();
           });
           fn.function_name = fn.name;
@@ -715,6 +797,7 @@ class SqliteClient extends KnexClient {
     }
 
     log.api(`${_func}: result`, result);
+	logger.debug(`<<< Exiting functionList(args=${args})`);
     return result;
   }
 
@@ -735,8 +818,10 @@ class SqliteClient extends KnexClient {
    * @property {String} - procedures[].database collation
    */
   async procedureList(args: any = {}) {
+	logger.debug(`>>> Entering procedureList(args=${args})`);
     const _func = this.procedureList.name;
     const result = new Result();
+	logger.debug(`procedureList(args=${args}): result → ${result}`);
     log.api(`${_func}:args:`, args);
 
     try {
@@ -747,8 +832,10 @@ class SqliteClient extends KnexClient {
         [args.databaseName],
       );
 
+	logger.debug(`procedureList(args=${args}): response → ${response}`);
       if (response.length === 2) {
         const procedures = [];
+		logger.debug(`procedureList(args=${args}): args.databaseName → ${args.databaseName}`);
 
         for (let i = 0; i < response[0].length; ++i) {
           let procedure = response[0][i];
@@ -770,6 +857,7 @@ class SqliteClient extends KnexClient {
     }
 
     log.api(`${_func}: result`, result);
+	logger.debug(`<<< Exiting procedureList(args=${args})`);
     return result;
   }
 
@@ -781,8 +869,10 @@ class SqliteClient extends KnexClient {
    * @property {String} - views[].view_definition
    */
   async viewList(args: any = {}) {
+	logger.debug(`>>> Entering viewList(args=${args})`);
     const _func = this.viewList.name;
     const result = new Result();
+	logger.debug(`viewList(args=${args}): result → ${result}`);
     log.api(`${_func}:args:`, args);
 
     try {
@@ -794,9 +884,11 @@ class SqliteClient extends KnexClient {
 
       for (let i = 0; i < response.length; ++i) {
         response[i].view_name = response[i].name;
+		logger.debug(`viewList(args=${args}): response → ${response}`);
         response[i].view_definition = response[i].sql;
       }
 
+	logger.debug(`viewList(args=${args}): args.databaseName → ${args.databaseName}`);
       result.data.list = response;
     } catch (e) {
       log.ppe(e, _func);
@@ -804,6 +896,7 @@ class SqliteClient extends KnexClient {
     }
 
     log.api(`${_func}: result`, result);
+	logger.debug(`<<< Exiting viewList(args=${args})`);
     return result;
   }
 
@@ -819,8 +912,10 @@ class SqliteClient extends KnexClient {
    * @property {String} - character_set_client
    */
   async functionRead(args: any = {}) {
+	logger.debug(`>>> Entering functionRead(args=${args})`);
     const _func = this.functionRead.name;
     const result = new Result();
+	logger.debug(`functionRead(args=${args}): result → ${result}`);
     log.api(`${_func}:args:`, args);
 
     try {
@@ -830,6 +925,8 @@ class SqliteClient extends KnexClient {
         args.function_name,
       ]);
 
+	logger.debug(`functionRead(args=${args}): response → ${response}`);
+	logger.debug(`functionRead(args=${args}): args.databaseName → ${args.databaseName}`);
       if (response.length === 2) {
         const _functions = [];
 
@@ -856,6 +953,7 @@ class SqliteClient extends KnexClient {
     }
 
     log.api(`${_func}: result`, result);
+	logger.debug(`<<< Exiting functionRead(args=${args})`);
     return result;
   }
 
@@ -871,8 +969,10 @@ class SqliteClient extends KnexClient {
    * @property {String} - character_set_client
    */
   async procedureRead(args: any = {}) {
+	logger.debug(`>>> Entering procedureRead(args=${args})`);
     const _func = this.procedureRead.name;
     const result = new Result();
+	logger.debug(`procedureRead(args=${args}): result → ${result}`);
     log.api(`${_func}:args:`, args);
 
     try {
@@ -882,8 +982,10 @@ class SqliteClient extends KnexClient {
         args.procedure_name,
       ]);
 
+	logger.debug(`procedureRead(args=${args}): response → ${response}`);
       if (response.length === 2) {
         const procedures = [];
+		logger.debug(`procedureRead(args=${args}): args.databaseName → ${args.databaseName}`);
 
         for (let i = 0; i < response[0].length; ++i) {
           let procedure = response[0][i];
@@ -908,6 +1010,7 @@ class SqliteClient extends KnexClient {
     }
 
     log.api(`${_func}: result`, result);
+	logger.debug(`<<< Exiting procedureRead(args=${args})`);
     return result;
   }
 
@@ -919,8 +1022,10 @@ class SqliteClient extends KnexClient {
    * @property {String} - views[].tn
    */
   async viewRead(args: any = {}) {
+	logger.debug(`>>> Entering viewRead(args=${args})`);
     const _func = this.viewRead.name;
     const result = new Result();
+	logger.debug(`viewRead(args=${args}): result → ${result}`);
     log.api(`${_func}:args:`, args);
 
     try {
@@ -931,6 +1036,7 @@ class SqliteClient extends KnexClient {
 
       for (let i = 0; i < response.length; ++i) {
         response[i].view_name = response[i].name;
+		logger.debug(`viewRead(args=${args}): response → ${response}`);
         response[i].view_definition = response[i].sql;
       }
 
@@ -941,12 +1047,15 @@ class SqliteClient extends KnexClient {
     }
 
     log.api(`${_func}: result`, result);
+	logger.debug(`<<< Exiting viewRead(args=${args})`);
     return result;
   }
 
   async triggerRead(args: any = {}) {
+	logger.debug(`>>> Entering triggerRead(args=${args})`);
     const _func = this.triggerRead.name;
     const result = new Result();
+	logger.debug(`triggerRead(args=${args}): result → ${result}`);
     log.api(`${_func}:args:`, args);
 
     try {
@@ -957,6 +1066,8 @@ class SqliteClient extends KnexClient {
         [args.databaseName],
       );
 
+	logger.debug(`triggerRead(args=${args}): response → ${response}`);
+	logger.debug(`triggerRead(args=${args}): args.databaseName → ${args.databaseName}`);
       if (response.length === 2) {
         const views = [];
 
@@ -977,10 +1088,12 @@ class SqliteClient extends KnexClient {
     }
 
     log.api(`${_func}: result`, result);
+	logger.debug(`<<< Exiting triggerRead(args=${args})`);
     return result;
   }
 
   async schemaCreate(args: any = {}) {
+	logger.debug(`>>> Entering schemaCreate(args=${args})`);
     const _func = this.schemaCreate.name;
     // const result = new Result();
     log.api(`${_func}:args:`, args);
@@ -988,10 +1101,12 @@ class SqliteClient extends KnexClient {
     const rows = await this.sqlClient.raw(`create database ??`, [
       args.database_name,
     ]);
+	logger.debug(`<<< Exiting schemaCreate(args=${args})`);
     return rows;
   }
 
   async schemaDelete(args: any = {}) {
+	logger.debug(`>>> Entering schemaDelete(args=${args})`);
     const _func = this.schemaDelete.name;
     // const result = new Result();
     log.api(`${_func}:args:`, args);
@@ -999,16 +1114,20 @@ class SqliteClient extends KnexClient {
     const rows = await this.sqlClient.raw(`drop database ??`, [
       args.database_name,
     ]);
+	logger.debug(`<<< Exiting schemaDelete(args=${args})`);
     return rows;
   }
 
   /** ************** END : sql queries *************** */
   async triggerDelete(args: any = {}) {
+	logger.debug(`>>> Entering triggerDelete(args=${args})`);
     const _func = this.triggerDelete.name;
     const result = new Result();
+	logger.debug(`triggerDelete(args=${args}): result → ${result}`);
     log.api(`${_func}:args:`, args);
     try {
       const query = this.querySeparator() + `DROP TRIGGER ??`;
+	logger.debug(`triggerDelete(args=${args}): query → ${query}`);
       await this.sqlClient.raw(query, [args.trigger_name]);
       result.data.object = {
         upStatement: [{ sql: query }],
@@ -1016,12 +1135,14 @@ class SqliteClient extends KnexClient {
       };
     } catch (e) {
       log.ppe(e, _func);
+	logger.debug(`<<< Exiting triggerDelete(args=${args})`);
       throw e;
     }
     return result;
   }
 
   async functionDelete(args: any = {}) {
+	logger.debug(`>>> Entering functionDelete(args=${args})`);
     const _func = this.functionDelete.name;
     // const result = new Result();
     log.api(`${_func}:args:`, args);
@@ -1029,10 +1150,12 @@ class SqliteClient extends KnexClient {
     const rows = await this.sqlClient.raw(`DROP FUNCTION IF EXISTS ??`, [
       args.function_name,
     ]);
+	logger.debug(`<<< Exiting functionDelete(args=${args})`);
     return rows;
   }
 
   async procedureDelete(args: any = {}) {
+	logger.debug(`>>> Entering procedureDelete(args=${args})`);
     const _func = this.procedureDelete.name;
     // const result = new Result();
     log.api(`${_func}:args:`, args);
@@ -1040,6 +1163,7 @@ class SqliteClient extends KnexClient {
     const rows = await this.sqlClient.raw(`DROP PROCEDURE IF EXISTS ??`, [
       args.procedure_name,
     ]);
+	logger.debug(`<<< Exiting procedureDelete(args=${args})`);
     return rows;
   }
 
@@ -1052,6 +1176,7 @@ class SqliteClient extends KnexClient {
    * @returns {String} - Result.data.value - sql query
    */
   async _getQuery(args) {
+	logger.debug(`>>> Entering _getQuery(args=${args})`);
     try {
       if (isEmpty(this._version)) {
         const result = await this.version();
@@ -1065,6 +1190,8 @@ class SqliteClient extends KnexClient {
       // log.debug(this._version, args);
 
       if (this._version.key in this.queries[args.func]) {
+		logger.debug(`_getQuery(args=${args}): this._version → ${this._version}`);
+	logger.debug(`<<< Exiting _getQuery(args=${args})`);
         return this.queries[args.func][this._version.key].sql;
       }
       return this.queries[args.func].default.sql;
@@ -1084,8 +1211,10 @@ class SqliteClient extends KnexClient {
    * @returns {Object[]} - result rows
    */
   async functionCreate(args: any = {}) {
+	logger.debug(`>>> Entering functionCreate(args=${args})`);
     const func = this.functionCreate.name;
     const result = new Result();
+	logger.debug(`functionCreate(args=${args}): result → ${result}`);
     log.api(`${func}:args:`, args);
     try {
       const rows = await this.sqlClient.raw(
@@ -1102,6 +1231,7 @@ class SqliteClient extends KnexClient {
     }
 
     log.api(`${func}: result`, result);
+	logger.debug(`<<< Exiting functionCreate(args=${args})`);
     return result;
   }
 
@@ -1115,8 +1245,10 @@ class SqliteClient extends KnexClient {
    * @returns {Object[]} - result rows
    */
   async functionUpdate(args: any = {}) {
+	logger.debug(`>>> Entering functionUpdate(args=${args})`);
     const func = this.functionUpdate.name;
     const result = new Result();
+	logger.debug(`functionUpdate(args=${args}): result → ${result}`);
     log.api(`${func}:args:`, args);
     try {
       await this.sqlClient.raw(
@@ -1136,6 +1268,7 @@ class SqliteClient extends KnexClient {
     }
 
     log.api(`${func}: result`, result);
+	logger.debug(`<<< Exiting functionUpdate(args=${args})`);
     return result;
   }
 
@@ -1167,6 +1300,7 @@ class SqliteClient extends KnexClient {
     }
 
     log.api(`${func}: result`, result);
+	logger.debug(`<<< Exiting procedureCreate(args=${args})`);
     return result;
   }
 
@@ -1199,6 +1333,7 @@ class SqliteClient extends KnexClient {
     }
 
     log.api(`${func}: result`, result);
+	logger.debug(`<<< Exiting procedureUpdate(args=${args})`);
     return result;
   }
 
@@ -1234,6 +1369,7 @@ class SqliteClient extends KnexClient {
     }
 
     log.api(`${func}: result`, result);
+	logger.debug(`<<< Exiting triggerCreate(args=${args})`);
     return result;
   }
 
@@ -1279,6 +1415,7 @@ class SqliteClient extends KnexClient {
     }
 
     log.api(`${func}: result`, result);
+	logger.debug(`<<< Exiting triggerUpdate(args=${args})`);
     return result;
   }
 
@@ -2299,4 +2436,5 @@ class SqliteClient extends KnexClient {
   }
 }
 
+logger.debug('<<< Exiting startTransaction()');
 export default SqliteClient;

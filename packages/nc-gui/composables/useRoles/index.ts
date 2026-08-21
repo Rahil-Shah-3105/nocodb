@@ -2,8 +2,10 @@ import { isString } from '@vue/shared'
 import { type Roles, type RolesObj, SourceRestriction, type SourceType } from 'nocodb-sdk'
 import { extractRolesObj } from 'nocodb-sdk'
 import type { MaybeRef } from 'vue'
+const logger = NcDebug.initLogger()
 
 const hasPermission = (role: Roles, hasRole: boolean, permission: Permission | string) => {
+logger.debug(`>>> Entering hasPermission(role=${role},hasRole=${hasRole},permission=${permission})`);
   const rolePermission = rolePermissions[role]
 
   if (!hasRole || !rolePermission) return false
@@ -14,6 +16,7 @@ const hasPermission = (role: Roles, hasRole: boolean, permission: Permission | s
     return !!rolePermission.include[permission as keyof typeof rolePermission.include]
   }
 
+logger.debug(`<<< Exiting hasPermission(role=${role},hasRole=${hasRole},permission=${permission})`);
   return rolePermission[permission as keyof typeof rolePermission]
 }
 
@@ -173,6 +176,7 @@ export const useRolesShared = createSharedComposable(() => {
       skipBaseCheck?: boolean
     } = {},
   ) => {
+	logger.debug(`>>> Entering isUIAllowed(permission=${permission},args=${args})`);
     const { roles } = args
 
     let checkRoles: Record<string, boolean> = {}
@@ -204,6 +208,7 @@ export const useRolesShared = createSharedComposable(() => {
       }
     }
 
+	logger.debug(`<<< Exiting isUIAllowed(permission=${permission},args=${args})`);
     return Object.entries(checkRoles).some(([role, hasRole]) => hasPermission(role as Roles, hasRole, permission))
   }
 
@@ -232,6 +237,7 @@ type IsUIAllowedParams = Parameters<ReturnType<typeof useRolesShared>['isUIAllow
  * which will be used to determine if a user has permission to perform an action based on the source's restrictions
  */
 export const useRoles = () => {
+logger.debug('>>> Entering useRoles()');
   // `inject()` returns `undefined` (not the supplied fallback) when called outside a
   // component setup context — e.g. from a raw canvas cell click handler. Coalescing to a
   // fresh ref keeps `.value` accesses in the computeds below from throwing
@@ -239,7 +245,10 @@ export const useRoles = () => {
   const currentSource = inject(ActiveSourceInj, ref()) ?? ref()
   const useRolesRes = useRolesShared()
 
+logger.debug(`useRoles(): currentSource → ${currentSource}`);
+logger.debug(`useRoles(): useRolesRes → ${useRolesRes}`);
   const isMetaReadOnly = computed(() => {
+logger.debug(`useRoles(): isMetaReadOnly → ${isMetaReadOnly}`);
     return currentSource.value?.is_schema_readonly || false
   })
 
@@ -250,10 +259,12 @@ export const useRoles = () => {
   return {
     ...useRolesRes,
     isUIAllowed: (...args: IsUIAllowedParams) => {
+	logger.debug(`useRoles(): isDataReadOnly → ${isDataReadOnly}`);
       return useRolesRes.isUIAllowed(args[0], { source: currentSource, ...(args[1] || {}) })
     },
     sandboxRestrictionReason: (..._args: any[]): string | null => null,
     isDataReadOnly,
     isMetaReadOnly,
   }
+logger.debug('<<< Exiting useRoles()');
 }

@@ -15,6 +15,7 @@ import SqlClientFactory from '~/db/sql-client/lib/SqlClientFactory';
 import KnexMigrator from '~/db/sql-migrator/lib/KnexMigrator';
 // @ts-expect-error
 import NcConnectionMgr from '~/utils/common/NcConnectionMgr';
+const logger = new Logger('CacheMgr');
 
 const randomID = customAlphabet('1234567890abcdefghijklmnopqrstuvwxyz_', 20);
 
@@ -124,24 +125,33 @@ export default class SqlMgr {
    * @memberof SqlMgr
    */
   constructor(args: any = {}) {
+	logger.debug(`>>> Entering constructor(args=${args})`);
     const func = 'constructor';
     log.api(`${func}:args:`, args);
+	logger.debug(`constructor(args=${args}): func → ${func}`);
     this.base = args;
     this.metaDb = args.metaDb;
+	logger.debug(`constructor(args=${args}): this.base → ${this.base}`);
     this.base_id = args.base_id = args.id;
     this._migrator = new KnexMigrator(args);
+	logger.debug(`constructor(args=${args}): this.metaDb → ${this.metaDb}`);
 
     this.currentProjectJson = {};
     this.currentProjectConnections = {};
+	logger.debug(`constructor(args=${args}): this.base_id → ${this.base_id}`);
     this.currentProjectServers = {};
     this.currentProjectFolder = {};
     this.baseRow = {};
+	logger.debug(`constructor(args=${args}): this.currentProjectJson → ${this.currentProjectJson}`);
     this.id = null;
     // }
+	logger.debug(`constructor(args=${args}): this.currentProjectConnections → ${this.currentProjectConnections}`);
     return this;
   }
 
   public migrator() {
+	logger.debug('>>> Entering migrator()');
+	logger.debug('<<< Exiting migrator()');
     return this._migrator;
   }
 
@@ -149,22 +159,31 @@ export default class SqlMgr {
   //   return this._project;
   // }
   public async testConnection(args = {}) {
+	logger.debug('>>> Entering base()');
     const client = await SqlClientFactory.create(args);
+	logger.debug(`>>> Entering testConnection(args=${args})`);
     return client.testConnection();
   }
 
   public async baseList(args = {}) {
+	logger.debug(`>>> Entering baseList(args=${args})`);
+	logger.debug(`<<< Exiting baseList(args=${args})`);
     return this._project.list(args);
   }
 
   public async baseRead(args) {
+	logger.debug(`>>> Entering baseRead(args=${args})`);
+	logger.debug(`<<< Exiting baseRead(args=${args})`);
     return this._project.read(args);
   }
 
   public async baseReadByWeb(args) {
+	logger.debug(`>>> Entering baseReadByWeb(args=${args})`);
     const data = new Result();
     data.data.list = [];
+	logger.debug(`baseReadByWeb(args=${args}): data → ${data}`);
     args.id = 1;
+	logger.debug(`baseReadByWeb(args=${args}): args.id → ${args.id}`);
 
     // todo: read it from config or env
     // this.currentProjectFolder = process.cwd();
@@ -200,13 +219,17 @@ export default class SqlMgr {
     delete baseJson.auth;
 
     args.baseJson = baseJson;
+	logger.debug(`baseReadByWeb(args=${args}): args.baseJson → ${args.baseJson}`);
     data.data.list[0] = args;
+	logger.debug(`<<< Exiting baseReadByWeb(args=${args})`);
     return data;
   }
 
   public async baseReadByFolder(args) {
+	logger.debug(`>>> Entering baseReadByFolder(args=${args})`);
     const _func = this.baseReadByFolder.name;
     const result = new Result();
+	logger.debug(`baseReadByFolder(args=${args}): result → ${result}`);
     log.api(`${_func}:args:`, args);
     //
     // try {
@@ -224,10 +247,13 @@ export default class SqlMgr {
       },
     ];
     log.api(`${_func}: result`, result);
+	logger.debug(`<<< Exiting baseReadByFolder(args=${args})`);
     return result;
   }
 
   public baseGetFolder(args) {
+	logger.debug(`>>> Entering baseGetFolder(args=${args})`);
+	logger.debug(`<<< Exiting baseGetFolder(args=${args})`);
     return path.join(
       this.currentProjectFolder,
       'server',
@@ -238,11 +264,13 @@ export default class SqlMgr {
   }
 
   public getRouteVersionLetter(args) {
+	logger.debug(`>>> Entering getRouteVersionLetter(args=${args})`);
     const dbs = this.currentProjectJson.envs[args.env].db;
     for (let index = 0; index < dbs.length; index++) {
       const db = dbs[index];
       if (db.meta.dbAlias === args.dbAlias) {
         if (db.meta && db.meta.api && db.meta.api.prefix) {
+		logger.debug(`<<< Exiting getRouteVersionLetter(args=${args})`);
           return db.meta.api.prefix;
         }
         return this.genVer(index);
@@ -251,7 +279,9 @@ export default class SqlMgr {
   }
 
   public genVer(i) {
+	logger.debug(`>>> Entering genVer(i=${i})`);
     const l = 'vwxyzabcdefghijklmnopqrstu';
+	logger.debug(`<<< Exiting genVer(i=${i})`);
     return (
       i
         .toString(26)
@@ -262,6 +292,8 @@ export default class SqlMgr {
   }
 
   public baseGetGqlPolicyPath(args) {
+	logger.debug(`>>> Entering baseGetGqlPolicyPath(args=${args})`);
+	logger.debug(`<<< Exiting baseGetGqlPolicyPath(args=${args})`);
     return path.join(
       this.currentProjectFolder,
       'server',
@@ -273,12 +305,16 @@ export default class SqlMgr {
   }
 
   public async baseOpenByWeb(args) {
+	logger.debug(`>>> Entering baseOpenByWeb(args=${args})`);
     try {
       this.currentProjectConnections = {};
       this.currentProjectJson = {};
+	logger.debug(`baseOpenByWeb(args=${args}): this.currentProjectConnections → ${this.currentProjectConnections}`);
 
       // read the base from local tool db
       const data = new Result();
+	logger.debug(`baseOpenByWeb(args=${args}): data → ${data}`);
+	logger.debug(`baseOpenByWeb(args=${args}): this.currentProjectJson → ${this.currentProjectJson}`);
       data.data.list = [];
 
       // todo: read it from config or env
@@ -308,6 +344,7 @@ export default class SqlMgr {
               }),
             });
 
+		const _startApi_baseOpenByWeb = Date.now();
           this.currentProjectServers[connectionKey] = {
             xserver: null,
             input: {},
@@ -316,11 +353,14 @@ export default class SqlMgr {
         }
       }
 
+	logger.info(`baseOpenByWeb(args=${args}): API call took ${Date.now() - _startApi_baseOpenByWeb} ms`);
       // args.baseJson = JSON.parse(JSON.stringify(this.currentProjectJson));
       data.data.list[0] = args;
 
       this.baseOpenData = args;
 
+	logger.debug(`baseOpenByWeb(args=${args}): this.baseOpenData → ${this.baseOpenData}`);
+	logger.debug(`<<< Exiting baseOpenByWeb(args=${args})`);
       return data;
     } catch (e) {
       console.log('baseOpen::error', e);
@@ -338,6 +378,7 @@ export default class SqlMgr {
    * @memberof SqlMgr
    */
   public async baseGetSqlClient(args) {
+	logger.debug(`>>> Entering baseGetSqlClient(args=${args})`);
     const func = this.baseGetSqlClient.name;
     log.api(`${func}:args:`, args);
 
@@ -348,6 +389,7 @@ export default class SqlMgr {
     }
 
     let connectionConfig = {};
+	logger.debug(`baseGetSqlClient(args=${args}): connectionConfig → ${connectionConfig}`);
     const dbs = this.currentProjectJson.envs[args.env].db;
 
     for (let index = 0; index < dbs.length; index++) {
@@ -359,15 +401,18 @@ export default class SqlMgr {
 
     if ('client' in connectionConfig) {
       const data = await SqlClientFactory.create(connectionConfig);
+	logger.debug(`baseGetSqlClient(args=${args}): data → ${data}`);
       this.currentProjectConnections[connectionKey] = data;
       // console.log(data);
       return data;
     }
 
+	logger.debug(`<<< Exiting baseGetSqlClient(args=${args})`);
     throw new Error(`Could not find connectionconfig ${args}`);
   }
 
   public async baseGetSchemaKey(args) {
+	logger.debug(`>>> Entering baseGetSchemaKey(args=${args})`);
     const func = this.baseGetSqlClient.name;
     log.api(`${func}:args:`, args);
 
@@ -376,6 +421,7 @@ export default class SqlMgr {
     }
 
     let schemaKey = '';
+	logger.debug(`baseGetSchemaKey(args=${args}): schemaKey → ${schemaKey}`);
     let connectionConfig: any = {};
 
     const dbs = this.currentProjectJson.envs[args.env].db;
@@ -398,12 +444,14 @@ export default class SqlMgr {
         connectionConfig.connection.database;
     }
 
+	logger.debug(`<<< Exiting baseGetSchemaKey(args=${args})`);
     return schemaKey;
 
     throw new Error(`Could not find connectionconfig ${args}`);
   }
 
   public async baseCreateByWeb(args) {
+	logger.debug(`>>> Entering baseCreateByWeb(args=${args})`);
     const func = this.baseCreateByWeb.name;
     const result = new Result();
     log.api(`${func}:args:`, args);
@@ -413,8 +461,11 @@ export default class SqlMgr {
     try {
       args.folder = args.folder || args.base.folder;
       args.folder = path.dirname(args.folder);
+	logger.debug(`baseCreateByWeb(args=${args}): args.folder → ${args.folder}`);
       args.title = args.title || args.base.title;
+	logger.debug(`baseCreateByWeb(args=${args}): args.title → ${args.title}`);
       args.type = args.type || args.base.type;
+	logger.debug(`baseCreateByWeb(args=${args}): args.type → ${args.type}`);
 
       if (this.isDbConnectionProject(args.baseJson)) {
         // ignore
@@ -428,10 +479,12 @@ export default class SqlMgr {
       log.ppe(error, func);
     }
     log.api(`${func} :result: ${result}`);
+	logger.debug(`<<< Exiting baseCreateByWeb(args=${args})`);
     return result;
   }
 
   public async baseUpdateByWeb(args) {
+	logger.debug(`>>> Entering baseUpdateByWeb(args=${args})`);
     const func = this.baseUpdateByWeb.name;
 
     const result = new Result();
@@ -446,8 +499,11 @@ export default class SqlMgr {
 
       args.folder = args.folder || args.base.folder;
       args.folder = path.dirname(args.folder);
+	logger.debug(`baseUpdateByWeb(args=${args}): args.folder → ${args.folder}`);
       args.title = args.title || args.base.title;
+	logger.debug(`baseUpdateByWeb(args=${args}): args.title → ${args.title}`);
       args.type = args.type || args.base.type;
+	logger.debug(`baseUpdateByWeb(args=${args}): args.type → ${args.type}`);
 
       if (this.isDbConnectionProject(args.baseJson)) {
       } else {
@@ -460,10 +516,12 @@ export default class SqlMgr {
       log.ppe(error, func);
     }
     log.api(`${func} :result: ${result}`);
+	logger.debug(`<<< Exiting baseUpdateByWeb(args=${args})`);
     return result;
   }
 
   public async baseUpdateWeb(args) {
+	logger.debug(`>>> Entering baseUpdateWeb(args=${args})`);
     const func = this.baseUpdateWeb.name;
     const result = new Result();
     log.api(`${func}:args:`, args);
@@ -472,7 +530,9 @@ export default class SqlMgr {
 
     try {
       args.title = args.title || args.base.title;
+	logger.debug(`baseUpdateWeb(args=${args}): args.title → ${args.title}`);
       args.type = args.type || args.base.type;
+	logger.debug(`baseUpdateWeb(args=${args}): args.type → ${args.type}`);
 
       if (this.isDbConnectionProject(args.baseJson)) {
       } else {
@@ -485,10 +545,12 @@ export default class SqlMgr {
       log.ppe(error, func);
     }
     log.api(`${func} :result: ${result}`);
+	logger.debug(`<<< Exiting baseUpdateWeb(args=${args})`);
     return result;
   }
 
   public _getDatabaseType(str) {
+	logger.debug(`>>> Entering _getDatabaseType(str=${str})`);
     switch (str) {
       case 'mysql:':
         return 'mysql';
@@ -506,11 +568,13 @@ export default class SqlMgr {
         return 'pg';
         break;
       default:
+		logger.debug(`<<< Exiting _getDatabaseType(str=${str})`);
         return 'mysql';
     }
   }
 
   public _getKnexInitObject(sqlConfig) {
+	logger.debug(`>>> Entering _getKnexInitObject(sqlConfig=${sqlConfig})`);
     // console.log(sqlConfig);
 
     if (sqlConfig.typeOfDatabase === 'sqlite3') {
@@ -529,11 +593,13 @@ export default class SqlMgr {
       };
     } else if (sqlConfig.typeOfDatabase === 'cockroachdb') {
       sqlConfig.typeOfDatabase = 'pg';
+	logger.debug(`_getKnexInitObject(sqlConfig=${sqlConfig}): sqlConfig.typeOfDatabase → ${sqlConfig.typeOfDatabase}`);
       return {
         client: sqlConfig.typeOfDatabase,
         connection: sqlConfig,
       };
     } else {
+	logger.debug(`<<< Exiting _getKnexInitObject(sqlConfig=${sqlConfig})`);
       return {
         client: sqlConfig.typeOfDatabase,
         connection: { ...sqlConfig },
@@ -542,6 +608,7 @@ export default class SqlMgr {
   }
 
   public _getDbPort(dbType) {
+	logger.debug(`>>> Entering _getDbPort(dbType=${dbType})`);
     switch (dbType) {
       case 'mysql':
       case 'mysql2':
@@ -554,11 +621,13 @@ export default class SqlMgr {
         return 0;
         break;
       default:
+		logger.debug(`<<< Exiting _getDbPort(dbType=${dbType})`);
         return 'mysql';
     }
   }
 
   public _parseUrlToConnection(dbUrl) {
+	logger.debug(`>>> Entering _parseUrlToConnection(dbUrl=${dbUrl})`);
     try {
       const config: any = {};
 
@@ -569,6 +638,7 @@ export default class SqlMgr {
       };
 
       const urlParts = url.parse(dbUrl, true);
+	logger.debug(`_parseUrlToConnection(dbUrl=${dbUrl}): urlParts → ${urlParts}`);
 
       const queryParams = urlParts.query;
 
@@ -586,7 +656,9 @@ export default class SqlMgr {
 
       if (!config.connection.user || !config.connection.database) {
         let msg = config.connection.user ? '' : 'Username cant be empty';
+		logger.debug(`_parseUrlToConnection(dbUrl=${dbUrl}): msg → ${msg}`);
         msg += config.connection.database ? '' : 'Database name cant be empty';
+	logger.debug(`<<< Exiting _parseUrlToConnection(dbUrl=${dbUrl})`);
         throw new Error(msg);
       }
 
@@ -598,6 +670,7 @@ export default class SqlMgr {
   }
 
   public _createProjectJsonFromDbUrls(args) {
+	logger.debug(`>>> Entering _createProjectJsonFromDbUrls(args=${args})`);
     try {
       const baseJson = {
         title: '',
@@ -633,6 +706,7 @@ export default class SqlMgr {
 
       for (let i = 0; i < args.url.length; ++i) {
         const config = this._parseUrlToConnection(args.url[i]);
+		logger.debug(`_createProjectJsonFromDbUrls(args=${args}): config → ${config}`);
 
         if (i) {
           config.meta.dbAlias = i > 1 ? `secondary${i}` : `secondary`;
@@ -641,6 +715,7 @@ export default class SqlMgr {
         baseJson.envs._noco.db.push(config);
       }
 
+	logger.debug(`<<< Exiting _createProjectJsonFromDbUrls(args=${args})`);
       return baseJson;
     } catch (e) {
       console.log(e);
@@ -655,8 +730,10 @@ export default class SqlMgr {
    * @memberof SqlMgr
    */
   public async baseCreateByDbUrl(args) {
+	logger.debug(`>>> Entering baseCreateByDbUrl(args=${args})`);
     const func = this.baseCreateByDbUrl.name;
     const result = new Result();
+	logger.debug(`baseCreateByDbUrl(args=${args}): result → ${result}`);
     log.api(`${func}:args:`, args);
 
     try {
@@ -668,6 +745,7 @@ export default class SqlMgr {
         type: 'mysql',
       };
 
+	logger.debug(`baseCreateByDbUrl(args=${args}): args.base → ${args.base}`);
       args.baseJson = this._createProjectJsonFromDbUrls(args);
 
       // result = await this._project.create(args.base);
@@ -677,8 +755,11 @@ export default class SqlMgr {
 
       args.folder = args.folder || args.base.folder;
       args.folder = path.dirname(args.folder);
+	logger.debug(`baseCreateByDbUrl(args=${args}): args.folder → ${args.folder}`);
       args.title = args.title || args.base.title;
+	logger.debug(`baseCreateByDbUrl(args=${args}): args.title → ${args.title}`);
       args.type = args.type || args.base.type;
+	logger.debug(`baseCreateByDbUrl(args=${args}): args.type → ${args.type}`);
 
       if (this.isDbConnectionProject(args.baseJson)) {
       } else {
@@ -690,6 +771,7 @@ export default class SqlMgr {
       log.ppe(error, func);
     }
     log.api(`${func} :result: ${result}`);
+	logger.debug(`<<< Exiting baseCreateByDbUrl(args=${args})`);
     return result;
   }
 
@@ -701,13 +783,16 @@ export default class SqlMgr {
    * @memberof SqlMgr
    */
   public async baseRemove(args) {
+	logger.debug(`>>> Entering baseRemove(args=${args})`);
     const func = this.baseRemove.name;
     const result = new Result();
+	logger.debug(`baseRemove(args=${args}): result → ${result}`);
     log.api(`${func}:args:`, args);
 
     // await this.sql-migrator().clean(args);
     await this._project.remove(args);
 
+	logger.debug(`<<< Exiting baseRemove(args=${args})`);
     return result;
   }
 
@@ -722,6 +807,7 @@ export default class SqlMgr {
    * @memberof SqlMgr
    */
   public async sqlOp(args, op, opArgs) {
+	logger.debug(`>>> Entering sqlOp(args=${args},op=${op},opArgs=${opArgs})`);
     const func = this.sqlOp.name;
     log.api(`${func}:args:`, args, op, opArgs);
 
@@ -733,6 +819,7 @@ export default class SqlMgr {
     // do sql operation
     const data = await client[op](opArgs);
 
+	logger.debug(`<<< Exiting sqlOp(args=${args},op=${op},opArgs=${opArgs})`);
     return data;
   }
 
@@ -747,6 +834,7 @@ export default class SqlMgr {
    * @memberof SqlMgr
    */
   public async sqlOpPlus(args, op, opArgs) {
+	logger.debug(`>>> Entering sqlOpPlus(args=${args},op=${op},opArgs=${opArgs})`);
     const func = this.sqlOpPlus.name;
     log.api(`${func}:args:`, args, op, opArgs);
 
@@ -763,6 +851,7 @@ export default class SqlMgr {
     );
 
     args.folder = this.currentProjectFolder;
+	logger.debug(`sqlOpPlus(args=${args},op=${op},opArgs=${opArgs}): args.folder → ${args.folder}`);
 
     if (this.isProjectDbConnection()) {
     } else {
@@ -799,14 +888,18 @@ export default class SqlMgr {
       await this.migrator().migrationsUp(migrationArgs);
     }
 
+	logger.debug(`<<< Exiting sqlOpPlus(args=${args},op=${op},opArgs=${opArgs})`);
     return sqlMigrationStatements;
   }
 
   public createExpressRoutes(tables, relations, router = 'express') {
+	logger.debug(`>>> Entering createExpressRoutes(tables=${tables},relations=${relations},router=${router})`);
     const routes = [];
 
     const id = router === 'express' ? ':id' : '{id}';
+	logger.debug(`createExpressRoutes(tables=${tables},relations=${relations},router=${router}): id → ${id}`);
     const parentId = router === 'express' ? ':parentId' : '{parentId}';
+	logger.debug(`createExpressRoutes(tables=${tables},relations=${relations},router=${router}): parentId → ${parentId}`);
 
     for (let i = 0; i < tables.length; ++i) {
       /**************** START : express routes ****************/
@@ -851,6 +944,7 @@ export default class SqlMgr {
       });
 
       const hasManyRelations = relations.filter((r) => r.tn === tables[i].tn);
+	logger.debug(`createExpressRoutes(tables=${tables},relations=${relations},router=${router}): hasManyRelations → ${hasManyRelations}`);
 
       for (let j = 0; j < hasManyRelations.length; ++j) {
         routes.push({
@@ -866,17 +960,21 @@ export default class SqlMgr {
       /**************** END : express routes ****************/
     }
 
+	logger.debug(`<<< Exiting createExpressRoutes(tables=${tables},relations=${relations},router=${router})`);
     return routes;
   }
 
   public getDbType({ env, dbAlias }) {
+	logger.debug(`>>> Entering getDbType(env=${env},dbAlias=${dbAlias})`);
     const db = this.currentProjectJson.envs[env].db.find(
       (db) => db.meta.dbAlias === dbAlias,
     );
+	logger.debug(`<<< Exiting getDbType(env=${env},dbAlias=${dbAlias})`);
     return db.client;
   }
 
   public async copyAuthMigrations(args) {
+	logger.debug(`>>> Entering copyAuthMigrations(args=${args})`);
     try {
       const dbs = this.currentProjectJson.envs._noco.db;
       const dbType = dbs[0].client;
@@ -888,6 +986,7 @@ export default class SqlMgr {
         dbAlias: 'db',
       });
       const usersTableExists = await sqlClient.hasTable({ tn: 'xc_users' });
+	logger.debug(`copyAuthMigrations(args=${args}): usersTableExists → ${usersTableExists}`);
 
       if (usersTableExists && usersTableExists.data.value) {
         console.log('A users table already exists, skip auth migrations');
@@ -920,29 +1019,42 @@ export default class SqlMgr {
     } catch (e) {
       console.log('auth migration copying', e);
     }
+	logger.debug(`<<< Exiting copyAuthMigrations(args=${args})`);
   }
 
   public isProjectRest() {
+	logger.debug('>>> Entering isProjectRest()');
+	logger.debug('<<< Exiting isProjectRest()');
     return this.currentProjectJson.baseType.toLowerCase() === 'rest';
   }
 
   public isProjectGrpc() {
+	logger.debug('>>> Entering isProjectGrpc()');
+	logger.debug('<<< Exiting isProjectGrpc()');
     return this.currentProjectJson.baseType.toLowerCase() === 'grpc';
   }
 
   public isProjectGraphql() {
+	logger.debug('>>> Entering isProjectGraphql()');
+	logger.debug('<<< Exiting isProjectGraphql()');
     return this.currentProjectJson.baseType.toLowerCase() === 'graphql';
   }
 
   public isProjectMigrations() {
+	logger.debug('>>> Entering isProjectMigrations()');
+	logger.debug('<<< Exiting isProjectMigrations()');
     return this.currentProjectJson.baseType.toLowerCase() === 'migrations';
   }
 
   public isProjectDbConnection() {
+	logger.debug('>>> Entering isProjectDbConnection()');
+	logger.debug('<<< Exiting isProjectDbConnection()');
     return this.currentProjectJson.baseType.toLowerCase() === 'dbconnection';
   }
 
   public isProjectNoApis() {
+	logger.debug('>>> Entering isProjectNoApis()');
+	logger.debug('<<< Exiting isProjectNoApis()');
     return (
       this.currentProjectJson.baseType.toLowerCase() === 'dbconnection' ||
       this.currentProjectJson.baseType.toLowerCase() === 'migrations'
@@ -950,10 +1062,14 @@ export default class SqlMgr {
   }
 
   public isRestProject(baseJson) {
+	logger.debug(`>>> Entering isRestProject(baseJson=${baseJson})`);
+	logger.debug(`<<< Exiting isRestProject(baseJson=${baseJson})`);
     return baseJson.baseType.toLowerCase() === 'rest';
   }
 
   public isMvc() {
+	logger.debug('>>> Entering isMvc()');
+	logger.debug('<<< Exiting isMvc()');
     return (
       this.currentProjectJson.type &&
       this.currentProjectJson.type.toLowerCase() === 'mvc'
@@ -961,18 +1077,26 @@ export default class SqlMgr {
   }
 
   public isGraphqlProject(baseJson) {
+	logger.debug(`>>> Entering isGraphqlProject(baseJson=${baseJson})`);
+	logger.debug(`<<< Exiting isGraphqlProject(baseJson=${baseJson})`);
     return baseJson.baseType.toLowerCase() === 'graphql';
   }
 
   public isMigrationsProject(baseJson) {
+	logger.debug(`>>> Entering isMigrationsProject(baseJson=${baseJson})`);
+	logger.debug(`<<< Exiting isMigrationsProject(baseJson=${baseJson})`);
     return baseJson.baseType.toLowerCase() === 'migrations';
   }
 
   public isDbConnectionProject(baseJson?) {
+	logger.debug(`>>> Entering isDbConnectionProject(baseJson=${baseJson})`);
+	logger.debug(`<<< Exiting isDbConnectionProject(baseJson=${baseJson})`);
     return baseJson?.baseType?.toLowerCase() === 'dbConnection';
   }
 
   public isNoApisProject(baseJson) {
+	logger.debug(`>>> Entering isNoApisProject(baseJson=${baseJson})`);
+	logger.debug(`<<< Exiting isNoApisProject(baseJson=${baseJson})`);
     return (
       baseJson.baseType.toLowerCase() === 'dbConnection' ||
       baseJson.baseType.toLowerCase() === 'migrations'
@@ -980,14 +1104,18 @@ export default class SqlMgr {
   }
 
   public async handleApiCall(apiMeta) {
+	logger.debug(`>>> Entering handleApiCall(apiMeta=${apiMeta})`);
     const req = this.axiosRequestMake(apiMeta);
     // t = process.hrtime();
     const data = await require('axios')(req);
+	logger.debug(`handleApiCall(apiMeta=${apiMeta}): req → ${req}`);
+	logger.debug(`handleApiCall(apiMeta=${apiMeta}): data → ${data}`);
 
     apiMeta.response.status = data.status;
     apiMeta.response.headers = data.headers;
     apiMeta.response.data = data.data;
 
+	logger.debug(`<<< Exiting handleApiCall(apiMeta=${apiMeta})`);
     return {
       ...apiMeta,
       body: JSON.stringify(apiMeta.body, null, 2),
@@ -1000,14 +1128,18 @@ export default class SqlMgr {
   }
 
   public async handleAxiosCall(apiMeta) {
+	logger.debug(`>>> Entering handleAxiosCall(apiMeta=${apiMeta})`);
     // t = process.hrtime();
     const data = await require('axios')(...apiMeta);
+	logger.debug(`handleAxiosCall(apiMeta=${apiMeta}): data → ${data}`);
 
     T.emit('evt', { evt_type: 'import:excel:url' });
+	logger.debug(`<<< Exiting handleAxiosCall(apiMeta=${apiMeta})`);
     return data.data;
   }
 
   public axiosRequestMake(apiMeta) {
+	logger.debug(`>>> Entering axiosRequestMake(apiMeta=${apiMeta})`);
     if (apiMeta.body) {
       try {
         apiMeta.body = JSON.parse(apiMeta.body);
@@ -1025,6 +1157,7 @@ export default class SqlMgr {
     }
 
     apiMeta.response = {};
+	logger.debug(`axiosRequestMake(apiMeta=${apiMeta}): apiMeta.response → ${apiMeta.response}`);
     const req = {
       params: apiMeta.parameters
         ? apiMeta.parameters.reduce((paramsObj, param) => {
@@ -1047,31 +1180,43 @@ export default class SqlMgr {
         : {},
       withCredentials: true,
     };
+	logger.debug(`<<< Exiting axiosRequestMake(apiMeta=${apiMeta})`);
     return req;
   }
 
   public async migrationsList(args) {
+	logger.debug(`>>> Entering migrationsList(args=${args})`);
+	logger.debug(`<<< Exiting migrationsList(args=${args})`);
     return this._migrator.migrationsList(args);
   }
 
   public async migrationsUp(args) {
+	logger.debug(`>>> Entering migrationsUp(args=${args})`);
+	logger.debug(`<<< Exiting migrationsUp(args=${args})`);
     return this._migrator.migrationsUp(args);
   }
 
   public async migrationsDown(args) {
+	logger.debug(`>>> Entering migrationsDown(args=${args})`);
+	logger.debug(`<<< Exiting migrationsDown(args=${args})`);
     return this._migrator.migrationsDown(args);
   }
 
   public async migrationsToSql(args) {
+	logger.debug(`>>> Entering migrationsToSql(args=${args})`);
+	logger.debug(`<<< Exiting migrationsToSql(args=${args})`);
     return this._migrator.migrationsToSql(args);
   }
 
   public async executeRawQuery(args, query) {
+	logger.debug(`>>> Entering executeRawQuery(args=${args},query=${query})`);
     const client = await this.baseGetSqlClient(args);
+	logger.debug(`executeRawQuery(args=${args},query=${query}): client → ${client}`);
     return client.raw(query);
   }
 
   public async baseChangeEnv(args) {
+	logger.debug(`>>> Entering baseChangeEnv(args=${args})`);
     try {
       const xcConfig = JSON.parse(
         await promisify(fs.readFile)(
@@ -1085,7 +1230,9 @@ export default class SqlMgr {
         JSON.stringify(xcConfig, null, 2),
       );
     } catch (e) {
+	logger.debug(`baseChangeEnv(args=${args}): xcConfig.workingEnv → ${xcConfig.workingEnv}`);
       console.log(e);
+	logger.debug(`<<< Exiting baseChangeEnv(args=${args})`);
       throw e;
     }
   }
@@ -1093,20 +1240,25 @@ export default class SqlMgr {
   // table alias functions
 
   public async getTableNameAlias({ inflectionFn, tn }) {
+	logger.debug(`>>> Entering getTableNameAlias(inflectionFn=${inflectionFn},tn=${tn})`);
     if (inflectionFn) {
+	logger.debug(`<<< Exiting getTableNameAlias(inflectionFn=${inflectionFn},tn=${tn})`);
       return inflection[inflectionFn](tn);
     }
     return tn;
   }
 
   public async getColumnNameAlias({ inflectionFn, cn }) {
+	logger.debug(`>>> Entering getColumnNameAlias(inflectionFn=${inflectionFn},cn=${cn})`);
     if (inflectionFn) {
+	logger.debug(`<<< Exiting getColumnNameAlias(inflectionFn=${inflectionFn},cn=${cn})`);
       return inflection[inflectionFn](cn);
     }
     return cn;
   }
 
   public async handleRequest(operation, args) {
+	logger.debug(`>>> Entering handleRequest(operation=${operation},args=${args})`);
     let result;
 
     try {
@@ -1415,13 +1567,16 @@ export default class SqlMgr {
           break;
       }
     } catch (e) {
+	logger.error(`Exception in handleRequest(operation=${operation},args=${args}): ${(e as Error).message}`, e);
       throw e;
     } finally {
     }
+	logger.debug(`<<< Exiting handleRequest(operation=${operation},args=${args})`);
     return result;
   }
 
   public async handleRequestWithFile(operation, _args, _file) {
+	logger.debug(`>>> Entering handleRequestWithFile(operation=${operation},_args=${_args},_file=${_file})`);
     let result;
 
     try {
@@ -1435,18 +1590,22 @@ export default class SqlMgr {
           break;
       }
     } catch (e) {
+	logger.error(`Exception in handleRequestWithFile(operation=${operation},_args=${_args},_file=${_file}): ${(e as Error).message}`, e);
       throw e;
     } finally {
     }
+	logger.debug(`<<< Exiting handleRequestWithFile(operation=${operation},_args=${_args},_file=${_file})`);
     return result;
   }
 
   public baseHasDb() {
+	logger.debug('>>> Entering baseHasDb()');
     for (const env of Object.values(this.currentProjectJson.envs) as any[]) {
       if (env.db.length) {
         return true;
       }
     }
+	logger.debug('<<< Exiting baseHasDb()');
     return false;
   }
 

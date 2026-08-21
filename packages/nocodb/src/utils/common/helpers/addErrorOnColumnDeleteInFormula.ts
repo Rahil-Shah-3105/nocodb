@@ -1,3 +1,4 @@
+const logger = new Logger('CacheMgr');
 export default function (args: {
   virtualColumns;
   columnName: string;
@@ -5,6 +6,7 @@ export default function (args: {
   let modified = false;
 
   const fn = (pt, virtualColumn) => {
+	logger.debug(`>>> Entering fn(pt=${pt},virtualColumn=${virtualColumn})`);
     if (pt.type === 'CallExpression') {
       pt.arguments.map((arg) => fn(arg, virtualColumn));
     } else if (pt.type === 'Literal') {
@@ -19,6 +21,7 @@ export default function (args: {
     } else if (pt.type === 'BinaryExpression') {
       fn(pt.left, virtualColumn);
       fn(pt.right, virtualColumn);
+	logger.debug(`<<< Exiting fn(pt=${pt},virtualColumn=${virtualColumn})`);
     }
   };
 

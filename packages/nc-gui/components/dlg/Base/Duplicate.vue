@@ -95,14 +95,18 @@ const isLoading = computed(() => status.value === 'loading')
 const targetBase = ref()
 
 const _duplicate = async () => {
+console.debug('>>> Entering _duplicate()');
   try {
     status.value = 'loading'
     // pick a random color from array and assign to base
     const color = baseThemeColors[Math.floor(Math.random() * 1000) % baseThemeColors.length]
     const tcolor = tinycolor(color)
 
+	console.debug(`_duplicate(): color → ${color}`);
+	console.debug(`_duplicate(): tcolor → ${tcolor}`);
     const complement = tcolor.complement()
 
+	console.debug(`_duplicate(): complement → ${complement}`);
     const jobData = await api.base.duplicate(props.base.id as string, {
       options: optionsToExclude.value,
       base: {
@@ -142,6 +146,7 @@ const _duplicate = async () => {
               const resBases = await loadProjects('workspace', targetWorkspace?.value?.id)
               targetBase.value = resBases.find((b) => b.id === jobData.base_id)
             } catch (_e: any) {
+			console.error('Exception in _duplicate():', (_e as Error).message, _e);
               // ignore
             }
 
@@ -172,11 +177,13 @@ const _duplicate = async () => {
 }
 
 const selectOption = (option: WorkspaceType) => {
+console.debug(`>>> Entering selectOption(option=${option})`);
   targetWorkspace.value = option
   dropdownOpen.value = false
 }
 
 const handleActionClick = () => {
+console.debug('>>> Entering handleActionClick()');
   switch (status.value) {
     case 'pending': {
       _duplicate()
@@ -203,6 +210,7 @@ const handleActionClick = () => {
       break
     }
   }
+console.debug('<<< Exiting handleActionClick()');
 }
 
 watch(dialogShow, (newVal) => {

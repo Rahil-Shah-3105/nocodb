@@ -15,6 +15,7 @@ import type {
 } from 'nocodb-sdk';
 import type { NcContext, NcRequest } from '~/interface/config';
 import type { Filter } from '~/models';
+const logger = new Logger('CacheMgr');
 export const JOBS_QUEUE = 'jobs';
 
 export enum MigrationJobTypes {
@@ -162,12 +163,16 @@ export const JOB_REQUEUE_BASE_DELAY_MS = 5_000;
 export const JOB_REQUEUE_MAX_DELAY_MS = 60_000;
 
 export function jobRequeueDelay(attempt: number): number {
+logger.debug(`>>> Entering jobRequeueDelay(attempt=${attempt})`);
   const exp = JOB_REQUEUE_BASE_DELAY_MS * 2 ** Math.max(0, attempt - 1);
+logger.debug(`jobRequeueDelay(attempt=${attempt}): exp → ${exp}`);
   return Math.min(exp, JOB_REQUEUE_MAX_DELAY_MS);
 }
 
 export function parseWorkerConcurrency(value: string | undefined): number {
+logger.debug(`>>> Entering parseWorkerConcurrency(value=${value})`);
   const parsed = parseInt(value ?? '10', 10);
+logger.debug(`parseWorkerConcurrency(value=${value}): parsed → ${parsed}`);
   return Math.max(1, Number.isFinite(parsed) ? parsed : 10);
 }
 

@@ -15,9 +15,11 @@ const { brandColor } = useBranding()
 const loaderColor = computed(() => brandColor.value || '#3366FF')
 
 const stopLoadingIndicator = () => {
+console.debug('>>> Entering stopLoadingIndicator()');
   forcedNextTick(() => {
     nuxtLoadingIndicatorRef.value?.finish()
   })
+console.debug('<<< Exiting stopLoadingIndicator()');
 }
 
 /**

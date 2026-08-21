@@ -39,14 +39,18 @@ const allowedQuickImportTypes = [
 watch(files, (nextFiles) => nextFiles && onFileSelect(nextFiles), { flush: 'post' })
 
 function onFileSelect(fileList: FileList | null) {
+console.debug(`>>> Entering onFileSelect(fileList=${fileList})`);
   if (!fileList) return
 
   const files = Array.from(fileList).map((file) => file)
 
+console.debug(`onFileSelect(fileList=${fileList}): files → ${files}`);
   onDrop(files)
+console.debug(`<<< Exiting onFileSelect(fileList=${fileList})`);
 }
 
 function onDrop(droppedFiles: File[] | null) {
+console.debug(`>>> Entering onDrop(droppedFiles=${droppedFiles})`);
   if (!droppedFiles) return
 
   /** we can only handle one file per drop */
@@ -66,6 +70,7 @@ function onDrop(droppedFiles: File[] | null) {
       fileType = ext === 'csv' || ext === 'json' ? ext : ('excel' as QuickImportTypes)
     }
 
+console.debug(`onDrop(droppedFiles=${droppedFiles}): isValid → ${isValid}`);
     return isAllowed
   })
 
@@ -80,15 +85,18 @@ function onDrop(droppedFiles: File[] | null) {
   if (fileType && isValid) {
     openQuickImportDialog(fileType, droppedFiles[0])
   }
+console.debug(`<<< Exiting onDrop(droppedFiles=${droppedFiles})`);
 }
 
 function openQuickImportDialog(type: QuickImportTypes, file: File) {
+console.debug(`>>> Entering openQuickImportDialog(type=${type},file=${file})`);
   if (!base.value?.id) return
 
   $e(`a:actions:import-${type}`)
 
   const isOpen = ref(true)
 
+console.debug(`openQuickImportDialog(type=${type},file=${file}): isOpen → ${isOpen}`);
   const { close, vNode } = useDialog(resolveComponent('DlgQuickImport'), {
     'modelValue': isOpen,
     'importType': type,
@@ -111,12 +119,15 @@ function openQuickImportDialog(type: QuickImportTypes, file: File) {
     event: { percent: 100 },
   } as UploadChangeParam<UploadFile<File>>)
 
+console.debug(`<<< Exiting openQuickImportDialog(type=${type},file=${file})`);
   function closeDialog() {
+	console.debug('>>> Entering closeDialog()');
     isOpen.value = false
 
     close(1000)
 
     reset()
+	console.debug('<<< Exiting closeDialog()');
   }
 }
 
@@ -131,11 +142,13 @@ const showProjectViewPage = computed(() => {
 })
 
 const hideEmptySkeleton = () => {
+console.debug('>>> Entering hideEmptySkeleton()');
   if (!showEmptySkeleton.value) return
 
   nextTick(() => {
     showEmptySkeleton.value = false
   })
+console.debug('<<< Exiting hideEmptySkeleton()');
 }
 
 watch(

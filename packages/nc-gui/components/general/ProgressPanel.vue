@@ -9,12 +9,15 @@ const logRef = ref<typeof AntCard>()
 const autoScroll = ref(true)
 
 const scrollToBottom = () => {
+console.debug('>>> Entering scrollToBottom()');
   const container: HTMLDivElement = logRef.value?.$el?.firstElementChild
   if (!container) return
   container.scrollTop = container.scrollHeight
+logger.debug(`scrollToBottom(): container.scrollTop → ${container.scrollTop}`);
 }
 
 const pushProgress = (message: string, status: JobStatus | 'progress' | 'warning') => {
+console.debug(`>>> Entering pushProgress(message=${message},status=${status})`);
   if (!message?.trim()) return
   progress.value.push({
     msg: message,
@@ -24,18 +27,23 @@ const pushProgress = (message: string, status: JobStatus | 'progress' | 'warning
   if (autoScroll.value) {
     nextTick(scrollToBottom)
   }
+	console.debug(`<<< Exiting pushProgress(message=${message},status=${status})`);
 }
 
 const onUserScroll = (e: Event) => {
+console.debug(`>>> Entering onUserScroll(e=${e})`);
   const { scrollTop, scrollHeight, clientHeight } = e.target as HTMLDivElement
 
   // If user is not at the bottom, disable auto-scroll
   autoScroll.value = scrollTop + clientHeight >= scrollHeight - 10
+console.debug(`<<< Exiting onUserScroll(e=${e})`);
 }
 
 function downloadLogs(filename: string) {
+console.debug(`>>> Entering downloadLogs(filename=${filename})`);
   let text = ''
   for (const { msg } of progress.value) {
+	console.debug(`downloadLogs(filename=${filename}): text → ${text}`);
     text += `${msg}\n`
   }
 
@@ -43,12 +51,15 @@ function downloadLogs(filename: string) {
   element.setAttribute('href', `data:text/plain;charset=utf-8,${encodeURIComponent(text)}`)
   element.setAttribute('download', filename)
 
+console.debug(`downloadLogs(filename=${filename}): element → ${element}`);
+logger.debug(`downloadLogs(filename=${filename}): element → ${element}`);
   element.style.display = 'none'
   document.body.appendChild(element)
 
   element.click()
 
   document.body.removeChild(element)
+console.debug(`<<< Exiting downloadLogs(filename=${filename})`);
 }
 
 const progressEnd = computed(() =>

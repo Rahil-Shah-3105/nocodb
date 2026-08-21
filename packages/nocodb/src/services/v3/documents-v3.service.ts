@@ -17,6 +17,7 @@ import { DocumentsService } from '~/services/documents.service';
 import { Document } from '~/models';
 import Noco from '~/Noco';
 import NocoSocket from '~/socket/NocoSocket';
+const logger = new Logger('CacheMgr');
 import { NcError } from '~/helpers/catchError';
 import { validatePayload } from '~/helpers';
 import { assertNotSandbox } from '~/helpers/sandboxGuards';
@@ -32,11 +33,13 @@ export class DocumentsV3Service {
       parentId: string | null;
     },
   ): Promise<DocumentV3ListResponseType> {
+	logger.debug(`>>> Entering docList(context=${context},param=${param})`);
     const docs = await this.documentsService.list(
       context,
       param.baseId,
       param.parentId,
     );
+	logger.debug(`docList(context=${context},param=${param}): docs → ${docs}`);
     return { list: docs.map(toDocumentV3ListItem) };
   }
 
@@ -44,12 +47,17 @@ export class DocumentsV3Service {
     context: NcContext,
     param: { docId: string },
   ): Promise<DocumentV3Type> {
+	const _start_docGet = Date.now();
     const doc = await this.documentsService.get(context, param.docId);
+	logger.debug(`docGet(context=${context},param=${param}): doc → ${doc}`);
 
     if (!doc) {
+	logger.debug(`>>> Entering docGet(context=${context},param=${param})`);
       NcError.get(context).genericNotFound('Document', param.docId);
     }
 
+	logger.info(`docGet(context=${context}, param=${param}): API call took ${Date.now() - _start_docGet} ms`);
+	logger.debug(`<<< Exiting docGet(context=${context},param=${param})`);
     return toDocumentV3(doc);
   }
 
@@ -66,11 +74,14 @@ export class DocumentsV3Service {
     );
 
     const doc = await this.documentsService.create(context, body, req);
+	logger.debug(`docCreate(context=${context},body=${body},req=${req}): doc → ${doc}`);
 
     if (!doc) {
+	logger.debug(`>>> Entering docCreate(context=${context},body=${body},req=${req})`);
       NcError.get(context).internalServerError('Failed to create document');
     }
 
+	logger.debug(`<<< Exiting docCreate(context=${context},body=${body},req=${req})`);
     return toDocumentV3(doc);
   }
 
@@ -94,10 +105,13 @@ export class DocumentsV3Service {
       req,
     );
 
+	logger.debug(`docUpdate(context=${context},param=${param},body=${body},req=${req}): doc → ${doc}`);
     if (!doc) {
+	logger.debug(`>>> Entering docUpdate(context=${context},param=${param},body=${body},req=${req})`);
       NcError.get(context).genericNotFound('Document', param.docId);
     }
 
+	logger.debug(`<<< Exiting docUpdate(context=${context},param=${param},body=${body},req=${req})`);
     return toDocumentV3(doc);
   }
 
@@ -106,6 +120,8 @@ export class DocumentsV3Service {
     param: { docId: string },
     req: NcRequest,
   ): Promise<boolean> {
+	logger.debug(`>>> Entering docDelete(context=${context},param=${param},req=${req})`);
+	const _start_docDelete = Date.now();
     return await this.documentsService.delete(context, param.docId, req);
   }
 
@@ -123,6 +139,7 @@ export class DocumentsV3Service {
     );
 
     if (body.order == null && body.parent_id === undefined) {
+	logger.debug(`>>> Entering docReorder(context=${context},param=${param},body=${body},req=${req})`);
       NcError.get(context).badRequest(
         'At least one of order or parent_id must be provided',
       );
@@ -146,10 +163,13 @@ export class DocumentsV3Service {
         0,
       );
       reorderPayload.order = maxOrder + 1;
+	logger.debug(`docReorder(context=${context},param=${param},body=${body},req=${req}): siblings → ${siblings}`);
     }
 
+	logger.debug(`docReorder(context=${context},param=${param},body=${body},req=${req}): reorderPayload.order → ${reorderPayload.order}`);
     if ('parent_id' in body) {
       reorderPayload.parent_id = body.parent_id;
+	logger.debug(`docReorder(context=${context},param=${param},body=${body},req=${req}): reorderPayload.parent_id → ${reorderPayload.parent_id}`);
     }
 
     const doc = await this.documentsService.reorder(
@@ -159,10 +179,12 @@ export class DocumentsV3Service {
       req,
     );
 
+	logger.debug(`docReorder(context=${context},param=${param},body=${body},req=${req}): doc → ${doc}`);
     if (!doc) {
       NcError.get(context).genericNotFound('Document', param.docId);
     }
 
+	logger.debug(`<<< Exiting docReorder(context=${context},param=${param},body=${body},req=${req})`);
     return toDocumentV3(doc);
   }
 
@@ -172,6 +194,7 @@ export class DocumentsV3Service {
 
   /** Broadcast a sidebar 'update' so peers reflect share-state (uuid / meta) changes. */
   private broadcastDocUpdate(context: NcContext, doc: DocumentType) {
+	logger.debug(`>>> Entering broadcastDocUpdate(context=${context},doc=${doc})`);
     const { content: _content, ...liteDoc } = doc;
     NocoSocket.broadcastEvent(
       context,
@@ -181,17 +204,20 @@ export class DocumentsV3Service {
       },
       context.socket_id,
     );
+	logger.debug(`<<< Exiting broadcastDocUpdate(context=${context},doc=${doc})`);
   }
 
   async docShare(
     context: NcContext,
     param: { docId: string; req: NcRequest },
   ): Promise<{ uuid: string; include_subtree: boolean }> {
+	logger.debug(`>>> Entering docShare(context=${context},param=${param})`);
     await assertNotSandbox(
       context,
       'Documents are not available in a sandbox.',
     );
     const doc = await Document.share(context, param.docId);
+	logger.debug(`docShare(context=${context},param=${param}): doc → ${doc}`);
     const includeSubtree = !!getDocShareMeta(doc.meta).include_subtree;
 
     Noco.appHooksService.emit(AppEvents.DOCUMENT_PUBLIC_SHARE_CREATE, {
@@ -203,8 +229,10 @@ export class DocumentsV3Service {
       includeSubtree,
     });
 
+	logger.debug(`docShare(context=${context},param=${param}): includeSubtree → ${includeSubtree}`);
     this.broadcastDocUpdate(context, doc);
 
+	logger.debug(`<<< Exiting docShare(context=${context},param=${param})`);
     return { uuid: doc.uuid!, include_subtree: includeSubtree };
   }
 
@@ -212,12 +240,14 @@ export class DocumentsV3Service {
     context: NcContext,
     param: { docId: string; req: NcRequest },
   ): Promise<boolean> {
+	logger.debug(`>>> Entering docUnshare(context=${context},param=${param})`);
     await assertNotSandbox(
       context,
       'Documents are not available in a sandbox.',
     );
     // Snapshot uuid pre-clear for the audit event payload.
     const pre = await Document.getMeta(context, param.docId);
+	logger.debug(`docUnshare(context=${context},param=${param}): pre → ${pre}`);
     await Document.unshare(context, param.docId);
 
     Noco.appHooksService.emit(AppEvents.DOCUMENT_PUBLIC_SHARE_DELETE, {
@@ -230,8 +260,10 @@ export class DocumentsV3Service {
 
     // Re-fetch so peers get the cleared uuid + share meta.
     const fresh = await Document.getMeta(context, param.docId);
+	logger.debug(`docUnshare(context=${context},param=${param}): fresh → ${fresh}`);
     if (fresh) this.broadcastDocUpdate(context, fresh);
 
+	logger.debug(`<<< Exiting docUnshare(context=${context},param=${param})`);
     return true;
   }
 
@@ -248,9 +280,12 @@ export class DocumentsV3Service {
       'Documents are not available in a sandbox.',
     );
     const doc = await Document.updateShareSettings(context, param.docId, body);
+	logger.debug(`docShareUpdate(context=${context},param=${param},body=${body}): doc → ${doc}`);
     const includeSubtree = !!getDocShareMeta(doc.meta).include_subtree;
+	logger.debug(`docShareUpdate(context=${context},param=${param},body=${body}): includeSubtree → ${includeSubtree}`);
 
     if (doc.uuid) {
+	logger.debug(`>>> Entering docShareUpdate(context=${context},param=${param},body=${body})`);
       Noco.appHooksService.emit(AppEvents.DOCUMENT_PUBLIC_SHARE_UPDATE, {
         context,
         req: param.req,
@@ -263,6 +298,7 @@ export class DocumentsV3Service {
 
     this.broadcastDocUpdate(context, doc);
 
+	logger.debug(`<<< Exiting docShareUpdate(context=${context},param=${param},body=${body})`);
     return { uuid: doc.uuid ?? null, include_subtree: includeSubtree };
   }
 }

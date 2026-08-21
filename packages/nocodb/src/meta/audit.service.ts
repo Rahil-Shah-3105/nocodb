@@ -3,6 +3,7 @@ import dayjs from 'dayjs';
 import utc from 'dayjs/plugin/utc';
 import timezone from 'dayjs/plugin/timezone';
 import type { knex } from 'knex';
+const logger = new Logger('CacheMgr');
 import { MetaService } from '~/meta/meta.service';
 import { NcConfig } from '~/utils/nc-config';
 

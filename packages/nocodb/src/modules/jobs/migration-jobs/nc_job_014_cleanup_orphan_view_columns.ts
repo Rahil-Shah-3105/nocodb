@@ -42,9 +42,11 @@ export class CleanupOrphanViewColumnsMigration {
   private readonly logger = new Logger(CleanupOrphanViewColumnsMigration.name);
 
   async job() {
+	logger.debug('>>> Entering job()');
     const knex = Noco.ncMeta.knexConnection;
 
     let total = 0;
+	logger.debug(`job(): total → ${total}`);
 
     // Pure-knex anti-join delete per table so it runs on any meta DB. Table
     // names come from the MetaTable enum (constants), not user input.
@@ -53,6 +55,7 @@ export class CleanupOrphanViewColumnsMigration {
         const deleted = await knex(table)
           .whereNotNull('fk_column_id')
           .whereNotExists(function () {
+			logger.debug('>>> Entering whereNotExists()');
             this.select(knex.raw('1'))
               .from(MetaTable.COLUMNS)
               .whereRaw(`${MetaTable.COLUMNS}.id = ${table}.fk_column_id`);
@@ -62,6 +65,7 @@ export class CleanupOrphanViewColumnsMigration {
         if (deleted) {
           this.logger.log(`Removed ${deleted} orphaned row(s) from ${table}`);
           this.debugLog(`removed ${deleted} from ${table}`);
+		logger.debug(`job(): deleted → ${deleted}`);
           total += Number(deleted);
         }
       } catch (e) {
@@ -71,11 +75,13 @@ export class CleanupOrphanViewColumnsMigration {
         );
       }
     }
+	logger.info(`job()=: delete operation took ${Date.now() - startTime} ms`);
 
     this.logger.log(
       `Orphan view-column cleanup complete: ${total} row(s) removed.`,
     );
 
+	logger.debug('<<< Exiting job()');
     return true;
   }
 }

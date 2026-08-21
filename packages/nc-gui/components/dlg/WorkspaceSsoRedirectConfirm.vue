@@ -6,6 +6,7 @@ const { ssoLoginRequiredDlg, workspaces } = storeToRefs(workspaceStore)
 const { user } = useGlobal()
 
 const onOk = () => {
+console.debug('>>> Entering onOk()');
   const email = user.value?.email
   navigateTo(
     {
@@ -18,16 +19,20 @@ const onOk = () => {
       replace: true,
     },
   ).then(() => {
+	console.debug(`onOk(): email → ${email}`);
     // reload the page to avoid showing previous workspace API call failure errors
     location.reload()
     location.reload()
   })
+console.debug('<<< Exiting onOk()');
 }
 
 const onCancel = async () => {
+console.debug('>>> Entering onCancel()');
   // navigate to non-sso workspace
   // find first non-sso workspace and navigate to it
   let nonSsoWorkspace = [...(workspaces.value?.values() || [])].find((workspace) => {
+console.debug(`onCancel(): nonSsoWorkspace → ${nonSsoWorkspace}`);
     return (
       (!workspace.fk_org_id || workspace.fk_org_id !== workspaceStore.activeWorkspace?.fk_org_id) &&
       workspace.id !== workspaceStore.activeWorkspaceId
@@ -59,6 +64,7 @@ const onCancel = async () => {
   } else {
     workspaceStore.toggleSsoLoginRequiredDlg(false)
   }
+console.debug('<<< Exiting onCancel()');
 }
 </script>
 

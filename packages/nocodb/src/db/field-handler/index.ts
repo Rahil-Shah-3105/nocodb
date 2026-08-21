@@ -25,6 +25,7 @@ import type {
 import type { Knex } from 'knex';
 import type { Filter } from '~/models';
 import type { FieldHandlerInterface } from '~/db/field-handler/field-handler.interface';
+const logger = new Logger('CacheMgr');
 import { NcError } from '~/helpers/catchError';
 import { JsonGeneralHandler } from '~/db/field-handler/handlers/json/json.general.handler';
 import { GenericFieldHandler } from '~/db/field-handler/handlers/generic';
@@ -288,6 +289,7 @@ const HANDLER_REGISTRY: Partial<
 };
 
 function getLogicalOpMethod(logical_op?: string) {
+logger.debug(`>>> Entering getLogicalOpMethod(logical_op=${logical_op})`);
   switch (logical_op?.toLowerCase()) {
     case 'or':
       return 'orWhere';
@@ -296,6 +298,7 @@ function getLogicalOpMethod(logical_op?: string) {
     case 'not':
       return 'whereNot';
     default:
+	logger.debug(`<<< Exiting getLogicalOpMethod(logical_op=${logical_op})`);
       return 'where';
   }
 }
@@ -309,6 +312,8 @@ export class FieldHandler implements IFieldHandler {
   ) {}
 
   static fromBaseModel(baseModel: IBaseModelSqlV2) {
+	logger.debug(`>>> Entering fromBaseModel(baseModel=${baseModel})`);
+	logger.debug(`<<< Exiting fromBaseModel(baseModel=${baseModel})`);
     return new FieldHandler({
       context: baseModel.context,
       baseModel: baseModel,
@@ -364,10 +369,13 @@ export class FieldHandler implements IFieldHandler {
   }
 
   async applyFilterGroup(filter: Filter, options: FilterOptions = {}) {
+	logger.debug(`>>> Entering applyFilterGroup(filter=${filter},options=${options})`);
+	logger.debug(`<<< Exiting applyFilterGroup(filter=${filter},options=${options})`);
     return this.applyFilters(filter.children, options);
   }
 
   async applyFilters(filters: Filter[], options: FilterOptions = {}) {
+	logger.debug(`>>> Entering applyFilters(filters=${filters},options=${options})`);
     const model = options.baseModel?.model ?? this.info.baseModel.model;
     if (!model.columns) {
       await model.getColumns(options.context ?? this.info.context);
@@ -423,6 +431,7 @@ export class FieldHandler implements IFieldHandler {
         }
       },
     };
+	logger.debug(`<<< Exiting applyFilters(filters=${filters},options=${options})`);
   }
 
   /**
@@ -491,6 +500,7 @@ export class FieldHandler implements IFieldHandler {
   }
 
   async verifyFiltersSafe(filters: Filter[], options: FilterOptions = {}) {
+	logger.debug(`>>> Entering verifyFiltersSafe(filters=${filters},options=${options})`);
     const baseModel = options.baseModel ?? this.info.baseModel;
     const context = options.context ?? this.info.context;
     const model = baseModel.model;
@@ -500,6 +510,7 @@ export class FieldHandler implements IFieldHandler {
     const traverseResult: FilterVerificationResult[] = [];
     await this.traverseFilters(filters, async (filter: Filter) => {
       let column = model.columns.find((col) => col.id === filter.fk_column_id);
+	logger.debug(`verifyFiltersSafe(filters=${filters},options=${options}): column → ${column}`);
       if (!column) {
         column = await this.getRelatedColumnById(context, filter.fk_column_id);
       }
@@ -534,17 +545,20 @@ export class FieldHandler implements IFieldHandler {
     if (invalidFilterResults.errors?.length > 0) {
       return invalidFilterResults;
     } else {
+	logger.debug(`<<< Exiting verifyFiltersSafe(filters=${filters},options=${options})`);
       return { isValid: true } as FilterVerificationResult;
     }
   }
 
   async verifyFilters(filters: Filter[], options: FilterOptions = {}) {
+	logger.debug(`>>> Entering verifyFilters(filters=${filters},options=${options})`);
     const verificationResult = await this.verifyFiltersSafe(filters, options);
     if (!verificationResult.isValid) {
       NcError.get(this.info.context).filterVerificationFailed(
         verificationResult.errors,
       );
     }
+	logger.debug(`verifyFilters(filters=${filters},options=${options}): verificationResult → ${verificationResult}`);
     return true;
   }
 
@@ -573,6 +587,8 @@ export class FieldHandler implements IFieldHandler {
   async getRelatedColumnById(context: NcContext, colId: string) {
     // possibly to be enhanced into getting the model and basemodel too
     const column = await Column.get(context, { colId });
+	const _start_getRelatedColumnById = Date.now();
+	logger.info(`getRelatedColumnById(context=${context}, colId=${colId}): API call took ${Date.now() - _start_getRelatedColumnById} ms`);
     return column;
   }
 

@@ -1,12 +1,15 @@
 import PGClient from '~/db/sql-client/lib/pg/PgClient';
 import Result from '~/db/util/Result';
 import Debug from '~/db/util/Debug';
+const logger = new Logger('CacheMgr');
 
 const log = new Debug('YBClient');
 
 class YBClient extends PGClient {
   constructor(connectionConfig) {
     super(connectionConfig);
+	logger.debug(`>>> Entering constructor(connectionConfig=${connectionConfig})`);
+	logger.debug(`<<< Exiting constructor(connectionConfig=${connectionConfig})`);
   }
   /**
    *
@@ -15,14 +18,17 @@ class YBClient extends PGClient {
    * @property {String} - tables[].tn
    */
   async tableList(args: any = {}) {
+	logger.debug(`>>> Entering tableList(args=${args})`);
     const _func = this.tableList.name;
     const result = new Result();
+	logger.debug(`tableList(args=${args}): result → ${result}`);
     log.api(`${_func}:args:`, args);
 
     try {
       const { rows } = await this.raw(
         `select tablename as tn, * from pg_catalog.pg_tables where schemaname != 'information_schema' and schemaname != 'pg_catalog'`,
       );
+	const startTime: number = Date.now();
 
       result.data.list = rows;
     } catch (e) {
@@ -32,6 +38,7 @@ class YBClient extends PGClient {
 
     log.api(`${_func}: result`, result);
 
+	logger.debug(`<<< Exiting tableList(args=${args})`);
     return result;
   }
 
@@ -62,8 +69,10 @@ class YBClient extends PGClient {
    */
 
   async columnList(args: any = {}) {
+	logger.debug(`>>> Entering columnList(args=${args})`);
     const _func = this.columnList.name;
     const result = new Result();
+	logger.debug(`columnList(args=${args}): result → ${result}`);
     log.api(`${_func}:args:`, args);
     try {
       args.databaseName = this.connectionConfig.connection.database;
@@ -85,13 +94,22 @@ class YBClient extends PGClient {
         },
       );
 
+	logger.debug(`columnList(args=${args}): response → ${response}`);
       const columns = [];
 
       for (let i = 0; i < response.rows.length; ++i) {
         const column: any = {};
 
         column.tn = args.tn;
+		logger.debug(`columnList(args=${args}): column.tn → ${column.tn}`);
+		logger.debug(`columnList(args=${args}): column.dt → ${column.dt}`);
+		logger.debug(`columnList(args=${args}): column.np → ${column.np}`);
+		logger.debug(`columnList(args=${args}): column.ns → ${column.ns}`);
+		logger.debug(`columnList(args=${args}): column.clen → ${column.clen}`);
+		logger.debug(`columnList(args=${args}): column.dp → ${column.dp}`);
+		logger.debug(`columnList(args=${args}): column.cop → ${column.cop}`);
         column.cn = response.rows[i].cn;
+		logger.debug(`columnList(args=${args}): column.cn → ${column.cn}`);
         column.dt = response.rows[i].dt;
         column.np = response.rows[i].np;
         column.ns = response.rows[i].ns;
@@ -104,13 +122,16 @@ class YBClient extends PGClient {
         column.pk = response.rows[i].pk_constraint_name !== null;
 
         column.not_nullable = response.rows[i].not_nullable;
+		logger.debug(`columnList(args=${args}): column.not_nullable → ${column.not_nullable}`);
         column.nrqd = !column.not_nullable;
+		logger.debug(`columnList(args=${args}): column.nrqd → ${column.nrqd}`);
 
         // todo: there is no type of unsigned in postgres
         response.rows[i].ct = response.rows[i].dt || '';
         column.un = response.rows[i].ct.indexOf('unsigned') !== -1;
 
         column.ai = false;
+		logger.debug(`columnList(args=${args}): column.ai → ${column.ai}`);
         if (response.rows[i].cdf) {
           column.ai = response.rows[i].cdf.indexOf('nextval') !== -1;
         }
@@ -124,10 +145,13 @@ class YBClient extends PGClient {
               .replace(/^'|'$/g, '')
           : response.rows[i].cdf;
 
+		logger.debug(`columnList(args=${args}): column.cdf → ${column.cdf}`);
         // todo : need to find column comment
         column.cc = response.rows[i].comment;
+		logger.debug(`columnList(args=${args}): column.cc → ${column.cc}`);
 
         column.csn = response.rows[i].csn;
+		logger.debug(`columnList(args=${args}): column.csn → ${column.csn}`);
 
         columns.push(column);
       }
@@ -140,6 +164,7 @@ class YBClient extends PGClient {
 
     log.api(`${_func}: result`, result);
 
+	logger.debug(`<<< Exiting columnList(args=${args})`);
     return result;
   }
 }

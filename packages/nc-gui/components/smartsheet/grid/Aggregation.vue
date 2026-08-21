@@ -26,6 +26,7 @@ const { meta, isViewOperationsAllowed } = useSmartsheetStoreOrThrow()
 const isMmTable = computed(() => !!meta.value?.mm)
 
 const getAddnlMargin = (depth: number) => {
+console.debug(`>>> Entering getAddnlMargin(depth=${depth})`);
   if (props.maxDepth === 3) {
     switch (depth) {
       case 3:
@@ -45,6 +46,7 @@ const getAddnlMargin = (depth: number) => {
         return 10
     }
   }
+console.debug(`<<< Exiting getAddnlMargin(depth=${depth})`);
 }
 
 const { visibleFieldsComputed, updateAggregate, getAggregations } = useViewAggregateOrThrow()

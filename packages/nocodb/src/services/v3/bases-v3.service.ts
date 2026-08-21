@@ -7,6 +7,7 @@ import type {
   UserType,
 } from 'nocodb-sdk';
 import type { NcContext, NcRequest } from '~/interface/config';
+const logger = new Logger('CacheMgr');
 import { BaseMetaProps } from '~/types/metaProps/base-meta-props';
 import { NcError } from '~/helpers/catchError';
 import { Base, BaseUser, Source } from '~/models';
@@ -19,7 +20,9 @@ import { BaseMemberHelpers } from '~/services/v3/members/base-member-helpers';
 @Injectable()
 export class BasesV3Service {
   constructor(protected readonly basesService: BasesService) {
+	logger.debug(`>>> Entering constructor(BasesService=${BasesService})`);
     this.baseMemberHelpers = new BaseMemberHelpers();
+	logger.debug(`<<< Exiting constructor(BasesService=${BasesService})`);
   }
 
   protected async getBaseList(
@@ -31,12 +34,14 @@ export class BasesV3Service {
       req?: NcRequest;
     },
   ) {
+	logger.debug(`>>> Entering getBaseList(context=${context},param=${param})`);
     return extractRolesObj(param.user?.roles)[OrgUserRoles.SUPER_ADMIN]
       ? await Base.list()
       : await BaseUser.getProjectsList(param.user.id, {
           ...param.query,
           workspaceId: param.workspaceId,
         });
+		logger.debug(`<<< Exiting getBaseList(context=${context},param=${param})`);
   }
 
   baseMemberHelpers: BaseMemberHelpers;
@@ -50,8 +55,10 @@ export class BasesV3Service {
       req?: NcRequest;
     },
   ) {
+	logger.debug(`>>> Entering baseList(context=${context},param=${param})`);
     const bases = await this.getBaseList(context, param);
 
+	logger.debug(`baseList(context=${context},param=${param}): bases → ${bases}`);
     const formattedBases: BaseV3Type[] = [];
 
     for (const base of bases) {
@@ -69,6 +76,7 @@ export class BasesV3Service {
   }
 
   async getProject(context: NcContext, param: { baseId: string }) {
+	logger.debug(`>>> Entering getProject(context=${context},param=${param})`);
     const base: Base | BaseV3Type = await Base.get(context, param.baseId);
 
     const sources = sourceBuilder().build(
@@ -76,6 +84,7 @@ export class BasesV3Service {
         (s) => !new Source(s).isMeta(),
       ),
     );
+	const _start_getProject = Date.now();
     return {
       ...baseBuilder().build(base),
       sources: sources.length ? sources : undefined,
@@ -86,9 +95,11 @@ export class BasesV3Service {
     context: NcContext,
     param: { baseId: string; qsInclude?: string[]; includeConfig?: boolean },
   ) {
+	logger.debug(`>>> Entering getProjectWithInfo(context=${context},param=${param})`);
     const base = await this.basesService.getProjectWithInfo(context, param);
 
     if (!base) NcError.notFound('Base not found');
+	logger.debug(`getProjectWithInfo(context=${context},param=${param}): base → ${base}`);
 
     // filter non-meta sources
     const sources = base.sources.filter((s) => !new Source(s).isMeta());
@@ -103,6 +114,7 @@ export class BasesV3Service {
           })
         : {}),
     } as BaseV3Type;
+	logger.debug(`getProjectWithInfo(context=${context},param=${param}): sources → ${sources}`);
   }
 
   async baseUpdate(
@@ -114,6 +126,7 @@ export class BasesV3Service {
       req: NcRequest;
     },
   ) {
+	logger.debug(`>>> Entering baseUpdate(context=${context},param=${param})`);
     validatePayload(
       'swagger-v3.json#/components/schemas/BaseUpdate',
       param.base,
@@ -126,10 +139,12 @@ export class BasesV3Service {
 
     if (meta?.icon_color) {
       meta.iconColor = meta.icon_color;
+	logger.debug(`baseUpdate(context=${context},param=${param}): meta.iconColor → ${meta.iconColor}`);
       delete meta.icon_color;
     }
     if (meta) {
       const metaParsed = BaseMetaProps.safeParse(meta);
+	logger.debug(`baseUpdate(context=${context},param=${param}): metaParsed → ${metaParsed}`);
       if (metaParsed.error) {
         NcError.get({ api_version: NcApiVersion.V3 }).zodError({
           message: `'meta' property invalid`,
@@ -146,6 +161,7 @@ export class BasesV3Service {
       },
       apiVersion: NcApiVersion.V3,
     });
+	logger.debug(`<<< Exiting baseUpdate(context=${context},param=${param})`);
     return this.getProjectWithInfo(context, { baseId: param.baseId });
   }
 
@@ -155,6 +171,7 @@ export class BasesV3Service {
     req: any;
     workspaceId: string;
   }) {
+	logger.debug(`>>> Entering baseCreate(param=${param})`);
     validatePayload(
       'swagger-v3.json#/components/schemas/BaseCreate',
       param.base,
@@ -178,10 +195,12 @@ export class BasesV3Service {
 
     if (meta?.icon_color) {
       meta.iconColor = meta.icon_color;
+	logger.debug(`baseCreate(param=${param}): meta.iconColor → ${meta.iconColor}`);
       delete meta.icon_color;
     }
     if (meta) {
       const metaParsed = BaseMetaProps.safeParse(meta);
+	logger.debug(`baseCreate(param=${param}): metaParsed → ${metaParsed}`);
       if (metaParsed.error) {
         NcError.get({ api_version: NcApiVersion.V3 }).zodError({
           message: `'meta' property invalid`,
@@ -195,6 +214,7 @@ export class BasesV3Service {
       base,
       apiVersion: NcApiVersion.V3,
     });
+	logger.debug(`<<< Exiting baseCreate(param=${param})`);
     return this.getProjectWithInfo(
       { workspace_id: res.fk_workspace_id, base_id: RootScopes.WORKSPACE },
       { baseId: res.id },
@@ -205,11 +225,15 @@ export class BasesV3Service {
     context: NcContext,
     param: { baseId: any; user: UserType; req: NcRequest },
   ) {
+	logger.debug(`>>> Entering baseSoftDelete(context=${context},param=${param})`);
     await this.basesService.baseSoftDelete(context, param);
+	logger.debug(`<<< Exiting baseSoftDelete(context=${context},param=${param})`);
     return {};
   }
 
   async parseBaseRequest(_context: { workspace_id: string }, _base: any) {
+	logger.debug(`>>> Entering parseBaseRequest(_context=${_context},_base=${_base})`);
+	logger.debug(`<<< Exiting parseBaseRequest(_context=${_context},_base=${_base})`);
     return {} as any;
   }
 }

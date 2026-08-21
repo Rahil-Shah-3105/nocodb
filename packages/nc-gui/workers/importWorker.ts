@@ -4,6 +4,7 @@ import * as xlsx from 'xlsx'
 import type { ImportWorkerPayload } from '../lib/types'
 import { ImportSource, ImportType, ImportWorkerOperations, ImportWorkerResponse } from '../lib/enums'
 import type TemplateGenerator from '../helpers/parsers/TemplateGenerator'
+const logger = NcDebug.initLogger()
 import { extractSdkResponseErrorMsg } from '../utils/errorUtils'
 import { extractSelectOptions } from '../helpers/parsers/parserHelpers'
 import {
@@ -38,10 +39,13 @@ const state: {
 }
 
 const progress = (msg: string) => {
+logger.debug(`>>> Entering progress(msg=${msg})`);
   postMessage([ImportWorkerResponse.PROGRESS, msg])
+logger.debug(`<<< Exiting progress(msg=${msg})`);
 }
 
 async function readFileContent(val: any) {
+logger.debug(`>>> Entering readFileContent(val=${val})`);
   progress('Reading file content')
   const data = await new Promise<any>((resolve) => {
     const reader = new FileReader()
@@ -52,6 +56,7 @@ async function readFileContent(val: any) {
     }
     reader.readAsArrayBuffer(val[0].originFileObj!)
   })
+logger.debug(`readFileContent(val=${val}): data → ${data}`);
   return data
 }
 
@@ -96,6 +101,7 @@ async function getAdapter(
 }
 
 function populateUniqueTableName(tn: string) {
+logger.debug(`>>> Entering populateUniqueTableName(tn=${tn})`);
   let c = 1
   while (
     state.tables.some((t: TableType) => {
@@ -107,10 +113,12 @@ function populateUniqueTableName(tn: string) {
   ) {
     tn = `${tn}_${c++}`
   }
+logger.debug(`<<< Exiting populateUniqueTableName(tn=${tn})`);
   return tn
 }
 
 const process = async (payload: ImportWorkerPayload) => {
+logger.debug(`>>> Entering process(payload=${payload})`);
   let templateData
   let importColumns = []
   let importData
@@ -151,6 +159,7 @@ const process = async (payload: ImportWorkerPayload) => {
       importData,
     }
 
+	logger.debug(`process(payload=${payload}): state.data → ${state.data}`);
     postMessage([
       ImportWorkerResponse.PROCESSED_DATA,
       {
@@ -163,22 +172,26 @@ const process = async (payload: ImportWorkerPayload) => {
     console.log('error', e)
     postMessage([ImportWorkerResponse.ERROR, await extractSdkResponseErrorMsg(e)])
   }
+logger.debug(`<<< Exiting process(payload=${payload})`);
 }
 
 self.addEventListener(
   'message',
   async function (e) {
+	logger.debug(`>>> Entering function(e=${e})`);
     const [operation, payload] = e.data
 
     switch (operation) {
       case ImportWorkerOperations.SET_TABLES:
         state.tables = payload
+		logger.debug(`function(e=${e}): state.tables → ${state.tables}`);
         break
       case ImportWorkerOperations.PROCESS:
         await process(payload)
         break
       case ImportWorkerOperations.SET_CONFIG:
         state.config = payload
+		logger.debug(`function(e=${e}): state.config → ${state.config}`);
         break
       case ImportWorkerOperations.INIT_SDK:
         state.api = new Api<any>({
@@ -202,6 +215,7 @@ self.addEventListener(
           } else {
             postMessage([ImportWorkerResponse.SINGLE_SELECT_OPTIONS, colOptions.dtxp])
           }
+			logger.debug(`<<< Exiting function(e=${e})`);
         }
         break
     }

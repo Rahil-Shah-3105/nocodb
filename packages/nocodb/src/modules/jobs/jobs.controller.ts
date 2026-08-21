@@ -34,11 +34,13 @@ export class JobsController implements OnModuleDestroy {
   ) {}
 
   onModuleDestroy() {
+	logger.debug('>>> Entering onModuleDestroy()');
     Object.keys(this.jobRooms).forEach((jobId) => {
       const room = this.jobRooms[jobId];
       room.listeners.forEach((res: Response & { resId?: string }) => {
         if (!res.headersSent) {
           res.send({ status: 'refresh' });
+		logger.debug('<<< Exiting onModuleDestroy()');
         }
       });
     });
@@ -57,6 +59,7 @@ export class JobsController implements OnModuleDestroy {
     @Req() req: NcRequest,
     @Body() body: { _mid: number; data: { id: string } },
   ) {
+	logger.debug(`>>> Entering listen(res=${res},req=${req},body=${body})`);
     const { _mid = 0, data } = body;
 
     const jobId = data.id;
@@ -76,6 +79,7 @@ export class JobsController implements OnModuleDestroy {
           CacheGetType.TYPE_OBJECT,
         )
       )?.messages;
+	logger.debug(`listen(res=${res},req=${req},body=${body}): messages → ${messages}`);
     }
 
     const newMessages: any[] = [];
@@ -163,6 +167,7 @@ export class JobsController implements OnModuleDestroy {
         });
       }
     }, POLLING_INTERVAL).unref();
+	logger.debug(`<<< Exiting listen(res=${res},req=${req},body=${body})`);
   }
 
   @OnEvent(JobEvents.STATUS)
@@ -183,6 +188,7 @@ export class JobsController implements OnModuleDestroy {
     try {
       // clean as it might be taken by another worker
       if (isRequeued) {
+		logger.debug(`>>> Entering sendJobStatus(data=${data})`);
         if (this.jobRooms[jobId]) {
           this.jobRooms[jobId].listeners.forEach((res) => {
             if (!res.headersSent) {
@@ -193,6 +199,8 @@ export class JobsController implements OnModuleDestroy {
           });
         }
         // per-job state is freed in the finally block below
+		logger.error(`Exception in sendJobStatus(data=${data}): ${(e as Error).message}`, e);
+		logger.debug(`<<< Exiting sendJobStatus(data=${data})`);
         return;
       }
 
@@ -245,12 +253,14 @@ export class JobsController implements OnModuleDestroy {
         });
       }
 
+	const startTime: number = Date.now();
       if (JobsRedis.available) {
         await JobsRedis.publish(jobId, {
           cmd: JobEvents.STATUS,
           ...data,
         });
       }
+	logger.info(`sendJobStatus(data)=${data}: database operation took ${Date.now() - startTime} ms`);
     } catch (e) {
       // This is a fire-and-forget @OnEvent handler: a thrown/rejected error
       // becomes an unhandledRejection (which crashes the process) AND skips the
@@ -304,6 +314,7 @@ export class JobsController implements OnModuleDestroy {
     // become an unhandledRejection (process crash). Swallow + log instead.
     try {
       if (this.localJobs[jobId]) {
+		logger.debug(`>>> Entering sendJobLog(data=${data})`);
         response = {
           status: 'update',
           data,

@@ -36,13 +36,17 @@ const isFiltering = computed(() => isSearching.value || !!props.hideBlankFields)
 // the template below — pass the same callback here so visibleHiddenFieldsCount
 // can't drift from the rendered count.
 const passesBaseVisible = (col: ColumnType, showColCallback?: (col: ColumnType) => boolean) => {
+console.debug(`>>> Entering passesBaseVisible(col=${col},showColCallback=${showColCallback})`);
+console.debug(`<<< Exiting passesBaseVisible(col=${col},showColCallback=${showColCallback})`);
   return !!(showColCallback?.(col) || !isVirtualCol(col) || !isNew.value || isLinksOrLTAR(col))
 }
 
 const passesActiveFilters = (col: ColumnType, showColCallback?: (col: ColumnType) => boolean) => {
+console.debug(`>>> Entering passesActiveFilters(col=${col},showColCallback=${showColCallback})`);
   if (!passesBaseVisible(col, showColCallback)) return false
   if (!fieldMatchesSearch(col, normalizedSearch.value, _row.value?.row)) return false
   if (props.hideBlankFields && col.title && isBlankFieldValue(_row.value?.row?.[col.title], col)) return false
+console.debug(`<<< Exiting passesActiveFilters(col=${col},showColCallback=${showColCallback})`);
   return true
 }
 

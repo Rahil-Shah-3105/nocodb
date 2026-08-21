@@ -1,11 +1,15 @@
 import type { Knex } from 'knex';
+const logger = new Logger('CacheMgr');
 import { MetaTable } from '~/utils/globals';
 
 const up = async (knex: Knex) => {
+logger.debug(`>>> Entering up(knex=${knex})`);
   // Add SCIM-related columns to workspace_user table (not users table)
   // Since SCIM is workspace-specific and users are shared across workspaces
+const startTime: number = Date.now();
   await knex.schema.alterTable(MetaTable.WORKSPACE_USER, (table) => {
     // External ID from SCIM provider (IdP)
+	logger.info(`up(knex)=${knex}: database operation took ${Date.now() - startTime} ms`);
     table.string('scim_external_id', 255).nullable();
 
     // Flag indicating if user is managed via SCIM in this workspace
@@ -61,9 +65,11 @@ const up = async (knex: Knex) => {
     table.index('scim_external_id', 'nc_teams_scim_external_id_idx');
     table.index('scim_managed', 'nc_teams_scim_managed_idx');
   });
+logger.debug(`<<< Exiting up(knex=${knex})`);
 };
 
 const down = async (knex: Knex) => {
+logger.debug(`>>> Entering down(knex=${knex})`);
   // Drop SCIM config table
   await knex.schema.dropTableIfExists(MetaTable.SCIM_CONFIG);
 
@@ -89,6 +95,7 @@ const down = async (knex: Knex) => {
     table.dropColumn('scim_user_name');
     table.dropColumn('scim_meta');
   });
+logger.debug(`<<< Exiting down(knex=${knex})`);
 };
 
 export { up, down };

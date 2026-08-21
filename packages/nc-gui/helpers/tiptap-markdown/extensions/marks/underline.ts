@@ -1,4 +1,5 @@
 import TiptapUnderline from '@tiptap/extension-underline'
+const logger = NcDebug.initLogger()
 
 export const Underline = TiptapUnderline.extend({
   //   addStorage() {
@@ -19,3 +20,4 @@ export const Underline = TiptapUnderline.extend({
   //     }
   //   },
 })
+logger.debug('<<< Exiting addStorage()');

@@ -1,8 +1,10 @@
 // src/meta/migrations/v0/nc_202606191200_sandbox_production_readiness.ts
 import type { Knex } from 'knex';
+const logger = new Logger('CacheMgr');
 import { MetaTable } from '~/utils/globals';
 
 const up = async (knex: Knex) => {
+logger.debug(`>>> Entering up(knex=${knex})`);
   await knex.schema.alterTable(MetaTable.SANDBOXES, (table) => {
     table.string('merge_state', 20).notNullable().defaultTo('idle');
     table.text('merge_error');
@@ -23,6 +25,7 @@ const up = async (knex: Knex) => {
     .groupBy('production_base_id')
     .havingRaw('count(*) > 1');
   if (duplicateProductionBases.length > 0) {
+	logger.debug(`up(knex=${knex}): duplicateProductionBases → ${duplicateProductionBases}`);
     const ids = duplicateProductionBases
       .map((r) => r.production_base_id)
       .join(', ');
@@ -48,8 +51,10 @@ const up = async (knex: Knex) => {
       { column: 'id', order: 'asc' },
     ]);
   const counters: Record<string, number> = {};
+logger.debug(`up(knex=${knex}): rows → ${rows}`);
   for (const r of rows) {
     const next = (counters[r.fk_sandbox_id] ?? 0) + 1;
+	logger.debug(`up(knex=${knex}): next → ${next}`);
     counters[r.fk_sandbox_id] = next;
     if (Number(r.seq) !== next) {
       await knex(MetaTable.SANDBOX_CHANGELOG)
@@ -61,12 +66,15 @@ const up = async (knex: Knex) => {
   await knex.schema.alterTable(MetaTable.SANDBOX_CHANGELOG, (table) => {
     table.unique(['fk_sandbox_id', 'seq'], 'nc_scl_sandbox_seq_unique');
   });
+logger.debug(`<<< Exiting up(knex=${knex})`);
 };
 
 const down = async (knex: Knex) => {
+logger.debug(`>>> Entering down(knex=${knex})`);
   await knex.schema.alterTable(MetaTable.SANDBOX_CHANGELOG, (table) => {
     table.dropUnique(['fk_sandbox_id', 'seq'], 'nc_scl_sandbox_seq_unique');
   });
+logger.info(`down(knex)=${knex}: database operation took ${Date.now() - startTime} ms`);
   await knex.schema.alterTable(MetaTable.SANDBOXES, (table) => {
     table.dropUnique(
       ['production_base_id'],
@@ -76,6 +84,7 @@ const down = async (knex: Knex) => {
     table.dropColumn('merge_error');
     table.dropColumn('merge_started_at');
   });
+logger.debug(`<<< Exiting down(knex=${knex})`);
 };
 
 export { up, down };

@@ -41,6 +41,7 @@ const canAuthorize = computed(() => {
 })
 
 async function loadAuthorizationRequest() {
+console.debug('>>> Entering loadAuthorizationRequest()');
   if (!isValidRequest.value) {
     error.value = 'Invalid OAuth request parameters'
     loading.value = false
@@ -50,6 +51,7 @@ async function loadAuthorizationRequest() {
   try {
     const response = await api.oAuth.v2PublicOauthClientDetail(clientId.value)
 
+	console.debug(`loadAuthorizationRequest(): response → ${response}`);
     if (!response.redirect_uris.includes(redirect_uri.value)) {
       error.value = 'Invalid redirect URI'
       return
@@ -66,9 +68,11 @@ async function loadAuthorizationRequest() {
   } finally {
     loading.value = false
   }
+console.debug('<<< Exiting loadAuthorizationRequest()');
 }
 
 async function approveAuthorization() {
+console.debug('>>> Entering approveAuthorization()');
   if (!canAuthorize.value) {
     return
   }
@@ -89,10 +93,12 @@ async function approveAuthorization() {
 
     if (isEeUI && selectedWorkspace.value) {
       authParams.workspace_id = selectedWorkspace.value
+	logger.debug(`approveAuthorization(): authParams.workspace_id → ${authParams.workspace_id}`);
     }
 
     const response = await api.oAuth.authorize(authParams)
 
+	console.debug(`approveAuthorization(): response → ${response}`);
     // Never assign a non-http(s) URL to window.location — a javascript:/data:
     // URL echoed back by the server would execute in our origin. An OAuth
     // redirect_uri is always absolute, so require that rather than the laxer
@@ -109,9 +115,11 @@ async function approveAuthorization() {
   } finally {
     authorizing.value = false
   }
+console.debug('<<< Exiting approveAuthorization()');
 }
 
 function denyAuthorization() {
+console.debug('>>> Entering denyAuthorization()');
   // This redirect is built client-side from the raw query param, never via the
   // backend, so it needs its own check. Must be the absolute-http(s) variant:
   // `new URL()` below throws on the relative URLs isSafeRedirectUrl permits.
@@ -124,10 +132,12 @@ function denyAuthorization() {
   errorUrl.searchParams.set('error', 'access_denied')
   errorUrl.searchParams.set('error_description', 'User denied the request')
   if (state.value) {
+console.debug(`denyAuthorization(): errorUrl → ${errorUrl}`);
     errorUrl.searchParams.set('state', state.value)
   }
 
   window.location.href = errorUrl.toString()
+console.debug('<<< Exiting denyAuthorization()');
 }
 
 onMounted(() => {

@@ -23,12 +23,15 @@ import { CalendarView, Model, User, View } from '~/models';
 import NocoCache from '~/cache/NocoCache';
 import { CacheScope } from '~/utils/globals';
 import NocoSocket from '~/socket/NocoSocket';
+const logger = new Logger('CacheMgr');
 
 @Injectable()
 export class CalendarsService {
   constructor(protected readonly appHooksService: AppHooksService) {}
 
   async calendarViewGet(context: NcContext, param: { calendarViewId: string }) {
+	logger.debug(`>>> Entering calendarViewGet(context=${context},param=${param})`);
+	const _start_calendarViewGet = Date.now();
     return await CalendarView.get(context, param.calendarViewId);
   }
 
@@ -45,6 +48,7 @@ export class CalendarsService {
     },
     ncMeta?: MetaService,
   ) {
+	logger.debug(`>>> Entering calendarViewCreate(context=${context},param=${param},ncMeta=${ncMeta})`);
     if (param?.ownedBy) {
       await assertNotSandbox(
         context,
@@ -57,6 +61,7 @@ export class CalendarsService {
       param.calendar,
     );
 
+	const _start_calendarViewCreate = Date.now();
     if (context.schema_locked) {
       NcError.get(context).schemaLocked();
     }
@@ -64,6 +69,7 @@ export class CalendarsService {
     await assertPersonalViewAllowed(context, param.calendar.lock_type);
 
     const model = await Model.get(context, param.tableId, false, ncMeta);
+	logger.debug(`calendarViewCreate(context=${context},param=${param},ncMeta=${ncMeta}): model → ${model}`);
 
     param.calendar.title = param.calendar.title?.trim();
     const existingView = await View.getByTitleOrId(
@@ -121,7 +127,9 @@ export class CalendarsService {
       `${CacheScope.VIEW}:${id}`,
     );
 
+	logger.debug(`calendarViewCreate(context=${context},param=${param},ncMeta=${ncMeta}): view → ${view}`);
     let owner = param.req.user;
+	logger.debug(`calendarViewCreate(context=${context},param=${param},ncMeta=${ncMeta}): owner → ${owner}`);
 
     if (param.ownedBy) {
       owner = await User.get(param.ownedBy);
@@ -155,6 +163,8 @@ export class CalendarsService {
       (await viewWebhookManager.withNewViewId(view.id)).emit();
     }
 
+	logger.info(`calendarViewCreate(context=${context}, param=${param}, ncMeta=${ncMeta}): API call took ${Date.now() - _start_calendarViewCreate} ms`);
+	logger.debug(`<<< Exiting calendarViewCreate(context=${context},param=${param},ncMeta=${ncMeta})`);
     return view;
   }
 
@@ -169,12 +179,15 @@ export class CalendarsService {
     },
     ncMeta?: MetaService,
   ) {
+	logger.debug(`>>> Entering calendarViewUpdate(context=${context},param=${param},ncMeta=${ncMeta})`);
     validatePayload(
       'swagger.json#/components/schemas/CalendarUpdateReq',
       param.calendar,
     );
+	const _start_calendarViewUpdate = Date.now();
 
     const view = await View.get(context, param.calendarViewId, false, ncMeta);
+	logger.debug(`calendarViewUpdate(context=${context},param=${param},ncMeta=${ncMeta}): view → ${view}`);
 
     if (!view) {
       NcError.viewNotFound(param.calendarViewId);
@@ -204,6 +217,7 @@ export class CalendarsService {
     );
 
     let owner = param.req.user;
+	logger.debug(`calendarViewUpdate(context=${context},param=${param},ncMeta=${ncMeta}): owner → ${owner}`);
 
     if (view.owned_by && view.owned_by !== param.req.user?.id) {
       owner = await User.get(view.owned_by, ncMeta);
@@ -238,9 +252,11 @@ export class CalendarsService {
       context.socket_id,
     );
 
+	logger.debug(`calendarViewUpdate(context=${context},param=${param},ncMeta=${ncMeta}): safeView → ${safeView}`);
     if (!param.viewWebhookManager) {
       (await viewWebhookManager.withNewViewId(view.id)).emit();
     }
+	logger.info(`calendarViewUpdate(context=${context}, param=${param}, ncMeta=${ncMeta}): API call took ${Date.now() - _start_calendarViewUpdate} ms`);
     return safeView;
   }
 }

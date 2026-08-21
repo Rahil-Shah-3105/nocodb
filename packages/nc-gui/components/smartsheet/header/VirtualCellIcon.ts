@@ -4,8 +4,10 @@ import { ButtonActionsType, RelationTypes, UITypes } from 'nocodb-sdk'
 import type { Ref } from 'vue'
 
 import CountIcon from '~icons/mdi/counter'
+const logger = NcDebug.initLogger()
 
 export const renderIcon = (column: ColumnType, relationColumn?: ColumnType) => {
+logger.debug(`>>> Entering renderIcon(column=${column},relationColumn=${relationColumn})`);
   switch (column.uidt) {
     case UITypes.LinkToAnotherRecord:
     case UITypes.Links:
@@ -71,6 +73,7 @@ export const renderIcon = (column: ColumnType, relationColumn?: ColumnType) => {
       return { icon: iconMap.cellSystemUser }
   }
 
+logger.debug(`<<< Exiting renderIcon(column=${column},relationColumn=${relationColumn})`);
   return { icon: iconMap.cellSystemText }
 }
 
@@ -90,16 +93,20 @@ export default defineComponent({
     },
   },
   setup(props) {
+	logger.debug(`>>> Entering setup(props=${props})`);
     const { columnMeta, color: defaultColor } = toRefs(props)
 
     const injectedColumn = inject(ColumnInj, columnMeta) as Ref<ColumnType & { colOptions: LookupType | RollupType }>
+	logger.debug(`setup(props=${props}): injectedColumn → ${injectedColumn}`);
 
     const column = computed(() => columnMeta.value ?? injectedColumn.value)
 
+	logger.debug(`setup(props=${props}): column → ${column}`);
     const { metas } = useMetas()
 
     let relationColumn: ColumnType
 
+	logger.debug(`<<< Exiting setup(props=${props})`);
     return () => {
       if (!column.value) return null
 

@@ -30,12 +30,15 @@ const passwordInput = ref('')
 const isValid = computed(() => passwordInput.value.trim().length > 0)
 
 const onCancel = () => {
+console.debug('>>> Entering onCancel()');
   visible.value = false
 }
 
 const onSave = () => {
+console.debug('>>> Entering onSave()');
   if (!isValid.value || props.loading) return
   emits('save', passwordInput.value.trim())
+console.debug('<<< Exiting onSave()');
 }
 
 watch(visible, (open) => {

@@ -65,11 +65,15 @@ const useSameTimezoneForAll = computed({
 const today = dayjs()
 
 function formatDateExample(format: string) {
+console.debug(`>>> Entering formatDateExample(format=${format})`);
+console.debug(`<<< Exiting formatDateExample(format=${format})`);
   return today.format(format)
 }
 
 function formatTimeExample(format: string) {
+console.debug(`>>> Entering formatTimeExample(format=${format})`);
   const display = vModel.value.meta.is12hrFormat ? timeFormatsObj[format as keyof typeof timeFormatsObj] ?? format : format
+console.debug(`<<< Exiting formatTimeExample(format=${format})`);
   return today.format(display)
 }
 

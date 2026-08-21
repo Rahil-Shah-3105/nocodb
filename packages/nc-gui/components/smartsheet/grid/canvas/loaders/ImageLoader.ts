@@ -1,4 +1,5 @@
 import QRCode from 'qrcode'
+const logger = NcDebug.initLogger()
 import { renderMultiLineText } from '../utils/canvas'
 
 export class ImageWindowLoader {
@@ -15,60 +16,79 @@ export class ImageWindowLoader {
   constructor(private onSettled?: () => void) {}
 
   private getQRCacheKey(value: string, size: number, dark: string, light: string): string {
+	logger.debug(`>>> Entering getQRCacheKey(value=${value},size=${size},dark=${dark},light=${light})`);
+	logger.debug(`<<< Exiting getQRCacheKey(value=${value},size=${size},dark=${dark},light=${light})`);
     return `qr-${value}-${size}-${dark}-${light}`
   }
 
   private canRetryUrl(url: string): boolean {
+	logger.debug(`>>> Entering canRetryUrl(url=${url})`);
     const failureInfo = this.failedUrls.get(url)
     if (!failureInfo) return true
+	logger.debug(`canRetryUrl(url=${url}): failureInfo → ${failureInfo}`);
 
     if (failureInfo.retryCount >= this.maxRetries) return false
 
     const backoffDelay = this.backoffDelays[Math.min(failureInfo.retryCount, this.backoffDelays.length - 1)]
+	logger.debug(`canRetryUrl(url=${url}): backoffDelay → ${backoffDelay}`);
     const timeSinceLastFailure = Date.now() - failureInfo.lastFailedAt
+	logger.debug(`canRetryUrl(url=${url}): timeSinceLastFailure → ${timeSinceLastFailure}`);
 
+	logger.debug(`<<< Exiting canRetryUrl(url=${url})`);
     return timeSinceLastFailure >= backoffDelay
   }
 
   private recordFailure(url: string): void {
+	logger.debug(`>>> Entering recordFailure(url=${url})`);
     const existing = this.failedUrls.get(url)
     this.failedUrls.set(url, {
       retryCount: (existing?.retryCount || 0) + 1,
       lastFailedAt: Date.now(),
     })
 
+	logger.debug(`recordFailure(url=${url}): existing → ${existing}`);
     // Schedule a callback when this URL becomes retryable again
     this.scheduleRetryCallback(url)
+	logger.debug(`<<< Exiting recordFailure(url=${url})`);
   }
 
   private scheduleRetryCallback(url: string): void {
     // Clear any existing timer for this URL
     const existingTimer = this.retryTimers.get(url)
     if (existingTimer) {
+	logger.debug(`scheduleRetryCallback(url=${url}): existingTimer → ${existingTimer}`);
       clearTimeout(existingTimer)
     }
 
     const failureInfo = this.failedUrls.get(url)
     if (!failureInfo || failureInfo.retryCount >= this.maxRetries) return
+	logger.debug(`scheduleRetryCallback(url=${url}): failureInfo → ${failureInfo}`);
 
     const backoffDelay = this.backoffDelays[Math.min(failureInfo.retryCount, this.backoffDelays.length - 1)]
+	logger.debug(`scheduleRetryCallback(url=${url}): backoffDelay → ${backoffDelay}`);
     const timeSinceLastFailure = Date.now() - failureInfo.lastFailedAt
+	logger.debug(`scheduleRetryCallback(url=${url}): timeSinceLastFailure → ${timeSinceLastFailure}`);
     const remainingDelay = Math.max(0, backoffDelay - timeSinceLastFailure)
 
+	logger.debug(`scheduleRetryCallback(url=${url}): remainingDelay → ${remainingDelay}`);
     const timer = setTimeout(() => {
       this.retryTimers.delete(url)
       this.onSettled?.()
     }, remainingDelay)
 
+	logger.debug(`scheduleRetryCallback(url=${url}): timer → ${timer}`);
     this.retryTimers.set(url, timer)
+	logger.debug(`<<< Exiting scheduleRetryCallback(url=${url})`);
   }
 
   private clearRetryTimer(url: string): void {
     const timer = this.retryTimers.get(url)
     if (timer) {
+	logger.debug(`clearRetryTimer(url=${url}): timer → ${timer}`);
       clearTimeout(timer)
       this.retryTimers.delete(url)
     }
+	logger.debug(`<<< Exiting clearRetryTimer(url=${url})`);
   }
 
   loadOrGetImage(urls: string[] | string): HTMLImageElement | undefined {
@@ -76,24 +96,29 @@ export class ImageWindowLoader {
 
     // Check if we have a cached image first
     for (const url of urls) {
+	logger.debug(`>>> Entering loadOrGetImage(urls=${urls})`);
       const cachedImage = this.cache.get(url)
       if (cachedImage) return cachedImage
+	logger.debug(`loadOrGetImage(urls=${urls}): cachedImage → ${cachedImage}`);
     }
 
     // Check if any URL is currently loading
     const isAnyLoading = urls.some((url) => this.loadingImages.has(url))
     if (isAnyLoading) {
+	logger.debug(`loadOrGetImage(urls=${urls}): isAnyLoading → ${isAnyLoading}`);
       return undefined
     }
 
     // Find a URL that can be retried (hasn't exceeded limit and backoff time has passed)
     const urlToLoad = urls.find((url) => this.canRetryUrl(url))
     if (!urlToLoad) return undefined
+	logger.debug(`loadOrGetImage(urls=${urls}): urlToLoad → ${urlToLoad}`);
 
     const loadPromise = (async () => {
       try {
         const image = await this.loadImage(urlToLoad)
         if (image) {
+		logger.debug(`loadOrGetImage(urls=${urls}): image → ${image}`);
           // Reset retry info on success
           this.failedUrls.delete(urlToLoad)
           this.clearRetryTimer(urlToLoad)
@@ -103,6 +128,7 @@ export class ImageWindowLoader {
         // Record failure
         this.recordFailure(urlToLoad)
       } catch {
+		logger.error(`Exception in loadOrGetImage(urls=${urls}): (no error binding)`);
         this.recordFailure(urlToLoad)
       }
 
@@ -113,6 +139,7 @@ export class ImageWindowLoader {
         try {
           const nextImage = await this.loadImage(url)
           if (nextImage) {
+		logger.debug(`loadOrGetImage(urls=${urls}): nextImage → ${nextImage}`);
             this.failedUrls.delete(url)
             this.clearRetryTimer(url)
             return nextImage
@@ -131,6 +158,7 @@ export class ImageWindowLoader {
     })
 
     this.loadingImages.set(urlToLoad, loadPromise)
+	logger.debug(`<<< Exiting loadOrGetImage(urls=${urls})`);
     return undefined
   }
 
@@ -138,18 +166,23 @@ export class ImageWindowLoader {
     const { dark = '#000000', light = '#ffffff' } = options
     const cacheKey = this.getQRCacheKey(value, size, dark, light)
 
+	logger.debug(`loadOrGetQR(value=${value},size=${size},options=${options}): cacheKey → ${cacheKey}`);
     const cached = this.qrCache.get(cacheKey)
     if (cached) return cached
+	logger.debug(`loadOrGetQR(value=${value},size=${size},options=${options}): cached → ${cached}`);
 
     if (!this.loadingQRs.has(cacheKey)) {
+	logger.debug(`>>> Entering loadOrGetQR(value=${value},size=${size},options=${options})`);
       const loadPromise = this.generateQR(value, size, dark, light, cacheKey)
       this.loadingQRs.set(cacheKey, loadPromise)
 
+	logger.debug(`loadOrGetQR(value=${value},size=${size},options=${options}): loadPromise → ${loadPromise}`);
       loadPromise.finally(() => {
         this.loadingQRs.delete(cacheKey)
       })
     }
 
+	logger.debug(`<<< Exiting loadOrGetQR(value=${value},size=${size},options=${options})`);
     return undefined
   }
 
@@ -160,6 +193,7 @@ export class ImageWindowLoader {
     light: string,
     cacheKey: string,
   ): Promise<HTMLCanvasElement | undefined> {
+	logger.debug(`>>> Entering generateQR(value=${value},size=${size},dark=${dark},light=${light},cacheKey=${cacheKey})`);
     this.pendingSprites++
 
     try {
@@ -171,32 +205,41 @@ export class ImageWindowLoader {
         color: { dark, light },
       })
 
+	logger.debug(`generateQR(value=${value},size=${size},dark=${dark},light=${light},cacheKey=${cacheKey}): canvas → ${canvas}`);
       this.qrCache.set(cacheKey, canvas)
       return canvas
     } catch {
+	logger.error(`Exception in generateQR(value=${value},size=${size},dark=${dark},light=${light},cacheKey=${cacheKey}): (no error binding)`);
       return undefined
     } finally {
       this.pendingSprites--
       this.onSettled?.()
     }
+	logger.debug(`<<< Exiting generateQR(value=${value},size=${size},dark=${dark},light=${light},cacheKey=${cacheKey})`);
   }
 
   renderQRCode(ctx: CanvasRenderingContext2D, qrCanvas: HTMLCanvasElement, x: number, y: number, size: number): void {
+	logger.debug(`>>> Entering renderQRCode(ctx=${ctx},qrCanvas=${qrCanvas},x=${x},y=${y},size=${size})`);
     ctx.drawImage(qrCanvas, x, y, size, size)
+	logger.debug(`<<< Exiting renderQRCode(ctx=${ctx},qrCanvas=${qrCanvas},x=${x},y=${y},size=${size})`);
   }
 
   private async loadImage(url: string): Promise<HTMLImageElement | undefined> {
     const img = new Image()
     this.pendingSprites++
 
+	logger.debug(`loadImage(url=${url}): img → ${img}`);
     try {
       await new Promise<void>((resolve, reject) => {
+		logger.debug(`>>> Entering loadImage(url=${url})`);
         img.onload = () => {
           resolve()
         }
         img.onerror = () => {
           reject(new Error('Failed to load image'))
         }
+		logger.error(`Exception in loadImage(url=${url}): (no error binding)`);
+		logger.debug(`<<< Exiting loadImage(url=${url})`);
         img.src = url
       })
 
@@ -231,10 +274,13 @@ export class ImageWindowLoader {
     ctx.save()
 
     if (border) {
+	logger.debug(`>>> Entering renderImage(ctx=${ctx},image=${image},x=${x},y=${y},width=${width},height=${height},borderRadius=${borderRadius},borderOptions=${borderOptions},objectFit=${objectFit})`);
       ctx.beginPath()
       ctx.roundRect(x, y, width, height, borderRadius)
       ctx.strokeStyle = borderColor
+	logger.debug(`renderImage(ctx=${ctx},image=${image},x=${x},y=${y},width=${width},height=${height},borderRadius=${borderRadius},borderOptions=${borderOptions},objectFit=${objectFit}): ctx.strokeStyle → ${ctx.strokeStyle}`);
       ctx.lineWidth = borderWidth
+	logger.debug(`renderImage(ctx=${ctx},image=${image},x=${x},y=${y},width=${width},height=${height},borderRadius=${borderRadius},borderOptions=${borderOptions},objectFit=${objectFit}): ctx.lineWidth → ${ctx.lineWidth}`);
       ctx.stroke()
     }
 
@@ -288,24 +334,32 @@ export class ImageWindowLoader {
       image.width * (objectFit === 'fill' ? scaleX : scale),
       image.height * (objectFit === 'fill' ? scaleY : scale),
     )
+	logger.debug(`<<< Exiting renderImage(ctx=${ctx},image=${image},x=${x},y=${y},width=${width},height=${height},borderRadius=${borderRadius},borderOptions=${borderOptions},objectFit=${objectFit})`);
     ctx.restore()
   }
 
   renderPlaceholder(ctx: CanvasRenderingContext2D, x: number, y: number, size: number, icon: string): void {
+	logger.debug(`>>> Entering renderPlaceholder(ctx=${ctx},x=${x},y=${y},size=${size},icon=${icon})`);
     ctx.fillStyle = '#f3f4f6'
     ctx.beginPath()
     ctx.roundRect(x, y, size, size, 4)
     ctx.fill()
 
     ctx.fillStyle = '#6b7280'
+	logger.debug(`renderPlaceholder(ctx=${ctx},x=${x},y=${y},size=${size},icon=${icon}): ctx.fillStyle → ${ctx.fillStyle}`);
     ctx.font = '12px Material Icons'
+	logger.debug(`renderPlaceholder(ctx=${ctx},x=${x},y=${y},size=${size},icon=${icon}): ctx.font → ${ctx.font}`);
+	logger.debug(`renderPlaceholder(ctx=${ctx},x=${x},y=${y},size=${size},icon=${icon}): ctx.textAlign → ${ctx.textAlign}`);
     ctx.textBaseline = 'middle'
+	logger.debug(`renderPlaceholder(ctx=${ctx},x=${x},y=${y},size=${size},icon=${icon}): ctx.textBaseline → ${ctx.textBaseline}`);
     ctx.textAlign = 'center'
     ctx.fillText(icon, x + size / 2, y + size / 2)
+	logger.debug(`<<< Exiting renderPlaceholder(ctx=${ctx},x=${x},y=${y},size=${size},icon=${icon})`);
   }
 
   clearCache(): void {
     this.cache.forEach((img) => {
+	logger.debug('>>> Entering clearCache()');
       img.onload = null
       img.onerror = null
       img.src = ''
@@ -319,6 +373,7 @@ export class ImageWindowLoader {
     this.retryTimers.forEach((timer) => clearTimeout(timer))
     this.retryTimers.clear()
     this.failedUrls.clear()
+	logger.debug('<<< Exiting clearCache()');
   }
 
   get isLoading(): boolean {

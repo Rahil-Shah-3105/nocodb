@@ -1,3 +1,4 @@
+const logger = NcDebug.initLogger()
 import { isBoxHovered, renderMultiLineText, roundedRect } from '../utils/canvas'
 import { pxToRowHeight } from '../../../../../utils/cell'
 
@@ -62,6 +63,7 @@ export const GeoDataCellRenderer: CellRenderer = {
     }
   },
   async handleClick({ row, column, mousePosition, getCellPosition, value, selected, makeCellEditable }) {
+	logger.debug(`>>> Entering handleClick(row=${row},column=${column},mousePosition=${mousePosition},getCellPosition=${getCellPosition},value=${value},selected=${selected},makeCellEditable=${makeCellEditable})`);
     const { hideTooltip } = useTooltipStore()
     hideTooltip()
     const enableEdit = () => makeCellEditable(row, column)
@@ -70,10 +72,12 @@ export const GeoDataCellRenderer: CellRenderer = {
     const [latitude, longitude] = (value || '').split(';')
     const isLocationSet = !!(latitude && longitude)
 
+	logger.debug(`handleClick(row=${row},column=${column},mousePosition=${mousePosition},getCellPosition=${getCellPosition},value=${value},selected=${selected},makeCellEditable=${makeCellEditable}): isLocationSet → ${isLocationSet}`);
     if (selected && !isLocationSet) {
       const buttonWidth = 84
       const buttonHeight = 24
       const buttonX = x + (width - buttonWidth) / 2
+	logger.debug(`handleClick(row=${row},column=${column},mousePosition=${mousePosition},getCellPosition=${getCellPosition},value=${value},selected=${selected},makeCellEditable=${makeCellEditable}): buttonX → ${buttonX}`);
       const buttonY = y + 3
       const buttonBox = { x: buttonX, y: buttonY, width: buttonWidth, height: buttonHeight }
       if (isBoxHovered(buttonBox, mousePosition)) {
@@ -81,6 +85,7 @@ export const GeoDataCellRenderer: CellRenderer = {
         return true
       }
     }
+	logger.debug(`<<< Exiting handleClick(row=${row},column=${column},mousePosition=${mousePosition},getCellPosition=${getCellPosition},value=${value},selected=${selected},makeCellEditable=${makeCellEditable})`);
     return false
   },
 }

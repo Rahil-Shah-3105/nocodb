@@ -33,29 +33,36 @@ export class OAuthController {
   @UseGuards(PublicApiLimiterGuard)
   @Get(['/api/v2/public/oauth/client/:clientId'])
   async getOAuthClient(@Param('clientId') clientId: string) {
+	logger.debug(`>>> Entering getOAuthClient(clientId=${clientId})`);
     const client = await OAuthClient.getByClientId(clientId);
 
+	logger.debug(`getOAuthClient(clientId=${clientId}): client → ${client}`);
     if (!client) {
       NcError.notFound('Oauth Client');
     }
 
+	logger.debug(`<<< Exiting getOAuthClient(clientId=${clientId})`);
     return toPublicOAuthClient(client);
   }
 
   @Get('/api/v2/oauth/authorize')
   @UseGuards(MetaApiLimiterGuard)
   async authorizeRedirect(@Req() req: NcRequest, @Res() res: Response) {
+	logger.debug(`>>> Entering authorizeRedirect(req=${req},res=${res})`);
     const queryParams = new URLSearchParams(req.query).toString();
+	logger.debug(`authorizeRedirect(req=${req},res=${res}): queryParams → ${queryParams}`);
     const redirectUrl = `${req.ncSiteUrl}/oauth/authorize${
       queryParams ? '?' + queryParams : ''
     }`;
 
+	logger.debug(`<<< Exiting authorizeRedirect(req=${req},res=${res})`);
     return res.redirect(redirectUrl);
   }
 
   @Post('/api/v2/oauth/authorize')
   @UseGuards(MetaApiLimiterGuard, GlobalGuard)
   async authorize(@Body() body, @Req() req: NcRequest) {
+	logger.debug(`>>> Entering authorize(body=${body},req=${req})`);
     // GlobalGuard is authentication-OPTIONAL and this route has no @Acl, so
     // without this an anonymous caller reaches createAuthorizationCode with an
     // undefined user id. `isAuthorized` is set at runtime by the auth strategies
@@ -138,6 +145,8 @@ export class OAuthController {
         },
       );
 
+	logger.debug(`authorize(body=${body},req=${req}): errorRedirectUrl → ${errorRedirectUrl}`);
+	logger.debug(`<<< Exiting authorize(body=${body},req=${req})`);
       return { redirect_url: errorRedirectUrl };
     }
   }
@@ -149,6 +158,7 @@ export class OAuthController {
     @Headers('content-type') contentType: string,
     @Res() res: Response,
   ) {
+	logger.debug(`>>> Entering token(body=${body},contentType=${contentType},res=${res})`);
     if (
       !contentType ||
       !contentType.includes('application/x-www-form-urlencoded')
@@ -236,6 +246,7 @@ export class OAuthController {
           });
       }
     } catch (error) {
+	logger.error(`Exception in token(body=${body},contentType=${contentType},res=${res}): ${(error as Error).message}`, error);
       if (error.message?.startsWith('invalid_client:')) {
         return res.status(401).json({
           error: 'invalid_client',
@@ -283,6 +294,7 @@ export class OAuthController {
         error.message?.includes('client_id') ||
         error.message?.includes('redirect_uri')
       ) {
+	logger.debug(`<<< Exiting token(body=${body},contentType=${contentType},res=${res})`);
         return res.status(400).json({
           error: 'invalid_request',
           error_description: error.message || 'Invalid request parameters',
@@ -300,6 +312,7 @@ export class OAuthController {
   @UseGuards(PublicApiLimiterGuard)
   @Post(['/api/v2/oauth/revoke'])
   async revoke(@Body() body, @Headers('content-type') contentType: string) {
+	logger.debug(`>>> Entering revoke(body=${body},contentType=${contentType})`);
     if (
       !contentType ||
       !contentType.includes('application/x-www-form-urlencoded')
@@ -332,12 +345,14 @@ export class OAuthController {
 
       return { success: true };
     } catch (error) {
+	logger.error(`Exception in revoke(body=${body},contentType=${contentType}): ${(error as Error).message}`, error);
       if (error.message === 'invalid_client') {
         return {
           error: 'invalid_client',
           error_description: 'Client authentication failed',
         };
       }
+	logger.debug(`<<< Exiting revoke(body=${body},contentType=${contentType})`);
       return {
         error: 'invalid_request',
         error_description: error.message || 'Token revocation failed',

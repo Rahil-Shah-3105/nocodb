@@ -7,6 +7,7 @@ import { extractProps } from '~/helpers/extractProps';
 import Model from '~/models/Model';
 import FileReference from '~/models/FileReference';
 import NcPluginMgrv2 from '~/helpers/NcPluginMgrv2';
+const logger = new Logger('CacheMgr');
 import { NcError } from '~/helpers/catchError';
 
 export default class Comment implements CommentType {
@@ -29,6 +30,7 @@ export default class Comment implements CommentType {
   meta?: MetaType;
 
   constructor(comment: Partial<Comment>) {
+	logger.debug(`>>> Entering constructor(comment=${comment})`);
     Object.assign(this, comment);
 
     // `attachments` is persisted as a JSON string — parse it back to an array.
@@ -37,6 +39,7 @@ export default class Comment implements CommentType {
 
     if (this.meta) {
       this.meta = parseMetaProp(this, 'meta');
+	logger.debug(`<<< Exiting constructor(comment=${comment})`);
     }
   }
 
@@ -45,6 +48,7 @@ export default class Comment implements CommentType {
     commentId: string,
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering get(context=${context},commentId=${commentId},ncMeta=${ncMeta})`);
     const comment = await ncMeta.metaGet2(
       context.workspace_id,
       context.base_id,
@@ -52,6 +56,7 @@ export default class Comment implements CommentType {
       commentId,
     );
 
+	logger.debug(`<<< Exiting get(context=${context},commentId=${commentId},ncMeta=${ncMeta})`);
     return comment && new Comment(comment);
   }
 
@@ -61,6 +66,7 @@ export default class Comment implements CommentType {
     pagination?: { limit: number; offset: number },
     ncMeta = Noco.ncMeta,
   ): Promise<Comment[]> {
+	logger.debug(`>>> Entering listByModel(context=${context},fk_model_id=${fk_model_id},pagination=${pagination},ncMeta=${ncMeta})`);
     const comments = await ncMeta.metaList2(
       context.workspace_id,
       context.base_id,
@@ -80,6 +86,7 @@ export default class Comment implements CommentType {
       },
     );
 
+	logger.debug(`<<< Exiting listByModel(context=${context},fk_model_id=${fk_model_id},pagination=${pagination},ncMeta=${ncMeta})`);
     return comments.map((comment) => new Comment(comment));
   }
 
@@ -94,12 +101,14 @@ export default class Comment implements CommentType {
     },
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering list(context=${context},ncMeta=${ncMeta})`);
     const commentList = await ncMeta
       .knex(MetaTable.COMMENTS)
       .select(`${MetaTable.COMMENTS}.*`)
       .where('row_id', row_id)
       .where('fk_model_id', fk_model_id)
       .where(function () {
+		logger.debug('>>> Entering where()');
         this.whereNull('is_deleted').orWhere('is_deleted', '!=', true);
       })
       .orderBy('created_at', 'asc');
@@ -167,6 +176,7 @@ export default class Comment implements CommentType {
       );
     }
 
+	logger.debug(`<<< Exiting insert(context=${context},comment=${comment},ncMeta=${ncMeta})`);
     return commentObj;
   }
   public static async update(
@@ -175,6 +185,7 @@ export default class Comment implements CommentType {
     comment: Partial<Comment>,
     ncMeta = Noco.ncMeta,
   ) {
+	const _start_update = Date.now();
     const updateObj = extractProps(comment, [
       'comment',
       'resolved_by',
@@ -213,6 +224,7 @@ export default class Comment implements CommentType {
       );
     }
 
+	logger.debug(`<<< Exiting update(context=${context},commentId=${commentId},comment=${comment},ncMeta=${ncMeta})`);
     return updated;
   }
 
@@ -237,6 +249,7 @@ export default class Comment implements CommentType {
       true,
     );
 
+	logger.debug(`<<< Exiting resolve(context=${context},commentId=${commentId},comment=${comment},ncMeta=${ncMeta})`);
     return Comment.get(context, commentId, ncMeta);
   }
 
@@ -245,6 +258,7 @@ export default class Comment implements CommentType {
     commentId: string,
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering delete(context=${context},commentId=${commentId},ncMeta=${ncMeta})`);
     await ncMeta.metaUpdate(
       context.workspace_id,
       context.base_id,
@@ -252,6 +266,7 @@ export default class Comment implements CommentType {
       { is_deleted: true },
       commentId,
     );
+	const _start_delete = Date.now();
 
     // Comments have no restore path, so reclaim attachment refs immediately —
     // otherwise they stay counted against workspace storage forever.
@@ -264,6 +279,8 @@ export default class Comment implements CommentType {
       await FileReference.delete(context, refIds, ncMeta);
     }
 
+	logger.info(`delete(context=${context}, commentId=${commentId}, ncMeta=${ncMeta}): API call took ${Date.now() - _start_delete} ms`);
+	logger.debug(`<<< Exiting delete(context=${context},commentId=${commentId},ncMeta=${ncMeta})`);
     return true;
   }
 
@@ -272,6 +289,7 @@ export default class Comment implements CommentType {
     fk_model_id: string,
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering deleteModelComments(context=${context},fk_model_id=${fk_model_id},ncMeta=${ncMeta})`);
     return ncMeta.metaDelete(
       context.workspace_id,
       context.base_id,
@@ -280,6 +298,7 @@ export default class Comment implements CommentType {
         fk_model_id,
       },
     );
+	logger.debug(`<<< Exiting deleteModelComments(context=${context},fk_model_id=${fk_model_id},ncMeta=${ncMeta})`);
   }
 
   public static async commentsCount(
@@ -289,6 +308,7 @@ export default class Comment implements CommentType {
       fk_model_id: string;
     },
   ) {
+	logger.debug(`>>> Entering commentsCount(context=${context},args=${args})`);
     const audits = await Noco.ncMeta
       .knex(MetaTable.COMMENTS)
       .count('id', { as: 'count' })
@@ -300,6 +320,7 @@ export default class Comment implements CommentType {
       })
       .groupBy('row_id');
 
+	logger.debug(`<<< Exiting commentsCount(context=${context},args=${args})`);
     return audits?.map((a) => new Comment(a));
   }
 
@@ -311,6 +332,7 @@ export default class Comment implements CommentType {
     fk_doc_id: string,
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering listByDoc(context=${context},fk_doc_id=${fk_doc_id},ncMeta=${ncMeta})`);
     const commentList = await ncMeta
       .knex(MetaTable.COMMENTS)
       .select(`${MetaTable.COMMENTS}.*`)
@@ -320,6 +342,7 @@ export default class Comment implements CommentType {
         this.whereNull('is_deleted').orWhere('is_deleted', '!=', true);
       })
       .orderBy('created_at', 'asc');
+	const startTime: number = Date.now();
 
     return commentList.map((comment) => new Comment(comment));
   }
@@ -354,6 +377,7 @@ export default class Comment implements CommentType {
       prepareForDb(insertObj),
     );
 
+	logger.debug(`<<< Exiting insertDocComment(context=${context},comment=${comment},ncMeta=${ncMeta})`);
     return res;
   }
 
@@ -365,6 +389,7 @@ export default class Comment implements CommentType {
     fk_doc_id: string,
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering deleteDocComments(context=${context},fk_doc_id=${fk_doc_id},ncMeta=${ncMeta})`);
     return ncMeta
       .knex(MetaTable.COMMENTS)
       .where('fk_doc_id', fk_doc_id)
@@ -380,6 +405,7 @@ export default class Comment implements CommentType {
     docIds: string[],
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering docCommentsCount(context=${context},docIds=${docIds},ncMeta=${ncMeta})`);
     const results = await ncMeta
       .knex(MetaTable.COMMENTS)
       .count('id', { as: 'count' })
@@ -390,6 +416,7 @@ export default class Comment implements CommentType {
         this.whereNull('is_deleted').orWhere('is_deleted', '!=', true);
       })
       .groupBy('fk_doc_id');
+	logger.info(`docCommentsCount(context,docIds,ncMeta)=${context},${docIds},${ncMeta}: database operation took ${Date.now() - startTime} ms`);
 
     return results?.map((r) => new Comment(r));
   }
@@ -491,10 +518,12 @@ export default class Comment implements CommentType {
       ncMeta,
     );
     const removedIds = existingIds.filter((id) => !newIds.has(id));
+	const _startApi_reconcileAttachments = Date.now();
     if (removedIds.length) {
       await FileReference.delete(context, removedIds, ncMeta);
     }
 
+	logger.debug(`<<< Exiting reconcileAttachments(context=${context},comment=${comment},ncMeta=${ncMeta})`);
     return comment;
   }
 }

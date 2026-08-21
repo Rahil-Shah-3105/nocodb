@@ -88,6 +88,7 @@ const eventBusHandler = async (event: SmartsheetStoreEvents, payload?: any) => {
   } else if (event === SmartsheetStoreEvents.MAPPED_BY_COLUMN_CHANGE) {
     loadViewColumnsDebounced()
   }
+console.debug(`<<< Exiting eventBusHandler(event=${event},payload=${payload})`);
 }
 
 eventBus.on(eventBusHandler)
@@ -126,6 +127,7 @@ const localFilteredFieldList = computed(() => {
 })
 
 const onMove = async (_event: { moved: { newIndex: number; oldIndex: number } }) => {
+console.debug(`>>> Entering onMove(_event=${_event})`);
   try {
     // todo : sync with server
     if (!fields.value) return
@@ -140,6 +142,7 @@ const onMove = async (_event: { moved: { newIndex: number; oldIndex: number } })
       // Moving to first position
       const nextField = fields.value[1]
       newOrder = nextField.order / 2 // Half of next field's order
+	logger.debug(`onMove(_event=${_event}): newOrder → ${newOrder}`);
     } else if (_event.moved.newIndex === fields.value.length - 1) {
       // Moving to last position
       const prevField = fields.value[fields.value.length - 2]
@@ -153,19 +156,23 @@ const onMove = async (_event: { moved: { newIndex: number; oldIndex: number } })
 
     // Update only the moved field
     movedField.order = newOrder
+	logger.debug(`onMove(_event=${_event}): movedField.order → ${movedField.order}`);
     await saveOrUpdate(movedField, _event.moved.newIndex, true, !!isDefaultView.value)
 
     await loadViewColumns()
     reloadViewDataHook.trigger()
     $e('a:fields:reorder')
   } catch (e) {
+	console.error(`Exception in onMove(_event=${_event}): ${(e as Error).message}`, e);
     message.error(await extractSdkResponseErrorMsg(e))
   }
+	console.debug(`<<< Exiting onMove(_event=${_event})`);
 }
 
 const coverOptions = ref<SelectProps['options']>([])
 
 const updateCoverImage = async (val?: string | null) => {
+console.debug(`>>> Entering updateCoverImage(val=${val})`);
   if (
     (activeView.value?.type === ViewTypes.GALLERY ||
       activeView.value?.type === ViewTypes.KANBAN ||
@@ -184,6 +191,7 @@ const updateCoverImage = async (val?: string | null) => {
       })
     }
   }
+console.debug(`<<< Exiting updateCoverImage(val=${val})`);
 }
 
 const coverImageColumnId = computed({
@@ -207,6 +215,7 @@ const coverImageColumnId = computed({
 })
 
 const updateCoverImageObjectFit = async (val: string) => {
+console.debug(`>>> Entering updateCoverImageObjectFit(val=${val})`);
   if (
     ![ViewTypes.GALLERY, ViewTypes.KANBAN].includes(activeView.value?.type as ViewTypes) ||
     !activeView.value?.id ||
@@ -223,6 +232,7 @@ const updateCoverImageObjectFit = async (val: string) => {
   await updateViewMeta(activeView.value?.id, activeView.value?.type, {
     meta: payload,
   })
+console.debug(`<<< Exiting updateCoverImageObjectFit(val=${val})`);
 }
 
 const coverImageObjectFitOptions = [
@@ -256,20 +266,26 @@ const coverImageObjectFit = computed({
 })
 
 const getSelectedLevelId = () => {
+console.debug('>>> Entering getSelectedLevelId()');
   if (!isList.value || !isListConfigured.value || !listViewStore?.selectedLevelId.value) {
     return undefined
   }
+console.debug('<<< Exiting getSelectedLevelId()');
   return listViewStore.selectedLevelId.value
 }
 
 const onShowAll = async () => {
+console.debug('>>> Entering onShowAll()');
   const levelId = getSelectedLevelId()
   await showAll(undefined, levelId)
+console.debug(`onShowAll(): levelId → ${levelId}`);
 }
 
 const onHideAll = async () => {
+console.debug('>>> Entering onHideAll()');
   const levelId = getSelectedLevelId()
   await hideAll(undefined, levelId)
+console.debug(`onHideAll(): levelId → ${levelId}`);
 }
 
 const visibleFields = computed(
@@ -401,6 +417,7 @@ watch(
           await loadLookupMeta(originalCol, lookupColumn, relationColumn.colOptions.fk_related_model_id)
         }
       }
+	console.debug(`<<< Exiting loadLookupMeta(originalCol=${originalCol},column=${column},metaId=${metaId})`);
     }
 
     await Promise.allSettled(lookupColumns.map((col) => loadLookupMeta(col, col)))
@@ -432,11 +449,13 @@ const allowedPrefixTypes = new Set([
 ])
 
 const updatePrefixColumn = async (val?: string | null) => {
+console.debug(`>>> Entering updatePrefixColumn(val=${val})`);
   if (activeView.value?.type === ViewTypes.LIST && activeView.value?.id && activeView.value?.view) {
     await updateViewMeta(activeView.value.id, ViewTypes.LIST, {
       fk_prefix_column_id: val,
     })
   }
+console.debug(`<<< Exiting updatePrefixColumn(val=${val})`);
 }
 
 const prefixColumnId = computed({
@@ -481,20 +500,25 @@ const openSubmenusCount = ref(0)
 const lookupDropdownsTickle = ref(0)
 
 function scrollToLatestField() {
+console.debug('>>> Entering scrollToLatestField()');
   setTimeout(() => {
     document.querySelector('.nc-fields-menu-item:last-child')?.scrollIntoView({ behavior: 'smooth' })
   }, 500)
+console.debug('<<< Exiting scrollToLatestField()');
 }
 
 const showAddLookupDropdown = (field: Field) => {
+console.debug(`>>> Entering showAddLookupDropdown(field=${field})`);
   if (!field.fk_column_id) return false
 
+console.debug(`<<< Exiting showAddLookupDropdown(field=${field})`);
   return !!(isAddingColumnAllowed.value && !isLocalMode.value && isLinksOrLTAR(meta.value?.columnsById?.[field.fk_column_id]))
 }
 
 const { confirmHide } = useHideRequiredFieldConfirm()
 
 function conditionalToggleFieldVisibility(field: Field) {
+console.debug(`>>> Entering conditionalToggleFieldVisibility(field=${field})`);
   if (showAddLookupDropdown(field) || isFieldsMenuReadOnly.value) {
     return
   }
@@ -512,6 +536,7 @@ function conditionalToggleFieldVisibility(field: Field) {
     const column = meta.value?.columnsById?.[field.fk_column_id!] as ColumnType | undefined
     confirmHide(column, () => {
       field.show = false
+	logger.debug(`conditionalToggleFieldVisibility(field=${field}): field.show → ${field.show}`);
       toggleFieldVisibility(false, field)
     })
     return
@@ -519,15 +544,18 @@ function conditionalToggleFieldVisibility(field: Field) {
 
   field.show = true
   toggleFieldVisibility(true, field)
+console.debug(`<<< Exiting conditionalToggleFieldVisibility(field=${field})`);
 }
 
 function handleFieldVisibilityClick(field: Field) {
+console.debug(`>>> Entering handleFieldVisibilityClick(field=${field})`);
   if (isLinksOrLTAR(meta.value?.columnsById?.[field.fk_column_id!])) {
     const turningOff = field.show
     if (turningOff) {
       const column = meta.value?.columnsById?.[field.fk_column_id!] as ColumnType | undefined
       confirmHide(column, () => {
         field.show = false
+		logger.debug(`handleFieldVisibilityClick(field=${field}): field.show → ${field.show}`);
         toggleFieldVisibility(false, field)
       })
       return
@@ -535,28 +563,35 @@ function handleFieldVisibilityClick(field: Field) {
     field.show = true
     toggleFieldVisibility(true, field)
   }
+console.debug(`<<< Exiting handleFieldVisibilityClick(field=${field})`);
 }
 
 function onColumnSubmitted() {
+console.debug('>>> Entering onColumnSubmitted()');
   message.success(t('msg.toast.createField'))
   addColumnDropdown.value = false
   scrollToLatestField()
+console.debug('<<< Exiting onColumnSubmitted()');
 }
 
 const editOrAddProviderRef = ref()
 
 const onFieldsMenuDropdownVisibilityChange = (value: boolean) => {
+console.debug(`>>> Entering onFieldsMenuDropdownVisibilityChange(value=${value})`);
   if (!value && addColumnDropdown.value) {
     open.value = true
   }
+console.debug(`<<< Exiting onFieldsMenuDropdownVisibilityChange(value=${value})`);
 }
 
 const onAddColumnDropdownVisibilityChange = () => {
+console.debug('>>> Entering onAddColumnDropdownVisibilityChange()');
   addColumnDropdown.value = true
 
   if (editOrAddProviderRef.value && !editOrAddProviderRef.value?.shouldKeepModalOpen?.()) {
     addColumnDropdown.value = false
   }
+console.debug('<<< Exiting onAddColumnDropdownVisibilityChange()');
 }
 </script>
 

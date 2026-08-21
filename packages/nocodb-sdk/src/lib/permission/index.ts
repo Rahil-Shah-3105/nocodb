@@ -1,3 +1,4 @@
+import logger from "../../utils/logger.js";
 import { ProjectRoles, WorkspaceUserRoles } from '../enums';
 
 export type SubjectHierarchyScope = 'self_only' | 'self_and_descendants';
@@ -201,6 +202,7 @@ export const isMoreRestrictive = (
   child: PermissionOptionValue,
   parent: PermissionOptionValue
 ): boolean => {
+logger.debug(`>>> Entering isMoreRestrictive(child=${child},parent=${parent})`);
   const childLevel = PermissionOptionRestrictiveness[child];
   const parentLevel = PermissionOptionRestrictiveness[parent];
 
@@ -209,6 +211,7 @@ export const isMoreRestrictive = (
     return false;
   }
 
+logger.debug(`<<< Exiting isMoreRestrictive(child=${child},parent=${parent})`);
   return childLevel >= parentLevel;
 };
 
@@ -226,14 +229,20 @@ export const DASHBOARD_PERMISSION_KEYS = [
 export const getPermissionOption = (
   value: string
 ): PermissionOption | undefined => {
+logger.debug(`>>> Entering getPermissionOption(value=${value})`);
+logger.debug(`<<< Exiting getPermissionOption(value=${value})`);
   return PermissionOptions.find((option) => option.value === value);
 };
 
 export const getPermissionLabel = (value: string): string => {
+logger.debug(`>>> Entering getPermissionLabel(value=${value})`);
+logger.debug(`<<< Exiting getPermissionLabel(value=${value})`);
   return getPermissionOption(value)?.label || 'Editors & up';
 };
 
 export const getPermissionIcon = (value: string): string => {
+logger.debug(`>>> Entering getPermissionIcon(value=${value})`);
+logger.debug(`<<< Exiting getPermissionIcon(value=${value})`);
   return getPermissionOption(value)?.icon || 'role_editor';
 };
 
@@ -241,6 +250,7 @@ export const getPermissionOptionValue = (
   grantedType: PermissionGrantedType,
   grantedRole?: PermissionRole
 ): PermissionOptionValue => {
+logger.debug(`>>> Entering getPermissionOptionValue(grantedType=${grantedType},grantedRole=${grantedRole})`);
   if (grantedType === PermissionGrantedType.ROLE) {
     if (grantedRole === PermissionRole.VIEWER) {
       return PermissionOptionValue.VIEWERS_AND_UP;
@@ -257,6 +267,7 @@ export const getPermissionOptionValue = (
     return PermissionOptionValue.NOBODY;
   }
   // Default for table visibility is everyone, for others it's editors and up
+logger.debug(`<<< Exiting getPermissionOptionValue(grantedType=${grantedType},grantedRole=${grantedRole})`);
   return PermissionOptionValue.EDITORS_AND_UP;
 };
 
@@ -289,9 +300,11 @@ export const matchesTeamSubjectByPaths = (
   subject: Pick<PermissionSubject, 'id' | 'hierarchy_scope'>,
   directTeams: { team_id: string; path: string }[]
 ): boolean => {
+logger.debug(`>>> Entering matchesTeamSubjectByPaths(subject=${subject},directTeams=${directTeams})`);
   if (subject.hierarchy_scope === 'self_only') {
     return directTeams.some((t) => t.team_id === subject.id);
   }
+logger.debug(`<<< Exiting matchesTeamSubjectByPaths(subject=${subject},directTeams=${directTeams})`);
   return directTeams.some((t) => {
     if (t.team_id === subject.id) return true;
     return t.path.split('/').filter(Boolean).includes(subject.id);

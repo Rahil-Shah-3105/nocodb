@@ -1,5 +1,6 @@
 import { UITypes, isLinksOrLTAR } from 'nocodb-sdk'
 import type { ColumnType, LinkToAnotherRecordType, LookupType, TableType } from 'nocodb-sdk'
+const logger = NcDebug.initLogger()
 
 /**
  * Preload the related-table metas referenced by a table's Lookup columns,
@@ -14,10 +15,12 @@ import type { ColumnType, LinkToAnotherRecordType, LookupType, TableType } from 
  * chain metas on demand; this composable does the same for the flat renderers.
  */
 export function useLoadLookupMetas(metaRef: MaybeRef<TableType | undefined>, opts: { enabled?: MaybeRef<boolean> } = {}) {
+logger.debug(`>>> Entering useLoadLookupMetas(metaRef=${metaRef},opts=${opts})`);
   const { getMeta } = useMetas()
 
   // Walk a single Lookup column's chain, loading each related table's meta.
   const loadColumnChain = async (rootMeta: TableType, lookupCol: ColumnType) => {
+	logger.debug(`>>> Entering loadColumnChain(rootMeta=${rootMeta},lookupCol=${lookupCol})`);
     let ownMeta: TableType | undefined = rootMeta
     let col: ColumnType | undefined = lookupCol
     // Guard against malformed self-referential chains.
@@ -27,6 +30,7 @@ export function useLoadLookupMetas(metaRef: MaybeRef<TableType | undefined>, opt
       const lkOpt = col.colOptions as LookupType
       const relCol = ownMeta.columns?.find((c) => c.id === lkOpt.fk_relation_column_id)
       const relOpt = relCol?.colOptions as LinkToAnotherRecordType | undefined
+	logger.debug(`loadColumnChain(rootMeta=${rootMeta},lookupCol=${lookupCol}): relCol → ${relCol}`);
 
       const relModelId: string | undefined = relOpt?.fk_related_model_id
       // fk_related_base_id covers cross-base relations; fall back to own base.
@@ -41,26 +45,31 @@ export function useLoadLookupMetas(metaRef: MaybeRef<TableType | undefined>, opt
       ownMeta = relMeta
       col = relMeta.columns?.find((c: ColumnType) => c.id === lkOpt.fk_lookup_column_id)
     }
+	logger.debug(`<<< Exiting loadColumnChain(rootMeta=${rootMeta},lookupCol=${lookupCol})`);
   }
 
   // Plain link columns (LTAR / Links) need the RELATED table's meta too —
   // `getLookupValue`/`getLinksValue` resolve the linked row's display value
   // through the metas cache, and render "[object Object]" without it.
   const loadLinkMeta = async (rootMeta: TableType, linkCol: ColumnType) => {
+	logger.debug(`>>> Entering loadLinkMeta(rootMeta=${rootMeta},linkCol=${linkCol})`);
     const relOpt = linkCol.colOptions as LinkToAnotherRecordType | undefined
     const relModelId = relOpt?.fk_related_model_id
     const relBaseId = relOpt?.fk_related_base_id || rootMeta.base_id
     if (!relModelId || !relBaseId) return
 
     await getMeta(relBaseId, relModelId, false, false, true)
+	logger.debug(`<<< Exiting loadLinkMeta(rootMeta=${rootMeta},linkCol=${linkCol})`);
   }
 
   const loadChainMetas = async (rootMeta?: TableType) => {
+	logger.debug(`>>> Entering loadChainMetas(rootMeta=${rootMeta})`);
     if (!rootMeta?.columns?.length) return
 
     const lookupCols = rootMeta.columns.filter((c) => c.uidt === UITypes.Lookup)
     const linkCols = rootMeta.columns.filter((c) => isLinksOrLTAR(c))
     await Promise.all([...lookupCols.map((c) => loadColumnChain(rootMeta, c)), ...linkCols.map((c) => loadLinkMeta(rootMeta, c))])
+	logger.debug(`loadChainMetas(rootMeta=${rootMeta}): lookupCols → ${lookupCols}`);
   }
 
   watch(

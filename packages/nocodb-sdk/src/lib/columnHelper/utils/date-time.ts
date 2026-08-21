@@ -9,6 +9,7 @@ import {
 } from '~/lib/dateTimeHelper';
 import { parseProp } from '~/lib/helperFunctions';
 import UITypes from '~/lib/UITypes';
+import logger from "../../../utils/logger.js";
 import { isJalaliFormat, parseJalaliToGregorian } from '~/lib/jalali';
 
 export const DATE_SCALE_LABEL_TO_DIFF_MAP = {
@@ -41,6 +42,7 @@ export const parseDayjsWithJalaliSupport = (
   value: string,
   format: string
 ): dayjs.Dayjs => {
+logger.debug(`>>> Entering parseDayjsWithJalaliSupport(value=${value},format=${format})`);
   if (!isJalaliFormat(format)) {
     // parseDateWithFormat also accepts the same value without zero-padding on
     // month/day/hour (e.g. "5/5/2026" for an MM/DD/YYYY column).
@@ -48,6 +50,7 @@ export const parseDayjsWithJalaliSupport = (
   }
 
   const gregorian = parseJalaliToGregorian(value, format);
+logger.debug(`parseDayjsWithJalaliSupport(value=${value},format=${format}): gregorian → ${gregorian}`);
   if (!gregorian) {
     return dayjs(NaN);
   }
@@ -60,9 +63,12 @@ export const parseDayjsWithJalaliSupport = (
     '$1'
   );
   const timeParse = dayjs(value, gregorianFormat);
+logger.debug(`parseDayjsWithJalaliSupport(value=${value},format=${format}): timeParse → ${timeParse}`);
   const time = timeParse.isValid() ? timeParse.format('HH:mm:ss') : '00:00:00';
+logger.debug(`parseDayjsWithJalaliSupport(value=${value},format=${format}): time → ${time}`);
 
   const pad = (n: number) => String(n).padStart(2, '0');
+logger.debug(`<<< Exiting parseDayjsWithJalaliSupport(value=${value},format=${format})`);
   return dayjs(
     `${gregorian.y}-${pad(gregorian.m)}-${pad(gregorian.d)} ${time}`,
     'YYYY-MM-DD HH:mm:ss'
@@ -74,6 +80,7 @@ export const parseDateValue = (
   col: ColumnType,
   isSystemCol?: boolean
 ) => {
+logger.debug(`>>> Entering parseDateValue(value=${value},col=${col},isSystemCol=${isSystemCol})`);
   value = value?.toString().trim();
   const dateFormat = !isSystemCol
     ? parseProp(col.meta)?.date_format ?? 'YYYY-MM-DD'
@@ -83,6 +90,7 @@ export const parseDateValue = (
     return null;
   } else {
     value = value?.toString().trim();
+	logger.debug(`parseDateValue(value=${value},col=${col},isSystemCol=${isSystemCol}): value → ${value}`);
     return dayjs(/^\d+$/.test(value) ? +value : value).format(dateFormat);
   }
 };
@@ -91,6 +99,7 @@ export const parseDateTimeValue = (
   value: any,
   params: SerializerOrParserFnProps['params']
 ) => {
+logger.debug(`>>> Entering parseDateTimeValue(value=${value},params=${params})`);
   // remove `"`
   // e.g. "2023-05-12T08:03:53.000Z" -> 2023-05-12T08:03:53.000Z
   value = value?.replace(/["']/g, '');
@@ -103,6 +112,8 @@ export const parseDateTimeValue = (
   let d = dayjs(value);
 
   if (!d.isValid()) {
+	logger.debug(`parseDateTimeValue(value=${value},params=${params}): d → ${d}`);
+	logger.debug(`parseDateTimeValue(value=${value},params=${params}): isMySQL → ${isMySQL}`);
     // insert a datetime value, copy the value without refreshing
     // e.g. value = 2023-05-12T03:49:25.000Z
     // feed custom parse format
@@ -115,6 +126,7 @@ export const parseDateTimeValue = (
   value = d.format(constructDateTimeFormat(params.col));
 
   if (!d.isValid()) {
+	logger.debug(`parseDateTimeValue(value=${value},params=${params}): value → ${value}`);
     // return empty string for invalid datetime
     return null;
   }
@@ -126,10 +138,12 @@ export const serializeDateOrDateTimeValue = (
   value: string | null,
   params: SerializerOrParserFnProps['params']
 ) => {
+logger.debug(`>>> Entering serializeDateOrDateTimeValue(value=${value},params=${params})`);
   if (!value) return null;
 
   value = value?.toString().trim();
   let isDateOnly = false;
+logger.debug(`serializeDateOrDateTimeValue(value=${value},params=${params}): isDateOnly → ${isDateOnly}`);
   if (typeof value === 'string' && value.length < 11) {
     isDateOnly = true;
   } else if (
@@ -142,6 +156,7 @@ export const serializeDateOrDateTimeValue = (
     isDateOnly = true;
   }
 
+logger.debug(`serializeDateOrDateTimeValue(value=${value},params=${params}): value → ${value}`);
   let parsedDateOrDateTime;
 
   // If clipboardItem column is date or datetime, then use the dbCellValue from clipboardItem
@@ -181,6 +196,7 @@ export const serializeDateOrDateTimeValue = (
     }
   }
 
+logger.debug(`serializeDateOrDateTimeValue(value=${value},params=${params}): parsedDateOrDateTime → ${parsedDateOrDateTime}`);
   if (!parsedDateOrDateTime.isValid()) {
     return null;
   }
@@ -188,4 +204,5 @@ export const serializeDateOrDateTimeValue = (
   return params.col.uidt === UITypes.Date
     ? parsedDateOrDateTime.format('YYYY-MM-DD')
     : parsedDateOrDateTime.utc().format('YYYY-MM-DD HH:mm:ssZ');
+	logger.debug(`<<< Exiting serializeDateOrDateTimeValue(value=${value},params=${params})`);
 };

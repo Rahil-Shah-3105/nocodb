@@ -4,8 +4,10 @@ const { showSideMenu } = useCalendarViewStoreOrThrow()
 const { $e } = useNuxtApp()
 
 const toggleSideMenu = () => {
+console.debug('>>> Entering toggleSideMenu()');
   $e('c:calendar:toggle-sidebar', showSideMenu.value)
   showSideMenu.value = !showSideMenu.value
+logger.debug(`toggleSideMenu(): showSideMenu.value → ${showSideMenu.value}`);
 }
 </script>
 

@@ -10,6 +10,7 @@ import {
 import { ROOT_ALIAS } from '~/utils';
 import { _wherePk } from '~/helpers/dbHelpers';
 import formulaQueryBuilderv2 from '~/db/formulav2/formulaQueryBuilderv2';
+const logger = new Logger('CacheMgr');
 
 /*
  result from formula qb:
@@ -19,7 +20,9 @@ knex.raw(qb.builder).wrap('(',')').toSQL().toNative().sql
 
 export class MysqlDataMigration implements FormulaDataMigrationDriver {
   constructor() {
+	logger.debug('>>> Entering constructor()');
     this.dbDriverName = ClientType.MYSQL;
+	logger.debug('<<< Exiting constructor()');
   }
   dbDriverName: string;
 
@@ -38,9 +41,12 @@ export class MysqlDataMigration implements FormulaDataMigrationDriver {
     offset: number;
     limit: number;
   }) {
+	logger.debug('>>> Entering migrate()');
     const knex = baseModelSqlV2.dbDriver;
     const formulaColumnAlias = '__nc_formula_value';
+	logger.debug(`migrate(): formulaColumnAlias → ${formulaColumnAlias}`);
     const idOffsetTableAlias = 'id_offset_tbl';
+	logger.debug(`migrate(): idOffsetTableAlias → ${idOffsetTableAlias}`);
     const formulaValueTableAlias = 'formula_value_tbl';
 
     const idOffsetTable = getIdOffsetTable({
@@ -77,11 +83,13 @@ export class MysqlDataMigration implements FormulaDataMigrationDriver {
           knex.raw(idOffsetTable).wrap('(', ')'),
         ]),
         function () {
+		logger.debug('>>> Entering function()');
           for (const primaryColName of Object.keys(
             getPrimaryKeySelectColumns({
               model: baseModelSqlV2.model,
             }),
           )) {
+			logger.debug('<<< Exiting function()');
             this.on(
               `${idOffsetTableAlias}.${primaryColName}`,
               '=',
@@ -90,6 +98,8 @@ export class MysqlDataMigration implements FormulaDataMigrationDriver {
           }
         },
       );
+	const startTime: number = Date.now();
+	logger.debug(`migrate(): formulaValueTableAlias → ${formulaValueTableAlias}`);
 
     // knex qb is not yet support update select / update join
     // so we need to compose them manually (sad)
@@ -115,6 +125,7 @@ export class MysqlDataMigration implements FormulaDataMigrationDriver {
       raw: true,
     });
 
+	logger.debug('<<< Exiting migrate()');
     return await getUpdatedRows({
       baseModelSqlV2,
       alias: idOffsetTableAlias,

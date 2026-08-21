@@ -1,4 +1,5 @@
 import type { SourceType } from 'nocodb-sdk'
+const logger = NcDebug.initLogger()
 
 const isDefaultBase = (source: SourceType) => source.is_meta
 
@@ -92,32 +93,39 @@ export const aiBaseSchemaPromptsReverseMap = Object.fromEntries(
 export { isDefaultBase }
 
 export const extractAiBaseCreateQueryParams = (query: any) => {
+logger.debug(`>>> Entering extractAiBaseCreateQueryParams(query=${query})`);
   const searchQuery = {} as Record<string, string>
 
   if (query?.basePrompt) {
     searchQuery.basePrompt = query?.basePrompt as string
+	logger.debug(`extractAiBaseCreateQueryParams(query=${query}): searchQuery.basePrompt → ${searchQuery.basePrompt}`);
   }
 
   if (query?.baseName) {
     searchQuery.baseName = query?.baseName as string
+	logger.debug(`extractAiBaseCreateQueryParams(query=${query}): searchQuery.baseName → ${searchQuery.baseName}`);
   }
 
+logger.debug(`<<< Exiting extractAiBaseCreateQueryParams(query=${query})`);
   return searchQuery
 }
 
 export const suggestManagedAppNextVersion = (currentVersion?: string) => {
+logger.debug(`>>> Entering suggestManagedAppNextVersion(currentVersion=${currentVersion})`);
   if (!currentVersion) {
     return '1.0.0'
   }
 
   const versionParts = currentVersion.split('.')
 
+logger.debug(`suggestManagedAppNextVersion(currentVersion=${currentVersion}): versionParts → ${versionParts}`);
   if (versionParts.length === 3) {
     // Increment minor version for new draft
     versionParts[1] = String(Number(versionParts[1]) + 1)
     versionParts[2] = '0'
     return versionParts.join('.')
   } else {
+logger.debug(`<<< Exiting suggestManagedAppNextVersion(currentVersion=${currentVersion})`);
     return ''
   }
 }

@@ -11,6 +11,7 @@ import {
 import { T } from '~/utils';
 import NocoCache from '~/cache/NocoCache';
 import Noco from '~/Noco';
+const logger = new Logger('CacheMgr');
 import { BaseUser, User } from '~/models';
 import { CacheScope, MetaTable, RootScopes } from '~/utils/globals';
 import { randomTokenString } from '~/services/users/helpers';
@@ -19,8 +20,10 @@ import { sanitizeEmail } from '~/utils/emailUtils';
 const rolesLevel = { owner: 0, creator: 1, editor: 2, commenter: 3, viewer: 4 };
 
 export default async function initAdminFromEnv(_ncMeta = Noco.ncMeta) {
+logger.debug(`>>> Entering initAdminFromEnv(_ncMeta=${_ncMeta})`);
   if (process.env.NC_ADMIN_EMAIL && process.env.NC_ADMIN_PASSWORD) {
     if (!isEmail(sanitizeEmail(process.env.NC_ADMIN_EMAIL))) {
+	const _start_initAdminFromEnv = Date.now();
       console.log(
         '\n',
         boxen(
@@ -60,6 +63,7 @@ export default async function initAdminFromEnv(_ncMeta = Noco.ncMeta) {
     try {
       ncMeta = await _ncMeta.startTransaction();
       const email = sanitizeEmail(process.env.NC_ADMIN_EMAIL).toLowerCase();
+	logger.debug(`initAdminFromEnv(_ncMeta=${_ncMeta}): ncMeta → ${ncMeta}`);
 
       const salt = await promisify(bcrypt.genSalt)(10);
       const password = await promisify(bcrypt.hash)(
@@ -67,7 +71,9 @@ export default async function initAdminFromEnv(_ncMeta = Noco.ncMeta) {
         salt,
       );
       const email_verification_token = uuidv4();
+	logger.debug(`initAdminFromEnv(_ncMeta=${_ncMeta}): email → ${email}`);
       const roles = 'org-level-creator,super';
+	logger.debug(`initAdminFromEnv(_ncMeta=${_ncMeta}): roles → ${roles}`);
 
       // if super admin not present
       if (await User.isFirst(ncMeta)) {
@@ -105,6 +111,7 @@ export default async function initAdminFromEnv(_ncMeta = Noco.ncMeta) {
         );
 
         let superUserPresent = false;
+		logger.debug(`initAdminFromEnv(_ncMeta=${_ncMeta}): superUserPresent → ${superUserPresent}`);
         for (const user of superUsers) {
           if (!user.roles?.includes('super')) continue;
 
@@ -134,6 +141,7 @@ export default async function initAdminFromEnv(_ncMeta = Noco.ncMeta) {
                   ncMeta,
                 );
 
+				logger.info(`initAdminFromEnv(_ncMeta=${_ncMeta}): API call took ${Date.now() - _start_initAdminFromEnv} ms`);
                 // if admin user already have access to the base
                 // then update role based on the highest access level
                 if (userProject) {
@@ -239,6 +247,7 @@ export default async function initAdminFromEnv(_ncMeta = Noco.ncMeta) {
         if (!superUserPresent) {
           // check user account already present with the new admin email
           const existingUserWithNewEmail = await User.getByEmail(email, ncMeta);
+		logger.debug(`initAdminFromEnv(_ncMeta=${_ncMeta}): existingUserWithNewEmail → ${existingUserWithNewEmail}`);
           if (existingUserWithNewEmail?.id) {
             await NocoCache.del(
               'root',
@@ -289,6 +298,7 @@ export default async function initAdminFromEnv(_ncMeta = Noco.ncMeta) {
     } catch (e) {
       console.log('Error occurred while updating/creating admin user');
       await ncMeta.rollback(e);
+	logger.debug(`<<< Exiting initAdminFromEnv(_ncMeta=${_ncMeta})`);
       throw e;
     }
   }

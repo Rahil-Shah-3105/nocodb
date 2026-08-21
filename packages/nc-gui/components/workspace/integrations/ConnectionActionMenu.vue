@@ -30,6 +30,7 @@ const { isFeatureEnabled } = useBetaFeatureToggle()
 const { editIntegration, duplicateIntegration, setDefaultIntegration } = useIntegrationStore()
 
 const openEditIntegration = (integration: IntegrationType) => {
+console.debug(`>>> Entering openEditIntegration(integration=${integration})`);
   if (!isFeatureEnabled(FEATURE_FLAG.DATA_REFLECTION) && integration.sub_type === SyncDataType.NOCODB) {
     return
   }
@@ -39,6 +40,7 @@ const openEditIntegration = (integration: IntegrationType) => {
   } else {
     editIntegration(integration)
   }
+console.debug(`<<< Exiting openEditIntegration(integration=${integration})`);
 }
 </script>
 

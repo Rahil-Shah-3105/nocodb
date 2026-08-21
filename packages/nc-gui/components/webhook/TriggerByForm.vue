@@ -16,6 +16,8 @@ const { viewsByTable } = storeToRefs(viewStore)
 const { base } = storeToRefs(useBase())
 
 const filterView = (v: ViewType) => {
+console.debug(`>>> Entering filterView(v=${v})`);
+console.debug(`<<< Exiting filterView(v=${v})`);
   return v.type === ViewTypes.FORM
 }
 
@@ -35,9 +37,11 @@ const triggerForm = useVModel(props, 'triggerForm')
 const triggerFormId = useVModel(props, 'triggerFormId')
 
 const onChangeTriggerForm = (val: boolean) => {
+console.debug(`>>> Entering onChangeTriggerForm(val=${val})`);
   if (!val) {
     triggerFormId.value = undefined
   }
+console.debug(`<<< Exiting onChangeTriggerForm(val=${val})`);
 }
 
 onMounted(() => {

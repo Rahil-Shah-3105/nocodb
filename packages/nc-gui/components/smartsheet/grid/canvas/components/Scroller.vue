@@ -72,6 +72,7 @@ const scrollState = ref<ScrollState>({
 const isScrollbarVisible = ref(true)
 
 const showScrollbars = () => {
+console.debug('>>> Entering showScrollbars()');
   isScrollbarVisible.value = true
 }
 
@@ -106,6 +107,7 @@ const horizontalThumbPosition = computed(() => {
 })
 
 const getBoundedValue = (value: number, min: number, max: number) => {
+console.debug(`>>> Entering getBoundedValue(value=${value},min=${min},max=${max})`);
   if (value < min) {
     // Apply spring physics when out of bounds
     const delta = value - min
@@ -115,10 +117,12 @@ const getBoundedValue = (value: number, min: number, max: number) => {
     const delta = value - max
     return max + delta * Math.exp(-SPRING_FRICTION)
   }
+console.debug(`<<< Exiting getBoundedValue(value=${value},min=${min},max=${max})`);
   return value
 }
 
 const updateScroll = (vertical?: number, horizontal?: number) => {
+console.debug(`>>> Entering updateScroll(vertical=${vertical},horizontal=${horizontal})`);
   if (!contentWrapper.value) return
 
   let newTop = scrollTop.value
@@ -136,7 +140,9 @@ const updateScroll = (vertical?: number, horizontal?: number) => {
 
   if (newTop !== scrollTop.value || newLeft !== scrollLeft.value) {
     scrollTop.value = newTop
+	logger.debug(`updateScroll(vertical=${vertical},horizontal=${horizontal}): scrollTop.value → ${scrollTop.value}`);
     scrollLeft.value = newLeft
+	logger.debug(`updateScroll(vertical=${vertical},horizontal=${horizontal}): scrollLeft.value → ${scrollLeft.value}`);
     showScrollbars()
 
     emit('scroll', {
@@ -144,11 +150,13 @@ const updateScroll = (vertical?: number, horizontal?: number) => {
       top: scrollTop.value,
     })
   }
+	console.debug(`<<< Exiting updateScroll(vertical=${vertical},horizontal=${horizontal})`);
 }
 
 const isWindowsOrLinux = ref(false)
 
 const handleWheel = (e: WheelEvent) => {
+console.debug(`>>> Entering handleWheel(e=${e})`);
   if (!contentWrapper.value || !wrapperRef.value) return
 
   // Normalize deltas to pixels
@@ -182,15 +190,19 @@ const handleWheel = (e: WheelEvent) => {
   const canScrollVertically = (deltaY > 0 && scrollTop.value < maxScrollY) || (deltaY < 0 && scrollTop.value > 0)
   const canScrollHorizontally = (deltaX > 0 && scrollLeft.value < maxScrollX) || (deltaX < 0 && scrollLeft.value > 0)
 
+console.debug(`handleWheel(e=${e}): canScrollVertically → ${canScrollVertically}`);
+console.debug(`handleWheel(e=${e}): canScrollHorizontally → ${canScrollHorizontally}`);
   // Only prevent default if we actually can scroll
   if (!canScrollVertically && !canScrollHorizontally) return
   e.preventDefault()
 
   // Update scroll
   updateScroll(scrollTop.value + (canScrollVertically ? deltaY : 0), scrollLeft.value + (canScrollHorizontally ? deltaX : 0))
+console.debug(`<<< Exiting handleWheel(e=${e})`);
 }
 
 const startDragging = (axis: 'vertical' | 'horizontal', event: DragEvent | TouchEvent) => {
+console.debug(`>>> Entering startDragging(axis=${axis},event=${event})`);
   event.preventDefault()
   event.stopPropagation()
 
@@ -200,6 +212,8 @@ const startDragging = (axis: 'vertical' | 'horizontal', event: DragEvent | Touch
   // normalize touch vs mouse
   const clientY = (event as TouchEvent).touches ? (event as TouchEvent).touches[0].clientY : (event as MouseEvent).clientY
   const clientX = (event as TouchEvent).touches ? (event as TouchEvent).touches[0].clientX : (event as MouseEvent).clientX
+console.debug(`startDragging(axis=${axis},event=${event}): clientY → ${clientY}`);
+console.debug(`startDragging(axis=${axis},event=${event}): clientX → ${clientX}`);
 
   dragStartPosition.value = axis === 'vertical' ? clientY : clientX
   dragStartScroll.value = axis === 'vertical' ? scrollTop.value : scrollLeft.value
@@ -209,17 +223,22 @@ const startDragging = (axis: 'vertical' | 'horizontal', event: DragEvent | Touch
   document.addEventListener('mouseup', stopDragging)
   document.addEventListener('touchmove', handleDrag, { passive: false })
   document.addEventListener('touchend', stopDragging)
+console.debug(`<<< Exiting startDragging(axis=${axis},event=${event})`);
 }
 
 function handleDrag(event: MouseEvent | TouchEvent) {
+console.debug(`>>> Entering handleDrag(event=${event})`);
   if (!isDragging.value || !contentWrapper.value || !wrapperRef.value) return
 
   // normalize again
   const clientY = (event as TouchEvent).touches ? (event as TouchEvent).touches[0].clientY : (event as MouseEvent).clientY
   const clientX = (event as TouchEvent).touches ? (event as TouchEvent).touches[0].clientX : (event as MouseEvent).clientX
+console.debug(`handleDrag(event=${event}): clientY → ${clientY}`);
+console.debug(`handleDrag(event=${event}): clientX → ${clientX}`);
 
   const delta = currentDragAxis.value === 'vertical' ? clientY - dragStartPosition.value : clientX - dragStartPosition.value
 
+console.debug(`handleDrag(event=${event}): delta → ${delta}`);
   const scrollRatio =
     currentDragAxis.value === 'vertical'
       ? (scrollHeight.value - height.value) / (height.value - (height.value * verticalThumbHeight.value) / 100)
@@ -232,26 +251,34 @@ function handleDrag(event: MouseEvent | TouchEvent) {
   } else {
     updateScroll(undefined, newScroll)
   }
+console.debug(`<<< Exiting handleDrag(event=${event})`);
 }
 function stopDragging() {
+console.debug('>>> Entering stopDragging()');
   isDragging.value = false
   currentDragAxis.value = null
   document.removeEventListener('mousemove', handleDrag)
   document.removeEventListener('mouseup', stopDragging)
   document.removeEventListener('touchmove', handleDrag)
   document.removeEventListener('touchend', stopDragging)
+console.debug('<<< Exiting stopDragging()');
 }
 
 const handleTrackClick = (axis: 'vertical' | 'horizontal', event: any) => {
+console.debug(`>>> Entering handleTrackClick(axis=${axis},event=${event})`);
   if (event.target === (axis === 'vertical' ? verticalScrollbar.value : horizontalScrollbar.value)) return
 
   const rect = event.currentTarget.getBoundingClientRect()
   const clickPosition = axis === 'vertical' ? event.clientY - rect.top : event.clientX - rect.left
+console.debug(`handleTrackClick(axis=${axis},event=${event}): rect → ${rect}`);
+console.debug(`handleTrackClick(axis=${axis},event=${event}): clickPosition → ${clickPosition}`);
   const trackSize = axis === 'vertical' ? rect.height : rect.width
 
+console.debug(`handleTrackClick(axis=${axis},event=${event}): trackSize → ${trackSize}`);
   const scrollRatio = clickPosition / trackSize
   const maxScroll = axis === 'vertical' ? scrollHeight.value - height.value : scrollWidth.value - width.value
 
+console.debug(`handleTrackClick(axis=${axis},event=${event}): maxScroll → ${maxScroll}`);
   const newScroll = maxScroll * scrollRatio
 
   if (axis === 'vertical') {
@@ -259,13 +286,17 @@ const handleTrackClick = (axis: 'vertical' | 'horizontal', event: any) => {
   } else {
     updateScroll(undefined, newScroll)
   }
+console.debug(`<<< Exiting handleTrackClick(axis=${axis},event=${event})`);
 }
 
 const calculateVelocity = () => {
+console.debug('>>> Entering calculateVelocity()');
   const now = Date.now()
   const history = scrollState.value.touchHistory
+console.debug(`calculateVelocity(): now → ${now}`);
   const recentTouches = history.filter((touch) => now - touch.time <= TRACKING_TIME)
 
+console.debug(`calculateVelocity(): recentTouches → ${recentTouches}`);
   if (recentTouches.length < 2) return { x: 0, y: 0 }
 
   const oldest = recentTouches[0]
@@ -278,9 +309,11 @@ const calculateVelocity = () => {
     x: ((oldest.position.x - newest.position.x) / timeDelta) * 1000,
     y: ((oldest.position.y - newest.position.y) / timeDelta) * 1000,
   }
+console.debug('<<< Exiting calculateVelocity()');
 }
 
 const handleTouchStart = (event: TouchEvent) => {
+console.debug(`>>> Entering handleTouchStart(event=${event})`);
   if (scrollState.value.animation) {
     cancelAnimationFrame(scrollState.value.animation)
     scrollState.value.animation = null
@@ -289,6 +322,7 @@ const handleTouchStart = (event: TouchEvent) => {
   const touch = event.touches[0]
   const time = Date.now()
 
+console.debug(`handleTouchStart(event=${event}): time → ${time}`);
   scrollState.value = {
     startTime: time,
     startPosition: { x: touch.clientX, y: touch.clientY },
@@ -305,9 +339,11 @@ const handleTouchStart = (event: TouchEvent) => {
 }
 
 const handleTouchMove = (event: TouchEvent) => {
+console.debug(`>>> Entering handleTouchMove(event=${event})`);
   const touch = event.touches[0]
   const time = Date.now()
 
+console.debug(`handleTouchMove(event=${event}): time → ${time}`);
   scrollState.value.touchHistory.push({
     time,
     position: { x: touch.clientX, y: touch.clientY },
@@ -323,8 +359,10 @@ const handleTouchMove = (event: TouchEvent) => {
   scrollState.value.currentPosition = { x: touch.clientX, y: touch.clientY }
 
   updateScroll(scrollTop.value + deltaY, scrollLeft.value + deltaX)
+console.debug(`<<< Exiting handleTouchMove(event=${event})`);
 }
 const springAnimation = (currentValue: number, targetValue: number, velocity: number): { position: number; velocity: number } => {
+console.debug(`>>> Entering springAnimation(currentValue=${currentValue},targetValue=${targetValue},velocity=${velocity})`);
   const delta = targetValue - currentValue
   const spring = SPRING_TENSION * delta
   const damping = SPRING_FRICTION * velocity
@@ -333,14 +371,20 @@ const springAnimation = (currentValue: number, targetValue: number, velocity: nu
   const newVelocity = velocity + acceleration * (FRAME_RATE / 1000)
   const newPosition = currentValue + newVelocity * (FRAME_RATE / 1000)
 
+console.debug(`springAnimation(currentValue=${currentValue},targetValue=${targetValue},velocity=${velocity}): newVelocity → ${newVelocity}`);
+console.debug(`springAnimation(currentValue=${currentValue},targetValue=${targetValue},velocity=${velocity}): newPosition → ${newPosition}`);
+console.debug(`<<< Exiting springAnimation(currentValue=${currentValue},targetValue=${targetValue},velocity=${velocity})`);
   return { position: newPosition, velocity: newVelocity }
 }
 
 const decayAnimation = (value: number, velocity: number): number => {
+console.debug(`>>> Entering decayAnimation(value=${value},velocity=${velocity})`);
+console.debug(`<<< Exiting decayAnimation(value=${value},velocity=${velocity})`);
   return value + velocity * (FRAME_RATE / 1000)
 }
 
 const animateScroll = () => {
+console.debug('>>> Entering animateScroll()');
   const state = scrollState.value
   if (!state.animation) return
 
@@ -356,6 +400,7 @@ const animateScroll = () => {
     const target = newX < 0 ? 0 : maxScrollX
     const spring = springAnimation(newX, target, velocityX)
     newX = spring.position
+	console.debug(`animateScroll(): spring → ${spring}`);
     velocityX = spring.velocity
   } else {
     newX = decayAnimation(newX, velocityX)
@@ -375,6 +420,7 @@ const animateScroll = () => {
   updateScroll(newY, newX)
 
   state.velocity = { x: velocityX, y: velocityY }
+logger.debug(`animateScroll(): state.velocity → ${state.velocity}`);
 
   if (
     Math.abs(velocityX) > MIN_VELOCITY ||
@@ -387,7 +433,9 @@ const animateScroll = () => {
     state.animation = requestAnimationFrame(animateScroll)
   } else {
     state.animation = null
+	logger.debug(`animateScroll(): state.animation → ${state.animation}`);
   }
+console.debug('<<< Exiting animateScroll()');
 }
 
 const scrollBounds = computed(() => {
@@ -400,11 +448,14 @@ const scrollBounds = computed(() => {
 })
 
 const handleTouchEnd = () => {
+console.debug('>>> Entering handleTouchEnd()');
   scrollState.value.velocity = calculateVelocity()
   scrollState.value.animation = requestAnimationFrame(animateScroll)
+console.debug('<<< Exiting handleTouchEnd()');
 }
 
 const scrollTo = ({ left, top }: { left?: number; top?: number }) => {
+console.debug(`>>> Entering scrollTo(left=${left},top=${top})`);
   if (left !== undefined) {
     const maxScrollLeft = scrollBounds.value.right
     scrollLeft.value = Math.max(0, Math.min(left, maxScrollLeft))
@@ -421,6 +472,7 @@ const scrollTo = ({ left, top }: { left?: number; top?: number }) => {
     left: scrollLeft.value,
     top: scrollTop.value,
   })
+console.debug(`<<< Exiting scrollTo(left=${left},top=${top})`);
 }
 
 onMounted(() => {

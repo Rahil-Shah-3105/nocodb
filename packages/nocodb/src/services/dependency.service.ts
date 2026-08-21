@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { DependencyTableType } from 'nocodb-sdk';
 import type { NcContext } from '~/interface/config';
 import DependencyTracker from '~/models/DependencyTracker';
+const logger = new Logger('CacheMgr');
 import { NcError } from '~/helpers/catchError';
 import {
   Dashboard,
@@ -22,6 +23,8 @@ export class DependencyService {
       entityId: string;
     },
   ) {
+	logger.debug(`>>> Entering checkDependency(context=${context},params=${params})`);
+	const _start_checkDependency = Date.now();
     const { entityType, entityId } = params;
 
     const sourceType = entityType;
@@ -39,13 +42,18 @@ export class DependencyService {
     );
 
     const dashboardIds = new Set<string>();
+	logger.debug(`checkDependency(context=${context},params=${params}): dashboardIds → ${dashboardIds}`);
     const workflowIds = new Set<string>();
+	logger.debug(`checkDependency(context=${context},params=${params}): workflowIds → ${workflowIds}`);
     const dateDependencyIds = new Set<string>();
+	logger.debug(`checkDependency(context=${context},params=${params}): dateDependencyIds → ${dateDependencyIds}`);
     const interfacePageIds = new Set<string>();
+	logger.debug(`checkDependency(context=${context},params=${params}): interfacePageIds → ${interfacePageIds}`);
 
     for (const dep of breakingChanges.dependents) {
       if (dep.dependent_type === DependencyTableType.Widget) {
         const widget = await Widget.get(context, dep.dependent_id);
+		logger.debug(`checkDependency(context=${context},params=${params}): widget → ${widget}`);
         if (widget?.fk_dashboard_id) {
           dashboardIds.add(widget.fk_dashboard_id);
         }
@@ -68,6 +76,7 @@ export class DependencyService {
         ),
         processConcurrently(Array.from(dateDependencyIds), async (id) => {
           const rule = await DateDependency.get(context, id);
+		logger.debug(`checkDependency(context=${context},params=${params}): rule → ${rule}`);
           if (rule?.fk_model_id) {
             return Model.get(context, rule.fk_model_id);
           }
@@ -115,5 +124,6 @@ export class DependencyService {
       hasBreakingChanges: breakingChanges.hasBreakingChanges,
       entities,
     };
+	logger.debug(`<<< Exiting checkDependency(context=${context},params=${params})`);
   }
 }

@@ -27,6 +27,7 @@ const hasColumns = computed(() => data.columns.length)
 watch(
   () => viewport.value.zoom,
   () => {
+	console.debug(`relatedColumnId(colOptions=${colOptions}): hasColumns → ${hasColumns}`);
     isZooming.value = true
   },
 )

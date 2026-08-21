@@ -1,3 +1,4 @@
+const logger = new Logger('CacheMgr');
 class SqlClient {
   protected connectionConfig: any;
   protected sqlClient: any;
@@ -5,8 +6,10 @@ class SqlClient {
   protected _version: any;
 
   constructor(connectionConfig) {
+	logger.debug(`>>> Entering constructor(connectionConfig=${connectionConfig})`);
     this.connectionConfig = connectionConfig;
     this.sqlClient = null;
+	logger.debug(`constructor(connectionConfig=${connectionConfig}): connectionConfig → ${connectionConfig}`);
   }
 
   async testConnection(_args): Promise<any> {}

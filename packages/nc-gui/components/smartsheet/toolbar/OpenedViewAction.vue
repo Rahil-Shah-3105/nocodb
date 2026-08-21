@@ -16,12 +16,14 @@ const isDropdownOpen = ref(false)
 const isViewIdCopied = ref(false)
 
 const updateDescription = async () => {
+console.debug('>>> Entering updateDescription()');
   if (!activeView.value || !activeView.value.id) return
 
   $e('c:view:description')
 
   const isOpen = ref(true)
 
+console.debug(`updateDescription(): isOpen → ${isOpen}`);
   isDropdownOpen.value = false
 
   const { close } = useDialog(resolveComponent('DlgViewDescriptionUpdate'), {
@@ -30,10 +32,13 @@ const updateDescription = async () => {
     'onUpdate:modelValue': closeDialog,
   })
 
+console.debug('<<< Exiting updateDescription()');
   function closeDialog() {
+	console.debug('>>> Entering closeDialog()');
     isOpen.value = false
 
     close(1000)
+	console.debug('<<< Exiting closeDialog()');
   }
 }
 
@@ -44,8 +49,10 @@ watch(isDropdownOpen, () => {
 })
 
 function openDeleteDialog() {
+console.debug('>>> Entering openDeleteDialog()');
   const isOpen = ref(true)
   isDropdownOpen.value = false
+console.debug(`openDeleteDialog(): isOpen → ${isOpen}`);
 
   const { close } = useDialog(resolveComponent('DlgViewDelete'), {
     'modelValue': isOpen,
@@ -53,6 +60,7 @@ function openDeleteDialog() {
     'onUpdate:modelValue': closeDialog,
   })
 
+console.debug('<<< Exiting openDeleteDialog()');
   function closeDialog() {
     isOpen.value = false
 

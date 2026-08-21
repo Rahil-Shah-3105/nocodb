@@ -3,6 +3,7 @@ import type { HookLogType } from 'nocodb-sdk';
 import type { NcContext } from '~/interface/config';
 import Hook from '~/models/Hook';
 import Noco from '~/Noco';
+const logger = new Logger('CacheMgr');
 import { extractProps } from '~/helpers/extractProps';
 import { MetaTable } from '~/utils/globals';
 import { isOnPrem } from '~/utils';
@@ -28,7 +29,9 @@ export default class HookLog implements HookLogType {
   triggered_by?: string;
 
   constructor(hookLog: Partial<HookLog>) {
+	logger.debug(`>>> Entering constructor(hookLog=${hookLog})`);
     Object.assign(this, hookLog);
+	logger.debug(`<<< Exiting constructor(hookLog=${hookLog})`);
   }
 
   static async list(
@@ -47,10 +50,12 @@ export default class HookLog implements HookLogType {
     },
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering list(context=${context},param=${param},ncMeta=${ncMeta})`);
     const xcCondition: Record<string, any> = {};
 
     if (process.env.NC_AUTOMATION_LOG_LEVEL === 'ERROR') {
       xcCondition.error_message = { neq: null };
+	logger.debug(`list(context=${context},param=${param},ncMeta=${ncMeta}): xcCondition.error_message → ${xcCondition.error_message}`);
     }
 
     if (!Noco.isEE()) {
@@ -75,6 +80,7 @@ export default class HookLog implements HookLogType {
         offset,
       },
     );
+	logger.debug(`<<< Exiting list(context=${context},param=${param},ncMeta=${ncMeta})`);
     return hookLogs?.map((h) => new HookLog(h));
   }
 
@@ -83,6 +89,8 @@ export default class HookLog implements HookLogType {
     hookLog: Partial<HookLog>,
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering insert(context=${context},hookLog=${hookLog},ncMeta=${ncMeta})`);
+	const _start_insert = Date.now();
     if (process.env.NC_AUTOMATION_LOG_LEVEL === 'OFF') {
       return;
     }
@@ -106,9 +114,11 @@ export default class HookLog implements HookLogType {
     ]);
 
     const hook = await Hook.get(context, hookLog.fk_hook_id, false, ncMeta);
+	logger.debug(`insert(context=${context},hookLog=${hookLog},ncMeta=${ncMeta}): hook → ${hook}`);
 
     if (!hookLog.source_id) {
       insertObj.source_id = hook.source_id;
+	logger.debug(`insert(context=${context},hookLog=${hookLog},ncMeta=${ncMeta}): insertObj.source_id → ${insertObj.source_id}`);
     }
 
     if (typeof insertObj.notification === 'object') {
@@ -117,6 +127,8 @@ export default class HookLog implements HookLogType {
 
     insertObj.execution_time = parseInt(insertObj.execution_time) || 0;
 
+	logger.info(`insert(context=${context}, hookLog=${hookLog}, ncMeta=${ncMeta}): API call took ${Date.now() - _start_insert} ms`);
+	logger.debug(`<<< Exiting insert(context=${context},hookLog=${hookLog},ncMeta=${ncMeta})`);
     return await ncMeta.metaInsert2(
       context.workspace_id,
       context.base_id,
@@ -130,10 +142,12 @@ export default class HookLog implements HookLogType {
     { hookId }: { hookId?: string },
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering count(context=${context},ncMeta=${ncMeta})`);
     const qb = ncMeta.knex(MetaTable.HOOK_LOGS);
 
     if (context.workspace_id) {
       qb.where(`${MetaTable.HOOK_LOGS}.fk_workspace_id`, context.workspace_id);
+	logger.debug(`count(context=${context},ncMeta=${ncMeta}): qb → ${qb}`);
     }
 
     if (context.base_id) {
@@ -159,6 +173,7 @@ export default class HookLog implements HookLogType {
       );
     }
 
+	logger.debug(`<<< Exiting count(context=${context},ncMeta=${ncMeta})`);
     return (await qb.count('id', { as: 'count' }).first())?.count ?? 0;
   }
 
@@ -167,6 +182,7 @@ export default class HookLog implements HookLogType {
     baseId: string,
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering deleteByBaseId(context=${context},baseId=${baseId},ncMeta=${ncMeta})`);
     await ncMeta.metaDelete(
       context.workspace_id,
       context.base_id,

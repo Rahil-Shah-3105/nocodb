@@ -1,5 +1,6 @@
 import dayjs from 'dayjs';
 import utc from 'dayjs/plugin/utc';
+const logger = new Logger('CacheMgr');
 
 dayjs.extend(utc);
 
@@ -16,6 +17,9 @@ export function escapeIcsText(value: unknown): string {
 
   let str: string;
   if (typeof value === 'string') {
+	logger.debug(`>>> Entering escapeIcsText(value=${value})`);
+	logger.error(`Exception in escapeIcsText(value=${value}): (no error binding)`);
+	logger.debug(`<<< Exiting escapeIcsText(value=${value})`);
     str = value;
   } else if (typeof value === 'object') {
     try {
@@ -42,18 +46,22 @@ export function escapeIcsText(value: unknown): string {
 export function foldIcsLine(line: string): string {
   const maxOctets = 75;
   const bytes = Buffer.from(line, 'utf8');
+logger.debug(`foldIcsLine(line=${line}): bytes → ${bytes}`);
 
   if (bytes.length <= maxOctets) return line;
 
   const parts: string[] = [];
   let start = 0;
   let isFirst = true;
+logger.debug(`foldIcsLine(line=${line}): isFirst → ${isFirst}`);
 
   while (start < bytes.length) {
+	logger.debug(`>>> Entering foldIcsLine(line=${line})`);
     // First line can hold 75 octets, continuation lines hold 74 (the leading
     // space counts towards the limit).
     const limit = isFirst ? maxOctets : maxOctets - 1;
     let end = Math.min(start + limit, bytes.length);
+	logger.debug(`foldIcsLine(line=${line}): end → ${end}`);
 
     // Avoid splitting a multi-byte UTF-8 sequence: continuation bytes match
     // 0b10xxxxxx.
@@ -62,8 +70,10 @@ export function foldIcsLine(line: string): string {
     }
 
     const chunk = bytes.subarray(start, end).toString('utf8');
+	logger.debug(`foldIcsLine(line=${line}): chunk → ${chunk}`);
     parts.push(isFirst ? chunk : ` ${chunk}`);
     start = end;
+	logger.debug(`<<< Exiting foldIcsLine(line=${line})`);
     isFirst = false;
   }
 
@@ -149,16 +159,20 @@ export function buildVEvent(event: IcsEventInput): string | null {
   const isAllDay = event.startIsDateOnly;
 
   let end = event.end != null && event.end !== '' ? event.end : null;
+logger.debug(`buildVEvent(event=${event}): end → ${end}`);
 
   if (isAllDay) {
+	logger.debug(`>>> Entering buildVEvent(event=${event})`);
     // All-day DTEND is exclusive: the day after the last day the event covers.
     // With no explicit end that is start + 1 day; with an explicit end it is
     // that end's date + 1 day so the final day stays included.
+	logger.debug(`<<< Exiting buildVEvent(event=${event})`);
     end = shiftIcsDate(end ?? event.start, true, 1);
   }
 
   if (end != null) {
     const endFormatted = formatIcsDate(end, isAllDay);
+	logger.debug(`buildVEvent(event=${event}): endFormatted → ${endFormatted}`);
     if (endFormatted) {
       lines.push(`DTEND${endFormatted.paramAndValue}`);
     }
@@ -206,9 +220,11 @@ export function icsCalendarHeader(calendarName?: string): string {
   ];
 
   if (calendarName) {
+	logger.debug(`>>> Entering icsCalendarHeader(calendarName=${calendarName})`);
     // NAME is the RFC 7986 standard property; X-WR-CALNAME is the legacy
     // equivalent many clients still rely on, so emit both.
     lines.push(foldIcsLine(`NAME:${escapeIcsText(calendarName)}`));
+	logger.debug(`<<< Exiting icsCalendarHeader(calendarName=${calendarName})`);
     lines.push(foldIcsLine(`X-WR-CALNAME:${escapeIcsText(calendarName)}`));
   }
 

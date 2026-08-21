@@ -1,3 +1,4 @@
+const logger = new Logger('CacheMgr');
 import {
   Controller,
   Get,
@@ -33,6 +34,8 @@ export class CalendarDatasController {
     @Query('prev_date') prevDate: string,
     @Query('next_date') nextDate: string,
   ) {
+	logger.debug(`>>> Entering dataList(context=${context},req=${req},viewId=${viewId},fromDate=${fromDate},toDate=${toDate},prevDate=${prevDate},nextDate=${nextDate})`);
+	logger.debug(`<<< Exiting dataList(context=${context},req=${req},viewId=${viewId},fromDate=${fromDate},toDate=${toDate},prevDate=${prevDate},nextDate=${nextDate})`);
     return await this.calendarDatasService.getCalendarDataList(context, {
       viewId: viewId,
       query: req.query,
@@ -59,6 +62,7 @@ export class CalendarDatasController {
     @Query('prev_date') prevDate: string,
     @Query('next_date') nextDate: string,
   ) {
+	logger.debug(`>>> Entering calendarDataCount(context=${context},req=${req},res=${res},baseName=${baseName},tableName=${tableName},viewName=${viewName},fromDate=${fromDate},toDate=${toDate},prevDate=${prevDate},nextDate=${nextDate})`);
     const startTime = process.hrtime();
 
     const data = await this.calendarDatasService.getCalendarRecordCount(
@@ -73,9 +77,12 @@ export class CalendarDatasController {
       },
     );
 
+	logger.debug(`calendarDataCount(context=${context},req=${req},res=${res},baseName=${baseName},tableName=${tableName},viewName=${viewName},fromDate=${fromDate},toDate=${toDate},prevDate=${prevDate},nextDate=${nextDate}): data → ${data}`);
     const elapsedSeconds = parseHrtimeToMilliSeconds(process.hrtime(startTime));
+	logger.debug(`calendarDataCount(context=${context},req=${req},res=${res},baseName=${baseName},tableName=${tableName},viewName=${viewName},fromDate=${fromDate},toDate=${toDate},prevDate=${prevDate},nextDate=${nextDate}): elapsedSeconds → ${elapsedSeconds}`);
     res.setHeader('xc-db-response', elapsedSeconds);
     res.json(data);
+	logger.debug(`<<< Exiting calendarDataCount(context=${context},req=${req},res=${res},baseName=${baseName},tableName=${tableName},viewName=${viewName},fromDate=${fromDate},toDate=${toDate},prevDate=${prevDate},nextDate=${nextDate})`);
   }
 
   @Get([
@@ -91,6 +98,7 @@ export class CalendarDatasController {
     @Query('prev_date') prevDate: string,
     @Query('next_date') nextDate: string,
   ) {
+	logger.debug(`>>> Entering countByDate(context=${context},req=${req},sharedViewUuid=${sharedViewUuid},fromDate=${fromDate},toDate=${toDate},prevDate=${prevDate},nextDate=${nextDate})`);
     return await this.calendarDatasService.getPublicCalendarRecordCount(
       context,
       {
@@ -103,6 +111,7 @@ export class CalendarDatasController {
         prev_date: prevDate,
       },
     );
+	logger.debug(`<<< Exiting countByDate(context=${context},req=${req},sharedViewUuid=${sharedViewUuid},fromDate=${fromDate},toDate=${toDate},prevDate=${prevDate},nextDate=${nextDate})`);
   }
 
   @Get([
@@ -118,6 +127,8 @@ export class CalendarDatasController {
     @Query('prev_date') prevDate: string,
     @Query('next_date') nextDate: string,
   ) {
+	logger.debug(`>>> Entering getPublicCalendarDataList(context=${context},req=${req},sharedViewUuid=${sharedViewUuid},fromDate=${fromDate},toDate=${toDate},prevDate=${prevDate},nextDate=${nextDate})`);
+	logger.debug(`<<< Exiting getPublicCalendarDataList(context=${context},req=${req},sharedViewUuid=${sharedViewUuid},fromDate=${fromDate},toDate=${toDate},prevDate=${prevDate},nextDate=${nextDate})`);
     return await this.calendarDatasService.getPublicCalendarDataList(context, {
       query: req.query,
       password: req.headers?.['xc-password'] as string,

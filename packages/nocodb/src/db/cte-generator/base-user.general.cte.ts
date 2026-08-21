@@ -1,6 +1,7 @@
 import type { Knex } from 'knex';
 import type { ClientType, NcContext } from 'nocodb-sdk';
 import type { ICteBlock, ICTEGenerator } from './types';
+const logger = new Logger('CacheMgr');
 import { buildBaseUserCteSelect } from '~/db/cte-generator/base-user.cte.utils';
 import { BaseUser } from '~/models';
 
@@ -16,8 +17,10 @@ export class BaseUserGeneralCte {
     },
     cteGen: ICTEGenerator,
   ) {
+	logger.debug(`>>> Entering inquiry(cteGen=${cteGen})`);
     const alias = `nc_base_user_${context.base_id}`;
     const existingAlias = cteGen.getExistingAlias(alias);
+	logger.debug(`inquiry(cteGen=${cteGen}): existingAlias → ${existingAlias}`);
     if (existingAlias) {
       return existingAlias;
     }
@@ -29,6 +32,7 @@ export class BaseUserGeneralCte {
     return {
       alias: alias,
       applyCte: (qb: Knex.QueryInterface, { knex }) => {
+		logger.debug(`<<< Exiting inquiry(cteGen=${cteGen})`);
         qb.with(alias, buildBaseUserCteSelect(knex, baseUsers));
       },
     } as ICteBlock;

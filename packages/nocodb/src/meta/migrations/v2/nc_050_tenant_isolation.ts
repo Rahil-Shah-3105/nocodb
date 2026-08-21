@@ -1,4 +1,5 @@
 import type { Knex } from 'knex';
+const logger = new Logger('CacheMgr');
 import { MetaTable } from '~/utils/globals';
 import { replaceLongBaseIds } from '~/meta/migrations/v2/nc_054_id_length';
 
@@ -15,15 +16,19 @@ import { replaceLongBaseIds } from '~/meta/migrations/v2/nc_054_id_length';
 */
 
 const log = (message: string) => {
+logger.debug(`>>> Entering log(message=${message})`);
   console.log(`nc_050_tenant_isolation: ${message}`);
+logger.debug(`<<< Exiting log(message=${message})`);
 };
 
 let hrTime = process.hrtime();
 
 const logExecutionTime = (message: string) => {
+logger.debug(`>>> Entering logExecutionTime(message=${message})`);
   const [seconds, nanoseconds] = process.hrtime(hrTime);
   const elapsedSeconds = seconds + nanoseconds / 1e9;
   log(`${message} in ${elapsedSeconds}s`);
+logger.debug(`<<< Exiting logExecutionTime(message=${message})`);
 };
 
 const migrateDataWithJoin = async (
@@ -35,6 +40,7 @@ const migrateDataWithJoin = async (
   destinationColumn: string,
   sourceColumn: string,
 ) => {
+logger.debug(`>>> Entering migrateDataWithJoin(knex=${knex},table=${table},column=${column},joinTable=${joinTable},joinColumn=${joinColumn},destinationColumn=${destinationColumn},sourceColumn=${sourceColumn})`);
   const sourceType = knex.client.driverName;
 
   switch (sourceType) {
@@ -75,6 +81,7 @@ const listIndexesOnColumn = async (
   table: string,
   column: string,
 ) => {
+logger.debug(`>>> Entering listIndexesOnColumn(knex=${knex},table=${table},column=${column})`);
   const sourceType = knex.client.driverName;
 
   switch (sourceType) {
@@ -138,13 +145,17 @@ const listIndexesOnColumn = async (
             (column === 'base_id' && name.includes('project_id')),
         );
     }
+	const startTime: number = Date.now();
 
     default:
+	logger.debug(`<<< Exiting listIndexesOnColumn(knex=${knex},table=${table},column=${column})`);
+	logger.debug(`listIndexesOnColumn(knex=${knex},table=${table},column=${column}): t.oid → ${t.oid}`);
       throw new Error(`Unsupported database: ${sourceType}`);
   }
 };
 
 const up = async (knex: Knex) => {
+logger.debug(`>>> Entering up(knex=${knex})`);
   log('Migration started');
 
   // Replace long base_ids before adding new columns to avoid value too long error
@@ -165,12 +176,14 @@ const up = async (knex: Knex) => {
 
   hrTime = process.hrtime();
 
+const startTime: number = Date.now();
   for (const table of addBaseId) {
     if (!(await knex.schema.hasColumn(table, 'base_id'))) {
       await knex.schema.alterTable(table, (table) => {
         table.string('base_id', 20);
       });
     }
+logger.info(`up(knex)=${knex}: database operation took ${Date.now() - startTime} ms`);
   }
 
   logExecutionTime('Added missing base_id columns');
@@ -271,6 +284,7 @@ const up = async (knex: Knex) => {
 
     // remove duplicate indexes
     const uniqueIndexes = Array.from(new Set(indexes));
+	logger.debug(`up(knex=${knex}): uniqueIndexes → ${uniqueIndexes}`);
 
     for (const index of uniqueIndexes) {
       // Recreate only if index name will clash with base_id
@@ -345,9 +359,11 @@ const up = async (knex: Knex) => {
   }
 
   log('Migration completed');
+logger.debug(`<<< Exiting up(knex=${knex})`);
 };
 
 const down = async (knex: Knex) => {
+logger.debug(`>>> Entering down(knex=${knex})`);
   // Drop base_id
   await knex.schema.alterTable(MetaTable.CALENDAR_VIEW_RANGE, (table) => {
     table.dropColumn('base_id');
@@ -373,6 +389,7 @@ const down = async (knex: Knex) => {
   await knex.schema.alterTable(MetaTable.COL_SELECT_OPTIONS, (table) => {
     table.dropColumn('base_id');
   });
+logger.debug(`<<< Exiting down(knex=${knex})`);
 };
 
 export { up, down };

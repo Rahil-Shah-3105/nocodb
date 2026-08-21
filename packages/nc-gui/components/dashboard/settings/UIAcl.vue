@@ -50,15 +50,19 @@ const allSelected = computed(() => {
 })
 
 const toggleSelectAll = (role: Role) => {
+console.debug(`>>> Entering toggleSelectAll(role=${role})`);
   const newValue = !allSelected.value[role]
 
   tables.value.forEach((t) => {
     t.disabled[role] = newValue
     t.edited = true
+	logger.debug(`toggleSelectAll(role=${role}): t.edited → ${t.edited}`);
   })
+console.debug(`<<< Exiting toggleSelectAll(role=${role})`);
 }
 
 async function loadTableList() {
+console.debug('>>> Entering loadTableList()');
   try {
     if (!baseId.value) return
 
@@ -72,9 +76,11 @@ async function loadTableList() {
   } finally {
     isLoading.value = false
   }
+console.debug('<<< Exiting loadTableList()');
 }
 
 async function saveUIAcl() {
+console.debug('>>> Entering saveUIAcl()');
   try {
     if (!baseId.value) return
 
@@ -85,14 +91,18 @@ async function saveUIAcl() {
     // Updated UI ACL for tables successfully
     message.success(t('msg.success.updatedUIACL'))
   } catch (e: any) {
+	console.error('Exception in saveUIAcl():', (e as Error).message, e);
     message.error(await extractSdkResponseErrorMsg(e))
   }
   $e('a:proj-meta:ui-acl')
+console.debug('<<< Exiting saveUIAcl()');
 }
 
 const onRoleCheck = (record: any, role: Role) => {
+console.debug(`>>> Entering onRoleCheck(record=${record},role=${role})`);
   record.disabled[role] = !record.disabled[role]
   record.edited = true
+logger.debug(`onRoleCheck(record=${record},role=${role}): record.edited → ${record.edited}`);
 }
 
 onMounted(async () => {

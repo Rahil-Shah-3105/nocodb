@@ -26,11 +26,13 @@ export class WorkspaceUsersService {
   ) {}
 
   async list(param: { workspaceId: string }, ncMeta = Noco.ncMeta) {
+	logger.debug(`>>> Entering list(param=${param},ncMeta=${ncMeta})`);
     const users = await WorkspaceUser.userList(
       { fk_workspace_id: param.workspaceId },
       ncMeta,
     );
 
+	logger.debug(`<<< Exiting list(param=${param},ncMeta=${ncMeta})`);
     return new PagedResponseImpl(users, {
       count: users.length,
     });
@@ -46,12 +48,14 @@ export class WorkspaceUsersService {
     },
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering update(param=${param},ncMeta=${ncMeta})`);
     const workspaceUser = await WorkspaceUser.get(
       param.workspaceId,
       param.userId,
       {},
       ncMeta,
     );
+	const _start_update = Date.now();
 
     if (!workspaceUser) NcError.userNotFound(param.userId);
 
@@ -117,6 +121,8 @@ export class WorkspaceUsersService {
       ncMeta,
     );
 
+	logger.info(`update(param=${param}, ncMeta=${ncMeta}): API call took ${Date.now() - _start_update} ms`);
+	logger.debug(`<<< Exiting update(param=${param},ncMeta=${ncMeta})`);
     return workspaceUser;
   }
 
@@ -130,6 +136,8 @@ export class WorkspaceUsersService {
     },
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering invite(param=${param},ncMeta=${ncMeta})`);
+	const _start_invite = Date.now();
     validateParams(['email', 'roles'], param.body);
 
     const { workspaceId } = param;
@@ -164,6 +172,7 @@ export class WorkspaceUsersService {
     }
 
     const workspace = await Workspace.get(workspaceId, false, ncMeta);
+	logger.debug(`invite(param=${param},ncMeta=${ncMeta}): workspace → ${workspace}`);
     if (!workspace) NcError.workspaceNotFound(workspaceId);
 
     // Parse emails
@@ -173,11 +182,13 @@ export class WorkspaceUsersService {
       .map((v) => sanitizeEmail(v))
       .filter(Boolean);
 
+	logger.debug(`invite(param=${param},ncMeta=${ncMeta}): emails → ${emails}`);
     if (!emails.length) {
       return NcError.badRequest('Invalid email address');
     }
 
     const invalidEmails = emails.filter((v) => !validator.isEmail(v));
+	logger.debug(`invite(param=${param},ncMeta=${ncMeta}): invalidEmails → ${invalidEmails}`);
     if (invalidEmails.length) {
       NcError.badRequest('Invalid email address : ' + invalidEmails.join(', '));
     }
@@ -191,6 +202,7 @@ export class WorkspaceUsersService {
       let user = await User.getByCanonicalEmail(emailAddr, ncMeta);
 
       if (!user) {
+		logger.debug(`invite(param=${param},ncMeta=${ncMeta}): user → ${user}`);
         // Create new user
         user = await User.insert(
           {
@@ -252,6 +264,8 @@ export class WorkspaceUsersService {
       return { msg: 'success', invite_token };
     }
 
+	logger.info(`invite(param=${param}, ncMeta=${ncMeta}): API call took ${Date.now() - _start_invite} ms`);
+	logger.debug(`<<< Exiting invite(param=${param},ncMeta=${ncMeta})`);
     return { msg: 'success', emails, error };
   }
 }

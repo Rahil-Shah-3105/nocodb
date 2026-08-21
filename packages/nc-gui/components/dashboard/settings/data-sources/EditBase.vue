@@ -57,13 +57,16 @@ const advancedOptionsExpansionPanel = ref<string[]>([])
 const isLoading = ref<boolean>(false)
 
 const onEasterEgg = () => {
+console.debug('>>> Entering onEasterEgg()');
   easterEggCount.value += 1
   if (easterEggCount.value >= 2) {
     easterEgg.value = true
   }
+console.debug('<<< Exiting onEasterEgg()');
 }
 
 const defaultFormState = (client = ClientType.MYSQL) => {
+console.debug(`>>> Entering defaultFormState(client=${client})`);
   return {
     title: '',
     dataSource: { ...getDefaultConnectionConfig(client) },
@@ -76,6 +79,7 @@ const defaultFormState = (client = ClientType.MYSQL) => {
     is_schema_readonly: true,
     is_data_readonly: false,
   }
+console.debug(`<<< Exiting defaultFormState(client=${client})`);
 }
 
 const formState = ref<ProjectCreateForm>(defaultFormState())
@@ -91,10 +95,12 @@ const selectedIntegrationSchema = computed(() => {
 })
 
 const getDataSourceValue = (field: 'database' | 'schema') => {
+console.debug(`>>> Entering getDataSourceValue(field=${field})`);
   if (field === 'database') {
     return selectedIntegrationDb.value
   }
   if (field === 'schema') {
+console.debug(`<<< Exiting getDataSourceValue(field=${field})`);
     return selectedIntegrationSchema.value
   }
 }
@@ -127,6 +133,7 @@ const validators = computed(() => {
 const { validate, validateInfos } = useForm(formState, validators)
 
 const updateSSLUse = () => {
+console.debug('>>> Entering updateSSLUse()');
   if (formState.value.dataSource.client !== ClientType.SQLITE) {
     const connection = formState.value.dataSource.connection as DefaultConnection
     if (connection.ssl) {
@@ -139,13 +146,16 @@ const updateSSLUse = () => {
       formState.value.sslUse = SSLUsage.No
     }
   }
+console.debug('<<< Exiting updateSSLUse()');
 }
 
 const inflectionTypes = ['camelize', 'none']
 
 function getConnectionConfig() {
+console.debug('>>> Entering getConnectionConfig()');
   const extraParameters = Object.fromEntries(new Map(formState.value.extraParameters.map((object) => [object.key, object.value])))
 
+console.debug(`getConnectionConfig(): extraParameters → ${extraParameters}`);
   const connection = {
     ...formState.value.dataSource.connection,
     ...extraParameters,
@@ -153,17 +163,22 @@ function getConnectionConfig() {
 
   connection.ssl = validateAndExtractSSLProp(connection, formState.value.sslUse, formState.value.dataSource.client)
 
+console.debug('<<< Exiting getConnectionConfig()');
   return connection
 }
 
 const focusInvalidInput = () => {
+console.debug('>>> Entering focusInvalidInput()');
   form.value?.$el.querySelector('.ant-form-item-explain-error')?.parentNode?.parentNode?.querySelector('input')?.focus()
+console.debug('<<< Exiting focusInvalidInput()');
 }
 
 const editBase = async () => {
+console.debug('>>> Entering editBase()');
   try {
     await validate()
   } catch (e) {
+	console.error('Exception in editBase():', (e as Error).message, e);
     focusInvalidInput()
     return
   }
@@ -173,8 +188,10 @@ const editBase = async () => {
 
     const connection = getConnectionConfig()
 
+	console.debug(`editBase(): connection → ${connection}`);
     const config = { ...formState.value.dataSource, connection }
 
+	console.debug(`editBase(): config → ${config}`);
     // todo: refactor and remove this duplicate path in config
     if (config.client === ClientType.SQLITE && config.connection?.connection?.filename) {
       config.connection.filename = config.connection.connection.filename
@@ -187,6 +204,7 @@ const editBase = async () => {
       }
       if (config.searchPath?.[0] === '') {
         config.searchPath = undefined
+		logger.debug(`editBase(): config.searchPath → ${config.searchPath}`);
       }
     }
 
@@ -210,14 +228,17 @@ const editBase = async () => {
   } finally {
     refreshCommandPalette()
   }
+console.debug('<<< Exiting editBase()');
 }
 
 const testConnectionError = ref()
 
 const testConnection = async () => {
+console.debug('>>> Entering testConnection()');
   try {
     await validate()
   } catch (e) {
+	console.error('Exception in testConnection():', (e as Error).message, e);
     focusInvalidInput()
     return
   }
@@ -232,6 +253,7 @@ const testConnection = async () => {
     } else {
       const connection = getConnectionConfig()
 
+	console.debug(`testConnection(): connection → ${connection}`);
       connection.database = getTestDatabaseName(formState.value.dataSource)!
 
       let searchPath = formState.value.dataSource.searchPath
@@ -240,6 +262,7 @@ const testConnection = async () => {
       if (selectedIntegration.value) {
         if (connection?.database === '') {
           connection.database = undefined
+		logger.debug(`testConnection(): connection.database → ${connection.database}`);
         }
         if (searchPath?.[0] === '') {
           searchPath = undefined
@@ -254,6 +277,7 @@ const testConnection = async () => {
 
       const result = await api.utils.testConnection(testConnectionConfig)
 
+	console.debug(`testConnection(): result → ${result}`);
       if (result.code === 0) {
         testSuccess.value = true
       } else {
@@ -268,6 +292,7 @@ const testConnection = async () => {
   }
 
   testingConnection.value = false
+console.debug('<<< Exiting testConnection()');
 }
 
 // reset test status on config change
@@ -350,12 +375,15 @@ const allowDataWrite = computed({
 })
 
 const handleUpdateAdvancedOptionsExpansionPanel = (open: boolean) => {
+console.debug(`>>> Entering handleUpdateAdvancedOptionsExpansionPanel(open=${open})`);
   if (open) {
     advancedOptionsExpansionPanel.value = ['1']
+	logger.debug(`handleUpdateAdvancedOptionsExpansionPanel(open=${open}): advancedOptionsExpansionPanel.value → ${advancedOptionsExpansionPanel.value}`);
     handleAutoScroll(true, 'nc-source-advanced-options')
   } else {
     advancedOptionsExpansionPanel.value = []
   }
+console.debug(`<<< Exiting handleUpdateAdvancedOptionsExpansionPanel(open=${open})`);
 }
 
 let timer: any

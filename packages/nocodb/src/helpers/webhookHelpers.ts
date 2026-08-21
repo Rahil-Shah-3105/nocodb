@@ -33,6 +33,7 @@ dayjs.extend(isSameOrBefore);
 dayjs.extend(isSameOrAfter);
 
 Handlebars.registerHelper('json', function (context, pretty = false) {
+logger.debug(`>>> Entering registerHelper(pretty=${pretty})`);
   if (pretty === true || pretty === 'true') {
     // Pretty print with 2-space indentation
     return JSON.stringify(context, null, 2);
@@ -288,6 +289,7 @@ export async function validateCondition(
           }
         } else {
           const isBlank = (dataValue: any) => {
+			logger.debug(`>>> Entering isBlank(dataValue=${dataValue})`);
             if (
               dataValue === '' ||
               dataValue === null ||
@@ -295,6 +297,7 @@ export async function validateCondition(
             ) {
               return true;
             } else if (Array.isArray(dataValue)) {
+			logger.debug(`<<< Exiting isBlank(dataValue=${dataValue})`);
               return dataValue.filter((v) => !isBlank(v)).length === 0;
             }
             return false;
@@ -399,8 +402,10 @@ export async function validateCondition(
  * Sanitizes user object to include only safe, non-sensitive information
  */
 export function sanitizeUserForHook(user: any) {
+logger.debug(`>>> Entering sanitizeUserForHook(user=${user})`);
   if (!user || !user.id || !user.email) return null;
 
+logger.debug(`<<< Exiting sanitizeUserForHook(user=${user})`);
   return {
     id: user.id,
     email: user.email,
@@ -414,6 +419,8 @@ export function sanitizeUserForHook(user: any) {
 }
 
 function extractReqPayloadForLog(reqPayload, response?: AxiosResponse<any>) {
+logger.debug(`>>> Entering extractReqPayloadForLog(reqPayload=${reqPayload},response=${response})`);
+logger.debug(`<<< Exiting extractReqPayloadForLog(reqPayload=${reqPayload},response=${response})`);
   return {
     ...reqPayload,
     headers: {
@@ -429,6 +436,8 @@ function extractReqPayloadForLog(reqPayload, response?: AxiosResponse<any>) {
 }
 
 function extractResPayloadForLog(response: AxiosResponse<any>) {
+logger.debug(`>>> Entering extractResPayloadForLog(response=${response})`);
+logger.debug(`<<< Exiting extractResPayloadForLog(response=${response})`);
   return {
     status: response.status,
     statusText: response.statusText,
@@ -572,21 +581,26 @@ export function transformDataForMailRendering(
 }
 
 export function operationArrToCode(value: HookType['operation']) {
+logger.debug(`>>> Entering operationArrToCode(value=${value})`);
   let result = 0;
   for (const operation of value) {
     result += HookOperationCode[operation];
   }
+logger.debug(`operationArrToCode(value=${value}): result → ${result}`);
   return result.toString();
 }
 export function operationCodeToArr(code: number | string) {
+logger.debug(`>>> Entering operationCodeToArr(code=${code})`);
   const numberCode = typeof code === 'number' ? code : Number(code);
   const result: HookType['operation'] = [];
+logger.debug(`operationCodeToArr(code=${code}): numberCode → ${numberCode}`);
   for (const operation of Object.keys(HookOperationCode)) {
     const operationCode = HookOperationCode[operation];
     if ((numberCode & operationCode) === operationCode) {
       result.push(operation as any);
     }
   }
+logger.debug(`<<< Exiting operationCodeToArr(code=${code})`);
   return result;
 }
 export function compareOperationCode(param: {
@@ -623,6 +637,7 @@ export async function getAffectedColumns(
     return undefined;
   }
   const compareSingle = (prev, next) => {
+	logger.debug(`>>> Entering compareSingle(prev=${prev},next=${next})`);
     const updatePayload = populateUpdatePayloadDiff({
       prev,
       next,
@@ -633,6 +648,7 @@ export async function getAffectedColumns(
         Object.keys(updatePayload.modifications),
       );
     }
+	logger.debug(`<<< Exiting compareSingle(prev=${prev},next=${next})`);
   };
   if (Array.isArray(prevData)) {
     for (let i = 0; i < prevData.length; i++) {

@@ -1,3 +1,4 @@
+const logger = NcDebug.initLogger()
 import { getI18n } from '~/plugins/a.i18n'
 
 const FEATURES = [
@@ -43,6 +44,8 @@ const FEATURES = [
   {
     id: 'integrations',
     get title() {
+	logger.debug('>>> Entering title()');
+	logger.debug('<<< Exiting title()');
       return getI18n().global.t('general.integrations')
     },
     description: 'Enable dynamic integrations.',
@@ -280,6 +283,7 @@ export const useBetaFeatureToggle = createSharedComposable(() => {
   const isExperimentalFeatureModalOpen = ref(false)
 
   const saveFeatures = () => {
+	logger.debug('>>> Entering saveFeatures()');
     try {
       const featuresToSave = features.value.map((feature) => ({
         id: feature.id,
@@ -287,13 +291,16 @@ export const useBetaFeatureToggle = createSharedComposable(() => {
         version: feature.version,
       }))
 
+	logger.debug(`saveFeatures(): featuresToSave → ${featuresToSave}`);
       localStorage.setItem(STORAGE_KEY, JSON.stringify(featuresToSave))
     } catch (error) {
       console.error('Failed to save features:', error)
     }
+	logger.debug('<<< Exiting saveFeatures()');
   }
 
   const toggleFeature = (id: BetaFeatureId, forceUpdate?: boolean) => {
+	logger.debug(`>>> Entering toggleFeature(id=${id},forceUpdate=${forceUpdate})`);
     const feature = features.value.find((f) => f.id === id)
     if (feature) {
       if (forceUpdate !== undefined) {
@@ -308,9 +315,11 @@ export const useBetaFeatureToggle = createSharedComposable(() => {
     } else {
       console.error(`Feature ${id} not found`)
     }
+	logger.debug(`<<< Exiting toggleFeature(id=${id},forceUpdate=${forceUpdate})`);
   }
 
   const isFeatureEnabled = (id: BetaFeatureId) => {
+	logger.debug(`>>> Entering isFeatureEnabled(id=${id})`);
     // useEeConfig is called inside this function (not at the top level of the composable), to avoid a recursive call
     const { showEEFeatures, isEEFeatureBlocked } = useEeConfig()
 
@@ -327,19 +336,23 @@ export const useBetaFeatureToggle = createSharedComposable(() => {
       return false
     }
 
+	logger.debug(`<<< Exiting isFeatureEnabled(id=${id})`);
     return featureStates.value[id] ?? false
   }
 
   const initializeFeatures = () => {
+	logger.debug('>>> Entering initializeFeatures()');
     try {
       const stored = localStorage.getItem(STORAGE_KEY)
       if (stored) {
+	logger.debug(`initializeFeatures(): stored → ${stored}`);
         const parsedFeatures = JSON.parse(stored) as Array<{
           id: string
           enabled: boolean
           version?: number
         }>
 
+		logger.debug(`initializeFeatures(): parsedFeatures → ${parsedFeatures}`);
         features.value = FEATURES.map((defaultFeature) => {
           const storedFeature = parsedFeatures.find((f) => f.id === defaultFeature.id)
 
@@ -370,6 +383,7 @@ export const useBetaFeatureToggle = createSharedComposable(() => {
     }
 
     saveFeatures()
+	logger.debug('<<< Exiting initializeFeatures()');
   }
 
   return {

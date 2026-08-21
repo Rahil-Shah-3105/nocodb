@@ -1,3 +1,4 @@
+const logger = new Logger('CacheMgr');
 import {
   Controller,
   Delete,
@@ -37,6 +38,8 @@ export class DataAliasNestedController {
     @Param('baseName') baseName: string,
     @Param('tableName') tableName: string,
   ) {
+	logger.debug(`>>> Entering mmList(context=${context},req=${req},columnName=${columnName},rowId=${rowId},baseName=${baseName},tableName=${tableName})`);
+	logger.debug(`<<< Exiting mmList(context=${context},req=${req},columnName=${columnName},rowId=${rowId},baseName=${baseName},tableName=${tableName})`);
     return await this.dataAliasNestedService.mmList(context, {
       query: req.query,
       columnName: columnName,
@@ -61,6 +64,8 @@ export class DataAliasNestedController {
     @Param('baseName') baseName: string,
     @Param('tableName') tableName: string,
   ) {
+	logger.debug(`>>> Entering mmExcludedList(context=${context},req=${req},columnName=${columnName},rowId=${rowId},baseName=${baseName},tableName=${tableName})`);
+	logger.debug(`<<< Exiting mmExcludedList(context=${context},req=${req},columnName=${columnName},rowId=${rowId},baseName=${baseName},tableName=${tableName})`);
     return await this.dataAliasNestedService.mmExcludedList(context, {
       query: req.query,
       columnName: columnName,
@@ -82,6 +87,8 @@ export class DataAliasNestedController {
     @Param('baseName') baseName: string,
     @Param('tableName') tableName: string,
   ) {
+	logger.debug(`>>> Entering hmExcludedList(context=${context},req=${req},columnName=${columnName},rowId=${rowId},baseName=${baseName},tableName=${tableName})`);
+	logger.debug(`<<< Exiting hmExcludedList(context=${context},req=${req},columnName=${columnName},rowId=${rowId},baseName=${baseName},tableName=${tableName})`);
     return await this.dataAliasNestedService.hmExcludedList(context, {
       query: req.query,
       columnName: columnName,
@@ -103,6 +110,8 @@ export class DataAliasNestedController {
     @Param('baseName') baseName: string,
     @Param('tableName') tableName: string,
   ) {
+	logger.debug(`>>> Entering btExcludedList(context=${context},req=${req},columnName=${columnName},rowId=${rowId},baseName=${baseName},tableName=${tableName})`);
+	logger.debug(`<<< Exiting btExcludedList(context=${context},req=${req},columnName=${columnName},rowId=${rowId},baseName=${baseName},tableName=${tableName})`);
     return await this.dataAliasNestedService.btExcludedList(context, {
       query: req.query,
       columnName: columnName,
@@ -124,6 +133,8 @@ export class DataAliasNestedController {
     @Param('baseName') baseName: string,
     @Param('tableName') tableName: string,
   ) {
+	logger.debug(`>>> Entering ooExcludedList(context=${context},req=${req},columnName=${columnName},rowId=${rowId},baseName=${baseName},tableName=${tableName})`);
+	logger.debug(`<<< Exiting ooExcludedList(context=${context},req=${req},columnName=${columnName},rowId=${rowId},baseName=${baseName},tableName=${tableName})`);
     return await this.dataAliasNestedService.ooExcludedList(context, {
       query: req.query,
       columnName: columnName,
@@ -145,6 +156,8 @@ export class DataAliasNestedController {
     @Param('baseName') baseName: string,
     @Param('tableName') tableName: string,
   ) {
+	logger.debug(`>>> Entering hmList(context=${context},req=${req},columnName=${columnName},rowId=${rowId},baseName=${baseName},tableName=${tableName})`);
+	logger.debug(`<<< Exiting hmList(context=${context},req=${req},columnName=${columnName},rowId=${rowId},baseName=${baseName},tableName=${tableName})`);
     return await this.dataAliasNestedService.hmList(context, {
       query: req.query,
       columnName: columnName,
@@ -167,6 +180,7 @@ export class DataAliasNestedController {
     @Param('tableName') tableName: string,
     @Param('refRowId') refRowId: string,
   ) {
+	logger.debug(`>>> Entering relationDataRemove(context=${context},req=${req},columnName=${columnName},rowId=${rowId},baseName=${baseName},tableName=${tableName},refRowId=${refRowId})`);
     await this.dataAliasNestedService.relationDataRemove(context, {
       columnName: columnName,
       rowId: rowId,
@@ -176,6 +190,7 @@ export class DataAliasNestedController {
       refRowId: refRowId,
     });
 
+	logger.debug(`<<< Exiting relationDataRemove(context=${context},req=${req},columnName=${columnName},rowId=${rowId},baseName=${baseName},tableName=${tableName},refRowId=${refRowId})`);
     return { msg: 'The relation data has been deleted successfully' };
   }
 
@@ -194,6 +209,7 @@ export class DataAliasNestedController {
     @Param('tableName') tableName: string,
     @Param('refRowId') refRowId: string,
   ) {
+	logger.debug(`>>> Entering relationDataAdd(context=${context},req=${req},columnName=${columnName},rowId=${rowId},baseName=${baseName},tableName=${tableName},refRowId=${refRowId})`);
     await this.dataAliasNestedService.relationDataAdd(context, {
       columnName: columnName,
       rowId: rowId,
@@ -203,6 +219,7 @@ export class DataAliasNestedController {
       refRowId: refRowId,
     });
 
+	logger.debug(`<<< Exiting relationDataAdd(context=${context},req=${req},columnName=${columnName},rowId=${rowId},baseName=${baseName},tableName=${tableName},refRowId=${refRowId})`);
     return { msg: 'The relation data has been created successfully' };
   }
 }

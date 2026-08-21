@@ -17,8 +17,10 @@ const { toggleRead } = notificationStore
 // Clicking a notification acts on it (usually navigating away) — the popover
 // closes so it doesn't sit over the destination.
 function onItemClick() {
+console.debug('>>> Entering onItemClick()');
   toggleRead(item.value, item.value.is_read)
   emits('close')
+console.debug('<<< Exiting onItemClick()');
 }
 </script>
 

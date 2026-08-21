@@ -40,6 +40,7 @@ export class ColumnUpdateRowColorDependencyHandler implements MetaEventHandler {
     param: MetaDependencyEventRequest,
     _ncMeta = Noco.ncMeta,
   ): Promise<AffectedDependencyResult | undefined> {
+	logger.debug(`>>> Entering getAffectedDependency(_context=${_context},param=${param},_ncMeta=${_ncMeta})`);
     const oldCol = param.oldEntity;
     const newCol = param.newEntity;
     if (!oldCol?.id || !newCol?.id) return undefined;
@@ -47,6 +48,7 @@ export class ColumnUpdateRowColorDependencyHandler implements MetaEventHandler {
     // Only relevant when the column type actually changes — same gate the
     // service-side row-color call used.
     if (oldCol.uidt === newCol.uidt) return undefined;
+	logger.debug(`<<< Exiting getAffectedDependency(_context=${_context},param=${param},_ncMeta=${_ncMeta})`);
     return {};
   }
 
@@ -70,6 +72,7 @@ export class ColumnUpdateRowColorDependencyHandler implements MetaEventHandler {
       newCol.uidt !== UITypes.SingleSelect &&
       oldCol.fk_model_id
     ) {
+	logger.debug(`>>> Entering handle(context=${context},param=${param},ncMeta=${ncMeta})`);
       const views = await View.list(context, oldCol.fk_model_id, false, ncMeta);
       for (const v of views ?? []) {
         if (v.row_coloring_mode !== ROW_COLORING_MODE.SELECT) continue;
@@ -97,15 +100,20 @@ export class ColumnUpdateRowColorDependencyHandler implements MetaEventHandler {
         e?.stack,
       ),
     );
+	logger.debug(`<<< Exiting handle(context=${context},param=${param},ncMeta=${ncMeta})`);
   }
 
   private async broadcastViewUpdates(
     context: NcContext,
     viewIds: Set<string>,
   ): Promise<void> {
+	const _start_broadcastViewUpdates = Date.now();
     for (const viewId of viewIds) {
+	logger.debug(`>>> Entering broadcastViewUpdates(context=${context},viewIds=${viewIds})`);
       const view = await View.get(context, viewId, false, Noco.ncMeta);
       if (!view) continue;
+	logger.debug(`broadcastViewUpdates(context=${context},viewIds=${viewIds}): view → ${view}`);
+	logger.info(`broadcastViewUpdates(context=${context}, viewIds=${viewIds}): API call took ${Date.now() - _start_broadcastViewUpdates} ms`);
       await view.getView(context, Noco.ncMeta);
       NocoSocket.broadcastEvent(context, {
         event: EventType.META_EVENT,

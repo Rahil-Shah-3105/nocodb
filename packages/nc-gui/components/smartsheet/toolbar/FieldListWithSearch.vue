@@ -86,10 +86,12 @@ const configByToolbarMenu = computed(() => {
 })
 
 const handleSelect = (c: ColumnType) => {
+console.debug(`>>> Entering handleSelect(c=${c})`);
   emits('selected', c)
   if (configByToolbarMenu.value.selectOptionEvent) {
     $e(configByToolbarMenu.value.selectOptionEvent)
   }
+console.debug(`<<< Exiting handleSelect(c=${c})`);
 }
 
 const isLocked = inject(IsLockedInj)

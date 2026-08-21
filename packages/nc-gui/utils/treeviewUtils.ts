@@ -1,21 +1,26 @@
 // based on source restriction decide the icon color
 import type { SourceType } from 'nocodb-sdk'
+const logger = NcDebug.initLogger()
 import { clientTypes } from '~/utils/baseCreateUtils'
 
 export const getSourceIconColor = (source: SourceType) => {
+logger.debug(`>>> Entering getSourceIconColor(source=${source})`);
   if (source.is_schema_readonly && source.is_data_readonly) {
     return '#278bff'
   }
   if (source.is_schema_readonly) {
     return '#df830f'
   }
+logger.debug(`<<< Exiting getSourceIconColor(source=${source})`);
   return '#de0062'
 }
 
 // based on source restriction decide the tooltip message with docs link
 export const getSourceTooltip = (source: SourceType) => {
+logger.debug(`>>> Entering getSourceTooltip(source=${source})`);
   const dbLabel = `Connection type is ${clientTypes.find((c) => c.value === source.type)?.text || source.type?.toUpperCase()}.`
 
+logger.debug(`getSourceTooltip(source=${source}): dbLabel → ${dbLabel}`);
   if (source.is_schema_readonly && source.is_data_readonly) {
     return h(
       'div',
@@ -89,4 +94,5 @@ export const getSourceTooltip = (source: SourceType) => {
       ' to maintain data integrity and avoid potential issues.',
     ],
   )
+logger.debug(`<<< Exiting getSourceTooltip(source=${source})`);
 }

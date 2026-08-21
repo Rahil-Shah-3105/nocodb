@@ -45,13 +45,17 @@ const supportedDocs: SupportedDocsType[] = [
 const { updateMcpToken } = useMcpSettings()
 
 const regenerateToken = async () => {
+console.debug('>>> Entering regenerateToken()');
   const newToken = await updateMcpToken(token.value, props.isAccountLevel)
   if (newToken) {
     token.value = newToken
+	logger.debug(`regenerateToken(): token.value → ${token.value}`);
   }
+console.debug('<<< Exiting regenerateToken()');
 }
 
 const closeModal = () => {
+console.debug('>>> Entering closeModal()');
   emits('close')
   modalVisible.value = false
 }

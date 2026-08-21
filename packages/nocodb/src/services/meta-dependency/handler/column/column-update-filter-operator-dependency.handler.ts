@@ -39,11 +39,13 @@ export class ColumnUpdateFilterOperatorDependencyHandler
     param: MetaDependencyEventRequest,
     _ncMeta = Noco.ncMeta,
   ): Promise<AffectedDependencyResult | undefined> {
+	logger.debug(`>>> Entering getAffectedDependency(_context=${_context},param=${param},_ncMeta=${_ncMeta})`);
     const oldCol = param.oldEntity;
     const newCol = param.newEntity;
     if (!oldCol?.id || !newCol?.id) return undefined;
 
     if (oldCol.uidt === newCol.uidt) return undefined;
+	logger.debug(`<<< Exiting getAffectedDependency(_context=${_context},param=${param},_ncMeta=${_ncMeta})`);
     return {};
   }
 
@@ -67,6 +69,7 @@ export class ColumnUpdateFilterOperatorDependencyHandler
 
     try {
       const source = await Source.get(context, oldCol.source_id, false, ncMeta);
+	const _startApi_handle = Date.now();
       const sqlUi = source
         ? SqlUiFactory.create(await source.getConnectionConfig())
         : null;
@@ -82,10 +85,12 @@ export class ColumnUpdateFilterOperatorDependencyHandler
         ncMeta,
       );
     } catch (error) {
+	logger.debug(`>>> Entering handle(context=${context},param=${param},ncMeta=${ncMeta})`);
       this.logger.error(
         `Failed to transform filters for column type change: ${error.message}`,
         error.stack,
       );
+		logger.debug(`<<< Exiting handle(context=${context},param=${param},ncMeta=${ncMeta})`);
     }
 
     this.broadcastFilterChanges(context, affectedFilters).catch((e) =>
@@ -101,6 +106,9 @@ export class ColumnUpdateFilterOperatorDependencyHandler
     beforeFilters: any[],
   ): Promise<void> {
     for (const before of beforeFilters) {
+	logger.debug(`>>> Entering broadcastFilterChanges(context=${context},beforeFilters=${beforeFilters})`);
+	const _start_broadcastFilterChanges = Date.now();
+	logger.info(`broadcastFilterChanges(context=${context}, beforeFilters=${beforeFilters}): API call took ${Date.now() - _start_broadcastFilterChanges} ms`);
       const after = await Filter.get(context, before.id, Noco.ncMeta);
       if (after) {
         NocoSocket.broadcastEvent(context, {
@@ -108,6 +116,7 @@ export class ColumnUpdateFilterOperatorDependencyHandler
           payload: { action: 'filter_update', payload: after },
         });
       } else {
+		logger.debug(`<<< Exiting broadcastFilterChanges(context=${context},beforeFilters=${beforeFilters})`);
         NocoSocket.broadcastEvent(context, {
           event: EventType.META_EVENT,
           payload: { action: 'filter_delete', payload: before },

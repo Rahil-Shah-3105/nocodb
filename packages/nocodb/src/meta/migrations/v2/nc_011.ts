@@ -1,6 +1,8 @@
+const logger = new Logger('CacheMgr');
 import { MetaTable, MetaTableOldV2, orderedMetaTables } from '~/utils/globals';
 
 const up = async (knex) => {
+logger.debug(`>>> Entering up(knex=${knex})`);
   await knex.schema.createTable(MetaTableOldV2.PROJECT, (table) => {
     table.string('id', 128).primary();
     table.string('title');
@@ -793,6 +795,7 @@ const up = async (knex) => {
     table.timestamps(true, true);
   });
 
+logger.debug(`<<< Exiting up(knex=${knex})`);
   // await knex('nc_plugins').insert([
   //   googleAuth,
   //   ses,
@@ -803,8 +806,10 @@ const up = async (knex) => {
 };
 
 const down = async (knex) => {
+logger.debug(`>>> Entering down(knex=${knex})`);
   for (const tableName of orderedMetaTables) {
     await knex.schema.dropTable(tableName);
+	logger.debug(`<<< Exiting down(knex=${knex})`);
   }
 };
 

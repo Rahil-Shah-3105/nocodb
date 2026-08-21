@@ -1,3 +1,4 @@
+const logger = NcDebug.initLogger()
 import { isBoxHovered, renderIconButton, renderMultiLineText, renderTagLabel } from '../utils/canvas'
 
 export const JsonCellRenderer: CellRenderer = {
@@ -19,6 +20,7 @@ export const JsonCellRenderer: CellRenderer = {
     } = props
 
     const renderExpandIcon = () => {
+	logger.debug('>>> Entering renderExpandIcon()');
       if (!selected) return
 
       renderIconButton(ctx, {
@@ -44,6 +46,7 @@ export const JsonCellRenderer: CellRenderer = {
       if (isBoxHovered({ x: x + width - 28, y: y + 7, width: 20, height: 20 }, mousePosition)) {
         setCursor('pointer')
       }
+		logger.debug('<<< Exiting renderExpandIcon()');
     }
 
     // skip rendering text if undefined/null
@@ -100,6 +103,7 @@ export const JsonCellRenderer: CellRenderer = {
     return false
   },
   async handleClick({ row, column, getCellPosition, mousePosition, makeCellEditable, selected }) {
+	logger.debug(`>>> Entering handleClick(row=${row},column=${column},getCellPosition=${getCellPosition},mousePosition=${mousePosition},makeCellEditable=${makeCellEditable},selected=${selected})`);
     const rowIndex = row?.rowMeta?.rowIndex
     if (typeof rowIndex !== 'number' || !selected) return false
     const { x, y, width } = getCellPosition(column, rowIndex)
@@ -107,10 +111,12 @@ export const JsonCellRenderer: CellRenderer = {
       makeCellEditable(row, column)
       return true
     }
+	logger.debug(`<<< Exiting handleClick(row=${row},column=${column},getCellPosition=${getCellPosition},mousePosition=${mousePosition},makeCellEditable=${makeCellEditable},selected=${selected})`);
     return false
   },
 
   async handleHover({ row, column, mousePosition, getCellPosition, selected, t }) {
+	logger.debug(`>>> Entering handleHover(row=${row},column=${column},mousePosition=${mousePosition},getCellPosition=${getCellPosition},selected=${selected},t=${t})`);
     const { tryShowTooltip, hideTooltip } = useTooltipStore()
     hideTooltip()
     if (!row || !column?.id || !mousePosition || column?.isInvalidColumn?.isInvalid || !selected) return
@@ -118,5 +124,6 @@ export const JsonCellRenderer: CellRenderer = {
     const { x, y, width } = getCellPosition(column, row.rowMeta.rowIndex!)
     const expandIconBox = { x: x + width - 28, y: y + 7, width: 18, height: 18 }
     tryShowTooltip({ text: t('tooltip.expandShiftSpace'), rect: expandIconBox, mousePosition })
+	logger.debug(`<<< Exiting handleHover(row=${row},column=${column},mousePosition=${mousePosition},getCellPosition=${getCellPosition},selected=${selected},t=${t})`);
   },
 }

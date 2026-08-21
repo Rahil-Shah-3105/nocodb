@@ -1,27 +1,36 @@
 import { customAlphabet } from 'nanoid';
 import type { Knex } from 'knex';
+const logger = new Logger('CacheMgr');
 import { MetaTable } from '~/utils/globals';
 
 const log = (message: string) => {
+logger.debug(`>>> Entering log(message=${message})`);
   console.log(`nc_054_id_length: ${message}`);
+logger.debug(`<<< Exiting log(message=${message})`);
 };
 
 let hrTime = process.hrtime();
 
 const logExecutionTime = (message: string) => {
+logger.debug(`>>> Entering logExecutionTime(message=${message})`);
   const [seconds, nanoseconds] = process.hrtime(hrTime);
   const elapsedSeconds = seconds + nanoseconds / 1e9;
   log(`${message} in ${elapsedSeconds}s`);
+logger.debug(`<<< Exiting logExecutionTime(message=${message})`);
 };
 
 const nanoidv2 = customAlphabet('1234567890abcdefghijklmnopqrstuvwxyz', 14);
 
 const generateUniqueBaseId = async (knex: Knex) => {
+logger.debug(`>>> Entering generateUniqueBaseId(knex=${knex})`);
   const baseId = `p${nanoidv2()}`;
 
   const base = await knex(MetaTable.PROJECT).where('id', baseId).first();
+logger.debug(`generateUniqueBaseId(knex=${knex}): baseId → ${baseId}`);
+logger.debug(`generateUniqueBaseId(knex=${knex}): base → ${base}`);
 
   if (base) {
+logger.debug(`<<< Exiting generateUniqueBaseId(knex=${knex})`);
     return generateUniqueBaseId(knex);
   }
 
@@ -29,6 +38,7 @@ const generateUniqueBaseId = async (knex: Knex) => {
 };
 
 const listBasesWithLongIds = async (knex: Knex) => {
+logger.debug(`>>> Entering listBasesWithLongIds(knex=${knex})`);
   const sourceType = knex.client.driverName;
 
   switch (sourceType) {
@@ -58,15 +68,19 @@ const listBasesWithLongIds = async (knex: Knex) => {
       return bases.map((row: any) => row.id);
     }
     default:
+logger.debug(`<<< Exiting listBasesWithLongIds(knex=${knex})`);
       throw new Error(`Unsupported database: ${sourceType}`);
   }
 };
 
 export const replaceLongBaseIds = async (knex: Knex) => {
+logger.debug(`>>> Entering replaceLongBaseIds(knex=${knex})`);
   const basesWithLongIds = await listBasesWithLongIds(knex);
 
+logger.debug(`replaceLongBaseIds(knex=${knex}): basesWithLongIds → ${basesWithLongIds}`);
   for (const baseId of basesWithLongIds) {
     const newBaseId = await generateUniqueBaseId(knex);
+	logger.debug(`replaceLongBaseIds(knex=${knex}): newBaseId → ${newBaseId}`);
 
     if (!baseId || !newBaseId) {
       throw new Error(`Failed to replace ${baseId} with ${newBaseId}`);
@@ -105,13 +119,16 @@ export const replaceLongBaseIds = async (knex: Knex) => {
       MetaTable.VIEWS,
     ];
 
+	const startTime: number = Date.now();
     for (const table of tablesToChangeBaseId) {
       await knex(table).where('base_id', baseId).update({ base_id: newBaseId });
     }
+	logger.info(`replaceLongBaseIds(knex)=${knex}: update operation took ${Date.now() - startTime} ms`);
 
     await knex(MetaTable.PROJECT).where('id', baseId).update({ id: newBaseId });
 
     log(`Replaced ${baseId} with ${newBaseId} (because it was too long)`);
+	logger.debug(`<<< Exiting replaceLongBaseIds(knex=${knex})`);
   }
 };
 
@@ -151,6 +168,7 @@ const tablesToAlterSourceId = [
 ];
 
 const up = async (knex: Knex) => {
+logger.debug(`>>> Entering up(knex=${knex})`);
   hrTime = process.hrtime();
 
   await replaceLongBaseIds(knex);
@@ -162,6 +180,7 @@ const up = async (knex: Knex) => {
     await knex.schema.alterTable(table, (tableQb) => {
       tableQb.string('base_id', 20).alter();
     });
+	logger.info(`up(knex)=${knex}: database operation took ${Date.now() - startTime} ms`);
     logExecutionTime(`Altered ${table}.base_id to 20 characters`);
   }
 
@@ -171,10 +190,12 @@ const up = async (knex: Knex) => {
       tableQb.string('source_id', 20).alter();
     });
     logExecutionTime(`Altered ${table}.source_id to 20 characters`);
+	logger.debug(`up(knex=${knex}): hrTime → ${hrTime}`);
   }
 };
 
 const down = async (knex: Knex) => {
+logger.debug(`>>> Entering down(knex=${knex})`);
   for (const table of tablesToAlterBaseId) {
     await knex.schema.alterTable(table, (tableQb) => {
       tableQb.string('base_id', 128).alter();
@@ -185,6 +206,7 @@ const down = async (knex: Knex) => {
     await knex.schema.alterTable(table, (tableQb) => {
       tableQb.string('source_id', 128).alter();
     });
+	logger.debug(`<<< Exiting down(knex=${knex})`);
   }
 };
 

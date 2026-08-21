@@ -15,6 +15,7 @@ import {
 } from '~/db/sql-client/lib/pg/typeCast';
 import pgQueries from '~/db/sql-client/lib/pg/pg.queries';
 import deepClone from '~/helpers/deepClone';
+const logger = new Logger('CacheMgr');
 
 const log = new Debug('PGClient');
 const debugTableUpdateQuery = debug('nc:db:query:PGClient:tableUpdate');
@@ -22,9 +23,11 @@ const debugTableUpdateQuery = debug('nc:db:query:PGClient:tableUpdate');
 class PGClient extends KnexClient {
   constructor(connectionConfig) {
     super(connectionConfig);
+	logger.debug(`>>> Entering constructor(connectionConfig=${connectionConfig})`);
     // this.sqlClient = null;
     this.queries = queries;
     this._version = {};
+	logger.debug(`constructor(connectionConfig=${connectionConfig}): this._version → ${this._version}`);
   }
 
   /**
@@ -36,8 +39,10 @@ class PGClient extends KnexClient {
    * @returns {String} message
    */
   async schemaCreateWithCredentials(args) {
+	logger.debug(`>>> Entering schemaCreateWithCredentials(args=${args})`);
     const func = this.schemaCreateWithCredentials.name;
     const result = new Result();
+	logger.debug(`schemaCreateWithCredentials(args=${args}): result → ${result}`);
     log.api(`${func}:args:`, args);
 
     try {
@@ -61,6 +66,7 @@ class PGClient extends KnexClient {
 
       const data = await this.sqlClient.raw('create database ?', [args.schema]);
 
+	logger.debug(`schemaCreateWithCredentials(args=${args}): data → ${data}`);
       // postgres=# create database mydb;
       // postgres=# create user myuser with encrypted password 'mypass';
       // postgres=# grant all privileges on database mydb to myuser;
@@ -80,12 +86,17 @@ class PGClient extends KnexClient {
       // this.sqlClient = knex(this.connectionConfig);
       // tempSqlClient.destroy();
       result.object = args;
+	logger.debug(`schemaCreateWithCredentials(args=${args}): result.object → ${result.object}`);
     } catch (e) {
       // log.ppe(e);
       result.code = -1;
+	logger.debug(`schemaCreateWithCredentials(args=${args}): result.code → ${result.code}`);
       result.message = e.message;
+	logger.debug(`schemaCreateWithCredentials(args=${args}): result.message → ${result.message}`);
       result.object = e;
     }
+	const startTime: number = Date.now();
+	logger.debug(`<<< Exiting schemaCreateWithCredentials(args=${args})`);
     return result;
   }
 
@@ -96,8 +107,10 @@ class PGClient extends KnexClient {
    * @returns {Promise<{upStatement, downStatement}>}
    */
   async sequenceDelete(args: any = {}) {
+	logger.debug(`>>> Entering sequenceDelete(args=${args})`);
     const _func = this.sequenceDelete.name;
     const result = new Result();
+	logger.debug(`sequenceDelete(args=${args}): result → ${result}`);
     log.api(`${_func}:args:`, args);
 
     try {
@@ -122,6 +135,7 @@ class PGClient extends KnexClient {
 
     log.api(`${_func}: result`, result);
 
+	logger.debug(`<<< Exiting sequenceDelete(args=${args})`);
     return result;
   }
 
@@ -141,11 +155,14 @@ class PGClient extends KnexClient {
    * @property {String} - sequences[].database collation
    */
   async sequenceList(args: any = {}) {
+	logger.debug(`>>> Entering sequenceList(args=${args})`);
     const _func = this.sequenceList.name;
     const result = new Result();
+	logger.debug(`sequenceList(args=${args}): result → ${result}`);
     log.api(`${_func}:args:`, args);
     try {
       args.databaseName = this.connectionConfig.connection.database;
+	logger.debug(`sequenceList(args=${args}): args.databaseName → ${args.databaseName}`);
       const { rows } = await this.raw(`select *
               from INFORMATION_SCHEMA.sequences;`);
 
@@ -162,6 +179,7 @@ class PGClient extends KnexClient {
 
     log.api(`${_func}: result`, result);
 
+	logger.debug(`<<< Exiting sequenceList(args=${args})`);
     return result;
   }
 
@@ -176,8 +194,10 @@ class PGClient extends KnexClient {
    * @returns {Object} - result
    */
   async sequenceCreate(args: any = {}) {
+	logger.debug(`>>> Entering sequenceCreate(args=${args})`);
     const func = this.sequenceCreate.name;
     const result = new Result();
+	logger.debug(`sequenceCreate(args=${args}): result → ${result}`);
     log.api(`${func}:args:`, args);
     try {
       const query =
@@ -200,6 +220,7 @@ class PGClient extends KnexClient {
     }
 
     log.api(`${func}: result`, result);
+	logger.debug(`<<< Exiting sequenceCreate(args=${args})`);
     return result;
   }
 
@@ -214,8 +235,10 @@ class PGClient extends KnexClient {
    * @returns {Object} - result
    */
   async sequenceUpdate(args: any = {}) {
+	logger.debug(`>>> Entering sequenceUpdate(args=${args})`);
     const func = this.sequenceUpdate.name;
     const result = new Result();
+	logger.debug(`sequenceUpdate(args=${args}): result → ${result}`);
     log.api(`${func}:args:`, args);
     try {
       const upQuery =
@@ -240,6 +263,7 @@ class PGClient extends KnexClient {
     }
 
     log.api(`${func}: result`, result);
+	logger.debug(`<<< Exiting sequenceUpdate(args=${args})`);
     return result;
   }
 
@@ -250,14 +274,18 @@ class PGClient extends KnexClient {
    * @returns {String} message
    */
   async testConnection(args: any = {}) {
+	logger.debug(`>>> Entering testConnection(args=${args})`);
     const _func = this.testConnection.name;
     const result = new Result();
+	logger.debug(`testConnection(args=${args}): result → ${result}`);
     log.api(`${_func}:args:`, args);
 
     try {
       await this.raw('SELECT 1+1 as data');
     } catch (e1) {
+	logger.error(`Exception in testConnection(args=${args}): ${(e1 as Error).message}`, e1);
       const connectionParamsWithoutDb = deepClone(this.connectionConfig);
+	logger.debug(`testConnection(args=${args}): connectionParamsWithoutDb → ${connectionParamsWithoutDb}`);
       connectionParamsWithoutDb.connection.password =
         this.connectionConfig.connection.password;
       connectionParamsWithoutDb.connection.database = 'postgres';
@@ -271,8 +299,10 @@ class PGClient extends KnexClient {
         if (!/^database "[\w\d_]+" does not exist$/.test(e.message)) {
           log.ppe(e);
           result.code = -1;
+		logger.debug(`testConnection(args=${args}): result.code → ${result.code}`);
           // send back original error message
           result.message = e1.message;
+		logger.debug(`testConnection(args=${args}): result.message → ${result.message}`);
         }
       } finally {
         await tempSqlClient.destroy();
@@ -281,12 +311,15 @@ class PGClient extends KnexClient {
       log.api(`${_func}:result:`, result);
     }
 
+	logger.debug(`<<< Exiting testConnection(args=${args})`);
     return result;
   }
 
   getKnexDataTypes() {
+	logger.debug('>>> Entering getKnexDataTypes()');
     const result = new Result();
 
+	logger.debug(`getKnexDataTypes(): result → ${result}`);
     // result.data.list = [
     //   "integer",
     //   "bigInteger",
@@ -406,6 +439,7 @@ class PGClient extends KnexClient {
       'xml',
     ];
 
+	logger.debug('<<< Exiting getKnexDataTypes()');
     return result;
   }
 
@@ -419,16 +453,20 @@ class PGClient extends KnexClient {
    * @returns {Object} object - {version, primary, major, minor}
    */
   async version(args: any = {}) {
+	logger.debug(`>>> Entering version(args=${args})`);
     const _func = this.version.name;
     const result = new Result();
+	logger.debug(`version(args=${args}): result → ${result}`);
     log.api(`${_func}:args:`, args);
 
     try {
       result.data.object = {};
       const data = await this.sqlClient.raw('SHOW server_version');
+	logger.debug(`version(args=${args}): data → ${data}`);
       log.debug(data.rows[0]);
       result.data.object.version = data.rows[0].server_version;
       const versions = data.rows[0].server_version.split('.');
+	logger.debug(`version(args=${args}): versions → ${versions}`);
 
       if (versions.length && (versions.length === 3 || versions.length === 2)) {
         result.data.object.primary = versions[0];
@@ -438,7 +476,9 @@ class PGClient extends KnexClient {
         result.data.object.key = versions[0] + versions[1];
       } else {
         result.code = -1;
+		logger.debug(`version(args=${args}): result.code → ${result.code}`);
         result.message = `Invalid version : ${data.rows[0].server_version}`;
+		logger.debug(`version(args=${args}): result.message → ${result.message}`);
       }
     } catch (e) {
       log.ppe(e);
@@ -447,6 +487,7 @@ class PGClient extends KnexClient {
     } finally {
       log.api(`${_func} :result: %o`, result);
     }
+	logger.debug(`<<< Exiting version(args=${args})`);
     return result;
   }
 
@@ -457,6 +498,7 @@ class PGClient extends KnexClient {
    * @returns {Result}
    */
   async createDatabaseIfNotExists(args: any = {}) {
+	logger.debug(`>>> Entering createDatabaseIfNotExists(args=${args})`);
     const _func = this.createDatabaseIfNotExists.name;
     const result = new Result();
     log.api(`${_func}:args:`, args);
@@ -473,6 +515,7 @@ class PGClient extends KnexClient {
           ...connectionParamsWithoutDb,
           pool: { min: 0, max: 1 },
         });
+		const startTime: number = Date.now();
 
         log.debug('checking if db exists');
         rows = (
@@ -481,6 +524,7 @@ class PGClient extends KnexClient {
             [args.database],
           )
         ).rows;
+		logger.info(`createDatabaseIfNotExists(args)=${args}: database operation took ${Date.now() - startTime} ms`);
       } catch (e) {
         log.debug('checking if db exists');
         rows = (
@@ -524,14 +568,18 @@ class PGClient extends KnexClient {
     }
 
     log.api(`${_func}: result`, result);
+	logger.debug(`<<< Exiting createDatabaseIfNotExists(args=${args})`);
     return result;
   }
 
   protected getEffectiveSchema(args: { schema?: string } = {}) {
+	logger.debug(`>>> Entering getEffectiveSchema(args=${args})`);
+	logger.debug(`<<< Exiting getEffectiveSchema(args=${args})`);
     return args?.schema || this.schema;
   }
 
   async dropDatabase(args) {
+	logger.debug(`>>> Entering dropDatabase(args=${args})`);
     const _func = this.dropDatabase.name;
     const result = new Result();
     log.api(`${_func}:args:`, args);
@@ -555,6 +603,8 @@ class PGClient extends KnexClient {
       sa.pid <> pg_backend_pid() AND sa.datname = ?;`,
         [args.database, args.database],
       );
+	logger.info(`dropDatabase(args)=${args}: database operation took ${Date.now() - startTime} ms`);
+	logger.debug(`dropDatabase(args=${args}): this.sqlClient → ${this.sqlClient}`);
 
       log.debug('dropping database:', args);
       await tempSqlClient.raw(`DROP DATABASE ??;`, [args.database]);
@@ -568,6 +618,7 @@ class PGClient extends KnexClient {
     }
 
     log.api(`${_func}: result`, result);
+	logger.debug(`<<< Exiting dropDatabase(args=${args})`);
     return result;
   }
 
@@ -577,6 +628,7 @@ class PGClient extends KnexClient {
    * @returns
    */
   async createTableIfNotExists(args) {
+	logger.debug(`>>> Entering createTableIfNotExists(args=${args})`);
     const _func = this.createTableIfNotExists.name;
     const result = new Result();
     log.api(`${_func}:args:`, args);
@@ -597,6 +649,7 @@ class PGClient extends KnexClient {
         const data = await this.sqlClient.raw(
           this.sqlClient.schema
             .createTable(args.tn, function (table) {
+			logger.debug('>>> Entering createTable()');
               table.increments();
               table.string('title').notNullable();
               table.string('titleDown').nullable();
@@ -621,6 +674,7 @@ class PGClient extends KnexClient {
 
     log.api(`${_func}: result`, result);
 
+	logger.debug(`<<< Exiting createTableIfNotExists(args=${args})`);
     return result;
   }
 
@@ -646,9 +700,13 @@ class PGClient extends KnexClient {
   // }
 
   async hasTable(args: any = {}) {
+	logger.debug('>>> Entering rollback()');
     const _func = this.hasTable.name;
+	logger.debug(`>>> Entering hasTable(args=${args})`);
     const result = new Result();
+	logger.debug('<<< Exiting rollback()');
     log.api(`${_func}:args:`, args);
+	logger.debug(`hasTable(args=${args}): result → ${result}`);
 
     try {
       const { rows } = await this.sqlClient.raw(
@@ -659,6 +717,7 @@ class PGClient extends KnexClient {
           this.connectionConfig.connection.database,
         ],
       );
+	logger.info(`hasTable(args)=${args}: find operation took ${Date.now() - startTime} ms`);
       result.data.value = rows.length > 0;
     } catch (e) {
       log.ppe(e, _func);
@@ -667,12 +726,15 @@ class PGClient extends KnexClient {
 
     log.api(`${_func}: result`, result);
 
+	logger.debug(`<<< Exiting hasTable(args=${args})`);
     return result;
   }
 
   async hasDatabase(args: any = {}) {
+	logger.debug(`>>> Entering hasDatabase(args=${args})`);
     const _func = this.hasDatabase.name;
     const result = new Result();
+	logger.debug(`hasDatabase(args=${args}): result → ${result}`);
     log.api(`${_func}:args:`, args);
 
     try {
@@ -697,6 +759,7 @@ class PGClient extends KnexClient {
 
     log.api(`${_func}: result`, result);
 
+	logger.debug(`<<< Exiting hasDatabase(args=${args})`);
     return result;
   }
 
@@ -707,8 +770,10 @@ class PGClient extends KnexClient {
    * @property {String} - databases[].database_name
    */
   async databaseList(args: any = {}) {
+	logger.debug(`>>> Entering databaseList(args=${args})`);
     const _func = this.databaseList.name;
     const result = new Result();
+	logger.debug(`databaseList(args=${args}): result → ${result}`);
     log.api(`${_func}:args:`, args);
 
     try {
@@ -725,6 +790,7 @@ class PGClient extends KnexClient {
 
     log.api(`${_func}: result`, result);
 
+	logger.debug(`<<< Exiting databaseList(args=${args})`);
     return result;
   }
 
@@ -735,8 +801,10 @@ class PGClient extends KnexClient {
    * @property {String} - tables[].tn
    */
   async tableList(args: any = {}) {
+	logger.debug(`>>> Entering tableList(args=${args})`);
     const _func = this.tableList.name;
     const result = new Result();
+	logger.debug(`tableList(args=${args}): result → ${result}`);
     log.api(`${_func}:args:`, args);
     try {
       const { rows } = await this.raw(
@@ -757,12 +825,15 @@ class PGClient extends KnexClient {
 
     log.api(`${_func}: result`, result);
 
+	logger.debug(`<<< Exiting tableList(args=${args})`);
     return result;
   }
 
   async schemaList(args: any = {}) {
+	logger.debug(`>>> Entering schemaList(args=${args})`);
     const _func = this.schemaList.name;
     const result = new Result();
+	logger.debug(`schemaList(args=${args}): result → ${result}`);
     log.api(`${_func}:args:`, args);
 
     try {
@@ -780,6 +851,7 @@ class PGClient extends KnexClient {
 
     log.api(`${_func}: result`, result);
 
+	logger.debug(`<<< Exiting schemaList(args=${args})`);
     return result;
   }
 
@@ -810,11 +882,14 @@ class PGClient extends KnexClient {
    */
 
   async columnList(args: any = {}) {
+	logger.debug(`>>> Entering columnList(args=${args})`);
     const _func = this.columnList.name;
     const result = new Result();
+	logger.debug(`columnList(args=${args}): result → ${result}`);
     log.api(`${_func}:args:`, args);
     try {
       const versionQuery = await this.sqlClient.raw('SELECT version()');
+	logger.debug(`columnList(args=${args}): versionQuery → ${versionQuery}`);
 
       // Example output of `SELECT version()`
       // PostgreSQL 14.4 (Debian 14.4-1.pgdg110+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 10.2.1-6) 10.2.1 20210110, 64-bit
@@ -892,6 +967,9 @@ class PGClient extends KnexClient {
         },
       );
 
+	logger.debug(`columnList(args=${args}): response → ${response}`);
+	logger.debug(`columnList(args=${args}): tc1.CONSTRAINT_TYPE → ${tc1.CONSTRAINT_TYPE}`);
+	logger.debug(`columnList(args=${args}): pk.table_name → ${pk.table_name}`);
       const columns = [];
 
       for (let i = 0; i < response.rows.length; ++i) {
@@ -983,6 +1061,7 @@ class PGClient extends KnexClient {
 
     log.api(`${_func}: result`, result);
 
+	logger.debug(`<<< Exiting columnList(args=${args})`);
     return result;
   }
 
@@ -1071,8 +1150,10 @@ class PGClient extends KnexClient {
    * @property {String} - indexes[].cst - c = check constraint, f = foreign key constraint, p = primary key constraint, u = unique constraint, t = constraint trigger, x = exclusion constraint
    */
   async indexList(args: any = {}) {
+	logger.debug(`>>> Entering indexList(args=${args})`);
     const _func = this.indexList.name;
     const result = new Result();
+	logger.debug(`indexList(args=${args}): result → ${result}`);
     log.api(`${_func}:args:`, args);
     try {
       const { rows } = await this.sqlClient.raw(
@@ -1111,6 +1192,7 @@ class PGClient extends KnexClient {
       ORDER BY i.relname, f.attnum;`,
         [this.getEffectiveSchema(args), args.tn],
       );
+	logger.debug(`indexList(args=${args}): c.relkind → ${c.relkind}`);
       result.data.list = rows;
     } catch (e) {
       log.ppe(e, _func);
@@ -1119,6 +1201,7 @@ class PGClient extends KnexClient {
 
     log.api(`${_func}: result`, result);
 
+	logger.debug(`<<< Exiting indexList(args=${args})`);
     return result;
   }
 
@@ -1133,8 +1216,10 @@ class PGClient extends KnexClient {
    * @returns {Promise<{upStatement, downStatement}>}
    */
   async relationDelete(args) {
+	logger.debug(`>>> Entering relationDelete(args=${args})`);
     const _func = this.relationDelete.name;
     const result = new Result();
+	logger.debug(`relationDelete(args=${args}): result → ${result}`);
     log.api(`${_func}:args:`, args);
 
     const foreignKeyName = args.foreignKeyName || null;
@@ -1143,16 +1228,19 @@ class PGClient extends KnexClient {
       ? `${args.schema}.${args.childTable}`
       : args.childTable;
 
+	logger.debug(`relationDelete(args=${args}): args.childTableWithSchema → ${args.childTableWithSchema}`);
     args.parentTableWithSchema = args.schema
       ? `${args.schema}.${args.parentTable}`
       : args.parentTable;
 
+	logger.debug(`relationDelete(args=${args}): args.parentTableWithSchema → ${args.parentTableWithSchema}`);
     try {
       // const self = this;
 
       await this.sqlClient.raw(
         this.sqlClient.schema
           .table(args.childTableWithSchema, function (table) {
+			logger.debug('>>> Entering table()');
             table.dropForeign(args.childColumn, foreignKeyName);
           })
           .toQuery(),
@@ -1183,6 +1271,7 @@ class PGClient extends KnexClient {
       };
     } catch (e) {
       log.ppe(e, _func);
+	logger.debug(`<<< Exiting relationDelete(args=${args})`);
       throw e;
     }
 
@@ -1201,9 +1290,11 @@ class PGClient extends KnexClient {
    * @property {String} - indexes[].cst -
    */
   async constraintList(args: any = {}) {
+	logger.debug(`>>> Entering constraintList(args=${args})`);
     const _func = this.constraintList.name;
     const result = new Result();
     log.api(`${_func}:args:`, args);
+	logger.debug(`constraintList(args=${args}): result → ${result}`);
     try {
       const response = await this.sqlClient.raw(
         `
@@ -1229,6 +1320,7 @@ class PGClient extends KnexClient {
         [args.tn],
       );
 
+	logger.debug(`constraintList(args=${args}): response → ${response}`);
       const rows = [];
       for (let i = 0, rowCount = 0; i < response.rows.length; ++i, ++rowCount) {
         response.rows[i].columns = response.rows[i].columns.replace('{', '');
@@ -1241,6 +1333,7 @@ class PGClient extends KnexClient {
           rows[rowCount].seq_in_index = 1;
         } else {
           const cols = response.rows[i].columns.slice();
+		logger.debug(`constraintList(args=${args}): cols → ${cols}`);
           for (let j = 0; j < cols.length; ++j, ++rowCount) {
             rows[rowCount] = JSON.parse(JSON.stringify(response.rows[i]));
             rows[rowCount].columns = cols[j];
@@ -1258,6 +1351,7 @@ class PGClient extends KnexClient {
 
     log.api(`${_func}: result`, result);
 
+	logger.debug(`<<< Exiting constraintList(args=${args})`);
     return result;
   }
 
@@ -1278,8 +1372,10 @@ class PGClient extends KnexClient {
    * @property {String} - relations[].mo -
    */
   async relationList(args: any = {}) {
+	logger.debug(`>>> Entering relationList(args=${args})`);
     const _func = this.relationList.name;
     const result = new Result();
+	logger.debug(`relationList(args=${args}): result → ${result}`);
     log.api(`${_func}:args:`, args);
     try {
       // The relationList & relationListAll queries is may look needlessly long, but it is a way
@@ -1321,7 +1417,9 @@ class PGClient extends KnexClient {
 
       for (const row of rows) {
         row.ur = ruleMapping[row.ur];
+		logger.debug(`relationList(args=${args}): row.ur → ${row.ur}`);
         row.dr = ruleMapping[row.dr];
+		logger.debug(`relationList(args=${args}): row.dr → ${row.dr}`);
       }
 
       result.data.list = rows;
@@ -1332,6 +1430,7 @@ class PGClient extends KnexClient {
 
     log.api(`${_func}: result`, result);
 
+	logger.debug(`<<< Exiting relationList(args=${args})`);
     return result;
   }
 
@@ -1345,8 +1444,10 @@ class PGClient extends KnexClient {
    * @returns {Promise<{upStatement, downStatement}>}
    */
   async relationCreate(args) {
+	logger.debug(`>>> Entering relationCreate(args=${args})`);
     const _func = this.relationCreate.name;
     const result = new Result();
+	logger.debug(`relationCreate(args=${args}): result → ${result}`);
     log.api(`${_func}:args:`, args);
 
     const foreignKeyName = args.foreignKeyName || null;
@@ -1355,14 +1456,17 @@ class PGClient extends KnexClient {
       ? `${args.schema}.${args.childTable}`
       : args.childTable;
 
+	logger.debug(`relationCreate(args=${args}): args.childTableWithSchema → ${args.childTableWithSchema}`);
     args.parentTableWithSchema = args.schema
       ? `${args.schema}.${args.parentTable}`
       : args.parentTable;
 
+	logger.debug(`relationCreate(args=${args}): args.parentTableWithSchema → ${args.parentTableWithSchema}`);
     try {
       const upQb = this.sqlClient.schema.table(
         args.childTableWithSchema,
         function (table) {
+		logger.debug(`>>> Entering function(table=${table})`);
           table = table
             .foreign(args.childColumn, foreignKeyName)
             .references(args.parentColumn)
@@ -1373,6 +1477,7 @@ class PGClient extends KnexClient {
           }
           if (args.onDelete) {
             table.onDelete(args.onDelete);
+			logger.debug(`<<< Exiting function(table=${table})`);
           }
         },
       );
@@ -1388,6 +1493,8 @@ class PGClient extends KnexClient {
         this.sqlClient.schema
           .table(args.childTableWithSchema, function (table) {
             table.dropForeign(args.childColumn, foreignKeyName);
+			logger.debug(`>>> Entering table(table=${table})`);
+			logger.debug(`<<< Exiting table(table=${table})`);
           })
           .toQuery();
 
@@ -1397,6 +1504,7 @@ class PGClient extends KnexClient {
       };
     } catch (e) {
       log.ppe(e, _func);
+	logger.debug(`<<< Exiting relationCreate(args=${args})`);
       throw e;
     }
 
@@ -1420,8 +1528,10 @@ class PGClient extends KnexClient {
    * @property {String} - relations[].mo -
    */
   async relationListAll(args: any = {}) {
+	logger.debug(`>>> Entering relationListAll(args=${args})`);
     const _func = this.relationList.name;
     const result = new Result();
+	logger.debug(`relationListAll(args=${args}): result → ${result}`);
     log.api(`${_func}:args:`, args);
     try {
       const { rows } = await this.sqlClient.raw(
@@ -1462,6 +1572,8 @@ class PGClient extends KnexClient {
         row.dr = ruleMapping[row.dr];
       }
 
+	logger.debug(`relationListAll(args=${args}): row.ur → ${row.ur}`);
+	logger.debug(`relationListAll(args=${args}): row.dr → ${row.dr}`);
       result.data.list = rows;
     } catch (e) {
       log.ppe(e, _func);
@@ -1470,6 +1582,7 @@ class PGClient extends KnexClient {
 
     log.api(`${_func}: result`, result);
 
+	logger.debug(`<<< Exiting relationListAll(args=${args})`);
     return result;
   }
 
@@ -1491,8 +1604,10 @@ class PGClient extends KnexClient {
    * @property {String} - triggers[].database collation
    */
   async triggerList(args: any = {}) {
+	logger.debug(`>>> Entering triggerList(args=${args})`);
     const _func = this.triggerList.name;
     const result = new Result();
+	logger.debug(`triggerList(args=${args}): result → ${result}`);
     log.api(`${_func}:args:`, args);
     try {
       args.databaseName = this.connectionConfig.connection.database;
@@ -1503,6 +1618,7 @@ class PGClient extends KnexClient {
       );
 
       for (let i = 0; i < rows.length; ++i) {
+		logger.debug(`triggerList(args=${args}): args.databaseName → ${args.databaseName}`);
         rows[i].statement = rows[i].action_statement;
         rows[i].table = rows[i].event_object_table;
         rows[i].trigger = rows[i].trigger_name;
@@ -1518,6 +1634,7 @@ class PGClient extends KnexClient {
 
     log.api(`${_func}: result`, result);
 
+	logger.debug(`<<< Exiting triggerList(args=${args})`);
     return result;
   }
 
@@ -1537,8 +1654,10 @@ class PGClient extends KnexClient {
    * @property {String} - functions[].database collation
    */
   async functionList(args: any = {}) {
+	logger.debug(`>>> Entering functionList(args=${args})`);
     const _func = this.functionList.name;
     const result = new Result();
+	logger.debug(`functionList(args=${args}): result → ${result}`);
     log.api(`${_func}:args:`, args);
     try {
       args.databaseName = this.connectionConfig.connection.database;
@@ -1552,6 +1671,7 @@ class PGClient extends KnexClient {
         [this.getEffectiveSchema(args)],
       );
       const functionRows = [];
+	logger.debug(`functionList(args=${args}): args.databaseName → ${args.databaseName}`);
       for (let i = 0; i < rows.length; ++i) {
         if (!('prokind' in rows[i]) || rows[i].prokind !== 'p')
           functionRows.push({
@@ -1568,6 +1688,7 @@ class PGClient extends KnexClient {
 
     log.api(`${_func}: result`, result);
 
+	logger.debug(`<<< Exiting functionList(args=${args})`);
     return result;
   }
 
@@ -1589,8 +1710,10 @@ class PGClient extends KnexClient {
    * @property {String} - procedures[].database collation
    */
   async procedureList(args: any = {}) {
+	logger.debug(`>>> Entering procedureList(args=${args})`);
     const _func = this.procedureList.name;
     const result = new Result();
+	logger.debug(`procedureList(args=${args}): result → ${result}`);
     result.data.list = [];
     log.api(`${_func}:args:`, args);
 
@@ -1607,6 +1730,7 @@ class PGClient extends KnexClient {
         [this.getEffectiveSchema(args)],
       );
       const procedureRows = [];
+	logger.debug(`procedureList(args=${args}): args.databaseName → ${args.databaseName}`);
       for (let i = 0; i < rows.length; ++i) {
         if ('prokind' in rows[i] && rows[i].prokind === 'p')
           procedureRows.push({
@@ -1624,6 +1748,7 @@ class PGClient extends KnexClient {
 
     log.api(`${_func}: result`, result);
 
+	logger.debug(`<<< Exiting procedureList(args=${args})`);
     return result;
   }
 
@@ -1638,8 +1763,10 @@ class PGClient extends KnexClient {
    * @property {String} - views[].character_set_client
    */
   async viewList(args: any = {}) {
+	logger.debug(`>>> Entering viewList(args=${args})`);
     const _func = this.viewList.name;
     const result = new Result();
+	logger.debug(`viewList(args=${args}): result → ${result}`);
     log.api(`${_func}:args:`, args);
     try {
       const { rows } = await this.sqlClient.raw(
@@ -1662,6 +1789,7 @@ class PGClient extends KnexClient {
 
     log.api(`${_func}: result`, result);
 
+	logger.debug(`<<< Exiting viewList(args=${args})`);
     return result;
   }
 
@@ -1674,8 +1802,10 @@ class PGClient extends KnexClient {
    * @property {String} - function_declaration
    */
   async functionRead(args: any = {}) {
+	logger.debug(`>>> Entering functionRead(args=${args})`);
     const _func = this.functionRead.name;
     const result = new Result();
+	logger.debug(`functionRead(args=${args}): result → ${result}`);
     log.api(`${_func}:args:`, args);
     try {
       args.databaseName = this.connectionConfig.connection.database;
@@ -1687,6 +1817,7 @@ class PGClient extends KnexClient {
         [this.getEffectiveSchema(args), args.function_name],
       );
 
+	logger.debug(`functionRead(args=${args}): args.databaseName → ${args.databaseName}`);
       // log.debug(response);
 
       for (let i = 0; i < rows.length; ++i) {
@@ -1701,6 +1832,7 @@ class PGClient extends KnexClient {
 
     log.api(`${_func}: result`, result);
 
+	logger.debug(`<<< Exiting functionRead(args=${args})`);
     return result;
   }
 
@@ -1717,23 +1849,29 @@ class PGClient extends KnexClient {
    * @property {String} - character_set_client
    */
   async procedureRead(args: any = {}) {
+	logger.debug(`>>> Entering procedureRead(args=${args})`);
     const _func = this.procedureRead.name;
     const result = new Result();
+	logger.debug(`procedureRead(args=${args}): result → ${result}`);
     log.api(`${_func}:args:`, args);
     try {
       args.databaseName = this.connectionConfig.connection.database;
 
+	logger.debug(`procedureRead(args=${args}): args.databaseName → ${args.databaseName}`);
       const response = await this.sqlClient.raw(`show create procedure ?;`, [
         args.procedure_name,
       ]);
       const rows = [];
+	logger.debug(`procedureRead(args=${args}): response → ${response}`);
 
       if (response.length === 2) {
         for (let i = 0; i < response[0].length; ++i) {
           let procedure = response[0][i];
           procedure = mapKeys(procedure, (_v, k) => k.toLowerCase());
+		logger.debug(`procedureRead(args=${args}): procedure → ${procedure}`);
           procedure.create_procedure = procedure['create procedure'];
           rows.push(procedure);
+		logger.debug(`procedureRead(args=${args}): procedure.create_procedure → ${procedure.create_procedure}`);
         }
       } else log.debug('Unknown response for tableList:', response);
 
@@ -1745,6 +1883,7 @@ class PGClient extends KnexClient {
 
     log.api(`${_func}: result`, result);
 
+	logger.debug(`<<< Exiting procedureRead(args=${args})`);
     return result;
   }
 
@@ -1756,8 +1895,10 @@ class PGClient extends KnexClient {
    * @property {String} - views[].tn
    */
   async viewRead(args: any = {}) {
+	logger.debug(`>>> Entering viewRead(args=${args})`);
     const _func = this.viewRead.name;
     const result = new Result();
+	logger.debug(`viewRead(args=${args}): result → ${result}`);
     log.api(`${_func}:args:`, args);
     try {
       args.databaseName = this.connectionConfig.connection.database;
@@ -1767,6 +1908,7 @@ class PGClient extends KnexClient {
         [args.view_name],
       );
 
+	logger.debug(`viewRead(args=${args}): args.databaseName → ${args.databaseName}`);
       for (let i = 0; i < rows.length; ++i) {
         rows[i].view_name = rows[i].tn;
         // rows[i].view_definition = rows[i].view_definition;
@@ -1780,12 +1922,15 @@ class PGClient extends KnexClient {
 
     log.api(`${_func}: result`, result);
 
+	logger.debug(`<<< Exiting viewRead(args=${args})`);
     return result;
   }
 
   async triggerRead(args: any = {}) {
+	logger.debug(`>>> Entering triggerRead(args=${args})`);
     const _func = this.triggerRead.name;
     const result = new Result();
+	logger.debug(`triggerRead(args=${args}): result → ${result}`);
     log.api(`${_func}:args:`, args);
     try {
       args.databaseName = this.connectionConfig.connection.database;
@@ -1795,6 +1940,9 @@ class PGClient extends KnexClient {
         [args.databaseName],
       );
       let rows = [];
+	logger.debug(`triggerRead(args=${args}): response → ${response}`);
+	logger.debug(`triggerRead(args=${args}): rows → ${rows}`);
+	logger.debug(`triggerRead(args=${args}): args.databaseName → ${args.databaseName}`);
 
       if (response.length === 2) {
         const views = [];
@@ -1803,6 +1951,7 @@ class PGClient extends KnexClient {
           const view = response[0][i];
           view.view_name = view[`Tables_in_${args.databaseName}`];
           views.push(view);
+		logger.debug(`triggerRead(args=${args}): view.view_name → ${view.view_name}`);
         }
 
         rows = views;
@@ -1816,12 +1965,15 @@ class PGClient extends KnexClient {
 
     log.api(`${_func}: result`, result);
 
+	logger.debug(`<<< Exiting triggerRead(args=${args})`);
     return result;
   }
 
   async schemaCreate(args: any = {}) {
+	logger.debug(`>>> Entering schemaCreate(args=${args})`);
     const _func = this.schemaCreate.name;
     const result = new Result();
+	logger.debug(`schemaCreate(args=${args}): result → ${result}`);
     log.api(`${_func}:args:`, args);
 
     try {
@@ -1833,12 +1985,15 @@ class PGClient extends KnexClient {
 
     log.api(`${_func}: result`, result);
 
+	logger.debug(`<<< Exiting schemaCreate(args=${args})`);
     return result;
   }
 
   async schemaDelete(args: any = {}) {
+	logger.debug(`>>> Entering schemaDelete(args=${args})`);
     const _func = this.schemaDelete.name;
     const result = new Result();
+	logger.debug(`schemaDelete(args=${args}): result → ${result}`);
     log.api(`${_func}:args:`, args);
 
     try {
@@ -1850,12 +2005,15 @@ class PGClient extends KnexClient {
 
     log.api(`${_func}: result`, result);
 
+	logger.debug(`<<< Exiting schemaDelete(args=${args})`);
     return result;
   }
 
   async triggerDelete(args: any = {}) {
+	logger.debug(`>>> Entering triggerDelete(args=${args})`);
     const _func = this.triggerDelete.name;
     const result = new Result();
+	logger.debug(`triggerDelete(args=${args}): result → ${result}`);
     log.api(`${_func}:args:`, args);
     try {
       const upQuery = this.genQuery(`DROP TRIGGER IF EXISTS ?? ON ??`, [
@@ -1883,6 +2041,7 @@ class PGClient extends KnexClient {
 
     log.api(`${_func}: result`, result);
 
+	logger.debug(`<<< Exiting triggerDelete(args=${args})`);
     return result;
   }
 
@@ -1895,8 +2054,10 @@ class PGClient extends KnexClient {
    * @returns {Object[]} - result rows
    */
   async functionDelete(args: any = {}) {
+	logger.debug(`>>> Entering functionDelete(args=${args})`);
     const _func = this.functionDelete.name;
     const result = new Result();
+	logger.debug(`functionDelete(args=${args}): result → ${result}`);
     log.api(`${_func}:args:`, args);
     const upQuery =
       this.querySeparator() +
@@ -1917,13 +2078,16 @@ class PGClient extends KnexClient {
 
     log.api(`${_func}: result`, result);
 
+	logger.debug(`<<< Exiting functionDelete(args=${args})`);
     return result;
   }
 
   // @todo Remove the function - pg doesn't support procedure
   async procedureDelete(args: any = {}) {
+	logger.debug(`>>> Entering procedureDelete(args=${args})`);
     const _func = this.procedureDelete.name;
     const result = new Result();
+	logger.debug(`procedureDelete(args=${args}): result → ${result}`);
     log.api(`${_func}:args:`, args);
     try {
       await this.sqlClient.raw(
@@ -1935,6 +2099,7 @@ class PGClient extends KnexClient {
     }
     log.api(`${_func}: result`, result);
 
+	logger.debug(`<<< Exiting procedureDelete(args=${args})`);
     return result;
   }
 
@@ -1947,6 +2112,7 @@ class PGClient extends KnexClient {
    * @returns {String} - Result.data.value - sql query
    */
   async _getQuery(args) {
+	logger.debug(`>>> Entering _getQuery(args=${args})`);
     try {
       if (isEmpty(this._version)) {
         const result = await this.version();
@@ -1957,9 +2123,11 @@ class PGClient extends KnexClient {
         );
       }
 
+	logger.debug(`_getQuery(args=${args}): this._version → ${this._version}`);
       // log.debug(this._version, args);
 
       if (this._version.key in this.queries[args.func]) {
+	logger.debug(`<<< Exiting _getQuery(args=${args})`);
         return this.queries[args.func][this._version.key].sql;
       }
       return this.queries[args.func].default.sql;
@@ -1977,13 +2145,16 @@ class PGClient extends KnexClient {
    * @returns {Object[]} - result rows
    */
   async functionCreate(args: any = {}) {
+	logger.debug(`>>> Entering functionCreate(args=${args})`);
     const func = this.functionCreate.name;
     const result = new Result();
+	logger.debug(`functionCreate(args=${args}): result → ${result}`);
 
     log.api(`${func}:args:`, args);
 
     try {
       const upQuery = this.querySeparator() + args.create_function;
+	logger.debug(`functionCreate(args=${args}): upQuery → ${upQuery}`);
 
       await this.sqlClient.raw(upQuery);
 
@@ -2007,6 +2178,7 @@ class PGClient extends KnexClient {
     }
 
     log.api(`${func}: result`, result);
+	logger.debug(`<<< Exiting functionCreate(args=${args})`);
     return result;
   }
 
@@ -2020,11 +2192,14 @@ class PGClient extends KnexClient {
    * @returns {Object[]} - result rows
    */
   async functionUpdate(args: any = {}) {
+	logger.debug(`>>> Entering functionUpdate(args=${args})`);
     const func = this.functionUpdate.name;
     const result = new Result();
+	logger.debug(`functionUpdate(args=${args}): result → ${result}`);
     log.api(`${func}:args:`, args);
     try {
       const upQuery = this.querySeparator() + args.create_function;
+	logger.debug(`functionUpdate(args=${args}): upQuery → ${upQuery}`);
       let downQuery = this.querySeparator() + args.oldCreateFunction;
 
       await this.sqlClient.raw(
@@ -2032,6 +2207,7 @@ class PGClient extends KnexClient {
           args.function_declaration,
         )};`,
       );
+	logger.debug(`functionUpdate(args=${args}): downQuery → ${downQuery}`);
       await this.sqlClient.raw(upQuery);
 
       const functionCreated = await this.functionRead({
@@ -2053,6 +2229,7 @@ class PGClient extends KnexClient {
     }
 
     log.api(`${func}: result`, result);
+	logger.debug(`<<< Exiting functionUpdate(args=${args})`);
     return result;
   }
 
@@ -2068,8 +2245,10 @@ class PGClient extends KnexClient {
    *
    */
   async procedureCreate(args: any = {}) {
+	logger.debug(`>>> Entering procedureCreate(args=${args})`);
     const func = this.procedureCreate.name;
     const result = new Result();
+	logger.debug(`procedureCreate(args=${args}): result → ${result}`);
     log.api(`${func}:args:`, args);
     try {
       const upQuery =
@@ -2093,6 +2272,7 @@ class PGClient extends KnexClient {
     }
 
     log.api(`${func}: result`, result);
+	logger.debug(`<<< Exiting procedureCreate(args=${args})`);
     return result;
   }
 
@@ -2107,8 +2287,10 @@ class PGClient extends KnexClient {
    * @returns {Object[]} - result rows
    */
   async procedureUpdate(args: any = {}) {
+	logger.debug(`>>> Entering procedureUpdate(args=${args})`);
     const func = this.procedureUpdate.name;
     const result = new Result();
+	logger.debug(`procedureUpdate(args=${args}): result → ${result}`);
     log.api(`${func}:args:`, args);
     try {
       const query =
@@ -2134,6 +2316,7 @@ class PGClient extends KnexClient {
     }
 
     log.api(`${func}: result`, result);
+	logger.debug(`<<< Exiting procedureUpdate(args=${args})`);
     return result;
   }
 
@@ -2147,8 +2330,10 @@ class PGClient extends KnexClient {
    * @returns {Object[]} - result rows
    */
   async triggerCreate(args: any = {}) {
+	logger.debug(`>>> Entering triggerCreate(args=${args})`);
     const func = this.triggerCreate.name;
     const result = new Result();
+	logger.debug(`triggerCreate(args=${args}): result → ${result}`);
     log.api(`${func}:args:`, args);
     try {
       const upQuery =
@@ -2175,6 +2360,7 @@ class PGClient extends KnexClient {
     }
 
     log.api(`${func}: result`, result);
+	logger.debug(`<<< Exiting triggerCreate(args=${args})`);
     return result;
   }
 
@@ -2189,8 +2375,10 @@ class PGClient extends KnexClient {
    * @returns {Object[]} - result rows
    */
   async triggerUpdate(args: any = {}) {
+	logger.debug(`>>> Entering triggerUpdate(args=${args})`);
     const func = this.triggerUpdate.name;
     const result = new Result();
+	logger.debug(`triggerUpdate(args=${args}): result → ${result}`);
     log.api(`${func}:args:`, args);
     try {
       await this.sqlClient.raw(
@@ -2232,6 +2420,7 @@ class PGClient extends KnexClient {
     }
 
     log.api(`${func}: result`, result);
+	logger.debug(`<<< Exiting triggerUpdate(args=${args})`);
     return result;
   }
 
@@ -2243,8 +2432,10 @@ class PGClient extends KnexClient {
    * @returns {Object} - up and down statements
    */
   async viewCreate(args: any = {}) {
+	logger.debug(`>>> Entering viewCreate(args=${args})`);
     const func = this.viewCreate.name;
     const result = new Result();
+	logger.debug(`viewCreate(args=${args}): result → ${result}`);
     log.api(`${func}:args:`, args);
     try {
       const query = args.view_definition;
@@ -2266,6 +2457,7 @@ class PGClient extends KnexClient {
     }
 
     log.api(`${func}: result`, result);
+	logger.debug(`<<< Exiting viewCreate(args=${args})`);
     return result;
   }
 
@@ -2278,8 +2470,10 @@ class PGClient extends KnexClient {
    * @returns {Object} - up and down statements
    */
   async viewUpdate(args: any = {}) {
+	logger.debug(`>>> Entering viewUpdate(args=${args})`);
     const func = this.viewUpdate.name;
     const result = new Result();
+	logger.debug(`viewUpdate(args=${args}): result → ${result}`);
     log.api(`${func}:args:`, args);
     try {
       const query = `CREATE OR REPLACE VIEW ${this.genIdentifier(
@@ -2301,6 +2495,7 @@ class PGClient extends KnexClient {
     }
 
     log.api(`${func}: result`, result);
+	logger.debug(`<<< Exiting viewUpdate(args=${args})`);
     return result;
   }
 
@@ -2313,12 +2508,15 @@ class PGClient extends KnexClient {
    * @returns {Object} - up and down statements
    */
   async viewDelete(args: any = {}) {
+	logger.debug(`>>> Entering viewDelete(args=${args})`);
     const func = this.viewDelete.name;
     const result = new Result();
+	logger.debug(`viewDelete(args=${args}): result → ${result}`);
     log.api(`${func}:args:`, args);
     // `DROP TRIGGER ${args.view_name}`
     try {
       const query = `DROP VIEW ${this.genIdentifier(args.view_name)}`;
+	logger.debug(`viewDelete(args=${args}): query → ${query}`);
 
       await this.sqlClient.raw(query);
 
@@ -2340,6 +2538,7 @@ class PGClient extends KnexClient {
     }
 
     log.api(`${func}: result`, result);
+	logger.debug(`<<< Exiting viewDelete(args=${args})`);
     return result;
   }
 
@@ -2375,16 +2574,21 @@ class PGClient extends KnexClient {
    * @returns {Promise<{upStatement, downStatement}>}
    */
   async tableCreate(args) {
+	logger.debug(`>>> Entering tableCreate(args=${args})`);
     const _func = this.tableCreate.name;
     const result = new Result();
+	logger.debug(`tableCreate(args=${args}): result → ${result}`);
     log.api(`${_func}:args:`, args);
 
     try {
       args.table = args.tn;
+	logger.debug(`tableCreate(args=${args}): args.table → ${args.table}`);
       args.sqlClient = this.sqlClient;
+	logger.debug(`tableCreate(args=${args}): args.sqlClient → ${args.sqlClient}`);
 
       /**************** create table ****************/
       const upQuery = this.querySeparator() + this.createTable(args.tn, args);
+	logger.debug(`tableCreate(args=${args}): upQuery → ${upQuery}`);
       await this.sqlClient.raw(upQuery);
 
       const downStatement =
@@ -2394,6 +2598,7 @@ class PGClient extends KnexClient {
       this.emit(`Success : ${upQuery}`);
 
       const triggerStatements = await this.afterTableCreate(args);
+	logger.debug(`tableCreate(args=${args}): triggerStatements → ${triggerStatements}`);
 
       /**************** return files *************** */
       result.data.object = {
@@ -2405,6 +2610,7 @@ class PGClient extends KnexClient {
       };
     } catch (e) {
       log.ppe(e, _func);
+	logger.debug(`<<< Exiting tableCreate(args=${args})`);
       throw e;
     }
 
@@ -2412,10 +2618,14 @@ class PGClient extends KnexClient {
   }
 
   async afterTableCreate(args) {
+	logger.debug(`>>> Entering afterTableCreate(args=${args})`);
     const result = { upStatement: [], downStatement: [] };
     let upQuery = '';
+	logger.debug(`afterTableCreate(args=${args}): result → ${result}`);
+	logger.debug(`afterTableCreate(args=${args}): upQuery → ${upQuery}`);
     let downQuery = '';
 
+	logger.debug(`afterTableCreate(args=${args}): downQuery → ${downQuery}`);
     for (let i = 0; i < args.columns.length; i++) {
       const column = args.columns[i];
       if (column.au) {
@@ -2467,14 +2677,19 @@ class PGClient extends KnexClient {
     result.upStatement[0] = { sql: upQuery };
     result.downStatement[0] = { sql: downQuery };
 
+	logger.debug(`<<< Exiting afterTableCreate(args=${args})`);
     return result;
   }
 
   async afterTableUpdate(args) {
+	logger.debug(`>>> Entering afterTableUpdate(args=${args})`);
     const result = { upStatement: [], downStatement: [] };
     let upQuery = '';
+	logger.debug(`afterTableUpdate(args=${args}): result → ${result}`);
+	logger.debug(`afterTableUpdate(args=${args}): upQuery → ${upQuery}`);
     let downQuery = '';
 
+	logger.debug(`afterTableUpdate(args=${args}): downQuery → ${downQuery}`);
     for (let i = 0; i < args.columns.length; i++) {
       const column = args.columns[i];
       if (column.au && column.altered === 1) {
@@ -2526,6 +2741,7 @@ class PGClient extends KnexClient {
     result.upStatement[0] = { sql: upQuery };
     result.downStatement[0] = { sql: downQuery };
 
+	logger.debug(`<<< Exiting afterTableUpdate(args=${args})`);
     return result;
   }
 
@@ -2557,21 +2773,29 @@ class PGClient extends KnexClient {
    * @returns {Promise<{upStatement, downStatement}>}
    */
   async tableUpdate(args) {
+	logger.debug(`>>> Entering tableUpdate(args=${args})`);
     const _func = this.tableUpdate.name;
     const result = new Result();
+	logger.debug(`tableUpdate(args=${args}): result → ${result}`);
     log.api(`${_func}:args:`, args);
 
     try {
       args.table = args.schema ? `${args.schema}.${args.tn}` : args.tn;
+	logger.debug(`tableUpdate(args=${args}): args.table → ${args.table}`);
       const originalColumns = args.originalColumns;
       args.connectionConfig = this._connectionConfig;
+	logger.debug(`tableUpdate(args=${args}): args.connectionConfig → ${args.connectionConfig}`);
       args.sqlClient = this.sqlClient;
+	logger.debug(`tableUpdate(args=${args}): args.sqlClient → ${args.sqlClient}`);
 
       let upQuery = '';
+	logger.debug(`tableUpdate(args=${args}): upQuery → ${upQuery}`);
       let downQuery = '';
+	logger.debug(`tableUpdate(args=${args}): downQuery → ${downQuery}`);
 
       // Detect soft-delete column for partial unique index support
       const deletedCol = args.columns.find((c) => c.uidt === UITypes.Deleted);
+	logger.debug(`tableUpdate(args=${args}): deletedCol → ${deletedCol}`);
       const softDeleteColumnName = deletedCol?.cn || deletedCol?.column_name;
 
       for (let i = 0; i < args.columns.length; ++i) {
@@ -2583,6 +2807,7 @@ class PGClient extends KnexClient {
         // Set table name on old column object as well
         if (oldColumn) {
           oldColumn.tn = args.table;
+		logger.debug(`tableUpdate(args=${args}): oldColumn.tn → ${oldColumn.tn}`);
         }
 
         // If dropping unique constraint and constraint name is missing, query database
@@ -2599,10 +2824,12 @@ class PGClient extends KnexClient {
             let constraintName: string | null = null;
             if (oldColumn.internal_meta) {
               let internalMeta = oldColumn.internal_meta;
+			logger.debug(`tableUpdate(args=${args}): internalMeta → ${internalMeta}`);
               if (typeof internalMeta === 'string') {
                 try {
                   internalMeta = JSON.parse(internalMeta);
                 } catch {
+				logger.error(`Exception in tableUpdate(args=${args}): ${(e as Error).message}`, e);
                   internalMeta = {};
                 }
               }
@@ -2622,6 +2849,7 @@ class PGClient extends KnexClient {
                   // Store in oldColumn.internal_meta for use in alterTableColumn
                   if (!oldColumn.internal_meta) {
                     oldColumn.internal_meta = {};
+					logger.debug(`tableUpdate(args=${args}): oldColumn.internal_meta → ${oldColumn.internal_meta}`);
                   }
                   if (typeof oldColumn.internal_meta === 'string') {
                     try {
@@ -2711,6 +2939,7 @@ class PGClient extends KnexClient {
       // console.log(upQuery);
 
       const afterUpdate = await this.afterTableUpdate(args);
+	logger.debug(`tableUpdate(args=${args}): afterUpdate → ${afterUpdate}`);
 
       result.data.object = {
         upStatement: [
@@ -2724,6 +2953,7 @@ class PGClient extends KnexClient {
       };
     } catch (e) {
       log.ppe(e, _func);
+	logger.debug(`<<< Exiting tableUpdate(args=${args})`);
       throw e;
     }
 
@@ -2737,12 +2967,15 @@ class PGClient extends KnexClient {
    * @returns {Promise<{upStatement, downStatement}>}
    */
   async tableDelete(args) {
+	logger.debug(`>>> Entering tableDelete(args=${args})`);
     const _func = this.tableDelete.name;
     const result = new Result();
+	logger.debug(`tableDelete(args=${args}): result → ${result}`);
     log.api(`${_func}:args:`, args);
     try {
       // const { columns } = args;
       args.sqlClient = this.sqlClient;
+	logger.debug(`tableDelete(args=${args}): args.sqlClient → ${args.sqlClient}`);
 
       /** ************** create up & down statements *************** */
       const upStatement =
@@ -2751,6 +2984,7 @@ class PGClient extends KnexClient {
           .dropTable(args.schema ? `${args.schema}.${args.tn}` : args.tn)
           .toString();
       let downQuery = this.createTable(args.tn, args);
+	logger.debug(`tableDelete(args=${args}): downQuery → ${downQuery}`);
 
       /**
 
@@ -2785,7 +3019,10 @@ class PGClient extends KnexClient {
               }
               if (relation.dr) {
                 table.onDelete(relation.dr);
+				logger.debug(`<<< Exiting table(table=${table})`);
               }
+			logger.debug(`>>> Entering table(tn=${tn})`);
+			logger.debug(`<<< Exiting table(tn=${tn})`);
             })
             .toQuery(),
         );
@@ -2826,6 +3063,7 @@ class PGClient extends KnexClient {
                 table.index(columns, indexName);
               } else {
                 table.unique(columns, indexName);
+				logger.debug(`<<< Exiting table(tn=${tn})`);
               }
             })
             .toQuery();
@@ -2852,6 +3090,7 @@ class PGClient extends KnexClient {
       };
     } catch (e) {
       log.ppe(e, _func);
+	logger.debug(`<<< Exiting tableDelete(args=${args})`);
       throw e;
     }
 
@@ -2866,8 +3105,10 @@ class PGClient extends KnexClient {
    * @returns {String} result.data
    */
   async tableCreateStatement(args) {
+	logger.debug(`>>> Entering tableCreateStatement(args=${args})`);
     const _func = this.tableCreateStatement.name;
     let result = new Result();
+	logger.debug(`tableCreateStatement(args=${args}): result → ${result}`);
     log.api(`${_func}:args:`, args);
     try {
       result = await this.columnList(args);
@@ -2876,8 +3117,10 @@ class PGClient extends KnexClient {
         columns: result.data.list,
       });
       result.data = upQuery;
+	logger.debug(`tableCreateStatement(args=${args}): result.data → ${result.data}`);
     } catch (e) {
       log.ppe(e, _func);
+	logger.debug(`<<< Exiting tableCreateStatement(args=${args})`);
       throw e;
     }
 
@@ -2892,13 +3135,16 @@ class PGClient extends KnexClient {
    * @returns {String} result.data
    */
   async tableInsertStatement(args) {
+	logger.debug(`>>> Entering tableInsertStatement(args=${args})`);
     const _func = this.tableCreateStatement.name;
     const result = new Result();
+	logger.debug(`tableInsertStatement(args=${args}): result → ${result}`);
     log.api(`${_func}:args:`, args);
     try {
       result.data = `INSERT INTO \`${args.tn}\` (`;
       let values = ' VALUES (';
       const response = await this.columnList(args);
+	logger.debug(`tableInsertStatement(args=${args}): response → ${response}`);
       if (response.data && response.data.list) {
         for (let i = 0; i < response.data.list.length; ++i) {
           if (!i) {
@@ -2916,6 +3162,7 @@ class PGClient extends KnexClient {
       result.data += values;
     } catch (e) {
       log.ppe(e, _func);
+	logger.debug(`<<< Exiting tableInsertStatement(args=${args})`);
       throw e;
     }
 
@@ -2930,13 +3177,17 @@ class PGClient extends KnexClient {
    * @returns {String} result.data
    */
   async tableUpdateStatement(args) {
+	logger.debug(`>>> Entering tableUpdateStatement(args=${args})`);
     const _func = this.tableUpdateStatement.name;
     const result = new Result();
+	logger.debug(`tableUpdateStatement(args=${args}): result → ${result}`);
     log.api(`${_func}:args:`, args);
 
     try {
       result.data = `UPDATE "${args.tn}" \nSET\n`;
+	logger.debug(`tableUpdateStatement(args=${args}): result.data → ${result.data}`);
       const response = await this.columnList(args);
+	logger.debug(`tableUpdateStatement(args=${args}): response → ${response}`);
       if (response.data && response.data.list) {
         for (let i = 0; i < response.data.list.length; ++i) {
           if (!i) {
@@ -2950,6 +3201,7 @@ class PGClient extends KnexClient {
       result.data += ';';
     } catch (e) {
       log.ppe(e, _func);
+	logger.debug(`<<< Exiting tableUpdateStatement(args=${args})`);
       throw e;
     }
 
@@ -2964,13 +3216,17 @@ class PGClient extends KnexClient {
    * @returns {String} result.data
    */
   async tableDeleteStatement(args) {
+	logger.debug(`>>> Entering tableDeleteStatement(args=${args})`);
     const _func = this.tableDeleteStatement.name;
     const result = new Result();
+	logger.debug(`tableDeleteStatement(args=${args}): result → ${result}`);
     log.api(`${_func}:args:`, args);
     try {
       result.data = `DELETE FROM "${args.tn}" where ;`;
+	logger.debug(`tableDeleteStatement(args=${args}): result.data → ${result.data}`);
     } catch (e) {
       log.ppe(e, _func);
+	logger.debug(`<<< Exiting tableDeleteStatement(args=${args})`);
       throw e;
     }
 
@@ -2985,13 +3241,17 @@ class PGClient extends KnexClient {
    * @returns {String} result.data
    */
   async tableTruncateStatement(args) {
+	logger.debug(`>>> Entering tableTruncateStatement(args=${args})`);
     const _func = this.tableTruncateStatement.name;
     const result = new Result();
+	logger.debug(`tableTruncateStatement(args=${args}): result → ${result}`);
     log.api(`${_func}:args:`, args);
     try {
       result.data = `TRUNCATE TABLE "${args.tn}";`;
+	logger.debug(`tableTruncateStatement(args=${args}): result.data → ${result.data}`);
     } catch (e) {
       log.ppe(e, _func);
+	logger.debug(`<<< Exiting tableTruncateStatement(args=${args})`);
       throw e;
     }
 
@@ -3006,13 +3266,17 @@ class PGClient extends KnexClient {
    * @returns {String} result.data
    */
   async tableSelectStatement(args) {
+	logger.debug(`>>> Entering tableSelectStatement(args=${args})`);
     const _func = this.tableSelectStatement.name;
     const result = new Result();
+	logger.debug(`tableSelectStatement(args=${args}): result → ${result}`);
     log.api(`${_func}:args:`, args);
 
     try {
       result.data = `SELECT `;
+	logger.debug(`tableSelectStatement(args=${args}): result.data → ${result.data}`);
       const response = await this.columnList(args);
+	logger.debug(`tableSelectStatement(args=${args}): response → ${response}`);
       if (response.data && response.data.list) {
         for (let i = 0; i < response.data.list.length; ++i) {
           if (!i) {
@@ -3026,6 +3290,7 @@ class PGClient extends KnexClient {
       result.data += ` FROM "${args.tn}";`;
     } catch (e) {
       log.ppe(e, _func);
+	logger.debug(`<<< Exiting tableSelectStatement(args=${args})`);
       throw e;
     }
 
@@ -3048,15 +3313,18 @@ class PGClient extends KnexClient {
     _existingQuery,
     createTable = false,
   ) {
+	logger.debug(`>>> Entering alterTablePK(tableName=${tableName},newColumns=${newColumns},originalColumns=${originalColumns},_existingQuery=${_existingQuery},createTable=${createTable})`);
     const originalPrimaryKeys = [];
     const newPrimaryKeys = [];
     let primaryKeyChanges = 0;
+	logger.debug(`alterTablePK(tableName=${tableName},newColumns=${newColumns},originalColumns=${originalColumns},_existingQuery=${_existingQuery},createTable=${createTable}): primaryKeyChanges → ${primaryKeyChanges}`);
 
     // Handle schema-qualified table names by extracting just the table name
     const tableNameWithoutSchema = tableName.includes('.')
       ? tableName.split('.')[1]
       : tableName;
 
+	logger.debug(`alterTablePK(tableName=${tableName},newColumns=${newColumns},originalColumns=${originalColumns},_existingQuery=${_existingQuery},createTable=${createTable}): tableNameWithoutSchema → ${tableNameWithoutSchema}`);
     // Collect new primary key columns (excluding dropped columns)
     for (let i = 0; i < newColumns.length; ++i) {
       if (newColumns[i].pk) {
@@ -3084,6 +3352,7 @@ class PGClient extends KnexClient {
     }
 
     let query = '';
+	logger.debug(`alterTablePK(tableName=${tableName},newColumns=${newColumns},originalColumns=${originalColumns},_existingQuery=${_existingQuery},createTable=${createTable}): query → ${query}`);
     if (!newPrimaryKeys.length && !originalPrimaryKeys.length) {
       // No primary keys in either version, no changes needed
     } else if (primaryKeyChanges) {
@@ -3108,13 +3377,16 @@ class PGClient extends KnexClient {
       }
     }
 
+	logger.debug(`<<< Exiting alterTablePK(tableName=${tableName},newColumns=${newColumns},originalColumns=${originalColumns},_existingQuery=${_existingQuery},createTable=${createTable})`);
     return query;
   }
 
   alterTableRemoveColumn(n, _o, existingQuery) {
+	logger.debug(`>>> Entering alterTableRemoveColumn(n=${n},_o=${_o},existingQuery=${existingQuery})`);
     const shouldSanitize = true;
     const tableName = n.tn;
     let query = existingQuery ? ',' : '';
+	logger.debug(`alterTableRemoveColumn(n=${n},_o=${_o},existingQuery=${existingQuery}): query → ${query}`);
     // IF EXISTS makes the drop idempotent — a column already removed out-of-band
     // (manual ALTER, prior partial cleanup, or never physically created) must
     // not abort the statement. Mirrors the `drop constraint IF EXISTS` above and
@@ -3124,18 +3396,25 @@ class PGClient extends KnexClient {
       [tableName, n.cn],
       shouldSanitize,
     );
+	logger.debug(`<<< Exiting alterTableRemoveColumn(n=${n},_o=${_o},existingQuery=${existingQuery})`);
     return query;
   }
 
   createTableColumn(n, o, existingQuery, softDeleteColumnName?: string) {
+	logger.debug(`>>> Entering createTableColumn(n=${n},o=${o},existingQuery=${existingQuery},softDeleteColumnName=${softDeleteColumnName})`);
+	logger.debug(`<<< Exiting createTableColumn(n=${n},o=${o},existingQuery=${existingQuery},softDeleteColumnName=${softDeleteColumnName})`);
     return this.alterTableColumn(n, o, existingQuery, 0, softDeleteColumnName);
   }
 
   alterTableAddColumn(n, o, existingQuery, softDeleteColumnName?: string) {
+	logger.debug(`>>> Entering alterTableAddColumn(n=${n},o=${o},existingQuery=${existingQuery},softDeleteColumnName=${softDeleteColumnName})`);
+	logger.debug(`<<< Exiting alterTableAddColumn(n=${n},o=${o},existingQuery=${existingQuery},softDeleteColumnName=${softDeleteColumnName})`);
     return this.alterTableColumn(n, o, existingQuery, 1, softDeleteColumnName);
   }
 
   alterTableChangeColumn(n, o, existingQuery, softDeleteColumnName?: string) {
+	logger.debug(`>>> Entering alterTableChangeColumn(n=${n},o=${o},existingQuery=${existingQuery},softDeleteColumnName=${softDeleteColumnName})`);
+	logger.debug(`<<< Exiting alterTableChangeColumn(n=${n},o=${o},existingQuery=${existingQuery},softDeleteColumnName=${softDeleteColumnName})`);
     return this.alterTableColumn(n, o, existingQuery, 2, softDeleteColumnName);
   }
 
@@ -3151,6 +3430,7 @@ class PGClient extends KnexClient {
     query = this.genQuery(`CREATE TABLE ?? (${query});`, [
       args.schema ? `${args.schema}.${args.tn}` : args.tn,
     ]);
+	logger.debug(`createTable(table=${table},args=${args}): query → ${query}`);
     return query;
   }
 
@@ -3474,6 +3754,7 @@ class PGClient extends KnexClient {
       return null;
     } catch (e) {
       log.api('Error querying unique constraint name:', e);
+	logger.debug(`<<< Exiting queryUniqueConstraintName(tableName=${tableName},columnName=${columnName},schema=${schema})`);
       return null;
     }
   }
@@ -3487,11 +3768,14 @@ class PGClient extends KnexClient {
   private getUniqueConstraintName(n: any, tableName?: string): string {
     // Try to get constraint name from internal_meta first
     if (n.internal_meta) {
+	logger.debug(`>>> Entering getUniqueConstraintName(n=${n},tableName=${tableName})`);
       let internalMeta = n.internal_meta;
       if (typeof internalMeta === 'string') {
+		logger.debug(`getUniqueConstraintName(n=${n},tableName=${tableName}): internalMeta → ${internalMeta}`);
         try {
           internalMeta = JSON.parse(internalMeta);
         } catch {
+		logger.error(`Exception in getUniqueConstraintName(n=${n},tableName=${tableName}): (no error binding)`);
           internalMeta = {};
         }
       }
@@ -3507,13 +3791,17 @@ class PGClient extends KnexClient {
 
     // Fallback: use table and column name, or generate random name
     const columnName = n.cn || n.cno || 'col';
+	logger.debug(`getUniqueConstraintName(n=${n},tableName=${tableName}): columnName → ${columnName}`);
     const tName = tableName || n.tn || 'table';
+	logger.debug(`getUniqueConstraintName(n=${n},tableName=${tableName}): tName → ${tName}`);
     const baseName = `uk_${tName}_${columnName}`
       .replace(/[^a-zA-Z0-9_]/g, '_')
       .slice(0, 50); // Leave room for random suffix
 
     // Generate random suffix to ensure uniqueness
     const randomSuffix = Math.random().toString(36).substring(2, 8);
+	logger.debug(`getUniqueConstraintName(n=${n},tableName=${tableName}): randomSuffix → ${randomSuffix}`);
+	logger.debug(`<<< Exiting getUniqueConstraintName(n=${n},tableName=${tableName})`);
     return `${baseName}_${randomSuffix}`.slice(0, 63); // PostgreSQL identifier limit is 63 characters
   }
 
@@ -3524,15 +3812,19 @@ class PGClient extends KnexClient {
    */
   private storeUniqueConstraintName(n: any, constraintName: string): void {
     if (!n.internal_meta || !n.internal_meta.unique_constraint_name) {
+	logger.debug(`>>> Entering storeUniqueConstraintName(n=${n},constraintName=${constraintName})`);
       if (!n.internal_meta) n.internal_meta = {};
       if (typeof n.internal_meta === 'string') {
         try {
           n.internal_meta = JSON.parse(n.internal_meta);
         } catch {
+		logger.error(`Exception in storeUniqueConstraintName(n=${n},constraintName=${constraintName}): (no error binding)`);
           n.internal_meta = {};
+		logger.debug(`storeUniqueConstraintName(n=${n},constraintName=${constraintName}): n.internal_meta → ${n.internal_meta}`);
         }
       }
       n.internal_meta.unique_constraint_name = constraintName;
+	logger.debug(`<<< Exiting storeUniqueConstraintName(n=${n},constraintName=${constraintName})`);
     }
   }
 
@@ -3619,10 +3911,13 @@ class PGClient extends KnexClient {
       );
     }
 
+	logger.debug(`<<< Exiting addUniqueConstraintToQuery(n=${n},tableName=${tableName},query=${query},shouldSanitize=${shouldSanitize},softDeleteColumnName=${softDeleteColumnName})`);
     return query;
   }
 
   get schema() {
+	logger.debug('>>> Entering schema()');
+	logger.debug('<<< Exiting schema()');
     return this.connectionConfig?.searchPath?.[0] || 'public';
   }
 
@@ -3634,8 +3929,10 @@ class PGClient extends KnexClient {
    * @returns {String} message
    */
   async totalRecords(args: any = {}) {
+	logger.debug(`>>> Entering totalRecords(args=${args})`);
     const func = this.totalRecords.name;
     const result = new Result();
+	logger.debug(`totalRecords(args=${args}): result → ${result}`);
     log.api(`${func}:args:`, args);
 
     try {
@@ -3643,30 +3940,41 @@ class PGClient extends KnexClient {
         `SELECT SUM(n_live_tup) as TotalRecords FROM pg_stat_user_tables;`,
       );
       result.data = data.rows[0];
+	logger.debug(`totalRecords(args=${args}): data → ${data}`);
     } catch (e) {
       result.code = -1;
+	logger.debug(`totalRecords(args=${args}): result.data → ${result.data}`);
+	logger.debug(`totalRecords(args=${args}): result.code → ${result.code}`);
+	logger.debug(`totalRecords(args=${args}): result.object → ${result.object}`);
       result.message = e.message;
+	logger.debug(`totalRecords(args=${args}): result.message → ${result.message}`);
       result.object = e;
     } finally {
       log.api(`${func} :result: ${result}`);
     }
+	logger.debug(`<<< Exiting totalRecords(args=${args})`);
     return result;
   }
 
   // get default bytea output format
   async getDefaultByteaOutputFormat() {
+	logger.debug('>>> Entering getDefaultByteaOutputFormat()');
     const func = this.getDefaultByteaOutputFormat.name;
     const result = new Result<'hex' | 'escape'>();
+	logger.debug(`getDefaultByteaOutputFormat(): result → ${result}`);
     log.api(`${func}:args:`, {});
 
     try {
       const data = await this.sqlClient.raw(`SHOW bytea_output;`);
+	logger.debug(`getDefaultByteaOutputFormat(): data → ${data}`);
       result.data = data.rows?.[0]?.bytea_output;
     } catch (e) {
       result.data = 'escape';
+	logger.debug(`getDefaultByteaOutputFormat(): result.data → ${result.data}`);
     } finally {
       log.api(`${func} :result: ${result}`);
     }
+	logger.debug('<<< Exiting getDefaultByteaOutputFormat()');
     return result;
   }
 
@@ -3678,12 +3986,15 @@ class PGClient extends KnexClient {
    * @returns {Promise<{upStatement, downStatement}>}
    */
   async tableRename(args) {
+	logger.debug(`>>> Entering tableRename(args=${args})`);
     const _func = this.tableCreate.name;
     const result = new Result();
+	logger.debug(`tableRename(args=${args}): result → ${result}`);
     log.api(`${_func}:args:`, args);
 
     try {
       args.table = args.tn;
+	logger.debug(`tableRename(args=${args}): args.table → ${args.table}`);
 
       /** ************** create table *************** */
       await this.sqlClient.raw(
@@ -3732,6 +4043,7 @@ class PGClient extends KnexClient {
       };
     } catch (e) {
       log.ppe(e, _func);
+	logger.debug(`<<< Exiting tableRename(args=${args})`);
       throw e;
     }
 
@@ -3748,14 +4060,17 @@ class PGClient extends KnexClient {
    * @returns {Promise<{upStatement, downStatement}>}
    */
   async indexCreate(args) {
+	logger.debug(`>>> Entering indexCreate(args=${args})`);
     const _func = this.indexCreate.name;
     const result = new Result();
+	logger.debug(`indexCreate(args=${args}): result → ${result}`);
     log.api(`${_func}:args:`, args);
 
     const indexName = args.indexName || null;
 
     try {
       args.table = args.schema ? `${args.schema}.${args.tn}` : args.tn;
+	logger.debug(`indexCreate(args=${args}): args.table → ${args.table}`);
 
       // s = await this.sqlClient.schema.index(Object.keys(args.columns));
       await this.sqlClient.raw(
@@ -3807,6 +4122,7 @@ class PGClient extends KnexClient {
       // };
     } catch (e) {
       log.ppe(e, _func);
+	logger.debug(`<<< Exiting indexCreate(args=${args})`);
       throw e;
     }
 
@@ -3823,14 +4139,18 @@ class PGClient extends KnexClient {
    * @returns {Promise<{upStatement, downStatement}>}
    */
   async indexDelete(args) {
+	logger.debug(`>>> Entering indexDelete(args=${args})`);
     const _func = this.indexDelete.name;
     const result = new Result();
+	logger.debug(`indexDelete(args=${args}): result → ${result}`);
     log.api(`${_func}:args:`, args);
 
     let indexName = args.indexName || null;
+	logger.debug(`indexDelete(args=${args}): indexName → ${indexName}`);
 
     try {
       args.table = args.schema ? `${args.schema}.${args.tn}` : args.tn;
+	logger.debug(`indexDelete(args=${args}): args.table → ${args.table}`);
 
       if (indexName) {
         indexName = args.schema ? `${args.schema}.${indexName}` : indexName;
@@ -3880,6 +4200,7 @@ class PGClient extends KnexClient {
       };
     } catch (e) {
       log.ppe(e, _func);
+	logger.debug(`<<< Exiting indexDelete(args=${args})`);
       throw e;
     }
 
@@ -3887,4 +4208,5 @@ class PGClient extends KnexClient {
   }
 }
 
+logger.debug('<<< Exiting startTransaction()');
 export default PGClient;

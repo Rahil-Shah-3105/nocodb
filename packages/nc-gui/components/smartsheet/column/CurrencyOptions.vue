@@ -63,6 +63,8 @@ const message = computed(() => {
 })
 
 function filterOption(input: string, option: { value: string; key: string }) {
+console.debug(`>>> Entering filterOption(input=${input},option=${option})`);
+console.debug(`<<< Exiting filterOption(input=${input},option=${option})`);
   return searchCompare([option.value, option.key], input)
 }
 
@@ -80,7 +82,9 @@ currencyLocales().then((locales) => {
 // avoid downgrading precision if the new value is less than the current precision
 // to avoid fractional part data loss(eg. 1.2345 -> 1.23)
 const onPrecisionChange = (value: number) => {
+console.debug(`>>> Entering onPrecisionChange(value=${value})`);
   vModel.value.dtxs = Math.max(value, vModel.value.dtxs)
+console.debug(`<<< Exiting onPrecisionChange(value=${value})`);
 }
 </script>
 

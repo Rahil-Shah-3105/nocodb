@@ -15,6 +15,7 @@ import Comment from '~/models/Comment';
 import { MailService } from '~/services/mail/mail.service';
 import { MailEvent } from '~/interface/Mail';
 import NocoSocket from '~/socket/NocoSocket';
+const logger = new Logger('CacheMgr');
 
 @Injectable()
 export class CommentsService {
@@ -33,6 +34,7 @@ export class CommentsService {
       source?: { interfaceId: string; pageId: string };
     },
   ) {
+	logger.debug(`>>> Entering commentRow(context=${context},param=${param})`);
     validatePayload('swagger.json#/components/schemas/CommentReq', param.body);
 
     const sanitizedComment = sanitizeCommentBody(param.body.comment);
@@ -48,6 +50,7 @@ export class CommentsService {
       id: param.body.fk_model_id,
     });
 
+	logger.debug(`commentRow(context=${context},param=${param}): sanitizedComment → ${sanitizedComment}`);
     const base = await Base.getByTitleOrId(context, model.base_id);
 
     await this.mailService.sendMail({
@@ -87,6 +90,8 @@ export class CommentsService {
       context.socket_id,
     );
 
+	logger.debug(`commentRow(context=${context},param=${param}): base → ${base}`);
+	logger.debug(`<<< Exiting commentRow(context=${context},param=${param})`);
     return res;
   }
 
@@ -98,8 +103,11 @@ export class CommentsService {
       req: NcRequest;
     },
   ) {
+	logger.debug(`>>> Entering commentDelete(context=${context},param=${param})`);
+	const _start_commentDelete = Date.now();
     const comment = await Comment.get(context, param.commentId);
 
+	logger.debug(`commentDelete(context=${context},param=${param}): comment → ${comment}`);
     if (comment.created_by !== param.user.id || comment.is_deleted) {
       NcError.get(context).unauthorized('Unauthorized access');
     }
@@ -134,6 +142,8 @@ export class CommentsService {
       context.socket_id,
     );
 
+	logger.info(`commentDelete(context=${context}, param=${param}): API call took ${Date.now() - _start_commentDelete} ms`);
+	logger.debug(`<<< Exiting commentDelete(context=${context},param=${param})`);
     return res;
   }
 
@@ -146,6 +156,8 @@ export class CommentsService {
       };
     },
   ) {
+	logger.debug(`>>> Entering commentList(context=${context},param=${param})`);
+	logger.debug(`<<< Exiting commentList(context=${context},param=${param})`);
     return await Comment.list(context, param.query);
   }
 
@@ -153,6 +165,8 @@ export class CommentsService {
     context: NcContext,
     param: { fk_model_id: string; ids: string[] },
   ) {
+	logger.debug(`>>> Entering commentsCount(context=${context},param=${param})`);
+	logger.debug(`<<< Exiting commentsCount(context=${context},param=${param})`);
     return await Comment.commentsCount(context, {
       fk_model_id: param.fk_model_id as string,
       ids: param.ids as string[],
@@ -170,12 +184,15 @@ export class CommentsService {
       source?: { interfaceId: string; pageId: string };
     },
   ) {
+	logger.debug(`>>> Entering commentUpdate(context=${context},param=${param})`);
     validatePayload(
       'swagger.json#/components/schemas/CommentUpdateReq',
       param.body,
     );
+	const _start_commentUpdate = Date.now();
 
     const comment = await Comment.get(context, param.commentId);
+	logger.debug(`commentUpdate(context=${context},param=${param}): comment → ${comment}`);
 
     if (comment.created_by !== param.user.id || comment.is_deleted) {
       NcError.get(context).unauthorized('Unauthorized access');
@@ -197,6 +214,7 @@ export class CommentsService {
       id: comment.fk_model_id,
     });
 
+	logger.debug(`commentUpdate(context=${context},param=${param}): sanitizedComment → ${sanitizedComment}`);
     const base = await Base.getByTitleOrId(context, model.base_id);
 
     await this.mailService.sendMail({
@@ -239,6 +257,8 @@ export class CommentsService {
       context.socket_id,
     );
 
+	logger.info(`commentUpdate(context=${context}, param=${param}): API call took ${Date.now() - _start_commentUpdate} ms`);
+	logger.debug(`<<< Exiting commentUpdate(context=${context},param=${param})`);
     return res;
   }
 }

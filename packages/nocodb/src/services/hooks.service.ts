@@ -16,6 +16,7 @@ import type {
 import type { NcContext, NcRequest } from '~/interface/config';
 import type { MetaService } from '~/meta/meta.service';
 import NocoSocket from '~/socket/NocoSocket';
+const logger = new Logger('CacheMgr');
 import { AppHooksService } from '~/services/app-hooks/app-hooks.service';
 import { captureForTrace } from '~/decorators/trace-command.decorator';
 import { validatePayload } from '~/helpers';
@@ -50,14 +51,17 @@ export class HooksService {
   // the EE layer). Reject creating/updating one on a CE backend so a hook that
   // can never fire isn't silently persisted.
   validateCommentEvent(context: NcContext, hook: HookReqType) {
+	logger.debug(`>>> Entering validateCommentEvent(context=${context},hook=${hook})`);
     if (hook?.event === WebhookEvents.COMMENT && !isEE) {
       NcError.get(context).badRequest(
         'Comment webhooks are only available in NocoDB Enterprise',
       );
+	logger.debug(`<<< Exiting validateCommentEvent(context=${context},hook=${hook})`);
     }
   }
 
   validateHookPayload(notificationJsonOrObject: string | Record<string, any>) {
+	logger.debug(`>>> Entering validateHookPayload(notificationJsonOrObject=${notificationJsonOrObject})`);
     let notification: { type?: string } = {};
     try {
       notification =
@@ -71,15 +75,21 @@ export class HooksService {
       notification.type !== 'Script' &&
       process.env.NC_CLOUD === 'true'
     ) {
+	logger.error(`Exception in validateHookPayload(notificationJsonOrObject=${notificationJsonOrObject}): (no error binding)`);
       NcError.badRequest('Only URL and Script notifications are supported');
+	logger.debug(`<<< Exiting validateHookPayload(notificationJsonOrObject=${notificationJsonOrObject})`);
     }
   }
 
   async hookList(context: NcContext, param: { tableId: string }) {
+	logger.debug(`>>> Entering hookList(context=${context},param=${param})`);
+	logger.debug(`<<< Exiting hookList(context=${context},param=${param})`);
     return await Hook.list(context, { fk_model_id: param.tableId });
   }
 
   async hookLogList(context: NcContext, param: { query: any; hookId: string }) {
+	logger.debug(`>>> Entering hookLogList(context=${context},param=${param})`);
+	logger.debug(`<<< Exiting hookLogList(context=${context},param=${param})`);
     return await HookLog.list(
       context,
       { fk_hook_id: param.hookId },
@@ -98,6 +108,7 @@ export class HooksService {
       isTableDuplicate?: boolean;
     },
   ) {
+	logger.debug(`>>> Entering hookCreate(context=${context},param=${param},option=${option})`);
     if (context.schema_locked) {
       NcError.get(context).schemaLocked();
     }
@@ -140,12 +151,14 @@ export class HooksService {
       | undefined;
     if (bundledFilters?.length) {
       for (const filter of bundledFilters) {
+		logger.debug(`hookCreate(context=${context},param=${param},option=${option}): hook → ${hook}`);
         await Filter.insert(context, {
           ...filter,
           fk_hook_id: hook.id,
         });
       }
 
+	logger.debug(`hookCreate(context=${context},param=${param},option=${option}): bundledFilters → ${bundledFilters}`);
       // Snapshot the inserted tree so `HookCreateContract.extraCommandMeta`
       // can surface it as `meta.extra.filters` for downstream changelog
       // ops. Skipped during replay — `recordCommand` early-exits when
@@ -155,12 +168,14 @@ export class HooksService {
           hookId: hook.id,
         });
         const walk = async (f: Filter): Promise<Record<string, unknown>> => {
+		logger.debug(`>>> Entering walk(f=${f})`);
           const children = f.is_group
             ? (await f.getChildren(context)) ?? []
             : [];
           const childNodes = await Promise.all(
             children.map((c) => walk(c as Filter)),
           );
+		logger.debug(`<<< Exiting walk(f=${f})`);
           return {
             ...(f as unknown as Record<string, unknown>),
             ...(childNodes.length ? { children: childNodes } : {}),
@@ -192,6 +207,7 @@ export class HooksService {
       context.socket_id,
     );
 
+	logger.debug(`<<< Exiting hookCreate(context=${context},param=${param},option=${option})`);
     return hook;
   }
 
@@ -200,11 +216,14 @@ export class HooksService {
     param: { hookId: string; req: NcRequest; skipTrash?: boolean },
     ncMeta?: MetaService,
   ) {
+	logger.debug(`>>> Entering hookDelete(context=${context},param=${param},ncMeta=${ncMeta})`);
+	const _start_hookDelete = Date.now();
     if (context.schema_locked) {
       NcError.get(context).schemaLocked();
     }
 
     const hook = await Hook.get(context, param.hookId, false, ncMeta);
+	logger.debug(`hookDelete(context=${context},param=${param},ncMeta=${ncMeta}): hook → ${hook}`);
 
     if (!hook) {
       NcError.get(context).hookNotFound(param.hookId);
@@ -242,6 +261,8 @@ export class HooksService {
       context.socket_id,
     );
 
+	logger.info(`hookDelete(context=${context}, param=${param}, ncMeta=${ncMeta}): API call took ${Date.now() - _start_hookDelete} ms`);
+	logger.debug(`<<< Exiting hookDelete(context=${context},param=${param},ncMeta=${ncMeta})`);
     return true;
   }
 
@@ -253,6 +274,8 @@ export class HooksService {
       req: NcRequest;
     },
   ) {
+	logger.debug(`>>> Entering hookUpdate(context=${context},param=${param})`);
+	const _start_hookUpdate = Date.now();
     if (!SUPPORTED_HOOK_VERSION.includes((param.hook as any).version)) {
       NcError.get(context).badRequest(
         'hook version is deprecated / not supported anymore',
@@ -266,6 +289,7 @@ export class HooksService {
     validatePayload('swagger.json#/components/schemas/HookReq', param.hook);
 
     const hook = await Hook.get(context, param.hookId);
+	logger.debug(`hookUpdate(context=${context},param=${param}): hook → ${hook}`);
 
     if (!hook) {
       NcError.get(context).hookNotFound(param.hookId);
@@ -284,6 +308,7 @@ export class HooksService {
       hook.event !== param.hook.event
     ) {
       const buttonCols = await Hook.hookUsages(context, param.hookId);
+	logger.debug(`hookUpdate(context=${context},param=${param}): buttonCols → ${buttonCols}`);
       if (buttonCols.length) {
         for (const button of buttonCols) {
           await ButtonColumn.update(context, button.fk_column_id, {
@@ -295,6 +320,7 @@ export class HooksService {
     }
 
     const res = await Hook.update(context, param.hookId, param.hook);
+	logger.debug(`hookUpdate(context=${context},param=${param}): res → ${res}`);
 
     const bundledFilters = (param.hook as any)?.filters as
       | FilterReqType[]
@@ -345,6 +371,8 @@ export class HooksService {
       context.socket_id,
     );
 
+	logger.info(`hookUpdate(context=${context}, param=${param}): API call took ${Date.now() - _start_hookUpdate} ms`);
+	logger.debug(`<<< Exiting hookUpdate(context=${context},param=${param})`);
     return res;
   }
 
@@ -353,6 +381,8 @@ export class HooksService {
     _param: { hookId: string; req: NcRequest },
     _ncMeta?: MetaService,
   ) {
+	logger.debug(`>>> Entering hookRestore(_context=${_context},_param=${_param},_ncMeta=${_ncMeta})`);
+	logger.debug(`<<< Exiting hookRestore(_context=${_context},_param=${_param},_ncMeta=${_ncMeta})`);
     return false;
   }
 
@@ -364,8 +394,11 @@ export class HooksService {
       rowId: string;
     },
   ) {
+	logger.debug(`>>> Entering hookTrigger(context=${context},param=${param})`);
+	const _start_hookTrigger = Date.now();
     const hook = await Hook.get(context, param.hookId);
 
+	logger.debug(`hookTrigger(context=${context},param=${param}): hook → ${hook}`);
     if (!hook || hook.event !== 'manual') {
       NcError.get(context).badRequest('Hook not found');
     }
@@ -377,11 +410,13 @@ export class HooksService {
       tableName: hook.fk_model_id,
     });
 
+	logger.debug(`hookTrigger(context=${context},param=${param}): row → ${row}`);
     if (!row) {
       NcError.get(context).badRequest('Row not found');
     }
 
     const model = await Model.get(context, hook.fk_model_id);
+	logger.debug(`hookTrigger(context=${context},param=${param}): model → ${model}`);
 
     try {
       await this.jobsService.add(JobTypes.HandleWebhook, {
@@ -396,6 +431,7 @@ export class HooksService {
         ncSiteUrl: param.req.ncSiteUrl,
       });
     } catch (e) {
+	logger.error(`Exception in hookTrigger(context=${context},param=${param}): ${(e as Error).message}`, e);
       NcError.get(context).webhookError(
         e?.message || 'Failed to trigger webhook',
       );
@@ -406,6 +442,8 @@ export class HooksService {
       });*/
     }
 
+	logger.info(`hookTrigger(context=${context}, param=${param}): API call took ${Date.now() - _start_hookTrigger} ms`);
+	logger.debug(`<<< Exiting hookTrigger(context=${context},param=${param})`);
     return true;
   }
 
@@ -417,14 +455,17 @@ export class HooksService {
       req: NcRequest;
     },
   ) {
+	logger.debug(`>>> Entering hookTest(context=${context},param=${param})`);
     validatePayload(
       'swagger.json#/components/schemas/HookTestReq',
       param.hookTest,
     );
+	const _start_hookTest = Date.now();
 
     this.validateHookPayload(param.hookTest.hook?.notification);
 
     const model = await Model.getByIdOrName(context, { id: param.tableId });
+	logger.debug(`hookTest(context=${context},param=${param}): model → ${model}`);
 
     const {
       hook,
@@ -443,6 +484,7 @@ export class HooksService {
     // Comment webhooks carry the comment envelope directly as `newData`
     // (constructCommentWebHookData wraps it) — there are no record `rows`.
     const isCommentHook = (hook?.event as any) === WebhookEvents.COMMENT;
+	logger.debug(`hookTest(context=${context},param=${param}): isCommentHook → ${isCommentHook}`);
     try {
       await invokeWebhook(context, {
         hook: new Hook(hook),
@@ -459,6 +501,7 @@ export class HooksService {
         addJob: this.jobsService.add.bind(this.jobsService),
       });
     } catch (e) {
+	logger.error(`Exception in hookTest(context=${context},param=${param}): ${(e as Error).message}`, e);
       if (e instanceof NcError || e instanceof NcBaseError) throw e;
       NcError.get(context).webhookError(
         e?.message || 'Failed to trigger webhook',
@@ -472,6 +515,8 @@ export class HooksService {
       });
     }
 
+	logger.info(`hookTest(context=${context}, param=${param}): API call took ${Date.now() - _start_hookTest} ms`);
+	logger.debug(`<<< Exiting hookTest(context=${context},param=${param})`);
     return true;
   }
 
@@ -486,8 +531,10 @@ export class HooksService {
       user?: any;
     },
   ) {
+	logger.debug(`>>> Entering hookSamplePayload(context=${context},param=${param})`);
     const model = await Model.getByIdOrName(context, { id: param.tableId });
 
+	logger.debug(`hookSamplePayload(context=${context},param=${param}): model → ${model}`);
     if (param.version === 'v1') {
       return await populateSamplePayload(
         context,
@@ -516,6 +563,7 @@ export class HooksService {
       );
     }
 
+	logger.debug(`<<< Exiting hookSamplePayload(context=${context},param=${param})`);
     return await populateSamplePayloadV2(
       context,
       model,
@@ -537,10 +585,12 @@ export class HooksService {
       includeUser?: boolean;
     },
   ) {
+	logger.debug(`>>> Entering tableSampleData(context=${context},param=${param})`);
     const model = new Model(
       await Model.getByIdOrName(context, { id: param.tableId }),
     );
 
+	logger.debug(`tableSampleData(context=${context},param=${param}): model → ${model}`);
     if (param.version === 'v1') {
       return await populateSamplePayload(
         context,
@@ -569,6 +619,7 @@ export class HooksService {
       );
     }
 
+	logger.debug(`<<< Exiting tableSampleData(context=${context},param=${param})`);
     return await populateSamplePayloadV2(
       context,
       model,
@@ -582,6 +633,8 @@ export class HooksService {
   }
 
   async hookLogCount(context: NcContext, param: { hookId: string }) {
+	logger.debug(`>>> Entering hookLogCount(context=${context},param=${param})`);
+	logger.debug(`<<< Exiting hookLogCount(context=${context},param=${param})`);
     return await HookLog.count(context, { hookId: param.hookId });
   }
 }

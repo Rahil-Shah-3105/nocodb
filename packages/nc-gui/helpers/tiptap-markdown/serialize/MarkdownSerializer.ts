@@ -1,5 +1,6 @@
 import type { AnyExtension, Editor } from '@tiptap/core'
 import type { Node } from '@tiptap/pm/model'
+const logger = NcDebug.initLogger()
 import { HTMLMark, HTMLNode, HardBreak } from '../extensions'
 import { getMarkdownSpec } from '../util/extensions'
 import { MarkdownSerializerState } from './state'
@@ -8,10 +9,13 @@ export class MarkdownSerializer {
   editor: Editor
 
   constructor(editor: Editor) {
+	logger.debug(`>>> Entering constructor(editor=${editor})`);
     this.editor = editor
+	logger.debug(`constructor(editor=${editor}): this.editor → ${this.editor}`);
   }
 
   serialize(content: Node) {
+	logger.debug(`>>> Entering serialize(content=${content})`);
     const state = new MarkdownSerializerState(this.nodes, this.marks, {
       hardBreakNodeName: HardBreak.name,
     })
@@ -22,6 +26,8 @@ export class MarkdownSerializer {
   }
 
   get nodes() {
+	logger.debug('>>> Entering nodes()');
+	logger.debug('<<< Exiting nodes()');
     return {
       ...Object.fromEntries(Object.keys(this.editor.schema.nodes).map((name) => [name, this.serializeNode(HTMLNode)])),
       ...Object.fromEntries(
@@ -33,6 +39,8 @@ export class MarkdownSerializer {
   }
 
   get marks() {
+	logger.debug('>>> Entering marks()');
+	logger.debug('<<< Exiting marks()');
     return {
       ...Object.fromEntries(Object.keys(this.editor.schema.marks).map((name) => [name, this.serializeMark(HTMLMark)])),
       ...Object.fromEntries(
@@ -44,10 +52,13 @@ export class MarkdownSerializer {
   }
 
   serializeNode(node: AnyExtension) {
+	logger.debug(`>>> Entering serializeNode(node=${node})`);
+	logger.debug(`<<< Exiting serializeNode(node=${node})`);
     return getMarkdownSpec(node)?.serialize?.bind({ editor: this.editor, options: node.options })
   }
 
   serializeMark(mark: AnyExtension) {
+	logger.debug(`>>> Entering serializeMark(mark=${mark})`);
     const serialize = getMarkdownSpec(mark)?.serialize
     return serialize
       ? {
@@ -62,5 +73,6 @@ export class MarkdownSerializer {
               : serialize.close,
         }
       : null
+	logger.debug(`<<< Exiting serializeMark(mark=${mark})`);
   }
 }

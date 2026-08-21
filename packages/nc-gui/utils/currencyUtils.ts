@@ -1,3 +1,4 @@
+const logger = NcDebug.initLogger()
 export const currencyCodes = [
   'AED',
   'AFN',
@@ -185,10 +186,13 @@ export const currencyCodes = [
 ]
 
 export function validateCurrencyCode(v: string) {
+logger.debug(`>>> Entering validateCurrencyCode(v=${v})`);
+logger.debug(`<<< Exiting validateCurrencyCode(v=${v})`);
   return currencyCodes.includes(v)
 }
 
 export async function currencyLocales() {
+logger.debug('>>> Entering currencyLocales()');
   const { all } = await import('./currencyCodes')
   return all
     .filter((l) => validateCurrencyLocale(l.tag))
@@ -198,12 +202,16 @@ export async function currencyLocales() {
         value: l.tag,
       }
     })
+	logger.debug('<<< Exiting currencyLocales()');
 }
 
 export function validateCurrencyLocale(v: string) {
+logger.debug(`>>> Entering validateCurrencyLocale(v=${v})`);
   try {
     return Intl.NumberFormat.supportedLocalesOf(v).length > 0
   } catch (e) {
+	logger.error(`Exception in validateCurrencyLocale(v=${v}): ${(e as Error).message}`, e);
+logger.debug(`<<< Exiting validateCurrencyLocale(v=${v})`);
     return false
   }
 }

@@ -55,6 +55,7 @@ export class DataTableService {
       user?: any;
     },
   ) {
+	logger.debug(`>>> Entering dataList(context=${context},param=${param})`);
     const { modelId, viewId, baseId, user, ...rest } = param;
     const { model, view } = await this.getModelAndView(context, {
       modelId,
@@ -62,6 +63,11 @@ export class DataTableService {
       baseId,
       user,
     });
+	logger.debug(`>>> Entering getModelAndView(context=${context},param=${param})`);
+	const _start_getModelAndView = Date.now();
+	logger.info(`getModelAndView(context=${context}, param=${param}): API call took ${Date.now() - _start_getModelAndView} ms`);
+	logger.debug(`<<< Exiting getModelAndView(context=${context},param=${param})`);
+	logger.debug(`<<< Exiting dataList(context=${context},param=${param})`);
     return await this.datasService.dataList(context, {
       ...rest,
       model,
@@ -84,6 +90,8 @@ export class DataTableService {
       user?: any;
     },
   ) {
+	logger.debug(`>>> Entering dataRead(context=${context},param=${param})`);
+	const _start_dataRead = Date.now();
     const { model, view } = await this.getModelAndView(context, param);
 
     const source = await Source.get(context, model.source_id);
@@ -100,10 +108,13 @@ export class DataTableService {
       apiVersion: param.apiVersion,
     });
 
+	logger.debug(`dataRead(context=${context},param=${param}): source → ${source}`);
     if (!row) {
       NcError.get(context).recordNotFound(param.rowId);
     }
 
+	logger.info(`dataRead(context=${context}, param=${param}): API call took ${Date.now() - _start_dataRead} ms`);
+	logger.debug(`<<< Exiting dataRead(context=${context},param=${param})`);
     return row;
   }
 
@@ -117,9 +128,13 @@ export class DataTableService {
       user?: any;
     },
   ) {
+	logger.debug(`>>> Entering dataAggregate(context=${context},param=${param})`);
     const { model, view } = await this.getModelAndView(context, param);
 
     const source = await Source.get(context, model.source_id);
+	const _startApi_dataAggregate = Date.now();
+	logger.info(`dataAggregate(context=${context}, param=${param}): API call took ${Date.now() - _startApi_dataAggregate} ms`);
+	logger.debug(`dataAggregate(context=${context},param=${param}): source → ${source}`);
 
     if (view && view.type !== ViewTypes.GRID) {
       NcError.get(context).badRequest(
@@ -132,11 +147,13 @@ export class DataTableService {
     try {
       listArgs.filterArr = JSON.parse(listArgs.filterArrJson);
     } catch (e) {}
+	logger.error(`Exception in dataAggregate(context=${context},param=${param}): ${(e as Error).message}`, e);
 
     try {
       listArgs.aggregation = JSON.parse(listArgs.aggregation);
     } catch (e) {}
 
+	logger.debug(`<<< Exiting dataAggregate(context=${context},param=${param})`);
     return await DBQueryClient.get(source.type).aggregate(context, {
       model,
       view,
@@ -168,10 +185,13 @@ export class DataTableService {
       req?: NcRequest;
     },
   ) {
+	logger.debug(`>>> Entering dataInsert(context=${context},param=${param})`);
+	const _start_dataInsert = Date.now();
     validateV1V2DataPayloadLimit(context, param);
 
     const { model, view } = await this.getModelAndView(context, param);
     const source = await Source.get(context, model.source_id);
+	logger.debug(`dataInsert(context=${context},param=${param}): source → ${source}`);
 
     // Defense in depth: the source-level read-only restriction is enforced by
     // the ACL middleware, but re-assert it against the actually-resolved target
@@ -201,6 +221,8 @@ export class DataTableService {
       },
     );
 
+	logger.info(`dataInsert(context=${context}, param=${param}): API call took ${Date.now() - _start_dataInsert} ms`);
+	logger.debug(`<<< Exiting dataInsert(context=${context},param=${param})`);
     return Array.isArray(param.body) ? result : result[0];
   }
 
@@ -216,6 +238,8 @@ export class DataTableService {
       user?: any;
     },
   ) {
+	logger.debug(`>>> Entering dataMove(context=${context},param=${param})`);
+	const _start_dataMove = Date.now();
     const { model, view } = await this.getModelAndView(context, param);
 
     const source = await Source.get(context, model.source_id);
@@ -232,6 +256,8 @@ export class DataTableService {
       beforeRowId: param.beforeRowId,
     });
 
+	logger.info(`dataMove(context=${context}, param=${param}): API call took ${Date.now() - _start_dataMove} ms`);
+	logger.debug(`<<< Exiting dataMove(context=${context},param=${param})`);
     return true;
   }
 
@@ -257,15 +283,19 @@ export class DataTableService {
       user?: any;
     },
   ) {
+	logger.debug(`>>> Entering dataUpdate(context=${context},param=${param})`);
+	const _start_dataUpdate = Date.now();
     validateV1V2DataPayloadLimit(context, param);
 
     const profiler = Profiler.start(`data-table/dataUpdate`);
+	logger.debug(`dataUpdate(context=${context},param=${param}): profiler → ${profiler}`);
     const { model, view } = await this.getModelAndView(context, param);
     profiler.log('getModelAndView done');
     await this.checkForDuplicateRow(context, { rows: param.body, model });
     profiler.log('checkForDuplicateRow done');
 
     const source = await Source.get(context, model.source_id);
+	logger.debug(`dataUpdate(context=${context},param=${param}): source → ${source}`);
 
     // Defense in depth — see dataInsert. Re-assert data-read-only against the
     // resolved target source regardless of how authorization was reached.
@@ -291,7 +321,10 @@ export class DataTableService {
     );
     profiler.log('extractIdObj');
     const result = this.extractIdObj(context, { body: param.body, model });
+	logger.debug(`dataUpdate(context=${context},param=${param}): result → ${result}`);
+	logger.info(`dataUpdate(context=${context}, param=${param}): API call took ${Date.now() - _start_dataUpdate} ms`);
     profiler.end();
+	logger.debug(`<<< Exiting dataUpdate(context=${context},param=${param})`);
     return result;
   }
 
@@ -315,6 +348,8 @@ export class DataTableService {
       };
     },
   ) {
+	logger.debug(`>>> Entering dataDelete(context=${context},param=${param})`);
+	const _start_dataDelete = Date.now();
     validateV1V2DataPayloadLimit(context, param);
 
     const { model, view } = await this.getModelAndView(context, param);
@@ -322,6 +357,7 @@ export class DataTableService {
     await this.checkForDuplicateRow(context, { rows: param.body, model });
 
     const source = await Source.get(context, model.source_id);
+	logger.debug(`dataDelete(context=${context},param=${param}): source → ${source}`);
 
     // Defense in depth — see dataInsert. Re-assert data-read-only against the
     // resolved target source regardless of how authorization was reached.
@@ -343,6 +379,8 @@ export class DataTableService {
       },
     );
 
+	logger.info(`dataDelete(context=${context}, param=${param}): API call took ${Date.now() - _start_dataDelete} ms`);
+	logger.debug(`<<< Exiting dataDelete(context=${context},param=${param})`);
     return this.extractIdObj(context, { body: param.body, model });
   }
 
@@ -357,6 +395,7 @@ export class DataTableService {
       user?: any;
     },
   ) {
+	logger.debug(`>>> Entering dataCount(context=${context},param=${param})`);
     const { model, view } = await this.getModelAndView(context, param);
 
     const source = await Source.get(context, model.source_id);
@@ -367,11 +406,15 @@ export class DataTableService {
       dbDriver: await NcConnectionMgrv2.get(source),
     });
 
+	const _startApi_dataCount = Date.now();
+	logger.info(`dataCount(context=${context}, param=${param}): API call took ${Date.now() - _startApi_dataCount} ms`);
+	logger.debug(`dataCount(context=${context},param=${param}): source → ${source}`);
     const countArgs: any = { ...param.query };
     countArgs.filterArr = parseFilterArrJson(context, countArgs.filterArrJson);
 
     const count: number = await baseModel.count(countArgs, false, true);
 
+	logger.debug(`<<< Exiting dataCount(context=${context},param=${param})`);
     return { count };
   }
 
@@ -418,6 +461,7 @@ export class DataTableService {
       model: Model;
     },
   ) {
+	logger.debug(`>>> Entering extractIdObj(context=${context})`);
     const pkColumns = await model
       .getColumns(context)
       .then((cols) => cols.filter((col) => col.pk));
@@ -429,6 +473,8 @@ export class DataTableService {
       }, {});
     });
 
+	logger.debug(`extractIdObj(context=${context}): result → ${result}`);
+	logger.debug(`<<< Exiting extractIdObj(context=${context})`);
     return Array.isArray(body) ? result : result[0];
   }
 
@@ -442,6 +488,7 @@ export class DataTableService {
       model: Model;
     },
   ) {
+	logger.debug(`>>> Entering checkForDuplicateRow(context=${context})`);
     if (!rows || !Array.isArray(rows) || rows.length === 1) {
       return;
     }
@@ -449,6 +496,7 @@ export class DataTableService {
     await model.getColumns(context);
 
     const keys = new Set();
+	logger.debug(`checkForDuplicateRow(context=${context}): keys → ${keys}`);
 
     for (const row of rows) {
       let pk;
@@ -480,6 +528,7 @@ export class DataTableService {
         NcError.get(context).unprocessableEntity('Primary key is required');
       }
       keys.add(pk);
+	logger.debug(`<<< Exiting checkForDuplicateRow(context=${context})`);
     }
   }
 
@@ -495,6 +544,8 @@ export class DataTableService {
       user?: any;
     },
   ) {
+	logger.debug(`>>> Entering nestedDataList(context=${context},param=${param})`);
+	const _start_nestedDataList = Date.now();
     const { model, view } = await this.getModelAndView(context, param);
     const source = await Source.get(context, model.source_id);
 
@@ -504,6 +555,7 @@ export class DataTableService {
       dbDriver: await NcConnectionMgrv2.get(source),
     });
 
+	logger.debug(`nestedDataList(context=${context},param=${param}): source → ${source}`);
     if (!(await baseModel.exist(param.rowId))) {
       NcError.get(context).recordNotFound(`${param.rowId}`);
     }
@@ -514,6 +566,7 @@ export class DataTableService {
       context,
     );
 
+	logger.debug(`nestedDataList(context=${context},param=${param}): column → ${column}`);
     // The related table may live in another base (cross-base link). Build the
     // projection in the related table's own context — otherwise `getAst` loads its
     // columns under the parent base, resolves none, and `nocoExecute` below strips
@@ -521,6 +574,7 @@ export class DataTableService {
     const { refContext } = colOptions.getRelContext(context);
 
     const relatedModel = await colOptions.getRelatedTable(refContext);
+	logger.debug(`nestedDataList(context=${context},param=${param}): relatedModel → ${relatedModel}`);
 
     // Strip caller-supplied where/sort references to columns the link doesn't expose
     // (cross-base / visibility-limited related tables). This is NOT the view-`show`
@@ -546,6 +600,7 @@ export class DataTableService {
     try {
       listArgs.filterArr = JSON.parse(listArgs.filterArrJson);
     } catch (e) {}
+	logger.error(`Exception in nestedDataList(context=${context},param=${param}): ${(e as Error).message}`, e);
     try {
       listArgs.sortArr = JSON.parse(listArgs.sortArrJson);
     } catch (e) {}
@@ -554,6 +609,7 @@ export class DataTableService {
       Number(param.query.limit) > 0
     ) {
       listArgs.nestedLimit = param.query.limit;
+	logger.debug(`nestedDataList(context=${context},param=${param}): listArgs.nestedLimit → ${listArgs.nestedLimit}`);
     }
     let data: Record<string, any>[] | Record<string, any>;
     let count: number;
@@ -631,6 +687,7 @@ export class DataTableService {
 
     if (colOptions.type === RelationTypes.BELONGS_TO) return data;
 
+	logger.debug(`<<< Exiting nestedDataList(context=${context},param=${param})`);
     return new PagedResponseImpl(data as Record<string, any>[], {
       count,
       ...param.query,
@@ -641,8 +698,11 @@ export class DataTableService {
     context: NcContext,
     param: { modelId: string; columnId: string },
   ) {
+	logger.debug(`>>> Entering getColumn(context=${context},param=${param})`);
     const column = await Column.get(context, { colId: param.columnId });
 
+	const _start_getColumn = Date.now();
+	logger.debug(`getColumn(context=${context},param=${param}): column → ${column}`);
     if (!column) NcError.get(context).fieldNotFound(param.columnId);
 
     if (column.fk_model_id !== param.modelId)
@@ -650,6 +710,7 @@ export class DataTableService {
 
     if (!isLinksOrLTAR(column))
       NcError.get(context).badRequest('Column is not LTAR');
+	logger.info(`getColumn(context=${context}, param=${param}): API call took ${Date.now() - _start_getColumn} ms`);
     return column;
   }
 
@@ -673,6 +734,8 @@ export class DataTableService {
       user?: any;
     },
   ) {
+	logger.debug(`>>> Entering nestedLink(context=${context},param=${param})`);
+	const _start_nestedLink = Date.now();
     this.validateIds(context, param.refRowIds);
 
     const { model, view } = await this.getModelAndView(context, param);
@@ -685,6 +748,7 @@ export class DataTableService {
       dbDriver: await NcConnectionMgrv2.get(source),
     });
 
+	logger.debug(`nestedLink(context=${context},param=${param}): source → ${source}`);
     const column = await this.getColumn(context, param);
 
     await baseModel.addLinks({
@@ -695,6 +759,7 @@ export class DataTableService {
       rowId: param.rowId,
       cookie: param.cookie,
     });
+	logger.info(`nestedLink(context=${context}, param=${param}): API call took ${Date.now() - _start_nestedLink} ms`);
     return true;
   }
 
@@ -716,6 +781,8 @@ export class DataTableService {
       user?: any;
     },
   ) {
+	logger.debug(`>>> Entering nestedReorder(context=${context},param=${param})`);
+	const _start_nestedReorder = Date.now();
     const { model, view } = await this.getModelAndView(context, param);
 
     const source = await Source.get(context, model.source_id);
@@ -726,6 +793,7 @@ export class DataTableService {
       dbDriver: await NcConnectionMgrv2.get(source),
     });
 
+	logger.debug(`nestedReorder(context=${context},param=${param}): source → ${source}`);
     const column = await this.getColumn(context, param);
 
     await baseModel.reorderLink({
@@ -735,6 +803,7 @@ export class DataTableService {
       before: param.before ?? null,
       cookie: param.cookie,
     });
+	logger.info(`nestedReorder(context=${context}, param=${param}): API call took ${Date.now() - _start_nestedReorder} ms`);
     return true;
   }
 
@@ -752,6 +821,8 @@ export class DataTableService {
       user?: any;
     },
   ) {
+	logger.debug(`>>> Entering nestedUnlink(context=${context},param=${param})`);
+	const _start_nestedUnlink = Date.now();
     this.validateIds(context, param.refRowIds);
 
     const { model, view } = await this.getModelAndView(context, param);
@@ -765,6 +836,7 @@ export class DataTableService {
       dbDriver: await NcConnectionMgrv2.get(source),
     });
 
+	logger.debug(`nestedUnlink(context=${context},param=${param}): source → ${source}`);
     const column = await this.getColumn(context, param);
 
     await baseModel.removeLinks({
@@ -776,6 +848,8 @@ export class DataTableService {
       cookie: param.cookie,
     });
 
+	logger.info(`nestedUnlink(context=${context}, param=${param}): API call took ${Date.now() - _start_nestedUnlink} ms`);
+	logger.debug(`<<< Exiting nestedUnlink(context=${context},param=${param})`);
     return true;
   }
 
@@ -797,6 +871,7 @@ export class DataTableService {
       user?: any;
     },
   ) {
+	logger.debug(`>>> Entering nestedListCopyPasteOrDeleteAll(context=${context},param=${param})`);
     const { swapEntry, feResponse } =
       await this.computeListCopyPasteOrDeleteAllDiff(context, param);
 
@@ -819,6 +894,7 @@ export class DataTableService {
         cookie: param.cookie,
       });
     }
+	logger.debug(`<<< Exiting nestedListCopyPasteOrDeleteAll(context=${context},param=${param})`);
     return feResponse;
   }
 
@@ -857,7 +933,11 @@ export class DataTableService {
 
     const operationMap = param.data.reduce(
       (map, p) => {
+		logger.debug(`>>> Entering computeListCopyPasteOrDeleteAllDiff(context=${context},param=${param})`);
         map[p.operation] = p;
+		const _start_computeListCopyPasteOrDeleteAllDiff = Date.now();
+		logger.error(`Exception in computeListCopyPasteOrDeleteAllDiff(context=${context},param=${param}): ${(e as Error).message}`, e);
+		logger.debug(`<<< Exiting computeListCopyPasteOrDeleteAllDiff(context=${context},param=${param})`);
         return map;
       },
       {} as Record<
@@ -893,6 +973,7 @@ export class DataTableService {
       operationMap.deleteAll &&
       !(await baseModel.exist(operationMap.deleteAll.rowId))
     ) {
+	logger.debug(`computeListCopyPasteOrDeleteAllDiff(context=${context},param=${param}): source → ${source}`);
       NcError.get(context).recordNotFound(operationMap.deleteAll.rowId);
     } else if (operationMap.copy && operationMap.paste) {
       const [existsCopyRow, existsPasteRow] = await Promise.all([
@@ -916,9 +997,11 @@ export class DataTableService {
       context,
     );
 
+	logger.debug(`computeListCopyPasteOrDeleteAllDiff(context=${context},param=${param}): column → ${column}`);
     const { refContext } = await colOptions.getParentChildContext(context);
 
     const relatedModel = await colOptions.getRelatedTable(refContext);
+	logger.debug(`computeListCopyPasteOrDeleteAllDiff(context=${context},param=${param}): relatedModel → ${relatedModel}`);
     await relatedModel.getColumns(refContext);
 
     if (!colOptions.fk_mm_model_id) {
@@ -1000,6 +1083,7 @@ export class DataTableService {
           : null,
         feResponse: { link: [], unlink: unlinkRowsForReturn },
       };
+	logger.debug(`computeListCopyPasteOrDeleteAllDiff(context=${context},param=${param}): unlinkRowsForReturn → ${unlinkRowsForReturn}`);
     }
 
     if (operationMap.copy && operationMap.paste) {
@@ -1047,6 +1131,7 @@ export class DataTableService {
       };
     }
 
+	logger.info(`computeListCopyPasteOrDeleteAllDiff(context=${context}, param=${param}): API call took ${Date.now() - _start_computeListCopyPasteOrDeleteAllDiff} ms`);
     return { swapEntry: null, feResponse: { link: [], unlink: [] } };
   }
 
@@ -1072,7 +1157,9 @@ export class DataTableService {
       cookie: any;
     },
   ): Promise<{ link: Array<string | number>; unlink: Array<string | number> }> {
+	const _start__traceApplyLinkSwap = Date.now();
     if (!param.link.length && !param.unlink.length) {
+	logger.debug(`>>> Entering _traceApplyLinkSwap(context=${context},param=${param})`);
       return { link: [], unlink: [] };
     }
     const { model, view } = await this.getModelAndView(context, param);
@@ -1083,6 +1170,7 @@ export class DataTableService {
       dbDriver: await NcConnectionMgrv2.get(source),
     });
     if (param.unlink.length) {
+	logger.debug(`_traceApplyLinkSwap(context=${context},param=${param}): source → ${source}`);
       await baseModel.removeLinks({
         colId: param.columnId,
         childIds: param.unlink,
@@ -1091,6 +1179,7 @@ export class DataTableService {
       });
     }
     if (param.link.length) {
+	logger.debug(`<<< Exiting _traceApplyLinkSwap(context=${context},param=${param})`);
       await baseModel.addLinks({
         colId: param.columnId,
         childIds: param.link,
@@ -1098,6 +1187,7 @@ export class DataTableService {
         cookie: param.cookie,
       });
     }
+	logger.info(`_traceApplyLinkSwap(context=${context}, param=${param}): API call took ${Date.now() - _start__traceApplyLinkSwap} ms`);
     return { link: param.link, unlink: param.unlink };
   }
 
@@ -1186,6 +1276,7 @@ export class DataTableService {
       user?: any;
     },
   ) {
+	logger.debug(`>>> Entering nestedListBulkCopyPasteOrDeleteAll(context=${context},param=${param})`);
     if (!Array.isArray(param.data) || !param.data.length) {
       NcError.get(context).badRequest('Invalid bulk operation payload');
     }
@@ -1232,6 +1323,7 @@ export class DataTableService {
       });
     }
 
+	logger.debug(`<<< Exiting nestedListBulkCopyPasteOrDeleteAll(context=${context},param=${param})`);
     return results;
   }
 
@@ -1250,11 +1342,13 @@ export class DataTableService {
       user?: any;
     },
   ) {
+	logger.debug(`>>> Entering nestedBulkLinkByDisplayValue(context=${context},param=${param})`);
     validatePayload(
       'swagger.json#/components/schemas/nestedBulkLinkByDisplayValueReq',
       param.data,
     );
 
+	const _start_nestedBulkLinkByDisplayValue = Date.now();
     // Resolve main table once — all entries target the same parent table
     const { model, view } = await this.getModelAndView(context, param);
     const source = await Source.get(context, model.source_id);
@@ -1264,12 +1358,14 @@ export class DataTableService {
       dbDriver: await NcConnectionMgrv2.get(source),
     });
 
+	logger.debug(`nestedBulkLinkByDisplayValue(context=${context},param=${param}): source → ${source}`);
     const groups = this.groupEntriesByColumn(param.data);
 
     const results: { link: any[]; unlink: any[] }[] = new Array(
       param.data.length,
     );
 
+	logger.debug(`nestedBulkLinkByDisplayValue(context=${context},param=${param}): groups → ${groups}`);
     // Accumulate per-entry resolved diffs across all column groups, then
     // funnel through `_traceApplyLinkByDisplay` ONCE so the whole bulk
     // op records as a single `recordLinkByDisplay` log entry. Inverse
@@ -1306,6 +1402,7 @@ export class DataTableService {
           .fk_display_value_column_id,
       });
 
+	logger.debug(`nestedBulkLinkByDisplayValue(context=${context},param=${param}): valueToPk → ${valueToPk}`);
       const listArgs: any = dependencyFields;
       try {
         listArgs.filterArr = JSON.parse(listArgs.filterArrJson);
@@ -1323,6 +1420,7 @@ export class DataTableService {
       );
     }
 
+	logger.error(`Exception in nestedBulkLinkByDisplayValue(context=${context},param=${param}): ${(e as Error).message}`, e);
     // Deposit the resolved diffs for an OUTER trace scope (the interface
     // by-display contract builds its page-scoped inverse from them — its own
     // params only carry display strings). No-op without an outer scope.
@@ -1340,6 +1438,8 @@ export class DataTableService {
       });
     }
 
+	logger.info(`nestedBulkLinkByDisplayValue(context=${context}, param=${param}): API call took ${Date.now() - _start_nestedBulkLinkByDisplayValue} ms`);
+	logger.debug(`<<< Exiting nestedBulkLinkByDisplayValue(context=${context},param=${param})`);
     return results;
   }
 
@@ -1350,6 +1450,7 @@ export class DataTableService {
   private groupEntriesByColumn(
     data: { columnId: string; rowId: string; displayValues: string[] }[],
   ) {
+	logger.debug(`>>> Entering groupEntriesByColumn(data=${data})`);
     const groups = new Map<
       string,
       { index: number; entry: (typeof data)[number] }[]
@@ -1382,15 +1483,18 @@ export class DataTableService {
     });
 
     const groupCtx = await getLtarDisplayValueContext(context, column);
+	logger.debug(`resolveColumnGroupContext(context=${context},param=${param},columnId=${columnId}): groupCtx → ${groupCtx}`);
 
     // Paste resolves links by replacing the junction set (`mmList` diff), so
     // it only services junction-backed relations. A column with no junction
     // model (e.g. a v1 belongs-to handled via the FK column elsewhere) has
     // nothing to link here.
     if (!groupCtx.colOptions.fk_mm_model_id) {
+	logger.debug(`>>> Entering resolveColumnGroupContext(context=${context},param=${param},columnId=${columnId})`);
       return null;
     }
 
+	logger.debug(`<<< Exiting resolveColumnGroupContext(context=${context},param=${param},columnId=${columnId})`);
     return groupCtx;
   }
 
@@ -1409,13 +1513,16 @@ export class DataTableService {
     groupCtx: LtarDisplayValueContext,
     entries: { index: number; entry: { displayValues: string[] } }[],
   ) {
+	logger.debug(`>>> Entering resolveDisplayValuesToPks(groupCtx=${groupCtx},entries=${entries})`);
     const allUniqueValues = new Set<string>();
     for (const { entry } of entries) {
+	logger.debug(`resolveDisplayValuesToPks(groupCtx=${groupCtx},entries=${entries}): allUniqueValues → ${allUniqueValues}`);
       for (const v of entry.displayValues) {
         allUniqueValues.add(v);
       }
     }
 
+	logger.debug(`<<< Exiting resolveDisplayValuesToPks(groupCtx=${groupCtx},entries=${entries})`);
     return resolveLtarDisplayValuesToPks(groupCtx, allUniqueValues);
   }
 
@@ -1503,9 +1610,12 @@ export class DataTableService {
   }
 
   validateIds(context: NcContext, rowIds: any[] | any) {
+	logger.debug(`>>> Entering validateIds(context=${context},rowIds=${rowIds})`);
     if (Array.isArray(rowIds)) {
       const map = new Map<string, boolean>();
+	logger.debug(`validateIds(context=${context},rowIds=${rowIds}): map → ${map}`);
       const set = new Set<string>();
+	logger.debug(`validateIds(context=${context},rowIds=${rowIds}): set → ${set}`);
       for (const rowId of rowIds) {
         if (rowId === undefined || rowId === null)
           NcError.get(context).recordNotFound(rowId);
@@ -1519,6 +1629,7 @@ export class DataTableService {
       if (set.size > 0) NcError.get(context).duplicateRecord([...set]);
     } else if (rowIds === undefined || rowIds === null) {
       NcError.get(context).recordNotFound(rowIds);
+	logger.debug(`<<< Exiting validateIds(context=${context},rowIds=${rowIds})`);
     }
   }
 
@@ -1527,6 +1638,7 @@ export class DataTableService {
     targetList: Record<string, any>[],
     relatedModel: Model,
   ): (string | number)[] {
+	logger.debug(`<<< Exiting filterAndMapRows(sourceList=${sourceList},targetList=${targetList},relatedModel=${relatedModel})`);
     return sourceList
       .filter(
         (sourceRow: Record<string, any>) =>
@@ -1554,13 +1666,17 @@ export class DataTableService {
       user?: any;
     },
   ) {
+	logger.debug(`>>> Entering bulkDataList(context=${context},param=${param})`);
+	const _start_bulkDataList = Date.now();
     const { model, view } = await this.getModelAndView(context, param);
 
     let bulkFilterList = param.body;
+	logger.debug(`bulkDataList(context=${context},param=${param}): bulkFilterList → ${bulkFilterList}`);
 
     try {
       bulkFilterList = JSON.parse(bulkFilterList);
     } catch (e) {}
+	logger.error(`Exception in bulkDataList(context=${context},param=${param}): ${(e as Error).message}`, e);
 
     if (!bulkFilterList?.length) {
       NcError.get(context).badRequest('Invalid bulkFilterList');
@@ -1586,11 +1702,15 @@ export class DataTableService {
           includeButtonFilterColumns:
             dF.include_button_filter_columns === 'true',
         });
+		logger.debug(`bulkDataList(context=${context},param=${param}): source → ${source}`);
         return { alias: dF.alias, data };
       },
       5,
     );
 
+	logger.info(`bulkDataList(context=${context}, param=${param}): API call took ${Date.now() - _start_bulkDataList} ms`);
+	logger.debug(`bulkDataList(context=${context},param=${param}): results → ${results}`);
+	logger.debug(`<<< Exiting bulkDataList(context=${context},param=${param})`);
     return results.reduce((acc, { alias, data }) => {
       acc[alias] = data;
       return acc;
@@ -1607,9 +1727,12 @@ export class DataTableService {
       body: any;
     },
   ) {
+	logger.debug(`>>> Entering bulkAggregate(context=${context},param=${param})`);
+	const _start_bulkAggregate = Date.now();
     const { model, view } = await this.getModelAndView(context, param);
 
     const source = await Source.get(context, model.source_id);
+	logger.debug(`bulkAggregate(context=${context},param=${param}): source → ${source}`);
 
     if (view && view.type !== ViewTypes.GRID) {
       NcError.badRequest('Aggregation is only supported on grid views');
@@ -1618,10 +1741,12 @@ export class DataTableService {
     const listArgs: any = { ...param.query };
 
     let bulkFilterList = param.body;
+	logger.debug(`bulkAggregate(context=${context},param=${param}): bulkFilterList → ${bulkFilterList}`);
 
     try {
       listArgs.filterArr = JSON.parse(listArgs.filterArrJson);
     } catch (e) {}
+	logger.error(`Exception in bulkAggregate(context=${context},param=${param}): ${(e as Error).message}`, e);
 
     try {
       listArgs.aggregation = JSON.parse(listArgs.aggregation);
@@ -1631,6 +1756,7 @@ export class DataTableService {
       bulkFilterList = JSON.parse(bulkFilterList);
     } catch (e) {}
 
+	logger.debug(`<<< Exiting bulkAggregate(context=${context},param=${param})`);
     return await DBQueryClient.get(source.type).bulkAggregate(context, {
       model,
       view,
@@ -1648,10 +1774,13 @@ export class DataTableService {
     },
   ): Promise<any> {
     const { req, linkColumnId } = params;
+	const _start_getLinkedDataList = Date.now();
 
     const relationColumn = await Column.get(context, { colId: linkColumnId });
+	logger.debug(`getLinkedDataList(context=${context},params=${params}): relationColumn → ${relationColumn}`);
 
     if (!relationColumn || !isLinksOrLTAR(relationColumn)) {
+	logger.debug(`>>> Entering getLinkedDataList(context=${context},params=${params})`);
       NcError.get(context).fieldNotFound(linkColumnId);
     }
 
@@ -1674,5 +1803,6 @@ export class DataTableService {
         req.query.includeSortAndFilterColumns === 'true',
       user: req.user,
     });
+	logger.debug(`<<< Exiting getLinkedDataList(context=${context},params=${params})`);
   }
 }

@@ -11,6 +11,7 @@ import customParseFormat from 'dayjs/plugin/customParseFormat.js';
 import isBetween from 'dayjs/plugin/isBetween';
 import isSameOrAfter from 'dayjs/plugin/isSameOrAfter';
 import isSameOrBefore from 'dayjs/plugin/isSameOrBefore';
+import logger from "../../utils/logger.js";
 import { CURRENT_USER_TOKEN } from '~/lib/globals';
 
 dayjs.extend(utc);
@@ -1051,6 +1052,8 @@ describe('RowFilterValidator', () => {
   };
   class RowFilterValidatorTester extends RowFilterValidator {
     override dateNow(): Date {
+	logger.debug('>>> Entering dateNow()');
+	logger.debug('<<< Exiting dateNow()');
       return new Date(timestamp.value);
     }
   }
@@ -1949,6 +1952,7 @@ describe('validateRowFilters — User / LTAR / nested resolution', () => {
     // Flat list with id/fk_parent_id — the shape Filter.allViewFilterList
     // returns and what buildFilterTree is designed to consume.
     const nest = (depth: number): FilterType[] => {
+	logger.debug(`>>> Entering nest(depth=${depth})`);
       const filters: FilterType[] = [];
       for (let i = 1; i <= depth; i++) {
         filters.push({
@@ -1966,6 +1970,7 @@ describe('validateRowFilters — User / LTAR / nested resolution', () => {
         value: 'Alice',
         logical_op: 'and',
       } as FilterType);
+	logger.debug(`<<< Exiting nest(depth=${depth})`);
       return filters;
     };
 

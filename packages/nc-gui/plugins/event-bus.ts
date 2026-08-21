@@ -1,3 +1,4 @@
+const logger = NcDebug.initLogger()
 export default defineNuxtPlugin(function (nuxtApp) {
   const smartsheetStoreEventBus = useEventBus<SmartsheetStoreEvents>(EventBusEnum.SmartsheetStore)
   const realtimeBaseUserEventBus = useEventBus<SmartsheetStoreEvents>(EventBusEnum.RealtimeBaseUser)

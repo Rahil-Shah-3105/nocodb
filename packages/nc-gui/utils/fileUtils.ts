@@ -1,3 +1,4 @@
+const logger = NcDebug.initLogger()
 const imageExt = [
   'jpeg',
   'gif',
@@ -73,45 +74,65 @@ const officeExt = [
 ]
 
 const isAudio = (name: string, mimetype?: string) => {
+logger.debug(`>>> Entering isAudio(name=${name},mimetype=${mimetype})`);
+logger.debug(`<<< Exiting isAudio(name=${name},mimetype=${mimetype})`);
   return audioExt.some((e) => name?.toLowerCase().endsWith(`.${e}`)) || mimetype?.startsWith('audio/')
 }
 
 const isVideo = (name: string, mimetype?: string) => {
+logger.debug(`>>> Entering isVideo(name=${name},mimetype=${mimetype})`);
+logger.debug(`<<< Exiting isVideo(name=${name},mimetype=${mimetype})`);
   return videoExt.some((e) => name?.toLowerCase().endsWith(`.${e}`)) || mimetype?.startsWith('video/')
 }
 
 const isImage = (name: string, mimetype?: string) => {
+logger.debug(`>>> Entering isImage(name=${name},mimetype=${mimetype})`);
   if (mimetype && (mimetype?.startsWith('image/vnd.') || ['image/svg+xml'].includes(mimetype))) {
     return false
   }
+logger.debug(`<<< Exiting isImage(name=${name},mimetype=${mimetype})`);
   return imageExt.some((e) => name?.toLowerCase().endsWith(`.${e}`)) || mimetype?.startsWith('image/')
 }
 
 const isPdf = (name: string, mimetype?: string) => {
+logger.debug(`>>> Entering isPdf(name=${name},mimetype=${mimetype})`);
+logger.debug(`<<< Exiting isPdf(name=${name},mimetype=${mimetype})`);
   return name?.toLowerCase().endsWith('.pdf') || mimetype?.startsWith('application/pdf')
 }
 
 const isWord = (name: string, _mimetype?: string) => {
+logger.debug(`>>> Entering isWord(name=${name},_mimetype=${_mimetype})`);
+logger.debug(`<<< Exiting isWord(name=${name},_mimetype=${_mimetype})`);
   return wordExt.some((e) => name?.toLowerCase().endsWith(`.${e}`))
 }
 
 const isExcel = (name: string, _mimetype?: string) => {
+logger.debug(`>>> Entering isExcel(name=${name},_mimetype=${_mimetype})`);
+logger.debug(`<<< Exiting isExcel(name=${name},_mimetype=${_mimetype})`);
   return excelExt.some((e) => name?.toLowerCase().endsWith(`.${e}`))
 }
 
 const isPresentation = (name: string, _mimetype?: string) => {
+logger.debug(`>>> Entering isPresentation(name=${name},_mimetype=${_mimetype})`);
+logger.debug(`<<< Exiting isPresentation(name=${name},_mimetype=${_mimetype})`);
   return presentationExt.some((e) => name?.toLowerCase().endsWith(`.${e}`))
 }
 
 const isOffice = (name: string, _mimetype?: string) => {
+logger.debug(`>>> Entering isOffice(name=${name},_mimetype=${_mimetype})`);
+logger.debug(`<<< Exiting isOffice(name=${name},_mimetype=${_mimetype})`);
   return officeExt.some((e) => name?.toLowerCase().endsWith(`.${e}`))
 }
 
 const isZip = (name: string, _mimetype?: string) => {
+logger.debug(`>>> Entering isZip(name=${name},_mimetype=${_mimetype})`);
+logger.debug(`<<< Exiting isZip(name=${name},_mimetype=${_mimetype})`);
   return zipExt.some((e) => name?.toLowerCase().endsWith(`.${e}`))
 }
 
 const isPreviewSupportedFile = (name: string, mimetype?: string) => {
+logger.debug(`>>> Entering isPreviewSupportedFile(name=${name},mimetype=${mimetype})`);
+logger.debug(`<<< Exiting isPreviewSupportedFile(name=${name},mimetype=${mimetype})`);
   return isImage(name, mimetype) || isVideo(name, mimetype) || isAudio(name, mimetype) || isPdf(name, mimetype)
 }
 
@@ -131,15 +152,20 @@ export function readFile(FileElement: HTMLInputElement, CallBackFunction: (conte
       const reader = new FileReader()
       reader.readAsText(file, 'UTF-8')
       reader.onload = function (evt) {
+	logger.debug(`readFile(FileElement=${FileElement},CallBackFunction=${CallBackFunction}): reader → ${reader}`);
         CallBackFunction(evt.target?.result)
       }
       reader.onerror = function () {
+		logger.debug('>>> Entering function()');
+		logger.debug(`<<< Exiting function(evt=${evt})`);
         CallBackFunction()
       }
     }
   } catch (Exception) {
+	logger.error(`Exception in readFile(FileElement=${FileElement},CallBackFunction=${CallBackFunction}): ${(Exception as Error).message}`, Exception);
     const fallBack = ieReadFile(FileElement.value)
     // eslint-disable-next-line eqeqeq
+	logger.debug(`readFile(FileElement=${FileElement},CallBackFunction=${CallBackFunction}): fallBack → ${fallBack}`);
     if (fallBack != false) {
       CallBackFunction(fallBack)
     }
@@ -148,34 +174,47 @@ export function readFile(FileElement: HTMLInputElement, CallBackFunction: (conte
 
 /// Reading files with Internet Explorer
 function ieReadFile(filename: string) {
+logger.debug(`>>> Entering ieReadFile(filename=${filename})`);
   try {
     const fso = new ActiveXObject('Scripting.FileSystemObject')
     const fh = fso.OpenTextFile(filename, 1)
     const contents = fh.ReadAll()
     fh.Close()
+	logger.debug(`ieReadFile(filename=${filename}): fso → ${fso}`);
+	logger.debug(`ieReadFile(filename=${filename}): fh → ${fh}`);
+	logger.debug(`ieReadFile(filename=${filename}): contents → ${contents}`);
     return contents
   } catch (Exception) {
+	logger.error(`Exception in ieReadFile(filename=${filename}): ${(Exception as Error).message}`, Exception);
+	logger.debug(`<<< Exiting ieReadFile(filename=${filename})`);
     return false
   }
 }
 
 export function extractImageSrcFromRawHtml(rawText: string) {
+logger.debug(`>>> Entering extractImageSrcFromRawHtml(rawText=${rawText})`);
   // Parse the provided HTML string
   const parser = new DOMParser()
   const doc = parser.parseFromString(rawText, 'text/html')
 
+logger.debug(`extractImageSrcFromRawHtml(rawText=${rawText}): parser → ${parser}`);
+logger.debug(`extractImageSrcFromRawHtml(rawText=${rawText}): doc → ${doc}`);
   // Extract the img element
   const imgElement = doc.querySelector('img')
 
+logger.debug(`extractImageSrcFromRawHtml(rawText=${rawText}): imgElement → ${imgElement}`);
   // Check if the img element exists
   if (imgElement) {
     // Extract the src attribute
+logger.debug(`<<< Exiting extractImageSrcFromRawHtml(rawText=${rawText})`);
     return imgElement.getAttribute('src')
   }
 }
 
 export const getReadableFileSize = (sizeInBytes: number) => {
+logger.debug(`>>> Entering getReadableFileSize(sizeInBytes=${sizeInBytes})`);
   const i = Math.min(Math.floor(Math.log(sizeInBytes) / Math.log(1024)), 4)
+logger.debug(`<<< Exiting getReadableFileSize(sizeInBytes=${sizeInBytes})`);
   return `${(sizeInBytes / 1024 ** i).toFixed(2) * 1} ${['B', 'KB', 'MB', 'GB', 'TB'][i]}`
 }
 
@@ -183,6 +222,7 @@ export const getAttachmentIcon = (
   title: MaybeRefOrGetter<string | undefined>,
   mimetype: MaybeRefOrGetter<string | undefined>,
 ) => {
+logger.debug(`>>> Entering getAttachmentIcon(title=${title},mimetype=${mimetype})`);
   if (isImage(toValue(title) || '', toValue(mimetype))) {
     return 'ncFileTypeImage'
   }
@@ -215,10 +255,12 @@ export const getAttachmentIcon = (
     return 'ncFileTypeZip'
   }
 
+logger.debug(`<<< Exiting getAttachmentIcon(title=${title},mimetype=${mimetype})`);
   return 'ncFileTypeUnknown'
 }
 
 export const getFileTypeLabel = (fileName: string, mimeType?: string): string => {
+logger.debug(`>>> Entering getFileTypeLabel(fileName=${fileName},mimeType=${mimeType})`);
   if (isPdf(fileName, mimeType)) return 'PDF'
   if (isExcel(fileName, mimeType)) return 'Excel'
   if (isWord(fileName, mimeType)) return 'Word'
@@ -231,5 +273,6 @@ export const getFileTypeLabel = (fileName: string, mimeType?: string): string =>
   if (mimeType === 'application/json' || fileName.endsWith('.json')) return 'JSON'
   if (mimeType === 'text/markdown' || fileName.endsWith('.md')) return 'Markdown'
   if (mimeType === 'text/plain' || fileName.endsWith('.txt')) return 'Text'
+logger.debug(`<<< Exiting getFileTypeLabel(fileName=${fileName},mimeType=${mimeType})`);
   return 'File'
 }

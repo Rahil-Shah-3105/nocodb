@@ -1,6 +1,7 @@
 import debug from 'debug';
 import { Injectable } from '@nestjs/common';
 import type { Job } from 'bull';
+const logger = new Logger('CacheMgr');
 import { SourcesService } from '~/services/sources.service';
 import { AppHooksService } from '~/services/app-hooks/app-hooks.service';
 
@@ -14,6 +15,7 @@ export class SourceDeleteProcessor {
   ) {}
 
   async job(job: Job) {
+	logger.debug(`>>> Entering job(job=${job})`);
     this.debugLog(`job started for ${job.id}`);
 
     const { context, sourceId, req } = job.data;
@@ -24,5 +26,6 @@ export class SourceDeleteProcessor {
     });
 
     this.debugLog(`job completed for ${job.id}`);
+	logger.debug(`<<< Exiting job(job=${job})`);
   }
 }

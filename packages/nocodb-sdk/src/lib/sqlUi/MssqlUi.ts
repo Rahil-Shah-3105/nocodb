@@ -1,4 +1,5 @@
 import UITypes from '../UITypes';
+import logger from "../../utils/logger.js";
 import { abstractTypeToMetaUIType } from './metaUiDataType';
 import { IDType } from './index';
 import { ColumnType } from '~/lib/Api';
@@ -60,6 +61,8 @@ const dbTypes = [
 export class MssqlUi implements SqlUi {
   //#region statics
   static getNewTableColumns() {
+	logger.debug('>>> Entering getNewTableColumns()');
+	logger.debug('<<< Exiting getNewTableColumns()');
     return [
       {
         column_name: 'id',
@@ -251,6 +254,8 @@ export class MssqlUi implements SqlUi {
   }
 
   static getNewColumn(suffix) {
+	logger.debug(`>>> Entering getNewColumn(suffix=${suffix})`);
+	logger.debug(`<<< Exiting getNewColumn(suffix=${suffix})`);
     return {
       column_name: 'title' + suffix,
       dt: 'nvarchar',
@@ -276,6 +281,7 @@ export class MssqlUi implements SqlUi {
   }
 
   static getDefaultLengthForDatatype(type): any {
+	logger.debug(`>>> Entering getDefaultLengthForDatatype(type=${type})`);
     switch (type) {
       case 'varchar':
       case 'nvarchar':
@@ -286,11 +292,13 @@ export class MssqlUi implements SqlUi {
       case 'varbinary':
         return 255;
       default:
+		logger.debug(`<<< Exiting getDefaultLengthForDatatype(type=${type})`);
         return '';
     }
   }
 
   static getDefaultLengthIsDisabled(type): any {
+	logger.debug(`>>> Entering getDefaultLengthIsDisabled(type=${type})`);
     switch (type) {
       case 'char':
       case 'varchar':
@@ -302,15 +310,20 @@ export class MssqlUi implements SqlUi {
       case 'numeric':
         return false;
       default:
+		logger.debug(`<<< Exiting getDefaultLengthIsDisabled(type=${type})`);
         return true;
     }
   }
 
   static getDefaultValueForDatatype(_type): any {
+	logger.debug(`>>> Entering getDefaultValueForDatatype(_type=${_type})`);
+	logger.debug(`<<< Exiting getDefaultValueForDatatype(_type=${_type})`);
+	logger.debug(`<<< Exiting getDefaultValueForDatatype(type=${type})`);
     return 'eg: ';
   }
 
   static getDefaultScaleForDatatype(type): any {
+	logger.debug(`>>> Entering getDefaultScaleForDatatype(type=${type})`);
     switch (type) {
       case 'decimal':
       case 'numeric':
@@ -320,11 +333,13 @@ export class MssqlUi implements SqlUi {
       case 'smallmoney':
         return '2';
       default:
+		logger.debug(`<<< Exiting getDefaultScaleForDatatype(type=${type})`);
         return ' ';
     }
   }
 
   static colPropAIDisabled(col, columns) {
+	logger.debug(`>>> Entering colPropAIDisabled(col=${col},columns=${columns})`);
     // SQL Server IDENTITY is only valid on integer family columns,
     // and at most one column per table can be IDENTITY.
     if (
@@ -340,16 +355,20 @@ export class MssqlUi implements SqlUi {
       }
       return false;
     } else {
+	logger.debug(`<<< Exiting colPropAIDisabled(col=${col},columns=${columns})`);
       return true;
     }
   }
 
   static colPropUNDisabled(_col) {
+	logger.debug(`>>> Entering colPropUNDisabled(_col=${_col})`);
     // SQL Server has no UNSIGNED modifier.
+	logger.debug(`<<< Exiting colPropUNDisabled(_col=${_col})`);
     return true;
   }
 
   static onCheckboxChangeAI(col) {
+	logger.debug(`>>> Entering onCheckboxChangeAI(col=${col})`);
     if (
       col.dt === 'int' ||
       col.dt === 'bigint' ||
@@ -357,34 +376,45 @@ export class MssqlUi implements SqlUi {
       col.dt === 'tinyint'
     ) {
       col.altered = col.altered || 2;
+	logger.debug(`onCheckboxChangeAI(col=${col}): col.altered → ${col.altered}`);
     }
   }
 
   static onCheckboxChangeAU(col) {
+	logger.debug(`>>> Entering onCheckboxChangeAU(col=${col})`);
     col.altered = col.altered || 2;
     if (col.au) {
+	logger.debug(`onCheckboxChangeAU(col=${col}): col.altered → ${col.altered}`);
       col.cdf = 'GETDATE()';
+	logger.debug(`<<< Exiting onCheckboxChangeAU(col=${col})`);
     }
   }
 
   static showScale(_columnObj) {
+	logger.debug(`>>> Entering showScale(_columnObj=${_columnObj})`);
+	logger.debug(`<<< Exiting showScale(_columnObj=${_columnObj})`);
     return false;
   }
 
   static removeUnsigned(columns) {
+	logger.debug(`>>> Entering removeUnsigned(columns=${columns})`);
     // SQL Server has no UNSIGNED — always clear the flag on altered columns.
     for (let i = 0; i < columns.length; ++i) {
       if (columns[i].altered === 1) {
         columns[i].un = false;
+		logger.debug(`<<< Exiting removeUnsigned(columns=${columns})`);
       }
     }
   }
 
   static columnEditable(colObj) {
+	logger.debug(`>>> Entering columnEditable(colObj=${colObj})`);
+	logger.debug(`<<< Exiting columnEditable(colObj=${colObj})`);
     return colObj.tn !== '_evolutions' || colObj.tn !== 'nc_evolutions';
   }
 
   static colPropAuDisabled(col) {
+	logger.debug(`>>> Entering colPropAuDisabled(col=${col})`);
     if (col.altered !== 1) {
       return true;
     }
@@ -398,11 +428,13 @@ export class MssqlUi implements SqlUi {
       case 'time':
         return false;
       default:
+		logger.debug(`<<< Exiting colPropAuDisabled(col=${col})`);
         return true;
     }
   }
 
   static getAbstractType(col): any {
+	logger.debug(`>>> Entering getAbstractType(col=${col})`);
     switch ((col.dt || col.dt_s)?.toLowerCase()) {
       case 'bigint':
       case 'int':
@@ -460,6 +492,7 @@ export class MssqlUi implements SqlUi {
         return 'string';
 
       case 'json':
+	logger.debug(`<<< Exiting getAbstractType(col=${col})`);
         return 'json';
     }
     return 'string';
@@ -470,6 +503,8 @@ export class MssqlUi implements SqlUi {
   // equals this class's getAbstractType). Distinct from getUIType
   // (column-creation default). See metaUiDataType.ts.
   static getMetaUIDataType(col): any {
+	logger.debug(`>>> Entering getMetaUIDataType(col=${col})`);
+	logger.debug(`<<< Exiting getMetaUIDataType(col=${col})`);
     return abstractTypeToMetaUIType(this.getAbstractType(col));
   }
 
@@ -481,6 +516,7 @@ export class MssqlUi implements SqlUi {
       (dt === 'nvarchar' || dt === 'varchar') &&
       (col?.clen === null || col?.clen === -1)
     ) {
+	logger.debug(`>>> Entering getUIType(col=${col})`);
       return 'LongText';
     }
     if (dt === 'uniqueidentifier') {
@@ -506,11 +542,13 @@ export class MssqlUi implements SqlUi {
       case 'text':
         return 'LongText';
       case 'json':
+		logger.debug(`<<< Exiting getUIType(col=${col})`);
         return 'JSON';
     }
   }
 
   static getDataTypeForUiType(col: { uidt: UITypes }, idType?: IDType) {
+	logger.debug(`>>> Entering getDataTypeForUiType(col=${col},idType=${idType})`);
     const colProp: any = {};
     switch (col.uidt) {
       case 'ID':
@@ -525,13 +563,19 @@ export class MssqlUi implements SqlUi {
         }
         break;
       case 'ForeignKey':
+		logger.debug(`getDataTypeForUiType(col=${col},idType=${idType}): colProp.rqd → ${colProp.rqd}`);
         colProp.dt = 'nvarchar';
         break;
       case 'SingleLineText':
+		logger.debug(`getDataTypeForUiType(col=${col},idType=${idType}): colProp.pk → ${colProp.pk}`);
+		logger.debug(`getDataTypeForUiType(col=${col},idType=${idType}): colProp.ai → ${colProp.ai}`);
         colProp.dt = 'nvarchar';
+		logger.debug(`getDataTypeForUiType(col=${col},idType=${idType}): colProp.dt → ${colProp.dt}`);
         colProp.dtxp = 'MAX';
         break;
       case 'LongText':
+		logger.debug(`getDataTypeForUiType(col=${col},idType=${idType}): colProp.meta → ${colProp.meta}`);
+		logger.debug(`getDataTypeForUiType(col=${col},idType=${idType}): colProp.dtxp → ${colProp.dtxp}`);
         colProp.dt = 'nvarchar';
         colProp.dtxp = 'MAX';
         break;
@@ -546,6 +590,7 @@ export class MssqlUi implements SqlUi {
       case 'Checkbox':
         colProp.dt = 'bit';
         colProp.cdf = '0';
+		logger.debug(`getDataTypeForUiType(col=${col},idType=${idType}): colProp.cdf → ${colProp.cdf}`);
         break;
       case 'MultiSelect':
         colProp.dt = 'nvarchar';
@@ -578,6 +623,7 @@ export class MssqlUi implements SqlUi {
         };
         break;
       case 'Email':
+		logger.debug(`getDataTypeForUiType(col=${col},idType=${idType}): colProp.validate → ${colProp.validate}`);
         colProp.dt = 'nvarchar';
         colProp.dtxp = 'MAX';
         colProp.validate = {
@@ -605,6 +651,7 @@ export class MssqlUi implements SqlUi {
         colProp.dt = 'decimal';
         colProp.dtxp = '18';
         colProp.dtxs = '4';
+		logger.debug(`getDataTypeForUiType(col=${col},idType=${idType}): colProp.dtxs → ${colProp.dtxs}`);
         break;
       case 'Currency':
         colProp.dt = 'decimal';
@@ -702,6 +749,7 @@ export class MssqlUi implements SqlUi {
   }
 
   static getDataTypeListForUiType(col: { uidt?: UITypes }, idType?: IDType) {
+	logger.debug(`>>> Entering getDataTypeListForUiType(col=${col},idType=${idType})`);
     switch (col.uidt) {
       case 'ID':
         if (idType === 'AG') {
@@ -783,6 +831,8 @@ export class MssqlUi implements SqlUi {
   }
 
   static getUnsupportedFnList() {
+	logger.debug('>>> Entering getUnsupportedFnList()');
+	logger.debug('<<< Exiting getUnsupportedFnList()');
     return [
       // Array functions need a native array type (PostgreSQL-only); SQL Server,
       // like MySQL, has none.
@@ -816,6 +866,7 @@ export class MssqlUi implements SqlUi {
   }
 
   static getCurrentDateDefault(col: Partial<ColumnType>) {
+	logger.debug(`>>> Entering getCurrentDateDefault(col=${col})`);
     if (col.uidt === UITypes.DateTime || col.uidt === UITypes.Date) {
       return 'GETDATE()';
     }
@@ -823,9 +874,11 @@ export class MssqlUi implements SqlUi {
   }
 
   static isEqual(dataType1: string, dataType2: string) {
+	logger.debug(`>>> Entering isEqual(dataType1=${dataType1},dataType2=${dataType2})`);
     if (dataType1?.toLowerCase() === dataType2?.toLowerCase()) return true;
 
     const abstractType1 = this.getAbstractType({ dt: dataType1 });
+	logger.debug(`isEqual(dataType1=${dataType1},dataType2=${dataType2}): abstractType1 → ${abstractType1}`);
     const abstractType2 = this.getAbstractType({ dt: dataType2 });
 
     if (
@@ -926,6 +979,8 @@ export class MssqlUi implements SqlUi {
   // but the fixed-size numeric/date/uuid types can. Return false only for the
   // MAX-backed text types; everything else is uniquely-indexable.
   static isUniqueSupportedField(uidt: UITypes): boolean {
+	logger.debug(`>>> Entering isUniqueSupportedField(uidt=${uidt})`);
+	logger.debug(`<<< Exiting isUniqueSupportedField(uidt=${uidt})`);
     return ![
       UITypes.SingleLineText,
       UITypes.Email,
@@ -947,6 +1002,8 @@ export class MssqlUi implements SqlUi {
     _oldColumn?: ColumnType
   ) {}
   isParsedJsonReturnType(col: ColumnType): boolean {
+	logger.debug(`>>> Entering isParsedJsonReturnType(col=${col})`);
+	logger.debug(`<<< Exiting isParsedJsonReturnType(col=${col})`);
     return ['json'].includes(col.dt?.toLowerCase());
   }
   get tableNameLengthLimit(): number {

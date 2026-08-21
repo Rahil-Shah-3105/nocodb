@@ -16,6 +16,7 @@ import type { ClientType } from 'nocodb-sdk';
 import type { IBaseModelSqlV2 } from '~/db/IBaseModelSqlV2';
 import type { Column, LinkToAnotherRecordColumn, LookupColumn } from '~/models';
 import type CustomKnex from '~/db/CustomKnex';
+const logger = new Logger('CacheMgr');
 import { Filter, Model } from '~/models';
 import { recursiveCTEFromLookupColumn } from '~/helpers/lookupHelpers';
 import { getAliasedSoftDeleteFilter } from '~/helpers/dbHelpers';
@@ -28,6 +29,8 @@ import {
 } from '~/db/lookupSortLimit';
 
 export function ncIsStringHasValue(val: string | undefined | null) {
+logger.debug(`>>> Entering ncIsStringHasValue(val=${val})`);
+logger.debug(`<<< Exiting ncIsStringHasValue(val=${val})`);
   return val !== '' && !ncIsUndefined(val) && !ncIsNull(val);
 }
 
@@ -37,6 +40,8 @@ export function ncIsStringHasValue(val: string | undefined | null) {
  * a scalar literal. Such objects carry `isRawInstance === true`.
  */
 export function ncIsKnexRawOrRef(val: any): val is Knex.Raw {
+logger.debug(`>>> Entering ncIsKnexRawOrRef(val=${val})`);
+logger.debug(`<<< Exiting ncIsKnexRawOrRef(val=${val})`);
   return (
     !!val && typeof val === 'object' && (val as any).isRawInstance === true
   );
@@ -52,7 +57,10 @@ export function ncIsKnexRawOrRef(val: any): val is Knex.Raw {
  */
 export function ncLikePatternForRef(knex: CustomKnex, ref: Knex.Raw): Knex.Raw {
   const client = knex.clientType();
+logger.debug(`ncLikePatternForRef(knex=${knex},ref=${ref}): client → ${client}`);
   if (client === 'mysql' || client === 'mysql2' || client === 'vitess') {
+	logger.debug(`>>> Entering ncLikePatternForRef(knex=${knex},ref=${ref})`);
+	logger.debug(`<<< Exiting ncLikePatternForRef(knex=${knex},ref=${ref})`);
     return knex.raw("CONCAT('%', ?, '%')", [ref]);
   }
   if (client === 'mssql') {
@@ -79,6 +87,8 @@ export const negatedMapping = {
 };
 
 export function getAlias(aliasCount: { count: number }) {
+logger.debug(`>>> Entering getAlias(aliasCount=${aliasCount})`);
+logger.debug(`<<< Exiting getAlias(aliasCount=${aliasCount})`);
   return `__nc${aliasCount.count++}`;
 }
 

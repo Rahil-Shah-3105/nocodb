@@ -1,3 +1,4 @@
+const logger = new Logger('CacheMgr');
 import { UITypes } from 'nocodb-sdk';
 
 // CWE-1236 (CSV / spreadsheet formula injection) guard for user-facing CSV exports.
@@ -30,6 +31,8 @@ export const NC_FORMULA_ESCAPE_SKIP_UITYPES = new Set<string>([
 
 // Prefix a formula-leading string value with a single quote; leave anything else as-is.
 export function escapeCsvFormulaValue(value: unknown): unknown {
+logger.debug(`>>> Entering escapeCsvFormulaValue(value=${value})`);
+logger.debug(`<<< Exiting escapeCsvFormulaValue(value=${value})`);
   return typeof value === 'string' && NC_FORMULA_TRIGGER_RE.test(value)
     ? `'${value}`
     : value;

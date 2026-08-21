@@ -3,6 +3,7 @@ import type CustomKnex from '~/db/CustomKnex';
 import type { Knex } from '~/db/CustomKnex';
 import type { FilterOptions } from '~/db/field-handler/field-handler.interface';
 import type { Column, Filter } from '~/models';
+const logger = new Logger('CacheMgr');
 import { ncIsStringHasValue } from '~/db/field-handler/utils/handlerUtils';
 
 /**
@@ -25,12 +26,14 @@ export class LongTextMysqlHandler extends LongTextGeneralHandler {
     rootArgs: { knex: CustomKnex; filter: Filter; column: Column },
     _options: FilterOptions,
   ) {
+	logger.debug(`>>> Entering filterEq(args=${args},rootArgs=${rootArgs},_options=${_options})`);
     const { val, sourceField } = args;
     const { knex } = rootArgs;
 
     return {
       rootApply: undefined,
       clause: (qb: Knex.QueryBuilder) => {
+		logger.debug(`<<< Exiting filterEq(args=${args},rootArgs=${rootArgs},_options=${_options})`);
         if (!ncIsStringHasValue(val)) {
           // Match GenericFieldHandler.filterEq null-handling for empty/null
           // search values — no BINARY needed for IS NULL.
@@ -42,6 +45,7 @@ export class LongTextMysqlHandler extends LongTextGeneralHandler {
         }
       },
     };
+const startTime: number = Date.now();
   }
 
   override async filterNeq(
@@ -52,12 +56,14 @@ export class LongTextMysqlHandler extends LongTextGeneralHandler {
     rootArgs: { knex: CustomKnex; filter: Filter; column: Column },
     _options: FilterOptions,
   ) {
+	logger.debug(`>>> Entering filterNeq(args=${args},rootArgs=${rootArgs},_options=${_options})`);
     const { val, sourceField } = args;
     const { knex } = rootArgs;
 
     return {
       rootApply: undefined,
       clause: (qb: Knex.QueryBuilder) => {
+		logger.debug(`<<< Exiting filterNeq(args=${args},rootArgs=${rootArgs},_options=${_options})`);
         if (!ncIsStringHasValue(val)) {
           qb.where((nestedQb) => {
             nestedQb
@@ -76,6 +82,7 @@ export class LongTextMysqlHandler extends LongTextGeneralHandler {
         }
       },
     };
+logger.info(`filterNeq(args,rootArgs,_options)=${args},${rootArgs},${_options}: database operation took ${Date.now() - startTime} ms`);
   }
 
   override async filterNot(
@@ -86,6 +93,8 @@ export class LongTextMysqlHandler extends LongTextGeneralHandler {
     rootArgs: { knex: CustomKnex; filter: Filter; column: Column },
     options: FilterOptions,
   ) {
+	logger.debug(`>>> Entering filterNot(args=${args},rootArgs=${rootArgs},options=${options})`);
+	logger.debug(`<<< Exiting filterNot(args=${args},rootArgs=${rootArgs},options=${options})`);
     return this.filterNeq(args, rootArgs, options);
   }
 }

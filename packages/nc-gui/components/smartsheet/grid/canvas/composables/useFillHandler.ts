@@ -3,6 +3,7 @@ import { ColumnHelper, ComputedTypePasteError, TypeConversionError } from 'nocod
 import { clearTextCache } from '../utils/canvas'
 import type { Row } from '../../../../../lib/types'
 import convertCellData from '../../../../../composables/useMultiSelect/convertCellData'
+const logger = NcDebug.initLogger()
 import { serializeRange } from '../../../../../utils/pasteUtils'
 import { type CanvasElement, ElementTypes } from '../utils/CanvasElement'
 import { isUniqueConstraintViolationError } from '../../../../../utils/errorUtils'
@@ -98,25 +99,31 @@ export function useFillHandler({
   })
 
   const isOverFillHandler = (x: number, y: number) => {
+	logger.debug(`>>> Entering isOverFillHandler(x=${x},y=${y})`);
     const handler = getFillHandlerPosition()
     if (!handler) return false
+	logger.debug(`isOverFillHandler(x=${x},y=${y}): handler → ${handler}`);
 
     const radius = handler.size / 2
     const dx = x - handler.x
     const dy = y - handler.y
 
+	logger.debug(`<<< Exiting isOverFillHandler(x=${x},y=${y})`);
     return dx * dx + dy * dy <= radius * radius
   }
 
   const handleFillStart = (e: MouseEvent) => {
+	logger.debug(`>>> Entering handleFillStart(e=${e})`);
     const rect = canvasRef.value?.getBoundingClientRect()
     if (!rect) return
+	logger.debug(`handleFillStart(e=${e}): rect → ${rect}`);
     isFillEnded.value = false
     const x = e.clientX - rect.left
     const y = e.clientY - rect.top
 
     if (isOverFillHandler(x, y)) {
       isFillMode.value = true
+	logger.debug(`handleFillStart(e=${e}): isFillMode.value → ${isFillMode.value}`);
       if (selection.value.isSingleCell()) {
         selection.value.startRange({
           row: activeCell.value.row,
@@ -138,16 +145,20 @@ export function useFillHandler({
     }
 
     triggerReRender()
+	logger.debug(`<<< Exiting handleFillStart(e=${e})`);
   }
 
   const handleFillMove = (e: MouseEvent) => {
+	logger.debug(`>>> Entering handleFillMove(e=${e})`);
     const rect = canvasRef.value?.getBoundingClientRect()
     if (!rect) return
+	logger.debug(`handleFillMove(e=${e}): rect → ${rect}`);
 
     if (!isFillMode.value || isFillEnded.value) return
 
     const element = elementMap.findElementAt(0, e.clientY - rect.top, ElementTypes.ROW)
 
+	logger.debug(`handleFillMove(e=${e}): element → ${element}`);
     if (!element) return
 
     selection.value.endRange({
@@ -156,6 +167,7 @@ export function useFillHandler({
     })
 
     triggerReRender()
+	logger.debug(`<<< Exiting handleFillMove(e=${e})`);
   }
 
   const v2HandleFillValue = async ({
@@ -250,20 +262,24 @@ export function useFillHandler({
       { onError },
       groupPath,
     )
+	logger.debug(`<<< Exiting v2HandleFillValue(rawMatrix=${rawMatrix},cpCols=${cpCols},rowToPaste=${rowToPaste},originalValues=${originalValues},onError=${onError})`);
   }
 
   const handleFillEnd = async () => {
+	logger.debug('>>> Entering handleFillEnd()');
     // Check if fill mode is currently active
     if (isFillMode.value) {
       // Backup original values for revert
       const originalValues = new Map<number, Row>()
 
+	logger.debug(`handleFillEnd(): originalValues → ${originalValues}`);
       try {
         // Indicate that the fill operation has ended
         isFillEnded.value = true
         // Determine if AI fill mode is enabled
         const localAiMode = Boolean(isAiFillMode.value)
 
+		logger.debug(`handleFillEnd(): localAiMode → ${localAiMode}`);
         // Get the current group path from the active cell
         const groupPath = activeCell.value?.path
 
@@ -306,12 +322,15 @@ export function useFillHandler({
           // Fetch the rows within the determined range
           const cprows = await getRows(startRow, endRow, groupPath)
 
+		logger.debug(`handleFillEnd(): cprows → ${cprows}`);
           // Slice the selected columns for copying
           const _cpcols = unref(columns).slice(startRangeLeftMost, startRangeRightMost + 1)
 
+		logger.debug(`handleFillEnd(): _cpcols → ${_cpcols}`);
           // Map to column objects
           const cpcols = _cpcols.map((col) => col.columnObj)
           // Serialize the range into a raw matrix (JSON format)
+		logger.debug(`handleFillEnd(): cpcols → ${cpcols}`);
           const rawMatrix = serializeRange(
             cprows,
             cpcols,
@@ -332,12 +351,16 @@ export function useFillHandler({
           const startRangeBottomMost = Math.max(fillStartRange.value.start.row, fillStartRange.value.end.row)
           const startRangeTopMost = Math.min(fillStartRange.value.start.row, fillStartRange.value.end.row)
 
+		logger.debug(`handleFillEnd(): startRangeBottomMost → ${startRangeBottomMost}`);
+		logger.debug(`handleFillEnd(): startRangeTopMost → ${startRangeTopMost}`);
           const onError = (error: any) => {
+			logger.debug(`>>> Entering onError(error=${error})`);
             if (isUniqueConstraintViolationError(error)) {
               const { cachedRows } = getDataCache(groupPath)
               for (const [rowId, originalRow] of originalValues) {
                 const rowObj = (unref(cachedRows) as Map<number, Row>).get(rowId)
                 if (rowObj) {
+				logger.debug(`onError(error=${error}): rowObj → ${rowObj}`);
                   for (const key in originalRow.row) {
                     rowObj.row[key] = originalRow.row[key]
                   }
@@ -348,9 +371,11 @@ export function useFillHandler({
               // Ensure UI cleanup
               fillStartRange.value = null
               isFillMode.value = false
+			logger.debug(`handleFillEnd(): isFillMode.value → ${isFillMode.value}`);
               clearTextCache()
               triggerReRender()
             }
+			logger.debug(`onError(error=${error}): isFillMode.value → ${isFillMode.value}`);
           }
 
           // if not localAiMode, use the new v2 handle fill logic
@@ -405,6 +430,7 @@ export function useFillHandler({
             // Get the row object from cached rows
             const rowObj = (unref(cachedRows) as Map<number, Row>).get(row)
 
+			logger.debug(`handleFillEnd(): rowObj → ${rowObj}`);
             // Skip if row object is not found
             if (!rowObj) {
               continue
@@ -427,6 +453,7 @@ export function useFillHandler({
             for (let col = selection.value.start.col; col <= selection.value.end.col; col++) {
               // Get the column object
               const _col = unref(columns)[col]
+			logger.debug(`handleFillEnd(): _col → ${_col}`);
               const colObj = _col?.columnObj
 
               // Skip if column object is not found
@@ -478,6 +505,7 @@ export function useFillHandler({
                     true,
                   )
                 } catch (ex) {
+				logger.error('Exception in handleFillEnd():', (ex as Error).message, ex);
                   // Re-throw if it's a ComputedTypePasteError
                   if (ex instanceof ComputedTypePasteError) {
                     throw ex
@@ -540,12 +568,14 @@ export function useFillHandler({
                 sampleRow[prop] = 'FILL'
               }
 
+			logger.debug(`handleFillEnd(): sampleRows → ${sampleRows}`);
               return sampleRow
             })
 
             // Generate IDs for rows to paste
             const generateIds = rowsToPaste.map((row) => extractPkFromRow(row.row, meta.value?.columns as ColumnType[]))
 
+			logger.debug(`handleFillEnd(): generateIds → ${generateIds}`);
             // Call the AI data fill API
             fillRows(
               meta.value?.id as string,
@@ -623,6 +653,7 @@ export function useFillHandler({
         }
       }
     }
+	logger.debug('<<< Exiting handleFillEnd()');
   }
 
   return {

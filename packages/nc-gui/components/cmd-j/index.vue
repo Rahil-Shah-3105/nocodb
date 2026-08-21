@@ -32,17 +32,21 @@ const typesenseClient = new Client({
 const { search, query } = useTypesenseSearch(typesenseClient, 'noco-docs-v2')
 
 const hide = () => {
+console.debug('>>> Entering hide()');
   vOpen.value = false
   search.value = ''
   selectedIndex.value = 0
 }
 
 const navigateToResult = (result: SortedResult) => {
+console.debug(`>>> Entering navigateToResult(result=${result})`);
   window.open(`https://nocodb.com${result.url}`, '_blank')
   hide()
+console.debug(`<<< Exiting navigateToResult(result=${result})`);
 }
 
 const handleKeyDown = (e: KeyboardEvent) => {
+console.debug(`>>> Entering handleKeyDown(e=${e})`);
   if (!vOpen.value || !query.data?.value?.length) return
 
   switch (e.key) {
@@ -67,6 +71,7 @@ const handleKeyDown = (e: KeyboardEvent) => {
     block: 'center',
     inline: 'nearest',
   })
+console.debug(`<<< Exiting handleKeyDown(e=${e})`);
 }
 
 onClickOutside(modalEl, () => {

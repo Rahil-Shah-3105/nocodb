@@ -2,6 +2,7 @@ import { NcErrorType } from 'nocodb-sdk';
 import { DBError } from './utils';
 import type { Logger } from '@nestjs/common';
 import type { DBErrorExtractResult, IClientDbErrorExtractor } from './utils';
+const logger = new Logger('CacheMgr');
 
 export class SqliteDBErrorExtractor implements IClientDbErrorExtractor {
   constructor(
@@ -17,8 +18,10 @@ export class SqliteDBErrorExtractor implements IClientDbErrorExtractor {
     let _extra: Record<string, any>;
     let _type: DBError;
     let httpStatus = 422;
+	logger.debug(`extract(error=${error}): httpStatus → ${httpStatus}`);
 
     // todo: handle not null constraint error for all databases
+	logger.debug(`>>> Entering extract(error=${error})`);
     switch (error.code) {
       // sqlite errors
       case 'SQLITE_BUSY':
@@ -36,6 +39,7 @@ export class SqliteDBErrorExtractor implements IClientDbErrorExtractor {
           };
           // Set type if it's a unique constraint violation
           if (/UNIQUE/i.test(error.message)) {
+			logger.debug(`extract(error=${error}): constraint → ${constraint}`);
             _type = DBError.UNIQUE_CONSTRAINT_VIOLATION;
           }
         }
@@ -73,6 +77,7 @@ export class SqliteDBErrorExtractor implements IClientDbErrorExtractor {
             /SQLITE_ERROR: constraint failed: (\w+)/,
           );
 
+		logger.debug(`extract(error=${error}): noSuchTableMatch → ${noSuchTableMatch}`);
           if (noSuchTableMatch && noSuchTableMatch[1]) {
             message = `The table '${noSuchTableMatch[1]}' does not exist.`;
             _type = DBError.TABLE_NOT_EXIST;
@@ -109,6 +114,7 @@ export class SqliteDBErrorExtractor implements IClientDbErrorExtractor {
             };
           } else {
             const match = error.message.match(/SQLITE_ERROR:\s*(\w+)/);
+			logger.debug(`extract(error=${error}): match → ${match}`);
             if (match && match[1]) {
               message = match[1];
             }
@@ -133,6 +139,8 @@ export class SqliteDBErrorExtractor implements IClientDbErrorExtractor {
         );
         message = `An error occurred when querying sqlite database.`;
         httpStatus = 500;
+		logger.debug(`extract(error=${error}): message → ${message}`);
+	logger.debug(`<<< Exiting extract(error=${error})`);
         return;
     }
 

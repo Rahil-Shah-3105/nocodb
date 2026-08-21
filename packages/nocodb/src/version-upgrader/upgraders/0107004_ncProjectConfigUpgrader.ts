@@ -1,5 +1,6 @@
 import CryptoJS from 'crypto-js';
 import type { NcUpgraderCtx } from '~/version-upgrader/NcUpgrader';
+const logger = new Logger('CacheMgr');
 import { Source } from '~/models';
 import { MetaTable } from '~/utils/globals';
 
@@ -10,10 +11,12 @@ const TEMP_KEY = 'temporary-key';
 // So we need to update the base base config with the new secret key.
 // Get all the base sources and update the base config with the new secret key.
 export default async function ({ ncMeta }: NcUpgraderCtx) {
+logger.debug(`>>> Entering function(ncMeta=${ncMeta})`);
   const actions = [];
 
   // Get all the base sources
   const sources = await ncMeta.knexConnection(MetaTable.SOURCES);
+logger.debug(`function(ncMeta=${ncMeta}): sources → ${sources}`);
 
   // Update the base config with the new secret key if we could decrypt the base config with the fallback secret key
   for (const source of sources) {
@@ -47,8 +50,10 @@ export default async function ({ ncMeta }: NcUpgraderCtx) {
         ),
       );
     } catch (e) {
+	logger.error(`Exception in function(ncMeta=${ncMeta}): ${(e as Error).message}`, e);
       // ignore the error
     }
   }
   await Promise.all(actions);
+logger.debug(`<<< Exiting function(ncMeta=${ncMeta})`);
 }

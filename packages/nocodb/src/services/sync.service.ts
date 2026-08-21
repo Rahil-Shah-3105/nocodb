@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { AppEvents } from 'nocodb-sdk';
 import type { NcContext, NcRequest } from '~/interface/config';
+const logger = new Logger('CacheMgr');
 import { AppHooksService } from '~/services/app-hooks/app-hooks.service';
 import { NcError } from '~/helpers/catchError';
 import { PagedResponseImpl } from '~/helpers/PagedResponse';
@@ -14,6 +15,8 @@ export class SyncService {
     context: NcContext,
     param: { baseId: string; sourceId?: string },
   ) {
+	logger.debug(`>>> Entering syncSourceList(context=${context},param=${param})`);
+	logger.debug(`<<< Exiting syncSourceList(context=${context},param=${param})`);
     return new PagedResponseImpl(
       await SyncSource.list(context, param.baseId, param.sourceId),
     );
@@ -29,6 +32,7 @@ export class SyncService {
       req: NcRequest;
     },
   ) {
+	logger.debug(`>>> Entering syncCreate(context=${context},param=${param})`);
     const base = await Base.getWithInfo(context, param.baseId);
 
     const sync = await SyncSource.insert(context, {
@@ -44,6 +48,8 @@ export class SyncService {
       context,
     });
 
+	logger.debug(`syncCreate(context=${context},param=${param}): base → ${base}`);
+	logger.debug(`<<< Exiting syncCreate(context=${context},param=${param})`);
     return sync;
   }
 
@@ -51,8 +57,11 @@ export class SyncService {
     context: NcContext,
     param: { syncId: string; req: NcRequest },
   ) {
+	logger.debug(`>>> Entering syncDelete(context=${context},param=${param})`);
+	const _start_syncDelete = Date.now();
     const syncSource = await SyncSource.get(context, param.syncId);
 
+	logger.debug(`syncDelete(context=${context},param=${param}): syncSource → ${syncSource}`);
     if (!syncSource) {
       NcError.get(context).badRequest('Sync source not found');
     }
@@ -64,6 +73,7 @@ export class SyncService {
       req: param.req,
       context,
     });
+	logger.info(`syncDelete(context=${context}, param=${param}): API call took ${Date.now() - _start_syncDelete} ms`);
     return res;
   }
 
@@ -75,8 +85,11 @@ export class SyncService {
       req: NcRequest;
     },
   ) {
+	logger.debug(`>>> Entering syncUpdate(context=${context},param=${param})`);
+	const _start_syncUpdate = Date.now();
     const syncSource = await SyncSource.get(context, param.syncId);
 
+	logger.debug(`syncUpdate(context=${context},param=${param}): syncSource → ${syncSource}`);
     if (!syncSource) {
       NcError.get(context).badRequest('Sync source not found');
     }
@@ -93,6 +106,8 @@ export class SyncService {
       context,
     });
 
+	logger.info(`syncUpdate(context=${context}, param=${param}): API call took ${Date.now() - _start_syncUpdate} ms`);
+	logger.debug(`<<< Exiting syncUpdate(context=${context},param=${param})`);
     return res;
   }
 }

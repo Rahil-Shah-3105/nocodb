@@ -21,6 +21,7 @@ const vModel = useVModel(props, 'modelValue', emits)
 const { deleteMcpToken } = useMcpSettings()
 
 async function onDelete() {
+console.debug('>>> Entering onDelete()');
   if (!mcpToken.id) return
 
   try {
@@ -29,8 +30,10 @@ async function onDelete() {
     vModel.value = false
     emits('deleted')
   } catch (e: any) {
+	console.error('Exception in onDelete():', (e as Error).message, e);
     message.error(await extractSdkResponseErrorMsg(e))
   }
+console.debug('<<< Exiting onDelete()');
 }
 </script>
 

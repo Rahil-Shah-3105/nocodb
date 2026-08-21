@@ -14,6 +14,7 @@ import { sanitize } from '~/helpers/sqlSanitize';
 import conditionV2 from '~/db/conditionV2';
 import generateLookupSelectQuery from '~/db/generateLookupSelectQuery';
 import genRollupSelectv2 from '~/db/genRollupSelectv2';
+const logger = new Logger('CacheMgr');
 import { NcError } from '~/helpers/catchError';
 import {
   applyPaginate,
@@ -59,6 +60,7 @@ const sqlNullIfBlank = ({
   columnName: string | Knex.QueryBuilder | Knex.Raw;
   isStringType?: boolean;
 }) => {
+logger.debug(`>>> Entering sqlNullIfBlank(baseModel=${baseModel},columnName=${columnName},isStringType=${isStringType})`);
   if (baseModel.isPg && !isStringType) {
     return baseModel.dbDriver.raw(
       `CASE
@@ -86,6 +88,7 @@ const sqlNullIfBlank = ({
     // is typed CHAR, which is incompatible with e.g. a NUMBER column
     // (ORA-00932). Select the raw column verbatim instead; this mirrors the
     // SingleSelect group-by branch in BaseModelSqlv2.ts.
+logger.debug(`<<< Exiting sqlNullIfBlank(baseModel=${baseModel},columnName=${columnName},isStringType=${isStringType})`);
     return baseModel.dbDriver.raw(`??`, [columnName]);
   }
 
@@ -93,6 +96,7 @@ const sqlNullIfBlank = ({
 };
 
 export const groupBy = (baseModel: IBaseModelSqlV2, logger: Logger) => {
+logger.debug('>>> Entering groupBy()');
   // pg ranks NaN above every number, so ordering group keys by the raw value
   // puts the NaN group last while the rows inside it sort NaN first (see
   // FormulaGeneralHandler.applySort). Rank NaN below -Infinity here too, or the
@@ -118,6 +122,7 @@ export const groupBy = (baseModel: IBaseModelSqlV2, logger: Logger) => {
       direction,
       nulls,
     );
+	logger.debug(`<<< Exiting applyIeeeNanRank(qb=${qb},column=${column},direction=${direction},nulls=${nulls})`);
   };
 
   // Wrap a subquery as a derived table with an alias, deferring the dialect's
@@ -133,6 +138,7 @@ export const groupBy = (baseModel: IBaseModelSqlV2, logger: Logger) => {
       alias,
     );
 
+const _start_aliasDerivedTable = Date.now();
   const list = async (args: {
     where?: string;
     column_name: string;
@@ -145,8 +151,11 @@ export const groupBy = (baseModel: IBaseModelSqlV2, logger: Logger) => {
     minCount?: number; // Minimum count for groups (e.g., 2 to get only duplicates)
   }) => {
     const { where, ...rest } = baseModel._getListArgs(args as any);
+	logger.debug(`>>> Entering list(args=${args})`);
 
     args.column_name = args.column_name || '';
+	const _startApi_groupBy = Date.now();
+	logger.info(`groupBy(): API call took ${Date.now() - _startApi_groupBy} ms`);
 
     // minCount comes from the query string as text; coerce to a number so the
     // HAVING `COUNT(..) >= ?` bind isn't bound as text. SQLite compares
@@ -154,10 +163,13 @@ export const groupBy = (baseModel: IBaseModelSqlV2, logger: Logger) => {
     // (0 groups); pg/mysql/oracle coerce the param, sqlite does not.
     if (args.minCount !== undefined) {
       args.minCount = Number(args.minCount);
+	logger.debug(`groupBy(): args.column_name → ${args.column_name}`);
     }
     const subGroupColumnName = args.subGroupColumnName;
 
+	logger.debug(`list(args=${args}): args.column_name → ${args.column_name}`);
     const columns = await baseModel.model.getColumns(baseModel.context);
+	logger.debug(`list(args=${args}): columns → ${columns}`);
     const groupByColumns: Record<string, Column> = {};
 
     const selectors = [];
@@ -167,8 +179,10 @@ export const groupBy = (baseModel: IBaseModelSqlV2, logger: Logger) => {
       (c) =>
         c.title === subGroupColumnName || c.column_name === subGroupColumnName,
     );
+	logger.debug(`list(args=${args}): getAlias → ${getAlias}`);
 
     const processColumn = async (col: string, isSubGroup: boolean = false) => {
+	logger.debug('>>> Entering processColumn()');
       let column = columns.find(
         (c) => c.column_name === col || c.title === col,
       );
@@ -193,6 +207,7 @@ export const groupBy = (baseModel: IBaseModelSqlV2, logger: Logger) => {
       }
 
       const alias = getAs(column);
+	logger.debug(`processColumn(): alias → ${alias}`);
       if (!isSubGroup) {
         groupByColumns[alias] = column;
         groupBySelectors.push(alias);
@@ -314,7 +329,9 @@ export const groupBy = (baseModel: IBaseModelSqlV2, logger: Logger) => {
             // older versions need a CONVERT round-trip (style 120
             // -> 'yyyy-mm-dd hh:mi:ss'; VARCHAR(16) keeps 'yyyy-mm-dd hh:mi').
             const dbVersion = (await baseModel.getSource())?.meta?.dbVersion;
+			logger.debug(`processColumn(): dbVersion → ${dbVersion}`);
             const major = parseInt(`${dbVersion ?? ''}`.split('.')[0], 10) || 0;
+			logger.debug(`processColumn(): major → ${major}`);
             const truncSql =
               major >= 16
                 ? `DATETRUNC(MINUTE, ??)`
@@ -402,7 +419,9 @@ export const groupBy = (baseModel: IBaseModelSqlV2, logger: Logger) => {
           }
           break;
         }
+		logger.debug(`processColumn(): columnQuery → ${columnQuery}`);
       }
+	logger.debug('<<< Exiting processColumn()');
       return columnQuery.toQuery(); // Always return the raw query for subgroup
     };
 
@@ -411,6 +430,7 @@ export const groupBy = (baseModel: IBaseModelSqlV2, logger: Logger) => {
     );
 
     const qb = baseModel.dbDriver(baseModel.tnPath);
+	logger.debug(`list(args=${args}): qb → ${qb}`);
 
     // get aggregated count of each group
     // mssql and oracle skip the inner COUNT — they can't push COUNT(*) into a
@@ -471,6 +491,7 @@ export const groupBy = (baseModel: IBaseModelSqlV2, logger: Logger) => {
         qb.select(
           baseModel.dbDriver.raw(`${innerExpr} as ??`, ['__sub_group_count__']),
         );
+		const _start_list = Date.now();
       }
     }
 
@@ -765,10 +786,12 @@ export const groupBy = (baseModel: IBaseModelSqlV2, logger: Logger) => {
     filterArr?: Filter[];
     minCount?: number; // Minimum count for groups (e.g., 2 to get only duplicates)
   }) => {
+	logger.debug(`>>> Entering count(args=${args})`);
     const { where } = baseModel._getListArgs(args as any);
 
     args.column_name = args.column_name || '';
 
+	logger.debug(`count(args=${args}): args.column_name → ${args.column_name}`);
     // minCount comes from the query string as text; coerce to a number so the
     // HAVING `COUNT(..) >= ?` bind isn't bound as text. SQLite compares
     // INTEGER < TEXT by storage class, so `COUNT(..) >= '2'` is always false
@@ -780,8 +803,10 @@ export const groupBy = (baseModel: IBaseModelSqlV2, logger: Logger) => {
     const selectors = [];
     const groupBySelectors = [];
     const getAlias = getAliasGenerator('__nc_gb');
+	logger.debug(`count(args=${args}): getAlias → ${getAlias}`);
 
     const columns = await baseModel.model.getColumns(baseModel.context);
+	logger.debug(`count(args=${args}): columns → ${columns}`);
 
     // todo: refactor and avoid duplicate code
     await Promise.all(
@@ -1041,6 +1066,7 @@ export const groupBy = (baseModel: IBaseModelSqlV2, logger: Logger) => {
 
     // Build the group-by query
     const qb = baseModel.dbDriver(baseModel.tnPath);
+	logger.debug(`count(args=${args}): qb → ${qb}`);
     // mssql and oracle count via nested derived tables — the inner projection
     // here does NOT add a COUNT aggregate (would conflict with the outer
     // grouping that happens in the derived table).
@@ -1089,6 +1115,7 @@ export const groupBy = (baseModel: IBaseModelSqlV2, logger: Logger) => {
 
     // Exclude soft-deleted records
     const softDeleteFilterCount = await baseModel.getSoftDeleteFilter();
+	logger.debug(`count(args=${args}): softDeleteFilterCount → ${softDeleteFilterCount}`);
     if (softDeleteFilterCount) {
       qb.where(softDeleteFilterCount);
     }
@@ -1121,6 +1148,7 @@ export const groupBy = (baseModel: IBaseModelSqlV2, logger: Logger) => {
       // (ORA-22818, lookup/rollup keys). The optimizer merges the inline
       // projection, so the plan matches a direct GROUP BY.
       const aliasRefs = groupBySelectors.map(() => '??').join(', ');
+	logger.debug(`count(args=${args}): aliasRefs → ${aliasRefs}`);
       const inner = baseModel.dbDriver
         .select(
           groupBySelectors.length

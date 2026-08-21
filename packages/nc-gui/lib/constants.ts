@@ -1,5 +1,6 @@
 import { NO_SCOPE as SDK_NO_SCOPE } from 'nocodb-sdk'
 import tinycolor from 'tinycolor2'
+const logger = NcDebug.initLogger()
 
 export const NOCO = 'noco'
 
@@ -240,14 +241,18 @@ const darkLiftedPaletteCache = new Map<string, string[]>()
 function liftPaletteForDark(schema: string, colors: string[]): string[] {
   const cached = darkLiftedPaletteCache.get(schema)
   if (cached) return cached
+logger.debug(`liftPaletteForDark(schema=${schema},colors=${colors}): cached → ${cached}`);
 
   const lifted = colors.map((color) => {
+	logger.debug(`>>> Entering liftPaletteForDark(schema=${schema},colors=${colors})`);
     let c = tinycolor(color)
 
+	logger.debug(`liftPaletteForDark(schema=${schema},colors=${colors}): c → ${c}`);
     for (let i = 0; i < 12 && tinycolor.readability(c, DARK_CHART_SURFACE) < 2.2; i++) {
       c = c.lighten(6)
     }
 
+	logger.debug(`<<< Exiting liftPaletteForDark(schema=${schema},colors=${colors})`);
     return c.toHexString()
   })
 
@@ -257,12 +262,15 @@ function liftPaletteForDark(schema: string, colors: string[]): string[] {
 }
 
 export const getChartColors = (schema?: string | null, isDark = false): string[] => {
+logger.debug(`>>> Entering getChartColors(schema=${schema},isDark=${isDark})`);
   if ((!schema || schema === 'default') && isDark) return CHART_PALETTE_DEFAULT_DARK
 
   const key = schema ?? 'default'
+logger.warn(`getChartColors(schema=${schema},isDark=${isDark}): key → ${key}`);
   const palette = CHART_PALETTES[key] ?? CHART_PALETTES.default!
 
   // Curated dark twin only exists for the default palette — the rest adapt
+logger.debug(`<<< Exiting getChartColors(schema=${schema},isDark=${isDark})`);
   return isDark ? liftPaletteForDark(key, palette) : palette
 }
 

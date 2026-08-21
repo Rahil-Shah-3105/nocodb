@@ -86,14 +86,17 @@ const { open } = useExpandedFormDetached()
  * On save, the updated blueprint replaces the original in the parent's ltarState.
  */
 function openBlueprintEditor() {
+console.debug('>>> Entering openBlueprintEditor()');
   if (isClickDisabled.value) return
 
   const { _isBlueprint, _ltarState, ...blueprintData } = item.value
   const nestedLtarState = _ltarState && Object.keys(_ltarState).length ? _ltarState : undefined
 
+console.debug(`openBlueprintEditor(): nestedLtarState → ${nestedLtarState}`);
   // Build breadcrumb trail: append current (parent) table name
   const breadcrumbs = [...parentBreadcrumbs.value, parentTableMeta.value?.title || '']
 
+console.debug(`openBlueprintEditor(): breadcrumbs → ${breadcrumbs}`);
   open({
     isOpen: true,
     row: { row: { ...blueprintData }, oldRow: {}, rowMeta: { new: true, ltarState: nestedLtarState } },
@@ -124,9 +127,11 @@ function openBlueprintEditor() {
       }
     },
   })
+console.debug('<<< Exiting openBlueprintEditor()');
 }
 
 function openExpandedForm() {
+console.debug('>>> Entering openExpandedForm()');
   if (isClickDisabled.value) return
 
   // Blueprint records open in blueprint editor instead
@@ -147,6 +152,7 @@ function openExpandedForm() {
 
   const rowId = extractPkFromRow(item.value, relatedTableMeta.value.columns as ColumnType[])
 
+console.debug(`openExpandedForm(): rowId → ${rowId}`);
   if (!rowId) return
 
   open({
@@ -162,6 +168,7 @@ function openExpandedForm() {
   })
 
   function onCreatedRecord() {
+	console.debug('>>> Entering onCreatedRecord()');
     reloadTrigger?.trigger({
       shouldShowLoading: false,
     })
@@ -172,7 +179,9 @@ function openExpandedForm() {
       relatedTableMetaId: relatedTableMeta.value.id,
       rowId: rowId!,
     })
+	console.debug('<<< Exiting onCreatedRecord()');
   }
+console.debug('<<< Exiting openExpandedForm()');
 }
 </script>
 

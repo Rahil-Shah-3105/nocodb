@@ -1,6 +1,8 @@
 import type MarkdownIt from 'markdown-it'
+const logger = NcDebug.initLogger()
 
 function mdStrikeExt(md: MarkdownIt) {
+logger.debug(`>>> Entering mdStrikeExt(md=${md})`);
   md.inline.ruler.before('emphasis', 'strikethrough', (state, silent) => {
     const max = state.posMax
     const start = state.pos
@@ -16,6 +18,7 @@ function mdStrikeExt(md: MarkdownIt) {
     }
 
     state.pos = start + 1
+	logger.debug(`mdStrikeExt(md=${md}): state.pos → ${state.pos}`);
     let found = false
 
     while (state.pos < max) {
@@ -42,11 +45,13 @@ function mdStrikeExt(md: MarkdownIt) {
 
     // found!
     state.posMax = state.pos
+	logger.debug(`mdStrikeExt(md=${md}): state.posMax → ${state.posMax}`);
     state.pos = start + 1
 
     // Earlier we checked !silent, but this implementation does not need it
     const token_so = state.push('ss_open', 's', 1)
     token_so.markup = '~'
+	logger.debug(`mdStrikeExt(md=${md}): token_so.markup → ${token_so.markup}`);
 
     const token_t = state.push('text', '', 0)
     token_t.content = content.replace(/\\([ \\!"#$%&'()*+,./:;<=>?@[\]^_`{|}~-])/g, '$1')
@@ -70,3 +75,4 @@ function mdStrikeExt(md: MarkdownIt) {
 }
 
 export { mdStrikeExt }
+logger.debug(`>>> Entering function(_tokens=<redacted>,_idx=${_idx})`);

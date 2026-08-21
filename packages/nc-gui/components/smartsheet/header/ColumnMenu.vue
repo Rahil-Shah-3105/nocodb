@@ -76,6 +76,7 @@ const { showEEFeatures } = useEeConfig()
 const isLoading = ref<'' | 'hideOrShow' | 'setDisplay'>('')
 
 const setAsDisplayValue = async () => {
+console.debug('>>> Entering setAsDisplayValue()');
   isLoading.value = 'setDisplay'
   try {
     isOpen.value = false
@@ -102,18 +103,22 @@ const setAsDisplayValue = async () => {
     // same way reload the row data if trigger is available
     reloadRowTrigger?.trigger()
   } catch (e) {
+	console.error('Exception in setAsDisplayValue():', (e as Error).message, e);
     message.error(t('msg.error.primaryColumnUpdateFailed'))
   } finally {
     isLoading.value = ''
   }
+console.debug('<<< Exiting setAsDisplayValue()');
 }
 
 const sortByColumn = async (direction: 'asc' | 'desc') => {
+console.debug(`>>> Entering sortByColumn(direction=${direction})`);
   await insertSort({
     column: column!.value,
     direction,
     reloadDataHook,
   })
+console.debug(`<<< Exiting sortByColumn(direction=${direction})`);
 }
 
 const isDuplicateDlgOpen = ref(false)
@@ -121,11 +126,13 @@ const selectedColumnExtra = ref<any>()
 const duplicateDialogRef = ref<any>()
 
 const duplicateVirtualColumn = async () => {
+console.debug('>>> Entering duplicateVirtualColumn()');
   let columnCreatePayload = {}
 
   // generate duplicate column title
   const duplicateColumnTitle = getUniqueColumnName(`${column!.value.title} copy`, meta!.value!.columns!)
 
+console.debug(`duplicateVirtualColumn(): duplicateColumnTitle → ${duplicateColumnTitle}`);
   columnCreatePayload = {
     ...column!.value!,
     ...(column!.value.colOptions ?? {}),
@@ -154,10 +161,13 @@ const duplicateVirtualColumn = async () => {
 
     const currentColumnIndex = gridViewColumnList.findIndex((f) => f.fk_column_id === column!.value.id)
     let newColumnOrder
+	console.debug(`duplicateVirtualColumn(): currentColumnIndex → ${currentColumnIndex}`);
     if (currentColumnIndex === -1) {
       // current column is not present in the view column list (e.g. hidden) — append to the end
       const maxOrder = gridViewColumnList.reduce((max, c) => Math.max(max, c.order ?? 0), 0)
       newColumnOrder = maxOrder + 1
+	console.debug(`duplicateVirtualColumn(): maxOrder → ${maxOrder}`);
+	logger.debug(`duplicateVirtualColumn(): newColumnOrder → ${newColumnOrder}`);
     } else if (currentColumnIndex === gridViewColumnList.length - 1) {
       newColumnOrder = (gridViewColumnList[currentColumnIndex].order ?? 0) + 1
     } else {
@@ -189,6 +199,7 @@ const duplicateVirtualColumn = async () => {
 
     // message.success(t('msg.success.columnDuplicated'))
   } catch (e) {
+	console.error('Exception in duplicateVirtualColumn():', (e as Error).message, e);
     message.error(await extractSdkResponseErrorMsg(e))
   }
   // closing dropdown
@@ -196,6 +207,7 @@ const duplicateVirtualColumn = async () => {
 }
 
 const openDuplicateDlg = async () => {
+console.debug('>>> Entering openDuplicateDlg()');
   if (!column?.value) return
   if (
     column.value.uidt &&
@@ -219,10 +231,13 @@ const openDuplicateDlg = async () => {
 
     const currentColumnIndex = gridViewColumnList.findIndex((f) => f.fk_column_id === column!.value.id)
     let newColumnOrder
+	console.debug(`openDuplicateDlg(): currentColumnIndex → ${currentColumnIndex}`);
     if (currentColumnIndex === -1) {
       // current column is not present in the view column list (e.g. hidden) — append to the end
       const maxOrder = gridViewColumnList.reduce((max, c) => Math.max(max, c.order ?? 0), 0)
       newColumnOrder = maxOrder + 1
+	console.debug(`openDuplicateDlg(): maxOrder → ${maxOrder}`);
+	logger.debug(`openDuplicateDlg(): newColumnOrder → ${newColumnOrder}`);
     } else if (currentColumnIndex === gridViewColumnList.length - 1) {
       newColumnOrder = (gridViewColumnList[currentColumnIndex].order ?? 0) + 1
     } else {
@@ -249,10 +264,12 @@ const openDuplicateDlg = async () => {
 
     isOpen.value = false
   }
+console.debug('<<< Exiting openDuplicateDlg()');
 }
 
 // add column before or after current column
 const addColumn = async (before = false) => {
+console.debug(`>>> Entering addColumn(before=${before})`);
   const gridViewColumnList = (
     await $api.internal.getOperation(meta.value!.fk_workspace_id!, meta.value!.base_id!, {
       operation: 'viewColumnList',
@@ -262,11 +279,14 @@ const addColumn = async (before = false) => {
 
   const currentColumnIndex = gridViewColumnList.findIndex((f) => f.fk_column_id === column!.value.id)
 
+console.debug(`addColumn(before=${before}): currentColumnIndex → ${currentColumnIndex}`);
   let newColumnOrder
   if (currentColumnIndex === -1) {
     // current column is not present in the view column list (e.g. hidden) — append to the end
     const maxOrder = gridViewColumnList.reduce((max, c) => Math.max(max, c.order ?? 0), 0)
     newColumnOrder = maxOrder + 1
+	console.debug(`addColumn(before=${before}): maxOrder → ${maxOrder}`);
+	logger.debug(`addColumn(before=${before}): newColumnOrder → ${newColumnOrder}`);
   } else if (before) {
     if (currentColumnIndex === 0) {
       newColumnOrder = (gridViewColumnList[currentColumnIndex].order ?? 0) / 2
@@ -289,6 +309,7 @@ const addColumn = async (before = false) => {
       view_id: view.value?.id as string,
     },
   })
+console.debug(`<<< Exiting addColumn(before=${before})`);
 }
 
 const isDefaultView = computed(() => {
@@ -300,6 +321,7 @@ const isDefaultView = computed(() => {
 })
 
 const updateDefaultViewColVisibility = (columnId?: string, show = false) => {
+console.debug(`>>> Entering updateDefaultViewColVisibility(columnId=${columnId},show=${show})`);
   //  Don't update meta if it is not default view
   if (!meta.value || !columnId || meta.value?.id !== view.value?.fk_model_id || !isDefaultView.value) return
 
@@ -315,18 +337,21 @@ const updateDefaultViewColVisibility = (columnId?: string, show = false) => {
       ...parseProp(meta.value.columnsById[columnId].meta),
       defaultViewColVisibility: show,
     }
+	console.debug(`<<< Exiting updateDefaultViewColVisibility(columnId=${columnId},show=${show})`);
   }
 }
 
 const { confirmHide } = useHideRequiredFieldConfirm()
 
 const performHideOrShow = async () => {
+console.debug('>>> Entering performHideOrShow()');
   isLoading.value = 'hideOrShow'
 
   const viewId = view.value?.id
 
   const currentViewColumn = gridViewCols.value[column.value.id!] ? deepClone(gridViewCols.value[column.value.id!]) : null
 
+console.debug(`performHideOrShow(): currentViewColumn → ${currentViewColumn}`);
   if (currentViewColumn && currentViewColumn.show && fieldsMap.value[column.value.id!]) {
     hidingViewColumnsMap.value[column.value.id!] = true
 
@@ -394,10 +419,12 @@ const performHideOrShow = async () => {
       isOpen.value = false
     }
   }
+console.debug('<<< Exiting performHideOrShow()');
 }
 
 // hide the field in view
 const hideOrShowField = async () => {
+console.debug('>>> Entering hideOrShowField()');
   // Showing a field is always safe; warn before hiding a required
   // NOT-NULL-no-default column (#13838). When the user confirms we
   // re-enter this handler with the confirmation already accepted, so
@@ -415,9 +442,11 @@ const hideOrShowField = async () => {
   }
 
   await performHideOrShow()
+console.debug('<<< Exiting hideOrShowField()');
 }
 
 const handleDelete = () => {
+console.debug('>>> Entering handleDelete()');
   // closing the dropdown
   // when modal opens
   isOpen.value = false
@@ -425,15 +454,18 @@ const handleDelete = () => {
 }
 
 const onEditPress = (event?: MouseEvent, enableDescription = false) => {
+console.debug(`>>> Entering onEditPress(event=${event},enableDescription=${enableDescription})`);
   isOpen.value = false
   emit('edit', event, enableDescription, column.value)
 }
 
 const onInsertBefore = () => {
+console.debug('>>> Entering onInsertBefore()');
   isOpen.value = false
   addColumn(true)
 }
 const onInsertAfter = () => {
+console.debug('>>> Entering onInsertAfter()');
   isOpen.value = false
   addColumn()
 }
@@ -494,6 +526,7 @@ const isGroupByLimitExceeded = computed(() => {
 })
 
 const filterOrGroupByThisField = (event: SmartsheetStoreEvents) => {
+console.debug(`>>> Entering filterOrGroupByThisField(event=${event})`);
   if (column?.value) {
     eventBus.emit(event, {
       column: column.value,
@@ -543,6 +576,7 @@ const addLookupOrRollupMenu = ref(false)
 const addLookupOrRollupType = ref<UITypes.Lookup | UITypes.Rollup>(UITypes.Lookup)
 
 const openLookupOrRollupMenuDialog = (type: UITypes.Lookup | UITypes.Rollup) => {
+console.debug(`>>> Entering openLookupOrRollupMenuDialog(type=${type})`);
   isOpen.value = false
   addLookupOrRollupMenu.value = true
   addLookupOrRollupType.value = type
@@ -551,6 +585,7 @@ const openLookupOrRollupMenuDialog = (type: UITypes.Lookup | UITypes.Rollup) => 
 const changeTitleFieldMenu = ref(false)
 
 const changeTitleField = () => {
+console.debug('>>> Entering changeTitleField()');
   isOpen.value = false
   changeTitleFieldMenu.value = true
 }
@@ -558,23 +593,28 @@ const changeTitleField = () => {
 const showFieldPermissionsModal = ref(false)
 
 const onFieldPermissions = () => {
+console.debug('>>> Entering onFieldPermissions()');
   isOpen.value = false
 
   showFieldPermissionsModal.value = true
 }
 
 const onDeleteColumn = () => {
+console.debug('>>> Entering onDeleteColumn()');
   eventBus.emit(SmartsheetStoreEvents.FIELD_RELOAD)
 
   const isFilterRemoved = allFilters.value?.some((f) => f.fk_column_id === column.value.id)
   const isSortRemoved = sorts.value?.some((f) => f.fk_column_id === column.value.id)
 
+console.debug(`onDeleteColumn(): isFilterRemoved → ${isFilterRemoved}`);
+console.debug(`onDeleteColumn(): isSortRemoved → ${isSortRemoved}`);
   // check if column used in sort list, if used then reload sort list
   if (isSortRemoved) eventBus.emit(SmartsheetStoreEvents.SORT_RELOAD)
 
   // skipping filter reload here since we reload filters on columns count change with in useViewFilter
   // if any of the above events are emitted, then reload the data
   if (isFilterRemoved || isSortRemoved) eventBus.emit(SmartsheetStoreEvents.DATA_RELOAD)
+console.debug('<<< Exiting onDeleteColumn()');
 }
 </script>
 

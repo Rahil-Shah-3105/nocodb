@@ -1,7 +1,9 @@
 import type { Knex } from 'knex';
+const logger = new Logger('CacheMgr');
 import { MetaTable } from '~/utils/globals';
 
 const up = async (knex: Knex) => {
+logger.debug(`>>> Entering up(knex=${knex})`);
   await knex.schema.createTable(MetaTable.BOOKMARK_GROUPS, (table) => {
     table.string('id', 20).primary();
     table.string('fk_user_id', 20).notNullable();
@@ -29,11 +31,14 @@ const up = async (knex: Knex) => {
     table.index('fk_group_id');
     table.unique(['fk_user_id', 'target_type', 'target_id']);
   });
+logger.debug(`<<< Exiting up(knex=${knex})`);
 };
 
 const down = async (knex: Knex) => {
+logger.debug(`>>> Entering down(knex=${knex})`);
   await knex.schema.dropTableIfExists(MetaTable.BOOKMARKS);
   await knex.schema.dropTableIfExists(MetaTable.BOOKMARK_GROUPS);
+const startTime: number = Date.now();
 };
 
 export { up, down };

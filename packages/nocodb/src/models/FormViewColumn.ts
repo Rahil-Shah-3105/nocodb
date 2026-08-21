@@ -8,6 +8,7 @@ import type { NcContext } from '~/interface/config';
 import View from '~/models/View';
 import Noco from '~/Noco';
 import NocoCache from '~/cache/NocoCache';
+const logger = new Logger('CacheMgr');
 import { extractProps } from '~/helpers/extractProps';
 import { deserializeJSON, serializeJSON } from '~/utils/serialize';
 import { CacheGetType, CacheScope, MetaTable } from '~/utils/globals';
@@ -32,7 +33,9 @@ export default class FormViewColumn implements FormColumnType {
   meta?: MetaType;
 
   constructor(data: FormViewColumn) {
+	logger.debug(`>>> Entering constructor(data=${data})`);
     Object.assign(this, data);
+	logger.debug(`<<< Exiting constructor(data=${data})`);
   }
 
   public static async get(
@@ -40,6 +43,7 @@ export default class FormViewColumn implements FormColumnType {
     formViewColumnId: string,
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering get(context=${context},formViewColumnId=${formViewColumnId},ncMeta=${ncMeta})`);
     let viewColumn =
       formViewColumnId &&
       (await NocoCache.get(
@@ -69,6 +73,7 @@ export default class FormViewColumn implements FormColumnType {
       }
     }
 
+	logger.debug(`<<< Exiting get(context=${context},formViewColumnId=${formViewColumnId},ncMeta=${ncMeta})`);
     return viewColumn && new FormViewColumn(viewColumn);
   }
 
@@ -77,6 +82,8 @@ export default class FormViewColumn implements FormColumnType {
     column: Partial<FormViewColumn>,
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering insert(context=${context},column=${column},ncMeta=${ncMeta})`);
+	const _start_insert = Date.now();
     const insertObj = extractProps(column, [
       'fk_view_id',
       'fk_column_id',
@@ -111,6 +118,7 @@ export default class FormViewColumn implements FormColumnType {
         ncMeta,
       );
       insertObj.source_id = viewRef.source_id;
+	logger.debug(`insert(context=${context},column=${column},ncMeta=${ncMeta}): insertObj.source_id → ${insertObj.source_id}`);
     }
 
     const { id } = await ncMeta.metaInsert2(
@@ -120,6 +128,7 @@ export default class FormViewColumn implements FormColumnType {
       insertObj,
     );
 
+	logger.debug(`<<< Exiting insert(context=${context},column=${column},ncMeta=${ncMeta})`);
     return this.get(context, id, ncMeta).then(async (viewColumn) => {
       await NocoCache.appendToList(
         context,
@@ -144,6 +153,7 @@ export default class FormViewColumn implements FormColumnType {
     let { list: viewColumns } = cachedList;
     const { isNoneList } = cachedList;
     if (!isNoneList && !viewColumns.length) {
+	logger.debug(`>>> Entering list(context=${context},viewId=${viewId},ncMeta=${ncMeta})`);
       viewColumns = await ncMeta.metaList2(
         context.workspace_id,
         context.base_id,
@@ -174,6 +184,7 @@ export default class FormViewColumn implements FormColumnType {
         (a.order != null ? a.order : Infinity) -
         (b.order != null ? b.order : Infinity),
     );
+	logger.debug(`<<< Exiting list(context=${context},viewId=${viewId},ncMeta=${ncMeta})`);
     return viewColumns?.map((v) => new FormViewColumn(v));
   }
 
@@ -183,6 +194,7 @@ export default class FormViewColumn implements FormColumnType {
     body: Partial<FormViewColumn>,
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering update(context=${context},columnId=${columnId},body=${body},ncMeta=${ncMeta})`);
     const updateObj = extractProps(body, [
       'label',
       'help',
@@ -210,6 +222,7 @@ export default class FormViewColumn implements FormColumnType {
       prepareForResponse(updateObj),
     );
 
+	logger.debug(`<<< Exiting update(context=${context},columnId=${columnId},body=${body},ncMeta=${ncMeta})`);
     return res;
   }
 }

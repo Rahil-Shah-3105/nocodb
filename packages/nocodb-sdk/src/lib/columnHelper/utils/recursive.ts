@@ -1,3 +1,4 @@
+import logger from "../../../utils/logger.js";
 export const arrayToNested = ({
   data,
   getIdHandler,
@@ -15,6 +16,7 @@ export const arrayToNested = ({
   level?: number;
   maxLevel?: number;
 }) => {
+logger.debug(`>>> Entering arrayToNested(data=${data},getIdHandler=${getIdHandler},getFkHandler=${getFkHandler},childAssignHandler=${childAssignHandler},parentFkId=${parentFkId},level=${level},maxLevel=${maxLevel})`);
   let recordsOnLevel;
   if (level === 0) {
     recordsOnLevel = data.filter((row) => !getFkHandler(row));
@@ -37,6 +39,7 @@ export const arrayToNested = ({
       );
     }
   }
+logger.debug(`arrayToNested(data=${data},getIdHandler=${getIdHandler},getFkHandler=${getFkHandler},childAssignHandler=${childAssignHandler},parentFkId=${parentFkId},level=${level},maxLevel=${maxLevel}): recordsOnLevel → ${recordsOnLevel}`);
   return recordsOnLevel;
 };
 

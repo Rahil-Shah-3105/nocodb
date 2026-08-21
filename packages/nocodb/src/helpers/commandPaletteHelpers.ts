@@ -2,6 +2,7 @@ import { ProjectRoles } from 'nocodb-sdk';
 import { CacheGetType, CacheScope, MetaTable } from '~/utils/globals';
 import Noco from '~/Noco';
 import NocoCache from '~/cache/NocoCache';
+const logger = new Logger('CacheMgr');
 
 export async function getCommandPaletteForUserWorkspace(
   userId: string,
@@ -38,6 +39,7 @@ export async function getCommandPaletteForUserWorkspace(
         .innerJoin(`${MetaTable.MODELS} as t`, `t.base_id`, `b.id`)
         .innerJoin(`${MetaTable.VIEWS} as v`, `v.fk_model_id`, `t.id`)
         .leftJoin(`${MetaTable.MODEL_ROLE_VISIBILITY} as dm`, function () {
+		logger.debug('>>> Entering leftJoin()');
           this.on(`dm.fk_view_id`, `=`, `v.id`).andOn(
             `dm.role`,
             `=`,
@@ -48,6 +50,7 @@ export async function getCommandPaletteForUserWorkspace(
         .andWhereNot('bu.roles', ProjectRoles.NO_ACCESS)
         .andWhere('t.mm', false)
         .andWhere(function () {
+		logger.debug('>>> Entering andWhere()');
           this.where('dm.disabled', false).orWhereNull('dm.disabled');
         })
         .andWhere(function () {
@@ -81,6 +84,7 @@ export async function getCommandPaletteForUserWorkspace(
 }
 
 export async function cleanCommandPaletteCache(_ws?: string) {
+logger.debug(`>>> Entering cleanCommandPaletteCache(_ws=${_ws})`);
   const keys = await NocoCache.get(
     'root',
     `${CacheScope.CMD_PALETTE}:ws`,
@@ -89,10 +93,12 @@ export async function cleanCommandPaletteCache(_ws?: string) {
 
   if (keys) {
     await NocoCache.del('root', [...keys, `${CacheScope.CMD_PALETTE}`]);
+	logger.debug(`<<< Exiting cleanCommandPaletteCache(_ws=${_ws})`);
   }
 }
 
 export async function cleanCommandPaletteCacheForUser(userId: string) {
+logger.debug(`>>> Entering cleanCommandPaletteCacheForUser(userId=${userId})`);
   const keys = await NocoCache.get(
     'root',
     `${CacheScope.CMD_PALETTE}:user:${userId}`,
@@ -100,6 +106,7 @@ export async function cleanCommandPaletteCacheForUser(userId: string) {
   );
 
   if (keys) {
+	logger.debug(`<<< Exiting cleanCommandPaletteCacheForUser(userId=${userId})`);
     await NocoCache.del('root', [
       ...keys,
       `${CacheScope.CMD_PALETTE}:${userId}`,

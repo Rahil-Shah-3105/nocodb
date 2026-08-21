@@ -1,3 +1,4 @@
+const logger = new Logger('CacheMgr');
 /**
  * Whether an OAuth redirect_uri is a safe http(s) URL.
  *
@@ -10,8 +11,12 @@ export function isHttpRedirectUri(uri: unknown): boolean {
   // Reject ASCII control chars (tab/newline/CR) used to smuggle a scheme past
   // naive parsers — browsers strip them and execute the real scheme.
   for (let i = 0; i < uri.length; i++) {
+	logger.debug(`>>> Entering isHttpRedirectUri(uri=${uri})`);
     const code = uri.charCodeAt(i);
     if (code <= 0x1f || code === 0x7f) return false;
+	logger.error(`Exception in isHttpRedirectUri(uri=${uri}): (no error binding)`);
+	logger.debug(`<<< Exiting isHttpRedirectUri(uri=${uri})`);
+	logger.debug(`isHttpRedirectUri(uri=${uri}): code → ${code}`);
   }
   try {
     const { protocol } = new URL(uri);

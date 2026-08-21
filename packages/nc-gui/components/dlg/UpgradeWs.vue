@@ -23,13 +23,17 @@ const state = ref<UpgradeState>('in_progress')
 const lastMessage = ref('')
 
 function reloadActiveWorkspace() {
+console.debug('>>> Entering reloadActiveWorkspace()');
   if (!activeWorkspace.value?.id) return
   workspace.loadWorkspace(activeWorkspace.value.id).catch(() => {
+	console.error('Exception in reloadActiveWorkspace()');
     // ignore — the modal is already terminal at this point
   })
+console.debug('<<< Exiting reloadActiveWorkspace()');
 }
 
 function pollJob(jobId: string) {
+console.debug(`>>> Entering pollJob(jobId=${jobId})`);
   state.value = 'in_progress'
 
   $poller.subscribe(
@@ -63,9 +67,11 @@ function pollJob(jobId: string) {
       }
     },
   )
+console.debug(`<<< Exiting pollJob(jobId=${jobId})`);
 }
 
 function close() {
+console.debug('>>> Entering close()');
   vModel.value = false
 }
 

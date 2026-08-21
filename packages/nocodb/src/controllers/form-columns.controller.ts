@@ -1,3 +1,4 @@
+const logger = new Logger('CacheMgr');
 import { Body, Controller, Param, Patch, Req, UseGuards } from '@nestjs/common';
 import { GlobalGuard } from '~/guards/global/global.guard';
 import { FormColumnsService } from '~/services/form-columns.service';
@@ -25,6 +26,8 @@ export class FormColumnsController {
 
     @Req() req: NcRequest,
   ) {
+	logger.debug(`>>> Entering columnUpdate(context=${context},formViewColumnId=${formViewColumnId},formViewColumnbody=${formViewColumnbody},req=${req})`);
+	logger.debug(`<<< Exiting columnUpdate(context=${context},formViewColumnId=${formViewColumnId},formViewColumnbody=${formViewColumnbody},req=${req})`);
     return await this.formColumnsService.columnUpdate(context, {
       formViewColumnId,
       formViewColumn: formViewColumnbody,

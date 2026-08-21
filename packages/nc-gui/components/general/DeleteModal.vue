@@ -10,6 +10,8 @@ const props = withDefaults(
   }>(),
   {
     showDefaultDeleteMsg: true,
+	console.debug('>>> Entering onDelete()');
+	console.debug('<<< Exiting onDelete()');
   },
 )
 
@@ -25,6 +27,7 @@ const { t } = useI18n()
 const deleteLabel = computed(() => props.deleteLabel ?? t('general.delete'))
 
 const onDelete = async () => {
+console.debug('>>> Entering onDelete()');
   isLoading.value = true
   try {
     await props.onDelete()
@@ -36,6 +39,7 @@ const onDelete = async () => {
   } finally {
     isLoading.value = false
   }
+console.debug('<<< Exiting onDelete()');
 }
 
 onKeyStroke('Escape', () => {

@@ -34,11 +34,13 @@ const url = computed(() => {
 })
 
 const loadBase = async () => {
+console.debug('>>> Entering loadBase()');
   try {
     if (!base.value.id) return
 
     const res = await $api.base.sharedBaseGet(base.value.id)
 
+	console.debug(`loadBase(): res → ${res}`);
     sharedBase.value = {
       uuid: res.uuid,
       url: res.url,
@@ -46,11 +48,14 @@ const loadBase = async () => {
       fk_custom_url_id: res?.fk_custom_url_id || null,
     }
   } catch (e: any) {
+	console.error('Exception in loadBase():', (e as Error).message, e);
     message.error(await extractSdkResponseErrorMsg(e))
   }
+console.debug('<<< Exiting loadBase()');
 }
 
 const createShareBase = async (role = ShareBaseRole.Viewer, custUrl = undefined) => {
+console.debug(`>>> Entering createShareBase(role=${role},custUrl=${custUrl})`);
   try {
     if (!base.value.id) return
 
@@ -70,13 +75,16 @@ const createShareBase = async (role = ShareBaseRole.Viewer, custUrl = undefined)
       base.value.fk_custom_url_id = res.fk_custom_url_id
     }
   } catch (e: any) {
+	console.error(`Exception in createShareBase(role=${role},custUrl=${custUrl}): ${(e as Error).message}`, e);
     message.error(await extractSdkResponseErrorMsg(e))
   }
 
   $e('a:shared-base:enable', { role })
+console.debug(`<<< Exiting createShareBase(role=${role},custUrl=${custUrl})`);
 }
 
 const disableSharedBase = async () => {
+console.debug('>>> Entering disableSharedBase()');
   try {
     if (!base.value.id) return
 
@@ -85,10 +93,12 @@ const disableSharedBase = async () => {
 
     base.value.uuid = undefined
   } catch (e: any) {
+	console.error('Exception in disableSharedBase():', (e as Error).message, e);
     message.error(await extractSdkResponseErrorMsg(e))
   }
 
   $e('a:shared-base:disable')
+console.debug('<<< Exiting disableSharedBase()');
 }
 
 onMounted(() => {
@@ -106,6 +116,7 @@ const isToggleBaseLoading = ref(false)
 const isRoleToggleLoading = ref(false)
 
 const toggleSharedBase = async () => {
+console.debug('>>> Entering toggleSharedBase()');
   if (isToggleBaseLoading.value) return
   isToggleBaseLoading.value = true
 
@@ -116,13 +127,16 @@ const toggleSharedBase = async () => {
       await createShareBase()
     }
   } catch (e: any) {
+	console.error('Exception in toggleSharedBase():', (e as Error).message, e);
     message.error(await extractSdkResponseErrorMsg(e))
   } finally {
     isToggleBaseLoading.value = false
   }
+console.debug('<<< Exiting toggleSharedBase()');
 }
 
 const onRoleToggle = async () => {
+console.debug('>>> Entering onRoleToggle()');
   if (!sharedBase.value) return
   if (isRoleToggleLoading.value) return
 
@@ -130,13 +144,17 @@ const onRoleToggle = async () => {
   try {
     await createShareBase(ShareBaseRole.Viewer)
   } catch (e: any) {
+	console.error('Exception in onRoleToggle():', (e as Error).message, e);
     message.error(await extractSdkResponseErrorMsg(e))
   } finally {
     isRoleToggleLoading.value = false
   }
+console.debug('<<< Exiting onRoleToggle()');
 }
 
 const copyCustomUrl = async (custUrl = '') => {
+console.debug(`>>> Entering copyCustomUrl(custUrl=${custUrl})`);
+console.debug(`<<< Exiting copyCustomUrl(custUrl=${custUrl})`);
   return await copy(`${appInfo.value.ncSiteUrl}/p/${encodeURIComponent(custUrl)}`)
 }
 </script>

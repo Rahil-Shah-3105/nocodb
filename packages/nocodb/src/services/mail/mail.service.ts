@@ -26,6 +26,7 @@ export class MailService {
   protected logger = new Logger(MailService.name);
   private static adapterMissingLogged = false;
   protected async getAdapter(ncMeta = Noco.ncMeta) {
+	logger.debug(`>>> Entering getAdapter(ncMeta=${ncMeta})`);
     try {
       return await NcPluginMgrv2.emailAdapter(undefined, ncMeta);
     } catch (e) {
@@ -33,6 +34,7 @@ export class MailService {
         MailService.adapterMissingLogged = true;
         this.logger.warn('Email Plugin not configured / active');
       }
+	logger.debug(`<<< Exiting getAdapter(ncMeta=${ncMeta})`);
       return null;
     }
   }
@@ -41,6 +43,8 @@ export class MailService {
     'system:public_url_missing_notified';
 
   protected isPublicUrlConfigured(): boolean {
+	logger.debug('>>> Entering isPublicUrlConfigured()');
+	logger.debug('<<< Exiting isPublicUrlConfigured()');
     return !!Noco.config?.ncSiteUrl;
   }
 
@@ -68,6 +72,7 @@ export class MailService {
       if (!superUser?.email) return;
 
       const mailerAdapter = await this.getAdapter(ncMeta);
+	logger.debug(`notifySuperAdmin(ncMeta=${ncMeta}): mailerAdapter → ${mailerAdapter}`);
       if (!mailerAdapter) return;
 
       await mailerAdapter.mailSend({
@@ -82,11 +87,14 @@ export class MailService {
         ].join(''),
       });
     } catch (e) {
+	logger.debug(`>>> Entering notifySuperAdmin(ncMeta=${ncMeta})`);
       this.logger.error('Failed to send NC_SITE_URL notification', e.stack);
+	logger.debug(`<<< Exiting notifySuperAdmin(ncMeta=${ncMeta})`);
     }
   }
 
   protected async ensurePublicUrl(ncMeta = Noco.ncMeta): Promise<boolean> {
+	logger.debug(`>>> Entering ensurePublicUrl(ncMeta=${ncMeta})`);
     if (this.isPublicUrlConfigured()) return true;
 
     await this.notifySuperAdmin(ncMeta);
@@ -95,6 +103,7 @@ export class MailService {
       'NC_SITE_URL is not configured. Email cannot be sent because the system cannot generate safe URLs.',
     );
 
+	logger.debug(`<<< Exiting ensurePublicUrl(ncMeta=${ncMeta})`);
     return false;
   }
 
@@ -103,6 +112,8 @@ export class MailService {
    * CE returns null — emails ship with default NocoDB branding.
    */
   protected async getBranding(): Promise<WhiteLabelConfig | null> {
+	logger.debug('>>> Entering getBranding()');
+	logger.debug('<<< Exiting getBranding()');
     return null;
   }
 
@@ -111,6 +122,8 @@ export class MailService {
    * emails (the configured sender NAME, not address). CE has none.
    */
   protected async getEmailSenderName(): Promise<string | null> {
+	logger.debug('>>> Entering getEmailSenderName()');
+	logger.debug('<<< Exiting getEmailSenderName()');
     return null;
   }
 
@@ -300,6 +313,7 @@ export class MailService {
   }
 
   async sendMailRaw(params: RawMailParams, ncMeta = Noco.ncMeta) {
+	logger.debug(`>>> Entering sendMailRaw(params=${params},ncMeta=${ncMeta})`);
     const mailerAdapter = await this.getAdapter(ncMeta);
     if (!mailerAdapter) {
       return false;
@@ -324,6 +338,7 @@ export class MailService {
       });
     } catch (e) {
       this.logger.error(e);
+	logger.debug(`<<< Exiting sendMailRaw(params=${params},ncMeta=${ncMeta})`);
       return false;
     }
 
@@ -331,8 +346,10 @@ export class MailService {
   }
 
   async sendMail(params: MailParams, ncMeta = Noco.ncMeta) {
+	logger.debug(`>>> Entering sendMail(params=${params},ncMeta=${ncMeta})`);
     const mailerAdapter = await this.getAdapter(ncMeta);
     if (!mailerAdapter) {
+	logger.debug(`sendMail(params=${params},ncMeta=${ncMeta}): mailerAdapter → ${mailerAdapter}`);
       return false;
     }
 
@@ -345,6 +362,7 @@ export class MailService {
     }
 
     const branding = await this.getBranding();
+	logger.debug(`sendMail(params=${params},ncMeta=${ncMeta}): branding → ${branding}`);
 
     try {
       switch (mailEvent) {
@@ -556,6 +574,7 @@ export class MailService {
       return true;
     } catch (e) {
       this.logger.error('Error sending email', e);
+	logger.debug(`<<< Exiting sendMail(params=${params},ncMeta=${ncMeta})`);
       return false;
     }
   }

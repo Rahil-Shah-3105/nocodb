@@ -1,3 +1,4 @@
+const logger = require('../packages/nc-secret-mgr/src/core/logger');
 /**
  * Migration file generator
  *
@@ -15,6 +16,8 @@ const path = require('path');
 const migrationPath = path.join(__dirname, '../packages/nocodb/src/meta/migrations/v0');
 
 const toSnakeCase = (str) => {
+logger.debug(`>>> Entering toSnakeCase(str=${str})`);
+logger.debug(`<<< Exiting toSnakeCase(str=${str})`);
   return str
     .trim()
     .replace(/\s+/g, '_')
@@ -22,9 +25,11 @@ const toSnakeCase = (str) => {
 };
 
 const generateTimestamp = () => {
+logger.debug('>>> Entering generateTimestamp()');
   const now = new Date();
   const pad = (n) => String(n).padStart(2, '0');
 
+logger.debug('<<< Exiting generateTimestamp()');
   return (
     now.getUTCFullYear() +
     pad(now.getUTCMonth() + 1) +
@@ -35,6 +40,7 @@ const generateTimestamp = () => {
 };
 
 const getMigrationTemplate = () => {
+logger.debug('>>> Entering getMigrationTemplate()');
   return `import type { Knex } from 'knex';
 import { MetaTable } from '~/meta/meta.service';
 
@@ -48,13 +54,18 @@ const down = async (knex: Knex) => {
 
 export { up, down };
 `;
+logger.debug('<<< Exiting getMigrationTemplate()');
 };
 
 const createMigration = (title) => {
+logger.debug(`>>> Entering createMigration(title=${title})`);
   const timestamp = generateTimestamp();
   const snakeTitle = toSnakeCase(title);
+logger.debug(`createMigration(title=${title}): timestamp → ${timestamp}`);
+logger.debug(`createMigration(title=${title}): snakeTitle → ${snakeTitle}`);
   const filename = `nc_${timestamp}_${snakeTitle}.ts`;
   const filepath = path.join(migrationPath, filename);
+logger.debug(`createMigration(title=${title}): filepath → ${filepath}`);
 
   // Create the migration file
   fs.writeFileSync(filepath, getMigrationTemplate(), 'utf8');
@@ -62,6 +73,7 @@ const createMigration = (title) => {
   console.log(`✅ Created migration: ${filename}`);
   console.log(`📂 Location: ${filepath}`);
 
+logger.debug(`<<< Exiting createMigration(title=${title})`);
   return filepath;
 };
 

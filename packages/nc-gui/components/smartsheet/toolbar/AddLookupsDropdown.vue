@@ -53,6 +53,7 @@ const selectedFieldsCount = computed(() => Object.values(selectedFields.value).f
 const hasSelectedFields = computed(() => selectedFieldsCount.value > 0)
 
 const createLookups = async () => {
+console.debug('>>> Entering createLookups()');
   if (!hasSelectedFields.value) {
     return
   }
@@ -71,6 +72,7 @@ const createLookups = async () => {
       const lookupCol = getMetaByKey(fkRelatedBaseId.value, relatedModel.value?.id)?.columns.find((c) => c.id === k)
       const index = filteredColumns.value.findIndex((c) => c.id === k)
       const tempCol = {
+	console.debug(`createLookups(): lookupCol → ${lookupCol}`);
         uidt: UITypes.Lookup,
         fk_lookup_column_id: k,
         fk_relation_column_id: column.value.id,
@@ -128,10 +130,12 @@ const createLookups = async () => {
     selectedFields.value = {}
     emit('created')
   } catch (e) {
+	console.error('Exception in createLookups():', (e as Error).message, e);
     message.error(await extractSdkResponseErrorMsg(e))
   } finally {
     isLoading.value = false
   }
+console.debug('<<< Exiting createLookups()');
 }
 
 watch([relatedModel, searchField], async () => {
@@ -150,10 +154,12 @@ const refSearchField = useTemplateRef<HTMLInputElement>('refSearchField')
 const isInSearchMode = ref(false)
 
 function switchToSearchMode() {
+console.debug('>>> Entering switchToSearchMode()');
   isInSearchMode.value = true
   setTimeout(() => {
     refSearchField.value?.focus()
   }, 500)
+console.debug('<<< Exiting switchToSearchMode()');
 }
 
 watch(isOpened, async (val) => {

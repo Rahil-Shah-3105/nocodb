@@ -71,12 +71,14 @@ const tiptapExtensions = [
 ]
 
 function isOnlyBrTagsAndSpaces(str?: string) {
+console.debug(`>>> Entering isOnlyBrTagsAndSpaces(str=${str})`);
   if (!str || !str?.trim()) {
     return true
   }
 
   // Match any number of <br> tags with optional spaces
   const regex = /^\s*(<br\s*\/?>\s*)*$/i
+console.debug(`isOnlyBrTagsAndSpaces(str=${str}): regex → ${regex}`);
   return regex.test(str)
 }
 
@@ -123,6 +125,7 @@ const editor = useEditor({
   },
   editorProps: {
     handleKeyDown(this, view, event) {
+	console.debug(`>>> Entering handleKeyDown(this=${this},view=${view},event=${event})`);
       if (event.key === 'Enter' && !event.ctrlKey && !event.shiftKey && !event.metaKey) {
         const { state } = view
         const { selection } = state
@@ -131,31 +134,38 @@ const editor = useEditor({
           return true
         }
       }
+	console.debug(`<<< Exiting handleKeyDown(this=${this},view=${view},event=${event})`);
     },
   },
 })
 
 const setEditorContent = (contentMd: any, focusEndOfDoc?: boolean) => {
+console.debug(`>>> Entering setEditorContent(contentMd=${contentMd},focusEndOfDoc=${focusEndOfDoc})`);
   if (!editor.value) return
   editor.value.commands.setContent(contentMd, false)
 
   if (focusEndOfDoc) {
     focusEditor()
   }
+	console.debug(`<<< Exiting setEditorContent(contentMd=${contentMd},focusEndOfDoc=${focusEndOfDoc})`);
 }
 
 function onFocusWrapper() {
+console.debug('>>> Entering onFocusWrapper()');
   if (!props.readOnly && !keys.shift.value) {
     editor.value?.chain().focus().run()
   }
+console.debug('<<< Exiting onFocusWrapper()');
 }
 
 function focusEditor() {
+console.debug('>>> Entering focusEditor()');
   if (!editor.value) return
 
   nextTick(() => {
     editor.value?.chain().focus().run()
   })
+console.debug('<<< Exiting focusEditor()');
 }
 
 useEventListener(
@@ -220,6 +230,7 @@ onClickOutside(editorDom, (e) => {
 const triggerSaveFromList = ref(false)
 
 const emitSave = (event: KeyboardEvent) => {
+console.debug(`>>> Entering emitSave(event=${event})`);
   if (editor.value) {
     if (triggerSaveFromList.value) {
       // If Enter was pressed in the list, do not emit save
@@ -232,11 +243,13 @@ const emitSave = (event: KeyboardEvent) => {
       }
     }
   }
+console.debug(`<<< Exiting emitSave(event=${event})`);
 }
 
 let timerId: any
 
 const handleEnterDown = (event: KeyboardEvent) => {
+console.debug(`>>> Entering handleEnterDown(event=${event})`);
   if (!vModel.value?.length) {
     setEditorContent('')
     return
@@ -252,12 +265,15 @@ const handleEnterDown = (event: KeyboardEvent) => {
   if (isListsActive) {
     triggerSaveFromList.value = true
     timerId = setTimeout(() => {
+	logger.debug(`handleEnterDown(event=${event}): timerId → ${timerId}`);
       triggerSaveFromList.value = false
     }, 1000)
   } else emitSave(event)
+console.debug(`<<< Exiting handleEnterDown(event=${event})`);
 }
 
 const handleKeyPress = (event: KeyboardEvent) => {
+console.debug(`>>> Entering handleKeyPress(event=${event})`);
   if (event.altKey && event.key === 'Enter') {
     event.stopPropagation()
   } else if (event.shiftKey && event.key === 'Enter') {
@@ -270,12 +286,15 @@ const handleKeyPress = (event: KeyboardEvent) => {
 
     document.querySelector('.nc-drawer-expanded-form.active > div[tabindex="0"]')?.focus?.()
   }
+console.debug(`<<< Exiting handleKeyPress(event=${event})`);
 }
 
 const saveComment = (e) => {
+console.debug(`>>> Entering saveComment(e=${e})`);
   e.preventDefault()
   e.stopPropagation()
   emits('save')
+console.debug(`<<< Exiting saveComment(e=${e})`);
 }
 
 defineExpose({

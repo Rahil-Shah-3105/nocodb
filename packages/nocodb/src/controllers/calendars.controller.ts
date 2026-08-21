@@ -1,3 +1,4 @@
+const logger = new Logger('CacheMgr');
 import {
   Body,
   Controller,
@@ -31,6 +32,8 @@ export class CalendarsController {
     @TenantContext() context: NcContext,
     @Param('calendarViewId') calendarViewId: string,
   ) {
+	logger.debug(`>>> Entering calendarViewGet(context=${context},calendarViewId=${calendarViewId})`);
+	logger.debug(`<<< Exiting calendarViewGet(context=${context},calendarViewId=${calendarViewId})`);
     return await this.calendarsService.calendarViewGet(context, {
       calendarViewId,
     });
@@ -48,6 +51,8 @@ export class CalendarsController {
     @Body() body: ViewCreateReqType,
     @Req() req: NcRequest,
   ) {
+	logger.debug(`>>> Entering calendarViewCreate(context=${context},tableId=${tableId},body=${body},req=${req})`);
+	logger.debug(`<<< Exiting calendarViewCreate(context=${context},tableId=${tableId},body=${body},req=${req})`);
     return await this.calendarsService.calendarViewCreate(context, {
       tableId,
       calendar: body,
@@ -67,6 +72,8 @@ export class CalendarsController {
     @Body() body,
     @Req() req: NcRequest,
   ) {
+	logger.debug(`>>> Entering calendarViewUpdate(context=${context},calendarViewId=${calendarViewId},body=${body},req=${req})`);
+	logger.debug(`<<< Exiting calendarViewUpdate(context=${context},calendarViewId=${calendarViewId},body=${body},req=${req})`);
     return await this.calendarsService.calendarViewUpdate(context, {
       calendarViewId,
       calendar: body,

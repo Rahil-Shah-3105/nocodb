@@ -1,5 +1,6 @@
 import type { IBaseModelSqlV2 } from '~/db/IBaseModelSqlV2';
 import type { Column, Model } from '~/models';
+const logger = new Logger('CacheMgr');
 
 export const getIdOffsetTable = ({
   baseModelSqlV2,
@@ -12,6 +13,8 @@ export const getIdOffsetTable = ({
   offset: number;
   alias?: string;
 }) => {
+logger.debug(`>>> Entering getIdOffsetTable(baseModelSqlV2=${baseModelSqlV2},alias=${alias},limit=${limit},offset=${offset})`);
+logger.debug(`<<< Exiting getIdOffsetTable(baseModelSqlV2=${baseModelSqlV2},alias=${alias},limit=${limit},offset=${offset})`);
   return baseModelSqlV2
     .dbDriver(baseModelSqlV2.getTnPath(baseModelSqlV2.model.table_name, alias))
     .select(
@@ -37,7 +40,9 @@ export const getUpdatedRowsQb = (param: {
   offset: number;
   alias?: string;
 }) => {
+logger.debug(`>>> Entering getUpdatedRowsQb(param=${param})`);
   const { baseModelSqlV2, alias = 'id_offset_tbl', destinationColumn } = param;
+logger.debug(`<<< Exiting getUpdatedRowsQb(param=${param})`);
   return getIdOffsetTable(param)
     .clearSelect()
     .select({
@@ -59,6 +64,7 @@ export const getUpdatedRows = async (param: {
   offset: number;
   alias?: string;
 }) => {
+logger.debug(`>>> Entering getUpdatedRows(param=${param})`);
   const { baseModelSqlV2 } = param;
   const updatedRows = await await baseModelSqlV2.execAndParse(
     getUpdatedRowsQb(param).toQuery(),
@@ -74,6 +80,7 @@ export const getUpdatedRows = async (param: {
       }),
     );
   }
+logger.debug(`<<< Exiting getUpdatedRows(param=${param})`);
   return result;
 };
 
@@ -84,6 +91,7 @@ export const extractPrimaryKeyForAudit = ({
   model: Model;
   row: Record<string, any>;
 }) => {
+logger.debug(`>>> Entering extractPrimaryKeyForAudit(model=${model},row=${row})`);
   if (model.primaryKeys.length === 1) {
     const rowResult = { ...row };
     rowResult[model.primaryKeys[0].column_name] = undefined;
@@ -99,6 +107,7 @@ export const extractPrimaryKeyForAudit = ({
     result[pk.column_name] = row[pk.column_name];
     rowResult[pk.column_name] = undefined;
   }
+logger.debug(`<<< Exiting extractPrimaryKeyForAudit(model=${model},row=${row})`);
   return { primaryKeys: result, row: rowResult };
 };
 
@@ -109,6 +118,8 @@ export const getPrimaryKeySelectColumns = ({
   model: Model;
   sourceTable?: string;
 }) => {
+logger.debug(`>>> Entering getPrimaryKeySelectColumns(model=${model},sourceTable=${sourceTable})`);
+logger.debug(`<<< Exiting getPrimaryKeySelectColumns(model=${model},sourceTable=${sourceTable})`);
   return model.primaryKeys.reduce((props, col) => {
     const prefix = sourceTable ? `${sourceTable}.` : '';
     props[col.column_name] = `${prefix}${col.column_name}`;

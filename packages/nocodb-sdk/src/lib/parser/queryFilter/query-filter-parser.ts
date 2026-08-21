@@ -1,3 +1,4 @@
+import logger from "../../../utils/logger.js";
 import {
   NOT_OPERATOR,
   QUERY_FILTER_TOKENS,
@@ -11,14 +12,17 @@ import { parseCst } from './query-filter-cst-parser';
 export class QueryFilterParser extends CommonCstParser {
   constructor() {
     super(QUERY_FILTER_TOKENS);
+	logger.debug('>>> Entering constructor()');
     this.initializeRule();
 
     // very important to call this after all the rules have been defined.
     // otherwise the parser may not work correctly as it will lack information
     // derived during the self analysis phase.
     this.performSelfAnalysis();
+	logger.debug('<<< Exiting constructor()');
   }
   private initializeRule() {
+	logger.debug('>>> Entering initializeRule()');
     // not mandatory, using $ (or any other sign) to reduce verbosity (this. this. this. this. .......)
     const $ = this;
 
@@ -66,12 +70,15 @@ export class QueryFilterParser extends CommonCstParser {
         SEP: COMMON_TOKEN.COMMA,
         DEF: () => {
           $.SUBRULE2($['VARIABLE']);
+		logger.debug('<<< Exiting initializeRule()');
         },
       });
     });
   }
 
   parse() {
+	logger.debug('>>> Entering parse()');
+	logger.debug('<<< Exiting parse()');
     return (this as any).multi_clause();
   }
 

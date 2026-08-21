@@ -25,13 +25,16 @@ const { loading, disabled } = toRefs(props)
 const switchSize = computed(() => (['default', 'small'].includes(props.size) ? props.size : undefined))
 
 const onChange = (e: boolean, updateValue = false) => {
+console.debug(`>>> Entering onChange(e=${e},updateValue=${updateValue})`);
   if (loading.value || disabled.value) return
 
   if (updateValue) {
     checked.value = e
+	logger.debug(`onChange(e=${e},updateValue=${updateValue}): checked.value → ${checked.value}`);
   }
 
   emit('change', e)
+console.debug(`<<< Exiting onChange(e=${e},updateValue=${updateValue})`);
 }
 </script>
 

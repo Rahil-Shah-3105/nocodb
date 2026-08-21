@@ -38,8 +38,10 @@ const modelValue = useVModel(props, 'value', emit)
 const isOpenTableSelectDropdown = ref(false)
 
 const handleValueUpdate = (value: any) => {
+console.debug(`>>> Entering handleValueUpdate(value=${value})`);
   const stringValue = String(value)
   modelValue.value = stringValue
+console.debug(`handleValueUpdate(value=${value}): stringValue → ${stringValue}`);
 }
 
 const tableList = computedAsync(async () => {

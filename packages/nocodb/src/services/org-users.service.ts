@@ -47,8 +47,10 @@ export class OrgUsersService {
     // todo: add better typing
     query: Record<string, any>;
   }) {
+	logger.debug(`>>> Entering userList(param=${param})`);
     const users = await User.list(param.query);
 
+	logger.debug(`userList(param=${param}): users → ${users}`);
     await PresignedUrl.signMetaIconImage(users);
 
     // Augment with workspace roles from default workspace
@@ -57,11 +59,13 @@ export class OrgUsersService {
         fk_workspace_id: Noco.ncDefaultWorkspaceId,
       });
       const wsRoleMap = new Map(wsUsers.map((wu) => [wu.fk_user_id, wu.roles]));
+	logger.debug(`userList(param=${param}): wsRoleMap → ${wsRoleMap}`);
       for (const user of users) {
         (user as any).workspace_roles = wsRoleMap.get(user.id) || null;
       }
     }
 
+	logger.debug(`<<< Exiting userList(param=${param})`);
     return users;
   }
 
@@ -71,8 +75,10 @@ export class OrgUsersService {
     userId: string;
     req: NcRequest;
   }) {
+	logger.debug(`>>> Entering userUpdate(param=${param})`);
     validatePayload('swagger.json#/components/schemas/OrgUserReq', param.user);
 
+	const _start_userUpdate = Date.now();
     const updateBody = extractProps(param.user, ['roles']);
 
     if (
@@ -81,10 +87,12 @@ export class OrgUsersService {
         updateBody.roles as OrgUserRoles,
       )
     ) {
+	logger.debug(`userUpdate(param=${param}): updateBody → ${updateBody}`);
       NcError.badRequest('Invalid role');
     }
 
     const user = await User.get(param.userId);
+	logger.debug(`userUpdate(param=${param}): user → ${user}`);
 
     if (extractRolesObj(user.roles)[OrgUserRoles.SUPER_ADMIN]) {
       NcError.badRequest('Cannot update super admin roles');
@@ -112,6 +120,7 @@ export class OrgUsersService {
       req: param.req,
     });
 
+	logger.debug(`userUpdate(param=${param}): result → ${result}`);
     // The org role gates org-scoped operations only — upload, uploadViaURL,
     // genericGPT, testConnection, api tokens, bookmarks. It no longer cascades
     // to the default-workspace role, so changing it neither grants nor revokes
@@ -123,15 +132,22 @@ export class OrgUsersService {
       );
     }
 
+	logger.info(`userUpdate(param=${param}): API call took ${Date.now() - _start_userUpdate} ms`);
+	logger.debug(`<<< Exiting userUpdate(param=${param})`);
     return result;
   }
 
   async userDelete(param: { userId: string; req?: NcRequest }) {
+	logger.debug(`>>> Entering userDelete(param=${param})`);
     const ncMeta = await Noco.ncMeta.startTransaction();
     try {
+	logger.debug(`userDelete(param=${param}): ncMeta → ${ncMeta}`);
+	const _startApi_userDelete = Date.now();
+	logger.info(`userDelete(param=${param}): API call took ${Date.now() - _startApi_userDelete} ms`);
       const user = await User.get(param.userId, ncMeta);
 
       if (extractRolesObj(user.roles)[OrgUserRoles.SUPER_ADMIN]) {
+		logger.debug(`userDelete(param=${param}): user → ${user}`);
         NcError.badRequest('Cannot delete super admin');
       }
 
@@ -142,12 +158,14 @@ export class OrgUsersService {
         .then((cols) => 'scim_managed' in cols)
         .catch(() => false);
 
+	logger.error(`Exception in userDelete(param=${param}): ${(e as Error).message}`, e);
       if (hasScimColumn) {
         const scimCount = await ncMeta
           .knexConnection('nc_workspace_users')
           .where('fk_user_id', param.userId)
           .where('scim_managed', true)
           .where(function () {
+			logger.debug('>>> Entering where()');
             this.where('deleted', false).orWhereNull('deleted');
           })
           .count('* as count')
@@ -211,6 +229,7 @@ export class OrgUsersService {
       NcError.orgUserError('Bad Request');
     }
 
+	logger.debug(`<<< Exiting userDelete(param=${param})`);
     return true;
   }
 
@@ -219,6 +238,7 @@ export class OrgUsersService {
     // todo: refactor
     req: NcRequest;
   }) {
+	logger.debug(`>>> Entering userAdd(param=${param})`);
     validatePayload('swagger.json#/components/schemas/OrgUserReq', param.user);
 
     // allow only viewer or creator role
@@ -238,8 +258,10 @@ export class OrgUsersService {
       .map((v) => sanitizeEmail(v))
       .filter(Boolean);
 
+	logger.debug(`userAdd(param=${param}): emails → ${emails}`);
     // check for invalid emails
     const invalidEmails = emails.filter((v) => !validator.isEmail(v));
+	logger.debug(`userAdd(param=${param}): invalidEmails → ${invalidEmails}`);
 
     if (!emails.length) {
       return NcError.badRequest('Invalid email address');
@@ -254,6 +276,7 @@ export class OrgUsersService {
       const invite_token = uuidv4();
       // add user to base if user already exist
       let user = await User.getByCanonicalEmail(email);
+	logger.debug(`userAdd(param=${param}): user → ${user}`);
 
       if (user) {
         NcError.badRequest('User already exist');
@@ -285,6 +308,7 @@ export class OrgUsersService {
             req: param.req,
           });
 
+		logger.debug(`userAdd(param=${param}): count → ${count}`);
           // in case of single user check for smtp failure
           // and send back token if failed
           if (emails.length === 1) {
@@ -298,10 +322,12 @@ export class OrgUsersService {
                 },
               });
 
+			logger.debug(`userAdd(param=${param}): res → ${res}`);
               if (!res) {
                 return { invite_token, email };
               }
             } catch (e) {
+			logger.error(`Exception in userAdd(param=${param}): ${(e as Error).message}`, e);
               return { invite_token, email };
             }
           } else {
@@ -330,12 +356,15 @@ export class OrgUsersService {
         msg: 'success',
       };
     } else {
+	logger.debug(`<<< Exiting userAdd(param=${param})`);
       return { msg: 'success', emails, error };
     }
   }
 
   async userSettings(_param): Promise<any> {
+	logger.debug(`>>> Entering userSettings(_param=${_param})`);
     NcError.notImplemented();
+	logger.debug(`<<< Exiting userSettings(_param=${_param})`);
   }
 
   async userInviteResend(param: {
@@ -343,8 +372,11 @@ export class OrgUsersService {
     req: NcRequest;
   }): Promise<any> {
     const user = await User.get(param.userId);
+	const _start_userInviteResend = Date.now();
+	logger.debug(`userInviteResend(param=${param}): user → ${user}`);
 
     if (!user) {
+	logger.debug(`>>> Entering userInviteResend(param=${param})`);
       NcError.userNotFound(param.userId);
     }
 
@@ -385,12 +417,17 @@ export class OrgUsersService {
       req: param.req,
     });
 
+	logger.info(`userInviteResend(param=${param}): API call took ${Date.now() - _start_userInviteResend} ms`);
+	logger.debug(`<<< Exiting userInviteResend(param=${param})`);
     return true;
   }
 
   async generateResetUrl(param: { userId: string; siteUrl: string }) {
+	logger.debug(`>>> Entering generateResetUrl(param=${param})`);
     const user = await User.get(param.userId);
 
+	const _start_generateResetUrl = Date.now();
+	logger.debug(`generateResetUrl(param=${param}): user → ${user}`);
     if (!user) {
       NcError.userNotFound(param.userId);
     }
@@ -402,6 +439,7 @@ export class OrgUsersService {
       token_version: randomTokenString(),
     });
 
+	logger.info(`generateResetUrl(param=${param}): API call took ${Date.now() - _start_generateResetUrl} ms`);
     return {
       reset_password_token: token,
       reset_password_url: param.siteUrl + `/reset/${token}`,
@@ -409,11 +447,15 @@ export class OrgUsersService {
   }
 
   async appSettingsGet() {
+	logger.debug('>>> Entering appSettingsGet()');
+	logger.debug('<<< Exiting appSettingsGet()');
     return await Noco.getAppSettings();
   }
 
   async appSettingsSet(param: { settings: any }) {
+	logger.debug(`>>> Entering appSettingsSet(param=${param})`);
     await Noco.updateAppSettings(param.settings);
+	logger.debug(`<<< Exiting appSettingsSet(param=${param})`);
     return true;
   }
 }

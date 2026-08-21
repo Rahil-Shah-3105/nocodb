@@ -13,6 +13,8 @@ export class ViewsV3Service implements IViewsV3Service {
     _param: { viewId: string; req: NcRequest },
     _ncMeta?: MetaService,
   ) {
+	logger.debug(`>>> Entering getView(_context=${_context},_param=${_param},_ncMeta=${_ncMeta})`);
+	logger.debug(`<<< Exiting getView(_context=${_context},_param=${_param},_ncMeta=${_ncMeta})`);
     return undefined;
   }
 }

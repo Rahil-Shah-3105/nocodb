@@ -1,6 +1,7 @@
 import type { LinkToAnotherRecordType, TableType } from 'nocodb-sdk'
 import { RelationTypes, UITypes, UITypesName, isLinksOrLTAR } from 'nocodb-sdk'
 import type { CanvasGridColumn } from '~/lib/types'
+const logger = NcDebug.initLogger()
 
 /**
  * Header drag-drop landing spot: the dragged field is inserted *after*
@@ -10,10 +11,13 @@ import type { CanvasGridColumn } from '~/lib/types'
  * which has no view column and silently drops the reorder).
  */
 export function getColumnDropTargetIndex(columns: CanvasGridColumn[], hoveredIndex: number) {
+logger.debug(`>>> Entering getColumnDropTargetIndex(columns=${columns},hoveredIndex=${hoveredIndex})`);
+logger.debug(`<<< Exiting getColumnDropTargetIndex(columns=${columns},hoveredIndex=${hoveredIndex})`);
   return columns[hoveredIndex]?.pv ? hoveredIndex : hoveredIndex - 1
 }
 
 export function columnTypeName(column: CanvasGridColumn) {
+logger.debug(`>>> Entering columnTypeName(column=${column})`);
   if (column?.columnObj.uidt === UITypes.LongText) {
     if (parseProp(column?.columnObj?.meta)?.richMode) {
       return UITypesName.RichText
@@ -24,6 +28,7 @@ export function columnTypeName(column: CanvasGridColumn) {
     }
   }
 
+logger.debug(`<<< Exiting columnTypeName(column=${column})`);
   return column.columnObj.uidt ? UITypesName[column.columnObj.uidt!] : ''
 }
 export function getCustomColumnTooltip({
@@ -55,9 +60,11 @@ export function getCustomColumnTooltip({
 
   // Helper to get meta by base and table ID
   const getMetaByKey = (tableBaseId: string | undefined, tableId: string) => {
+	logger.debug(`>>> Entering getMetaByKey(tableBaseId=${tableBaseId},tableId=${tableId})`);
     if (tableBaseId) {
       return metas[`${tableBaseId}:${tableId}`] || metas[tableId]
     }
+	logger.debug(`<<< Exiting getMetaByKey(tableBaseId=${tableBaseId},tableId=${tableId})`);
     return metas[tableId]
   }
 

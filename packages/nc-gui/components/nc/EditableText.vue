@@ -25,6 +25,7 @@ const inputRef = ref()
 const isInEditMode = ref(false)
 
 function goToEditMode() {
+console.debug('>>> Entering goToEditMode()');
   if (props.disabled) {
     return
   }
@@ -32,14 +33,17 @@ function goToEditMode() {
   nextTick(() => {
     inputRef.value?.select?.()
   })
+console.debug('<<< Exiting goToEditMode()');
 }
 
 function finishEdit() {
+console.debug('>>> Entering finishEdit()');
   isInEditMode.value = false
   modelValue.value = internalText.value
 }
 
 function cancelEdit() {
+console.debug('>>> Entering cancelEdit()');
   isInEditMode.value = false
   internalText.value = modelValue.value || ''
 }

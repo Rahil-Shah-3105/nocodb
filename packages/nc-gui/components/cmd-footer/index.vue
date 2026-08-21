@@ -7,6 +7,8 @@ defineProps<{
 }>()
 
 const renderCmdOrCtrlKey = () => {
+console.debug('>>> Entering renderCmdOrCtrlKey()');
+console.debug('<<< Exiting renderCmdOrCtrlKey()');
   return isMac() ? '⌘' : 'Ctrl'
 }
 </script>

@@ -33,6 +33,7 @@ import Noco from '~/Noco';
 import Local from '~/plugins/storage/Local';
 import { MetaTable, RootScopes } from '~/utils/globals';
 import Plugin from '~/models/Plugin';
+const logger = new Logger('CacheMgr');
 
 const defaultPlugins = [
   SlackPluginConfig,
@@ -68,11 +69,14 @@ class NcPluginMgrv2 {
 
   public static async init(ncMeta = Noco.ncMeta): Promise<void> {
     // extract duplicate plugin ids from default plugins and throw error
+	logger.debug(`>>> Entering constructor(app=${app},ncMeta=${ncMeta})`);
     const duplicateIds = defaultPlugins
       .map((p) => p.id)
       .filter((id, index, self) => self.indexOf(id) !== index);
 
     if (duplicateIds.length) {
+	logger.debug(`>>> Entering init(ncMeta=${ncMeta})`);
+	logger.debug(`<<< Exiting init(ncMeta=${ncMeta})`);
       throw new Error(
         `Duplicate plugin ids found in default plugins: ${duplicateIds.join(
           ', ',
@@ -129,6 +133,7 @@ class NcPluginMgrv2 {
   }
 
   private static async initPluginsFromEnv() {
+	logger.debug('>>> Entering initPluginsFromEnv()');
     /*
      * NC_S3_BUCKET_NAME
      * NC_S3_REGION
@@ -142,6 +147,7 @@ class NcPluginMgrv2 {
       (process.env.NC_S3_REGION || process.env.NC_S3_ENDPOINT)
     ) {
       const s3Plugin = await Plugin.getPlugin(S3PluginConfig.id);
+	logger.debug(`initPluginsFromEnv(): s3Plugin → ${s3Plugin}`);
 
       const s3CfgData: Record<string, any> = {
         bucket: process.env.NC_S3_BUCKET_NAME,
@@ -153,7 +159,9 @@ class NcPluginMgrv2 {
 
       if (process.env.NC_S3_ACCESS_KEY && process.env.NC_S3_ACCESS_SECRET) {
         s3CfgData.access_key = process.env.NC_S3_ACCESS_KEY;
+		logger.debug(`initPluginsFromEnv(): s3CfgData.access_key → ${s3CfgData.access_key}`);
         s3CfgData.access_secret = process.env.NC_S3_ACCESS_SECRET;
+		logger.debug(`initPluginsFromEnv(): s3CfgData.access_secret → ${s3CfgData.access_secret}`);
       }
 
       await Plugin.update(s3Plugin.id, {
@@ -167,6 +175,7 @@ class NcPluginMgrv2 {
       process.env.NC_SMTP_HOST &&
       process.env.NC_SMTP_PORT
     ) {
+	logger.debug('<<< Exiting initPluginsFromEnv()');
       const smtpPlugin = await Plugin.getPlugin(SMTPPluginConfig.id);
       await Plugin.update(smtpPlugin.id, {
         active: true,
@@ -205,12 +214,15 @@ class NcPluginMgrv2 {
         c.title === pluginData.title && c.category === PluginCategory.STORAGE,
     );
     const plugin = new pluginConfig.builder(ncMeta, pluginData);
+	logger.debug(`storageAdapter(ncMeta=${ncMeta}): plugin → ${plugin}`);
 
     if (pluginData?.input) {
+	logger.debug(`>>> Entering storageAdapter(ncMeta=${ncMeta})`);
       pluginData.input = JSON.parse(pluginData.input);
     }
 
     await plugin.init(pluginData?.input);
+	logger.debug(`<<< Exiting storageAdapter(ncMeta=${ncMeta})`);
     return plugin.getAdapter();
   }
 
@@ -229,6 +241,7 @@ class NcPluginMgrv2 {
     );
 
     if (!pluginData) {
+	logger.debug(`>>> Entering emailAdapter(isUserInvite=${isUserInvite},ncMeta=${ncMeta})`);
       // return null to show the invite link in UI
       if (isUserInvite) return null;
       // for webhooks, throw the error
@@ -240,12 +253,14 @@ class NcPluginMgrv2 {
         c.title === pluginData.title && c.category === PluginCategory.EMAIL,
     );
     const plugin = new pluginConfig.builder(ncMeta, pluginData);
+	logger.debug(`emailAdapter(isUserInvite=${isUserInvite},ncMeta=${ncMeta}): plugin → ${plugin}`);
 
     if (pluginData?.input) {
       pluginData.input = JSON.parse(pluginData.input);
     }
 
     await plugin.init(pluginData?.input);
+	logger.debug(`<<< Exiting emailAdapter(isUserInvite=${isUserInvite},ncMeta=${ncMeta})`);
     return plugin.getAdapter();
   }
 
@@ -269,12 +284,15 @@ class NcPluginMgrv2 {
       (c) => c.title === pluginData.title,
     );
     const plugin = new pluginConfig.builder(ncMeta, pluginData);
+	logger.debug(`webhookNotificationAdapters(title=${title},ncMeta=${ncMeta}): plugin → ${plugin}`);
 
     if (pluginData?.input) {
+	logger.debug(`>>> Entering webhookNotificationAdapters(title=${title},ncMeta=${ncMeta})`);
       pluginData.input = JSON.parse(pluginData.input);
     }
 
     await plugin.init(pluginData?.input);
+	logger.debug(`<<< Exiting webhookNotificationAdapters(title=${title},ncMeta=${ncMeta})`);
     return plugin.getAdapter() as IWebhookNotificationAdapter;
 
     // return this.activePlugins?.reduce((obj, plugin) => {
@@ -290,6 +308,7 @@ class NcPluginMgrv2 {
   public static async test(args): Promise<boolean> {
     args.input =
       typeof args?.input === 'string' ? JSON.parse(args?.input) : args?.input;
+	logger.debug(`>>> Entering test(args=${args})`);
     switch (args.category) {
       case 'Storage':
         {
@@ -329,6 +348,7 @@ class NcPluginMgrv2 {
         if (!tempPlugin?.getAdapter()?.test)
           NcError.notImplemented('Plugin Test');
 
+		logger.debug(`<<< Exiting test(args=${args})`);
         return tempPlugin?.getAdapter()?.test?.();
       }
     }

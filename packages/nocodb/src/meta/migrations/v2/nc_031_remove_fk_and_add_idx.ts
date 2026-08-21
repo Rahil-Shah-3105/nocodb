@@ -1,11 +1,14 @@
 // import ses from '../../v1-legacy/plugins/ses';
 import type { Knex } from 'knex';
+const logger = new Logger('CacheMgr');
 import { MetaTable, MetaTableOldV2 } from '~/utils/globals';
 
 const up = async (knex: Knex) => {
+logger.debug(`>>> Entering up(knex=${knex})`);
   console.time(
     `Removed foreign keys and created index for columns in '${MetaTableOldV2.BASES}'`,
   );
+const startTime: number = Date.now();
   await knex.schema.alterTable(MetaTableOldV2.BASES, (table) => {
     table.dropForeign('project_id');
     table.index('project_id');
@@ -414,15 +417,18 @@ const up = async (knex: Knex) => {
     table.dropForeign('fk_user_id');
     table.index('fk_user_id');
   });
+logger.debug(`<<< Exiting up(knex=${knex})`);
   console.timeEnd(
     `Removed foreign keys and created index for columns in '${MetaTable.API_TOKENS}'`,
   );
 };
 
 const down = async (knex: Knex) => {
+logger.debug(`>>> Entering down(knex=${knex})`);
   await knex.schema.alterTable(MetaTableOldV2.BASES, (table) => {
     table.foreign('project_id').references(`${MetaTableOldV2.PROJECT}.id`);
   });
+logger.info(`down(knex)=${knex}: database operation took ${Date.now() - startTime} ms`);
 
   await knex.schema.alterTable(MetaTable.MODELS, (table) => {
     table.foreign('base_id').references(`${MetaTableOldV2.BASES}.id`);
@@ -588,6 +594,7 @@ const down = async (knex: Knex) => {
     table.foreign('fk_user_id').references(`${MetaTable.USERS}.id`);
     table.foreign('base_id').references(`${MetaTableOldV2.BASES}.id`);
   });
+logger.debug(`<<< Exiting down(knex=${knex})`);
 };
 
 export { up, down };

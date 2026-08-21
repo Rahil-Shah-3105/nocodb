@@ -1,5 +1,6 @@
 import type { TableType, TimelineType, ViewType } from 'nocodb-sdk'
 import type { ComputedRef } from 'vue'
+const logger = NcDebug.initLogger()
 
 const [useProvideTimelineViewStore, useTimelineViewStore] = useInjectionState(
   (
@@ -39,6 +40,7 @@ const [useProvideTimelineViewStore, useTimelineViewStore] = useInjectionState(
 export { useProvideTimelineViewStore }
 
 export function useTimelineViewStoreOrThrow() {
+logger.debug('>>> Entering useTimelineViewStoreOrThrow()');
   const store = useTimelineViewStore()
   if (!store) throw new Error('Timeline view store is not provided')
   return store

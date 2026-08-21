@@ -1,3 +1,4 @@
+import logger from "../utils/logger.js";
 import { ColumnType } from './Api';
 import { formulaJsep } from './formula/jsepInstances';
 
@@ -17,6 +18,7 @@ export async function substituteColumnAliasWithIdInFormula(
   columns: ColumnType[]
 ) {
   const substituteId = async (pt: any) => {
+	logger.debug(`>>> Entering substituteId(pt=${pt})`);
     if (pt.type === 'CallExpression') {
       for (const arg of pt.arguments || []) {
         await substituteId(arg);
@@ -36,6 +38,9 @@ export async function substituteColumnAliasWithIdInFormula(
       await substituteId(pt.left);
       await substituteId(pt.right);
     }
+	logger.debug(`>>> Entering substituteId(pt=${pt},ptRaw=${ptRaw})`);
+	logger.debug(`substituteId(pt=${pt},ptRaw=${ptRaw}): pt.name → ${pt.name}`);
+	logger.debug(`<<< Exiting substituteId(pt=${pt})`);
   };
   const parsedFormula = formulaJsep(formula);
   await substituteId(parsedFormula);
@@ -79,6 +84,7 @@ export function substituteColumnIdWithAliasInFormula(
 // isCallExpId - is the identifier part of a call expression
 // in case of call expression, we don't want to wrap the identifier in curly brackets
 export function jsepTreeToFormula(node, isCallExpId = false) {
+logger.debug(`>>> Entering jsepTreeToFormula(node=${node},isCallExpId=${isCallExpId})`);
   if (node.type === 'BinaryExpression' || node.type === 'LogicalExpression') {
     return (
       '(' +
@@ -138,6 +144,7 @@ export function jsepTreeToFormula(node, isCallExpId = false) {
   }
 
   if (node.type === 'ConditionalExpression') {
+logger.debug(`<<< Exiting jsepTreeToFormula(node=${node},isCallExpId=${isCallExpId})`);
     return (
       jsepTreeToFormula(node.test) +
       ' ? ' +
@@ -151,6 +158,7 @@ export function jsepTreeToFormula(node, isCallExpId = false) {
 }
 
 function escapeLiteral(v: string) {
+logger.debug(`>>> Entering escapeLiteral(v=${v})`);
   return (
     v
       // 1️⃣ Temporarily protect real newline

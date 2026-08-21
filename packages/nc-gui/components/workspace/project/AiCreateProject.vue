@@ -63,11 +63,13 @@ enum ExpansionPanelKeys {
 const expansionPanel = ref<ExpansionPanelKeys[]>([])
 
 const handleUpdateExpansionPanel = (key: ExpansionPanelKeys) => {
+console.debug(`>>> Entering handleUpdateExpansionPanel(key=${key})`);
   if (expansionPanel.value.includes(key)) {
     expansionPanel.value = expansionPanel.value.filter((k) => k !== key)
   } else {
     expansionPanel.value.push(key)
   }
+console.debug(`<<< Exiting handleUpdateExpansionPanel(key=${key})`);
 }
 
 const activeLoadingText = ref<string[]>([])
@@ -77,6 +79,7 @@ const activePreviewTab = ref<keyof typeof SchemaPreviewTabs>(SchemaPreviewTabs.T
 const previewExpansionPanel = ref<string[]>([])
 
 const handleUpdatePreviewExpansionPanel = (key: string, disabled = false) => {
+console.debug(`>>> Entering handleUpdatePreviewExpansionPanel(key=${key},disabled=${disabled})`);
   if (disabled) return
 
   if (previewExpansionPanel.value.includes(key)) {
@@ -84,6 +87,7 @@ const handleUpdatePreviewExpansionPanel = (key: string, disabled = false) => {
   } else {
     previewExpansionPanel.value.push(key)
   }
+console.debug(`<<< Exiting handleUpdatePreviewExpansionPanel(key=${key},disabled=${disabled})`);
 }
 
 enum AI_STEP {
@@ -149,6 +153,7 @@ const viewsGrouped = computed(() => {
 let timerId: NodeJS.Timeout
 
 const onPredictSchema = async () => {
+console.debug('>>> Entering onPredictSchema()');
   callFunction.value = 'onPredictSchema'
   aiStep.value = AI_STEP.LOADING
   activeLoadingText.value = [''] // Initialize with an empty string for the first message
@@ -170,8 +175,10 @@ const onPredictSchema = async () => {
 
   $e('a:base:ai:generate', prompt)
 
+console.debug('<<< Exiting onPredictSchema()');
   try {
     const displayCharByChar = () => {
+	console.debug('>>> Entering displayCharByChar()');
       const currentMessage = loadingMessages[currentMessageIndex]
 
       // If we are still processing the current message
@@ -183,12 +190,14 @@ const onPredictSchema = async () => {
         // Once the current message is done, move to the next message
         currentMessageIndex++
         currentCharIndex = 0
+		logger.debug(`displayCharByChar(): currentCharIndex → ${currentCharIndex}`);
         // Add an empty string to the array to start the next message
         activeLoadingText.value.push('')
       } else {
         // All messages are displayed, stop the interval
         clearInterval(timerId)
       }
+	console.debug('<<< Exiting displayCharByChar()');
     }
 
     // Set interval to display characters one by one
@@ -216,11 +225,14 @@ const onPredictSchema = async () => {
 }
 
 const onExcludeTable = (table: any) => {
+console.debug(`>>> Entering onExcludeTable(table=${table})`);
   table.excluded = !table.excluded
   if (table.excluded) {
+	logger.debug(`onExcludeTable(table=${table}): table.excluded → ${table.excluded}`);
     predictedSchema.value.views.forEach((view: any) => {
       if (view.table === table.title) {
         view.excluded = true
+		logger.debug(`onExcludeTable(table=${table}): view.excluded → ${view.excluded}`);
       }
     })
   } else {
@@ -230,17 +242,23 @@ const onExcludeTable = (table: any) => {
       }
     })
   }
+console.debug(`<<< Exiting onExcludeTable(table=${table})`);
 }
 
 const onExcludeView = (view: any) => {
+console.debug(`>>> Entering onExcludeView(view=${view})`);
   view.excluded = !view.excluded
 
+logger.debug(`onExcludeView(view=${view}): view.excluded → ${view.excluded}`);
   if (!view.excluded) {
     const table = predictedSchema.value.tables.find((table: { title: string }) => table.title === view.table)
     if (table) {
+	console.debug(`onExcludeView(view=${view}): table → ${table}`);
       table.excluded = false
+	logger.debug(`onExcludeView(view=${view}): table.excluded → ${table.excluded}`);
     }
   }
+console.debug(`<<< Exiting onExcludeView(view=${view})`);
 }
 
 const finalSchema = computed(() => {
@@ -271,11 +289,13 @@ const previewTabs = computed(() => {
 })
 
 const onCreateSchema = async () => {
+console.debug('>>> Entering onCreateSchema()');
   callFunction.value = 'onCreateSchema'
 
   try {
     const base = await createSchema(finalSchema.value)
 
+	console.debug(`onCreateSchema(): base → ${base}`);
     if (base?.id) {
       navigateToProject({
         baseId: base.id!,
@@ -285,34 +305,44 @@ const onCreateSchema = async () => {
       dialogShow.value = false
     }
   } catch (e: any) {
+	console.error('Exception in onCreateSchema():', (e as Error).message, e);
     message.error(await extractSdkResponseErrorMsg(e))
     aiStep.value = AI_STEP.PROMPT
   }
+console.debug('<<< Exiting onCreateSchema()');
 }
 
 const handleUpdatePrompt = (description: string) => {
+console.debug(`>>> Entering handleUpdatePrompt(description=${description})`);
   if (!aiIntegrationAvailable.value || (aiLoading.value && callFunction.value === 'onPredictSchema')) return
 
   aiFormState.value.prompt = description
+console.debug(`<<< Exiting handleUpdatePrompt(description=${description})`);
 }
 
 const onToggleShowMore = () => {
+console.debug('>>> Entering onToggleShowMore()');
   isExpandedPredefiendBasePromts.value = !isExpandedPredefiendBasePromts.value
 }
 
 const handleMouseOverTag = (description: string) => {
+console.debug(`>>> Entering handleMouseOverTag(description=${description})`);
   if (!aiIntegrationAvailable.value || (aiLoading.value && callFunction.value === 'onPredictSchema')) return
 
   aiFormState.value.onHoverTagPrompt = description
+console.debug(`<<< Exiting handleMouseOverTag(description=${description})`);
 }
 
 const handleMouseLeaveTag = () => {
+console.debug('>>> Entering handleMouseLeaveTag()');
   if (!aiIntegrationAvailable.value || (aiLoading.value && callFunction.value === 'onPredictSchema')) return
 
   aiFormState.value.onHoverTagPrompt = ''
+console.debug('<<< Exiting handleMouseLeaveTag()');
 }
 
 const resetToDefault = () => {
+console.debug('>>> Entering resetToDefault()');
   aiMode.value = null
   baseCreateMode.value = null
   aiStep.value = AI_STEP.PROMPT

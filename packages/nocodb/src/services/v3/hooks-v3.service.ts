@@ -5,6 +5,7 @@ import type {
   HookV3UpdateV3Type,
 } from 'nocodb-sdk';
 import type { NcContext, NcRequest } from '~/interface/config';
+const logger = new Logger('CacheMgr');
 import { Hook } from '~/models';
 import { validatePayload } from '~/helpers';
 import { HooksService } from '~/services/hooks.service';
@@ -81,14 +82,20 @@ export class HooksV3Service {
   constructor(protected readonly hooksService: HooksService) {}
 
   async hookList(context: NcContext, param: { tableId: string }) {
+	logger.debug(`>>> Entering hookList(context=${context},param=${param})`);
     const list = await Hook.list(context, { fk_model_id: param.tableId });
 
+	logger.debug(`hookList(context=${context},param=${param}): list → ${list}`);
+	logger.debug(`<<< Exiting hookList(context=${context},param=${param})`);
     return this.builder().build(list);
   }
 
   async hookGet(context: NcContext, param: { hookId: string }) {
+	logger.debug(`>>> Entering hookGet(context=${context},param=${param})`);
     const hook = await Hook.get(context, param.hookId);
 
+	const _start_hookGet = Date.now();
+	logger.debug(`<<< Exiting hookGet(context=${context},param=${param})`);
     return this.builder().build(hook);
   }
 
@@ -100,6 +107,7 @@ export class HooksV3Service {
       req: NcRequest;
     },
   ) {
+	logger.debug(`>>> Entering hookCreate(context=${context},param=${param})`);
     validatePayload(
       'swagger-v3.json#/components/schemas/HookV3Create',
       param.hook,
@@ -115,6 +123,7 @@ export class HooksV3Service {
       req: param.req,
     });
 
+	logger.debug(`<<< Exiting hookCreate(context=${context},param=${param})`);
     return this.builder().build(hook);
   }
 
@@ -126,6 +135,7 @@ export class HooksV3Service {
       req: NcRequest;
     },
   ) {
+	logger.debug(`>>> Entering hookUpdate(context=${context},param=${param})`);
     validatePayload(
       'swagger-v3.json#/components/schemas/HookV3Update',
       param.hook,
@@ -141,6 +151,7 @@ export class HooksV3Service {
       req: param.req,
     });
 
+	logger.debug(`<<< Exiting hookUpdate(context=${context},param=${param})`);
     return this.builder().build(hook);
   }
 
@@ -148,6 +159,8 @@ export class HooksV3Service {
     context: NcContext,
     param: { hookId: string; req: NcRequest },
   ) {
+	logger.debug(`>>> Entering hookDelete(context=${context},param=${param})`);
+	logger.debug(`<<< Exiting hookDelete(context=${context},param=${param})`);
     return await this.hooksService.hookDelete(context, param);
   }
 }

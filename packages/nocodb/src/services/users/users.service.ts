@@ -54,22 +54,28 @@ export class UsersService {
 
   // allow signup/signin only if email matches against pattern
   validateEmailPattern(email: string) {
+	logger.debug(`>>> Entering validateEmailPattern(email=${email})`);
     const emailPattern =
       process.env.NC_USER_ALLOWED_EMAIL_PATTERN ||
       process.env.NC_AUTH_EMAIL_PATTERN;
     if (emailPattern) {
       const regex = new RegExp(emailPattern);
+	logger.debug(`validateEmailPattern(email=${email}): regex → ${regex}`);
       if (!regex.test(email)) {
         NcError.forbidden('Not allowed to signup/signin with this email');
+		logger.debug(`<<< Exiting validateEmailPattern(email=${email})`);
       }
     }
   }
 
   async findOne(_email: string) {
+	logger.debug(`>>> Entering findOne(_email=${_email})`);
     const user = await User.getByEmail(_email);
 
+	logger.debug(`findOne(_email=${_email}): user → ${user}`);
     await PresignedUrl.signMetaIconImage(user);
 
+	logger.debug(`<<< Exiting findOne(_email=${_email})`);
     return user;
   }
 
@@ -86,6 +92,7 @@ export class UsersService {
     },
     ncMeta = this.metaService || Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering insert(param=${param},ncMeta=${ncMeta})`);
     return ncMeta.metaInsert2(
       RootScopes.ROOT,
       RootScopes.ROOT,
@@ -95,6 +102,7 @@ export class UsersService {
         email: param.email?.toLowerCase(),
       },
     );
+	logger.debug(`<<< Exiting insert(param=${param},ncMeta=${ncMeta})`);
   }
 
   async profileUpdate({
@@ -111,6 +119,7 @@ export class UsersService {
     };
     req: NcRequest;
   }) {
+	logger.debug('>>> Entering profileUpdate()');
     const oldUser = await User.get(id);
     const updateObj = extractProps(params, [
       'display_name',
@@ -119,6 +128,7 @@ export class UsersService {
       'meta',
     ]);
 
+	const _start_profileUpdate = Date.now();
     const user = await User.update(id, updateObj);
 
     this.appHooksService.emit(AppEvents.USER_PROFILE_UPDATE, {
@@ -128,6 +138,8 @@ export class UsersService {
     });
 
     await PresignedUrl.signMetaIconImage(user);
+	logger.debug(`profileUpdate(): oldUser → ${oldUser}`);
+	logger.debug(`profileUpdate(): user → ${user}`);
 
     // Strip secrets before returning this user as the API response.
     // sanitiseUserObj drops password/salt/tokens/totp; also drop token_version
@@ -136,7 +148,10 @@ export class UsersService {
     // audit hook above gets the full object but already excludes secrets and
     // only diffs changed fields.
     const safeUser = sanitiseUserObj(user);
+	logger.debug(`profileUpdate(): safeUser → ${safeUser}`);
+	logger.info(`profileUpdate(): API call took ${Date.now() - _start_profileUpdate} ms`);
     delete safeUser.token_version;
+	logger.debug('<<< Exiting profileUpdate()');
     return safeUser;
   }
 
@@ -160,11 +175,13 @@ export class UsersService {
     },
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering registerNewUserIfAllowed(ncMeta=${ncMeta})`);
     this.validateEmailPattern(email);
 
     let roles: string = OrgUserRoles.CREATOR;
 
     const isFirstUser = await User.isFirst(ncMeta);
+	logger.debug(`registerNewUserIfAllowed(ncMeta=${ncMeta}): isFirstUser → ${isFirstUser}`);
 
     if (isFirstUser && process.env.NC_CLOUD !== 'true') {
       roles = `${OrgUserRoles.CREATOR},${OrgUserRoles.SUPER_ADMIN}`;
@@ -176,6 +193,7 @@ export class UsersService {
       });
     } else {
       const settings = await Noco.getAppSettings();
+	logger.debug(`registerNewUserIfAllowed(ncMeta=${ncMeta}): settings → ${settings}`);
 
       if (settings?.invite_only_signup && !is_invite && !workspace_invite) {
         NcError.badRequest('Not allowed to signup, contact super admin.');
@@ -219,6 +237,7 @@ export class UsersService {
     }
 
     // todo: update swagger type
+	logger.debug(`<<< Exiting registerNewUserIfAllowed(ncMeta=${ncMeta})`);
     return user as any;
   }
 
@@ -235,6 +254,7 @@ export class UsersService {
     const { currentPassword, newPassword } = param.body;
 
     if (!currentPassword || !newPassword) {
+	logger.debug(`>>> Entering passwordChange(param=${param})`);
       return NcError.badRequest('Missing new/old password');
     }
 
@@ -252,6 +272,8 @@ export class UsersService {
       user.password,
     );
 
+	logger.debug(`passwordChange(param=${param}): user → ${user}`);
+	logger.debug(`passwordChange(param=${param}): isValid → ${isValid}`);
     if (!isValid) {
       return NcError.badRequest('Current password is wrong');
     }
@@ -277,6 +299,7 @@ export class UsersService {
       req: param.req,
     });
 
+	logger.debug(`<<< Exiting passwordChange(param=${param})`);
     return true;
   }
 
@@ -291,13 +314,17 @@ export class UsersService {
     );
 
     const _email = sanitizeEmail(param.body.email);
+	logger.debug(`passwordForgot(param=${param}): _email → ${_email}`);
 
     if (!_email) {
+	logger.debug(`>>> Entering passwordForgot(param=${param})`);
       NcError.badRequest('Please enter your email address.');
     }
 
     const email = _email.toLowerCase();
+	logger.debug(`passwordForgot(param=${param}): email → ${email}`);
     const user = await User.getByEmail(email);
+	logger.debug(`passwordForgot(param=${param}): user → ${user}`);
 
     if (user) {
       const token = uuidv4();
@@ -320,6 +347,7 @@ export class UsersService {
           },
         });
       } catch (e) {
+		logger.error(`Exception in passwordForgot(param=${param}): ${(e as Error).message}`, e);
         return NcError.badRequest(
           'Email Plugin is not found. Please contact administrators to configure it in App Store first.',
         );
@@ -334,6 +362,7 @@ export class UsersService {
       });
     }
 
+	logger.debug(`<<< Exiting passwordForgot(param=${param})`);
     return true;
   }
 
@@ -350,12 +379,14 @@ export class UsersService {
     );
 
     if (!user || !user.email) {
+	logger.debug(`>>> Entering tokenValidate(param=${param})`);
       NcError.badRequest('Invalid reset url');
     }
     if (isTokenExpired(user.reset_password_expires)) {
       NcError.badRequest('Password reset url expired');
     }
 
+	logger.debug(`<<< Exiting tokenValidate(param=${param})`);
     return true;
   }
 
@@ -381,6 +412,7 @@ export class UsersService {
     );
 
     if (!user) {
+	logger.debug(`>>> Entering passwordReset(param=${param})`);
       NcError.badRequest('Invalid reset url');
     }
     if (isTokenExpired(user.reset_password_expires)) {
@@ -421,6 +453,7 @@ export class UsersService {
       req: param.req,
     });
 
+	logger.debug(`<<< Exiting passwordReset(param=${param})`);
     return true;
   }
 
@@ -441,6 +474,7 @@ export class UsersService {
     );
 
     if (!user) {
+	logger.debug(`>>> Entering emailVerification(param=${param})`);
       NcError.badRequest('Invalid verification url');
     }
 
@@ -455,6 +489,7 @@ export class UsersService {
       req,
     });
 
+	logger.debug(`<<< Exiting emailVerification(param=${param})`);
     return true;
   }
 
@@ -464,7 +499,10 @@ export class UsersService {
     res: any;
   }): Promise<any> {
     try {
+	const _start_refreshToken = Date.now();
       if (!param.req?.cookies?.refresh_token) {
+		logger.debug(`>>> Entering refreshToken(param=${param})`);
+		logger.debug(`<<< Exiting refreshToken(param=${param})`);
         NcError.badRequest(`Missing refresh token`);
       }
 
@@ -488,6 +526,7 @@ export class UsersService {
       }
 
       const user = await User.get(userRefreshToken.fk_user_id);
+	logger.debug(`refreshToken(param=${param}): user → ${user}`);
 
       if (!user) {
         NcError.unauthorized(`Invalid refresh token`);
@@ -518,6 +557,7 @@ export class UsersService {
 
       setTokenCookie(param.res, refreshToken, param.req);
 
+	logger.info(`refreshToken(param=${param}): API call took ${Date.now() - _start_refreshToken} ms`);
       return {
         token: genJwt(
           {
@@ -541,12 +581,14 @@ export class UsersService {
 
     const { email: rawEmail, token, ignore_subscribe } = param.req.body;
     const _email = sanitizeEmail(rawEmail);
+	logger.debug(`signup(param=${param}): _email → ${_email}`);
 
     let { password } = param.req.body;
 
     // validate password and throw error if password is satisfying the conditions
     const { valid, error } = validatePassword(password);
     if (!valid) {
+	logger.debug(`>>> Entering signup(param=${param})`);
       NcError.badRequest(`Password : ${error}`);
     }
 
@@ -560,12 +602,14 @@ export class UsersService {
     }
 
     const email = _email.toLowerCase();
+	logger.debug(`signup(param=${param}): email → ${email}`);
 
     this.validateEmailPattern(email);
 
     // Check for existing user by canonical email to prevent alias abuse
     let user =
       (await User.getByCanonicalEmail(email)) || (await User.getByEmail(email));
+	logger.debug(`signup(param=${param}): user → ${user}`);
 
     if (user) {
       if (token) {
@@ -620,6 +664,7 @@ export class UsersService {
           }),
       );
       createdProject = _createdProject;
+	logger.debug(`signup(param=${param}): createdProject → ${createdProject}`);
     }
     user = await User.getByEmail(email);
 
@@ -639,6 +684,7 @@ export class UsersService {
       this.logger.warn(
         'Warning : `mailSend` failed, Please configure emailClient configuration.',
       );
+	logger.debug(`<<< Exiting signup(param=${param})`);
     }
 */
     const refreshToken = randomTokenString();
@@ -672,16 +718,19 @@ export class UsersService {
   }
 
   async login(user: UserType & { provider?: string }, req: any) {
+	logger.debug(`>>> Entering login(user=${user},req=${req})`);
     this.appHooksService.emit(AppEvents.USER_SIGNIN, {
       user,
       req,
     });
+	logger.debug(`<<< Exiting login(user=${user},req=${req})`);
     return {
       token: genJwt(user, Noco.getConfig()),
     };
   }
 
   async signOut(param: { res: any; req: any }) {
+	logger.debug(`>>> Entering signOut(param=${param})`);
     try {
       this.clearCookie(param);
       const user = (param.req as any).user;
@@ -696,6 +745,8 @@ export class UsersService {
         // revoked on password change/reset/forgot where credential compromise
         // is assumed.
       }
+	logger.debug(`signOut(param=${param}): user → ${user}`);
+	logger.debug(`<<< Exiting signOut(param=${param})`);
       return { msg: 'Signed out successfully' };
     } catch (e) {
       NcError.badRequest(e.message);
@@ -703,8 +754,10 @@ export class UsersService {
   }
 
   protected clearCookie(param: { res: any; req: any }) {
+	logger.debug(`>>> Entering clearCookie(param=${param})`);
     param.res.clearCookie('refresh_token');
     clearAuthCookie(param.res);
+	logger.debug(`<<< Exiting clearCookie(param=${param})`);
   }
 
   private async createDefaultProject(
@@ -728,15 +781,22 @@ export class UsersService {
   // and would otherwise invalidate each other's sessions. EE overrides to
   // add an operator-controlled opt-out as well.
   protected shouldEnforceSingleSession(_req?: any): boolean {
+	logger.debug(`>>> Entering shouldEnforceSingleSession(_req=${_req})`);
+	logger.debug(`<<< Exiting shouldEnforceSingleSession(_req=${_req})`);
     return process.env.PLAYWRIGHT_TEST !== 'true';
   }
 
   async setRefreshToken({ res, req }) {
+	logger.debug('>>> Entering setRefreshToken()');
     const userId = req.user?.id;
 
+	const _start_setRefreshToken = Date.now();
+	logger.debug(`setRefreshToken(): userId → ${userId}`);
     if (!userId) return;
 
     const user = await User.get(userId);
+	logger.debug(`setRefreshToken(): user → ${user}`);
+	logger.info(`setRefreshToken(): API call took ${Date.now() - _start_setRefreshToken} ms`);
 
     if (!user) return;
 
@@ -758,6 +818,7 @@ export class UsersService {
       });
 
       user.token_version = newTokenVersion;
+	logger.debug(`setRefreshToken(): user.token_version → ${user.token_version}`);
       // Mirror onto req.user so the genJwt() call that follows (in login())
       // signs the access token with the rotated version.
       if (req.user) {
@@ -784,9 +845,12 @@ export class UsersService {
     });
 
     setTokenCookie(res, refreshToken, req);
+	logger.debug('<<< Exiting setRefreshToken()');
   }
 
   protected async revokeAllOAuthTokensByUser(userId: string) {
+	logger.debug(`>>> Entering revokeAllOAuthTokensByUser(userId=${userId})`);
     await OAuthToken.revokeAllByUser(userId);
+	logger.debug(`<<< Exiting revokeAllOAuthTokensByUser(userId=${userId})`);
   }
 }

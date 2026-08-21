@@ -231,6 +231,8 @@ class DataLoaderWithArgs<K, V> extends DataLoader<K, V> {
  * one query's normalization reach the next.
  */
 function cloneFilters(filters: Filter[]): Filter[] {
+logger.debug(`>>> Entering cloneFilters(filters=${filters})`);
+logger.debug(`<<< Exiting cloneFilters(filters=${filters})`);
   return filters.map(
     (filter) =>
       new Filter({
@@ -253,6 +255,8 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
   protected _activeTransaction?: XKnex;
   protected _viewId: string;
   public get viewId() {
+	logger.debug('>>> Entering viewId()');
+	logger.debug('<<< Exiting viewId()');
     return this._viewId;
   }
   protected _proto: any;
@@ -282,6 +286,8 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
    * This ensures all operations within a transaction use the same transaction context.
    */
   public get dbDriver() {
+	logger.debug('>>> Entering dbDriver()');
+	logger.debug('<<< Exiting dbDriver()');
     return this._activeTransaction || this._dbDriver;
   }
 
@@ -294,6 +300,8 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
    * @returns A new BaseModelSqlv2 instance with non-transactional database access
    */
   public getNonTransactionalClone() {
+	logger.debug('>>> Entering getNonTransactionalClone()');
+	logger.debug('<<< Exiting getNonTransactionalClone()');
     return new BaseModelSqlv2({
       dbDriver: this._dbDriver,
       model: this.model,
@@ -309,6 +317,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
    * This is always the original database connection, regardless of transaction state.
    */
   public get knex() {
+	logger.debug('>>> Entering knex()');
     return this._dbDriver;
   }
 
@@ -399,6 +408,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
         query?.[QUERY_STRING_FIELD_ID_ON_RESULT] === 'true',
     });
 
+	const _start_readByPk = Date.now();
     const linksAsLtar =
       apiVersion === NcApiVersion.V3 &&
       query?.[QUERY_STRING_LINKS_AS_LTAR] === 'true';
@@ -482,6 +492,8 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
       data.__proto__ = proto;
     }
 
+	logger.debug(`>>> Entering selectObject(params=${params})`);
+	logger.debug(`<<< Exiting selectObject(params=${params})`);
     return data
       ? await nocoExecute(ast, data as ResolverObj, {}, parsedQuery)
       : null;
@@ -494,8 +506,10 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
     ...rest: Parameters<BaseModelSqlv2['readByPk']>
   ): Promise<any> {
     let context = this.context;
+	logger.debug(`readByPkFromModel(model=${model},viewId=${viewId},extractDisplayValueData=${extractDisplayValueData},rest=${rest}): context → ${context}`);
     let data;
     if (this.model.id === model.id) {
+	logger.debug(`>>> Entering readByPkFromModel(model=${model},viewId=${viewId},extractDisplayValueData=${extractDisplayValueData},rest=${rest})`);
       data = await this.readByPk(...rest);
     } else {
       context = { ...this.context, base_id: model.base_id };
@@ -516,6 +530,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
       return data ? data[model.displayValue.title] ?? null : '';
     }
 
+	logger.debug(`<<< Exiting readByPkFromModel(model=${model},viewId=${viewId},extractDisplayValueData=${extractDisplayValueData},rest=${rest})`);
     return data;
   }
 
@@ -534,6 +549,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
 
     // Small inputs (1-2 items): direct readByPk is cheaper than chunkList setup
     if (props.length <= 2) {
+	logger.debug(`>>> Entering readOnlyPrimariesByPkFromModel(props=${props})`);
       const results: any[] = [];
       for (const {
         model,
@@ -556,6 +572,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
           },
         );
         if (extractDisplayValueData) {
+		logger.debug(`readOnlyPrimariesByPkFromModel(props=${props}): data → ${data}`);
           const titleKey = displayColumn?.title ?? model.displayValue?.title;
           results.push(data ? data[titleKey] ?? null : '');
         } else {
@@ -575,6 +592,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
     for (const { model, id, displayColumn } of props) {
       const key = `${model.id}::${displayColumn?.id ?? ''}`;
       let group = modelGroups.get(key);
+	logger.debug(`readOnlyPrimariesByPkFromModel(props=${props}): group → ${group}`);
       if (!group) {
         group = { model, pks: new Set(), displayColumn };
         modelGroups.set(key, group);
@@ -584,6 +602,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
 
     // Fetch all records per (model, displayColumn) using chunkList
     const recordsByKey = new Map<string, Map<string, any>>();
+	logger.debug(`readOnlyPrimariesByPkFromModel(props=${props}): recordsByKey → ${recordsByKey}`);
 
     for (const [key, { model, pks, displayColumn }] of modelGroups) {
       const context = { ...this.context, base_id: model.base_id };
@@ -605,8 +624,10 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
       await model.getCachedColumns(context);
 
       const pkMap = new Map<string, any>();
+	logger.debug(`readOnlyPrimariesByPkFromModel(props=${props}): pkMap → ${pkMap}`);
       for (const record of records) {
         const pk = baseModel.extractPksValues(record, true);
+		logger.debug(`readOnlyPrimariesByPkFromModel(props=${props}): pk → ${pk}`);
         pkMap.set(String(pk), record);
       }
       recordsByKey.set(key, pkMap);
@@ -616,9 +637,11 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
     return props.map(
       ({ model, id, extractDisplayValueData = true, displayColumn }) => {
         const key = `${model.id}::${displayColumn?.id ?? ''}`;
+		logger.warn(`readOnlyPrimariesByPkFromModel(props=${props}): key → ${key}`);
         const record = recordsByKey.get(key)?.get(String(id));
         if (extractDisplayValueData) {
           const titleKey = displayColumn?.title ?? model.displayValue?.title;
+		logger.debug(`<<< Exiting readOnlyPrimariesByPkFromModel(props=${props})`);
           return record ? record[titleKey] ?? null : '';
         }
         return record ?? null;
@@ -630,11 +653,15 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
     props: { model: Model; id: any; displayColumn?: Column }[],
   ): Promise<Map<string, any>> {
     const dvMap = new Map<string, any>();
+	logger.debug(`fetchDisplayValueMap(props=${props}): dvMap → ${dvMap}`);
     if (!props.length) return dvMap;
     const values = await this.readOnlyPrimariesByPkFromModel(props);
+	logger.debug(`fetchDisplayValueMap(props=${props}): values → ${values}`);
     for (let i = 0; i < props.length; i++) {
+	logger.debug(`>>> Entering fetchDisplayValueMap(props=${props})`);
       dvMap.set(displayValueMapKey(props[i]), values[i]);
     }
+	logger.debug(`<<< Exiting fetchDisplayValueMap(props=${props})`);
     return dvMap;
   }
 
@@ -644,6 +671,8 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
     _columnId: string | undefined,
     _refModel: Model,
   ): Promise<Column | undefined> {
+	logger.debug(`>>> Entering resolveLtarDisplayCol(_columnId=${_columnId},_refModel=${_refModel})`);
+	logger.debug(`<<< Exiting resolveLtarDisplayCol(_columnId=${_columnId},_refModel=${_refModel})`);
     return undefined;
   }
 
@@ -654,6 +683,8 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
     _model: Model,
     _refModel: Model,
   ): Promise<Column | undefined> {
+	logger.debug(`>>> Entering resolveReverseLtarDisplayCol(_columnId=${_columnId},_model=${_model},_refModel=${_refModel})`);
+	logger.debug(`<<< Exiting resolveReverseLtarDisplayCol(_columnId=${_columnId},_model=${_model},_refModel=${_refModel})`);
     return undefined;
   }
 
@@ -663,6 +694,8 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
     _ltarColumn: Column,
     _model: Model,
   ): Promise<Column | undefined> {
+	logger.debug(`>>> Entering getLtarDisplayColumnOverride(_ltarColumn=${_ltarColumn},_model=${_model})`);
+	logger.debug(`<<< Exiting getLtarDisplayColumnOverride(_ltarColumn=${_ltarColumn},_model=${_model})`);
     return undefined;
   }
 
@@ -689,6 +722,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
 
   public async exist(id?: any): Promise<any> {
     const qb = this.dbDriver(this.tnPath);
+	logger.debug(`exist(id=${id}): qb → ${qb}`);
     await this.model.getColumns(this.context);
     const pks = this.model.primaryKeys;
 
@@ -697,12 +731,14 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
     qb.select(pks[0].column_name);
 
     if ((id + '').split('___').length != pks?.length) {
+	logger.debug(`>>> Entering exist(id=${id})`);
       return false;
     }
     qb.where(_wherePk(pks, id)).first();
 
     // Apply RLS conditions to exist check
     const rlsConditionsExist = await this.getRlsConditions();
+	logger.debug(`exist(id=${id}): rlsConditionsExist → ${rlsConditionsExist}`);
     if (rlsConditionsExist.length) {
       await conditionV2(
         this,
@@ -713,10 +749,12 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
 
     // Exclude soft-deleted records
     const softDeleteFilterExist = await this.getSoftDeleteFilter();
+	logger.debug(`exist(id=${id}): softDeleteFilterExist → ${softDeleteFilterExist}`);
     if (softDeleteFilterExist) {
       qb.where(softDeleteFilterExist);
     }
 
+	logger.debug(`<<< Exiting exist(id=${id})`);
     return !!(await this.execAndParse(qb, null, { raw: true, first: true }));
   }
 
@@ -730,8 +768,10 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
     validateFormula = false,
   ): Promise<any> {
     const columns = await this.model.getColumns(this.context);
+	logger.debug(`findOne(args=${args},validateFormula=${validateFormula}): columns → ${columns}`);
     const { where, ...rest } = this._getListArgs(args);
     const qb = this.dbDriver(this.tnPath);
+	logger.debug(`findOne(args=${args},validateFormula=${validateFormula}): qb → ${qb}`);
     await this.selectObject({ ...args, qb, validateFormula, columns });
 
     const aliasColObjMap = await this.model.getAliasColObjMap(
@@ -745,8 +785,10 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
       aliasColObjMap,
     );
 
+	logger.debug(`findOne(args=${args},validateFormula=${validateFormula}): sorts → ${sorts}`);
     // Resolve RLS conditions for findOne
     const rlsConditionsFindOne = await this.getRlsConditions();
+	logger.debug(`findOne(args=${args},validateFormula=${validateFormula}): rlsConditionsFindOne → ${rlsConditionsFindOne}`);
     const rlsFilterGroupFindOne = rlsConditionsFindOne.length
       ? [new Filter({ children: rlsConditionsFindOne, is_group: true })]
       : [];
@@ -771,11 +813,14 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
 
     // Exclude soft-deleted records
     const softDeleteFilterFindOne = await this.getSoftDeleteFilter();
+	logger.debug(`findOne(args=${args},validateFormula=${validateFormula}): softDeleteFilterFindOne → ${softDeleteFilterFindOne}`);
     if (softDeleteFilterFindOne) {
+	logger.debug(`>>> Entering findOne(args=${args},validateFormula=${validateFormula})`);
       qb.where(softDeleteFilterFindOne);
     }
 
     const orderColumn = columns.find((c) => isOrderCol(c));
+	logger.debug(`findOne(args=${args},validateFormula=${validateFormula}): orderColumn → ${orderColumn}`);
 
     if (Array.isArray(sorts) && sorts?.length) {
       await sortV2(this, sorts, qb);
@@ -792,17 +837,22 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
     try {
       data = await this.execAndParse(qb, null, { first: true });
     } catch (e) {
+	logger.debug(`findOne(args=${args},validateFormula=${validateFormula}): data → ${data}`);
       const isTransient = isTransientError(e);
+	logger.debug(`findOne(args=${args},validateFormula=${validateFormula}): isTransient → ${isTransient}`);
 
       if (isTransient || validateFormula || !haveFormulaColumn(columns))
         throw e;
+		const startTime: number = Date.now();
       logger.log(e);
       return this.findOne(args, true);
     }
+	logger.info(`findOne(args,validateFormula)=${args},${validateFormula}: find operation took ${Date.now() - startTime} ms`);
 
     if (data) {
       data.__proto__ = await this.getProto();
     }
+	logger.debug(`<<< Exiting findOne(args=${args},validateFormula=${validateFormula})`);
     return data;
   }
 
@@ -1082,9 +1132,11 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
     throwErrorIfInvalidParams = false,
   ): Promise<any> {
     const columns = await this.model.getColumns(this.context);
+	logger.debug(`count(args=${args},ignoreViewFilterAndSort=${ignoreViewFilterAndSort},throwErrorIfInvalidParams=${throwErrorIfInvalidParams}): columns → ${columns}`);
     const { where } = this._getListArgs(args);
 
     const qb = this.dbDriver(this.tnPath);
+	logger.debug(`count(args=${args},ignoreViewFilterAndSort=${ignoreViewFilterAndSort},throwErrorIfInvalidParams=${throwErrorIfInvalidParams}): qb → ${qb}`);
 
     // qb.xwhere(where, await this.model.getAliasColMapping());
     const aliasColObjMap = await this.model.getAliasColObjMap(
@@ -1100,13 +1152,16 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
 
     // Resolve RLS conditions for count
     const rlsConditionsCount = await this.getRlsConditions();
+	logger.debug(`count(args=${args},ignoreViewFilterAndSort=${ignoreViewFilterAndSort},throwErrorIfInvalidParams=${throwErrorIfInvalidParams}): rlsConditionsCount → ${rlsConditionsCount}`);
     const rlsFilterGroupCount = rlsConditionsCount.length
       ? [new Filter({ children: rlsConditionsCount, is_group: true })]
       : [];
 
     // Exclude soft-deleted records
     const softDeleteFilterCount = await this.getSoftDeleteFilter();
+	logger.debug(`count(args=${args},ignoreViewFilterAndSort=${ignoreViewFilterAndSort},throwErrorIfInvalidParams=${throwErrorIfInvalidParams}): softDeleteFilterCount → ${softDeleteFilterCount}`);
     if (softDeleteFilterCount) {
+	logger.debug(`>>> Entering count(args=${args},ignoreViewFilterAndSort=${ignoreViewFilterAndSort},throwErrorIfInvalidParams=${throwErrorIfInvalidParams})`);
       qb.where(softDeleteFilterCount);
     }
 
@@ -1183,6 +1238,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
     debugCount(qb.toQuery());
     return (await this.execAndParse(qb, null, { raw: true, first: true }))
       ?.count;
+	logger.debug(`<<< Exiting count(args=${args},ignoreViewFilterAndSort=${ignoreViewFilterAndSort},throwErrorIfInvalidParams=${throwErrorIfInvalidParams})`);
   }
 
   async groupByAndAggregate(
@@ -1199,11 +1255,14 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
       groupByColumnName?: string;
     },
   ) {
+	logger.debug(`>>> Entering groupByAndAggregate(aggregateColumnName=${aggregateColumnName},aggregateFn=${aggregateFn},args=${args})`);
     const columns = await this.model.getColumns(this.context);
 
+	logger.debug(`groupByAndAggregate(aggregateColumnName=${aggregateColumnName},aggregateFn=${aggregateFn},args=${args}): columns → ${columns}`);
     const { where, ...rest } = this._getListArgs(args);
 
     const qb = this.dbDriver(this.tnPath);
+	logger.debug(`groupByAndAggregate(aggregateColumnName=${aggregateColumnName},aggregateFn=${aggregateFn},args=${args}): qb → ${qb}`);
     const aggregateStatement = `${aggregateColumnName} as ${aggregateFn}__${aggregateColumnName}`;
 
     if (typeof qb[aggregateFn] === 'function') {
@@ -1230,6 +1289,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
     );
     // Resolve RLS conditions for groupByAndAggregate
     const rlsConditionsGBA = await this.getRlsConditions();
+	logger.debug(`groupByAndAggregate(aggregateColumnName=${aggregateColumnName},aggregateFn=${aggregateFn},args=${args}): rlsConditionsGBA → ${rlsConditionsGBA}`);
     const rlsFilterGroupGBA = rlsConditionsGBA.length
       ? [new Filter({ children: rlsConditionsGBA, is_group: true })]
       : [];
@@ -1249,6 +1309,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
 
     // Exclude soft-deleted records
     const softDeleteFilterGBA = await this.getSoftDeleteFilter();
+	logger.debug(`groupByAndAggregate(aggregateColumnName=${aggregateColumnName},aggregateFn=${aggregateFn},args=${args}): softDeleteFilterGBA → ${softDeleteFilterGBA}`);
     if (softDeleteFilterGBA) {
       qb.where(softDeleteFilterGBA);
     }
@@ -1260,6 +1321,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
       qb.orderBy(args.sortBy.column_name, args.sortBy.direction);
     }
     applyPaginate(qb, rest);
+	logger.debug(`<<< Exiting groupByAndAggregate(aggregateColumnName=${aggregateColumnName},aggregateFn=${aggregateFn},args=${args})`);
     return await this.execAndParse(qb);
   }
 
@@ -1274,6 +1336,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
     sortArr?: Sort[];
     minCount?: number; // Minimum count for groups (e.g., 2 to get only duplicates)
   }) {
+	logger.debug(`>>> Entering groupBy(args=${args})`);
     // Prepend RLS conditions to filterArr for groupBy
     const rlsConditionsGB = await this.getRlsConditions();
     if (rlsConditionsGB.length) {
@@ -1285,6 +1348,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
         ],
       };
     }
+	logger.debug(`groupBy(args=${args}): rlsConditionsGB → ${rlsConditionsGB}`);
     return await baseModelGroupBy(this, logger).list(args);
   }
 
@@ -1296,6 +1360,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
     filterArr?: Filter[];
     minCount?: number; // Minimum count for groups (e.g., 2 to get only duplicates)
   }) {
+	logger.debug(`>>> Entering groupByCount(args=${args})`);
     // Prepend RLS conditions to filterArr for groupByCount
     const rlsConditionsGBC = await this.getRlsConditions();
     if (rlsConditionsGBC.length) {
@@ -1307,6 +1372,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
         ],
       };
     }
+	logger.debug(`groupByCount(args=${args}): rlsConditionsGBC → ${rlsConditionsGBC}`);
     return await baseModelGroupBy(this, logger).count(args);
   }
 
@@ -1321,6 +1387,8 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
     },
     args: { limit?; offset?; fieldsSet?: Set<string> } = {},
   ) {
+	logger.debug(`>>> Entering multipleHmList(param=${param},args=${args})`);
+	logger.debug(`<<< Exiting multipleHmList(param=${param},args=${args})`);
     return relationDataFetcher({ baseModel: this, logger }).multipleHmList(
       param,
       args,
@@ -1343,6 +1411,8 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
     } = {},
     selectAllRecords = false,
   ) {
+	logger.debug(`>>> Entering mmList(param=${param},args=${args},selectAllRecords=${selectAllRecords})`);
+	logger.debug(`<<< Exiting mmList(param=${param},args=${args},selectAllRecords=${selectAllRecords})`);
     return relationDataFetcher({ baseModel: this, logger }).mmList(
       param,
       args,
@@ -1357,10 +1427,14 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
     },
     args: { fieldsSet?: Set<string> } = {},
   ) {
+	logger.debug(`>>> Entering mmRead(param=${param},args=${args})`);
+	logger.debug(`<<< Exiting mmRead(param=${param},args=${args})`);
     return relationDataFetcher({ baseModel: this, logger }).mmRead(param, args);
   }
 
   async multipleHmListCount({ colId, ids }) {
+	logger.debug('>>> Entering multipleHmListCount()');
+	logger.debug('<<< Exiting multipleHmListCount()');
     return relationDataFetcher({
       baseModel: this,
       logger,
@@ -1386,6 +1460,8 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
     } = {},
     selectAllRecords = false,
   ) {
+	logger.debug(`>>> Entering hmList(param=${param},args=${args},selectAllRecords=${selectAllRecords})`);
+	logger.debug(`<<< Exiting hmList(param=${param},args=${args},selectAllRecords=${selectAllRecords})`);
     return relationDataFetcher({ baseModel: this, logger }).hmList(
       param,
       args,
@@ -1394,6 +1470,8 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
   }
 
   async hmListCount({ colId, id }, args) {
+	logger.debug(`>>> Entering hmListCount(args=${args})`);
+	logger.debug(`<<< Exiting hmListCount(args=${args})`);
     return relationDataFetcher({ baseModel: this, logger }).hmListCount(
       { colId, id },
       args,
@@ -1410,6 +1488,8 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
     },
     args: { limit?; offset?; fieldsSet?: Set<string> } = {},
   ) {
+	logger.debug(`>>> Entering multipleMmList(param=${param},args=${args})`);
+	logger.debug(`<<< Exiting multipleMmList(param=${param},args=${args})`);
     return relationDataFetcher({ baseModel: this, logger }).multipleMmList(
       param,
       args,
@@ -1417,6 +1497,8 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
   }
 
   public async multipleMmListCount({ colId, parentIds }) {
+	logger.debug('>>> Entering multipleMmListCount()');
+	logger.debug('<<< Exiting multipleMmListCount()');
     return relationDataFetcher({
       baseModel: this,
       logger,
@@ -1427,6 +1509,8 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
   }
 
   public async mmListCount({ colId, parentId }, args) {
+	logger.debug(`>>> Entering mmListCount(args=${args})`);
+	logger.debug(`<<< Exiting mmListCount(args=${args})`);
     return relationDataFetcher({ baseModel: this, logger }).mmListCount(
       { colId, parentId },
       args,
@@ -1441,6 +1525,8 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
     { colId, pid = null },
     args,
   ): Promise<any> {
+	logger.debug(`>>> Entering getMmChildrenExcludedListCount(args=${args})`);
+	logger.debug(`<<< Exiting getMmChildrenExcludedListCount(args=${args})`);
     return relationDataFetcher({
       baseModel: this,
       logger,
@@ -1452,6 +1538,8 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
     { colId, pid = null },
     args,
   ): Promise<any> {
+	logger.debug(`>>> Entering getMmChildrenExcludedList(args=${args})`);
+	logger.debug(`<<< Exiting getMmChildrenExcludedList(args=${args})`);
     return relationDataFetcher({
       baseModel: this,
       logger,
@@ -1463,6 +1551,8 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
     { colId, pid = null },
     args,
   ): Promise<any> {
+	logger.debug(`>>> Entering getHmChildrenExcludedList(args=${args})`);
+	logger.debug(`<<< Exiting getHmChildrenExcludedList(args=${args})`);
     return relationDataFetcher({
       baseModel: this,
       logger,
@@ -1474,6 +1564,8 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
     { colId, pid = null },
     args,
   ): Promise<any> {
+	logger.debug(`>>> Entering getHmChildrenExcludedListCount(args=${args})`);
+	logger.debug(`<<< Exiting getHmChildrenExcludedListCount(args=${args})`);
     return relationDataFetcher({
       baseModel: this,
       logger,
@@ -1485,6 +1577,8 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
     { colId, cid = null },
     args,
   ): Promise<any> {
+	logger.debug(`>>> Entering getExcludedOneToOneChildrenList(args=${args})`);
+	logger.debug(`<<< Exiting getExcludedOneToOneChildrenList(args=${args})`);
     return relationDataFetcher({
       baseModel: this,
       logger,
@@ -1496,6 +1590,8 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
     { colId, cid = null },
     args,
   ): Promise<any> {
+	logger.debug(`>>> Entering getBtChildrenExcludedListCount(args=${args})`);
+	logger.debug(`<<< Exiting getBtChildrenExcludedListCount(args=${args})`);
     return relationDataFetcher({
       baseModel: this,
       logger,
@@ -1507,6 +1603,8 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
     { colId, cid = null },
     args,
   ): Promise<any> {
+	logger.debug(`>>> Entering countExcludedOneToOneChildren(args=${args})`);
+	logger.debug(`<<< Exiting countExcludedOneToOneChildren(args=${args})`);
     return relationDataFetcher({
       baseModel: this,
       logger,
@@ -1518,6 +1616,8 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
     { colId, cid = null },
     args,
   ): Promise<any> {
+	logger.debug(`>>> Entering getBtChildrenExcludedList(args=${args})`);
+	logger.debug(`<<< Exiting getBtChildrenExcludedList(args=${args})`);
     return relationDataFetcher({
       baseModel: this,
       logger,
@@ -1549,8 +1649,10 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
     skipSort?: boolean;
     prioritizePvSort?: boolean;
   }) {
+	logger.debug('>>> Entering applySortAndFilter()');
     const childAliasColMap = await table.getAliasColObjMap(this.context);
 
+	logger.debug(`applySortAndFilter(): childAliasColMap → ${childAliasColMap}`);
     if (!onlySort) {
       const { filters: filter } = extractFilterFromXwhere(
         this.context,
@@ -1584,6 +1686,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
         await table.getColumns(this.context);
       }
       const pvColumn = table.columns?.find((col) => col.pv);
+	logger.debug(`applySortAndFilter(): pvColumn → ${pvColumn}`);
       // TODO: support virtual PV columns (Formula, Lookup, Rollup) by building
       // the formula/rollup SQL via formulaQueryBuilderv2 and using it in the CASE WHEN
       if (pvColumn?.column_name && !isVirtualCol(pvColumn)) {
@@ -1600,6 +1703,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
           .flatMap((f) => (f.is_group ? f.children || [] : [f]))
           .find((f) => f.fk_column_id === pvColumn.id);
 
+		logger.debug(`applySortAndFilter(): pvFilter → ${pvFilter}`);
         if (pvFilter?.value != null) {
           const op = pvFilter.comparison_op;
           // Currently handles 'like' (text PV) and 'eq' (numeric/date PV)
@@ -1642,9 +1746,12 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
 
     if (!skipSort) {
       let orderColumnBy = '';
+	logger.debug(`applySortAndFilter(): orderColumnBy → ${orderColumnBy}`);
       await table.getColumns(this.context);
       const orderCol = table.columns?.find((col) => col.uidt === UITypes.Order);
+	logger.debug(`applySortAndFilter(): orderCol → ${orderCol}`);
       const childTn = await this.getTnPath(table);
+	logger.debug(`applySortAndFilter(): childTn → ${childTn}`);
       if (orderCol) {
         orderColumnBy = `${childTn}.${orderCol.column_name}`;
       }
@@ -1665,6 +1772,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
           this.context.api_version,
         );
         if (sortObj) await sortV2(this, sortObj, qb);
+		logger.debug('<<< Exiting applySortAndFilter()');
       }
     }
   }
@@ -1687,6 +1795,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
       tableAlias,
       validateFormula,
     });
+	logger.debug(`<<< Exiting getSelectQueryBuilderForFormula(column=${column},tableAlias=${tableAlias},validateFormula=${validateFormula},aliasToColumnBuilder=${aliasToColumnBuilder})`);
     return qb;
   }
 
@@ -1697,6 +1806,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
     apiVersion?: NcApiVersion;
     linksAsLtar?: boolean;
   } = {}) {
+	logger.debug(`>>> Entering getProto(arg=${arg})`);
     if (this._proto) {
       return this._proto as ResolverObj;
     }
@@ -1740,9 +1850,12 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
                 ],
               };
             }
+			logger.debug(`getProto(arg=${arg}): columns → ${columns}`);
             break;
           case UITypes.Links:
           case UITypes.LinkToAnotherRecord:
+			logger.info(`getProto(arg=${arg}): API call took ${Date.now() - _start_getProto} ms`);
+			const _start_getProto = Date.now();
             {
               const isMMLike = isMMOrMMLike(column);
               this._columns[column.title] = column;
@@ -1753,6 +1866,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
               const { refContext } = colOptions.getRelContext(this.context);
 
               if (colOptions?.type === 'hm' && !isMMLike) {
+				logger.debug(`getProto(arg=${arg}): isMMLike → ${isMMLike}`);
                 // DataLoader collects all .load(id) calls from the same microtick
                 // into a single batch. The batch callback is wrapped in _queryQueue.add()
                 // to serialize actual DB execution across all relation types.
@@ -1799,6 +1913,8 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
                     : column.title
                 ] = async function (args?: RelationLoaderArgs): Promise<any> {
                   listLoader.args = args;
+				logger.debug(`getProto(arg=${arg}): listLoader.args → ${listLoader.args}`);
+				logger.debug('<<< Exiting function()');
                   return listLoader.load(
                     getCompositePkValue(self.model.primaryKeys, this),
                   );
@@ -1837,6 +1953,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
                   args?: RelationLoaderArgs,
                 ) {
                   readLoader.args = args;
+				logger.debug(`getProto(arg=${arg}): readLoader.args → ${readLoader.args}`);
                   return await readLoader.load(
                     getCompositePkValue(self.model.primaryKeys, this),
                   );
@@ -2064,6 +2181,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
                     },
                   );
 
+				logger.debug(`getProto(arg=${arg}): readLoader → ${readLoader}`);
                   // defining BelongsTo read resolver method
                   proto[column.title] = async function (
                     args?: RelationLoaderArgs,
@@ -2112,6 +2230,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
                     },
                   );
                   const self: BaseModelSqlv2 = this;
+				logger.debug(`getProto(arg=${arg}): listLoader → ${listLoader}`);
 
                   proto[
                     column.uidt === UITypes.Links && !linksAsLtar
@@ -2122,6 +2241,8 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
                     return listLoader.load(
                       getCompositePkValue(self.model.primaryKeys, this),
                     );
+					logger.debug('>>> Entering function()');
+					logger.debug('<<< Exiting function()');
                   };
                 }
               }
@@ -2153,6 +2274,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
 
   public async shuffle({ qb }: { qb: Knex.QueryBuilder }): Promise<void> {
     if (this.isMySQL) {
+	logger.debug('>>> Entering shuffle()');
       qb.orderByRaw('RAND()');
     } else if (this.isPg || this.isSqlite) {
       qb.orderByRaw('RANDOM()');
@@ -2160,6 +2282,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
       qb.orderByRaw('NEWID()');
     } else if (this.isOracle) {
       qb.orderByRaw('DBMS_RANDOM.VALUE');
+	logger.debug('<<< Exiting shuffle()');
     }
   }
 
@@ -2183,9 +2306,11 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
     operationNow: string;
   }): Promise<void> {
     // No-op — overridden in EE.
+	logger.debug(`>>> Entering afterSoftDeleteCompleted(_params=${_params})`);
   }
 
   async insert(data, request: NcRequest, trx?, _disableOptimization = false) {
+	logger.debug(`>>> Entering insert(data=${data},request=${request},trx=${trx},_disableOptimization=${_disableOptimization})`);
     return await baseModelInsert(this).single(
       data,
       request,
@@ -2252,6 +2377,8 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
         );
         await this.statsUpdate({ count: -1 });
 
+		logger.debug(`>>> Entering softDeleteFileReferences(args=${args})`);
+		logger.debug(`<<< Exiting softDeleteFileReferences(args=${args})`);
         return response;
       }
 
@@ -2341,6 +2468,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
                   ids: mmLinkedIds,
                   colId: inverseLinkCol?.id,
                 });
+				const _startApi_delByPk = Date.now();
               }
 
               execQueries.push((trx) =>
@@ -2613,6 +2741,10 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
       }
 
       await this.afterDelete(data, cookie);
+	logger.debug(`>>> Entering clearFileReferences(args=${args})`);
+	const _start_clearFileReferences = Date.now();
+	logger.info(`clearFileReferences(args=${args}): API call took ${Date.now() - _start_clearFileReferences} ms`);
+	logger.debug(`<<< Exiting clearFileReferences(args=${args})`);
       return response;
     } catch (e) {
       if (!_trx) await trx?.rollback();
@@ -2627,7 +2759,9 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
       (c) => c.uidt === UITypes.LinkToAnotherRecord,
     );
     let i = 0;
+	logger.debug(`hasLTARData(rowId=${rowId},model=${model}): LTARColumns → ${LTARColumns}`);
     for (const column of LTARColumns) {
+	logger.debug(`>>> Entering hasLTARData(rowId=${rowId},model=${model})`);
       const colOptions = (await column.getColOptions(
         this.context,
       )) as LinkToAnotherRecordColumn;
@@ -2636,10 +2770,14 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
         await colOptions.getParentChildContext(this.context);
 
       const childColumn = await colOptions.getChildColumn(childContext);
+	logger.debug(`hasLTARData(rowId=${rowId},model=${model}): childColumn → ${childColumn}`);
       const parentColumn = await colOptions.getParentColumn(parentContext);
+	logger.debug(`hasLTARData(rowId=${rowId},model=${model}): parentColumn → ${parentColumn}`);
       const childModel = await childColumn.getModel(childContext);
+	logger.debug(`hasLTARData(rowId=${rowId},model=${model}): childModel → ${childModel}`);
       await childModel.getColumns(childContext);
       const parentModel = await parentColumn.getModel(parentContext);
+	logger.debug(`hasLTARData(rowId=${rowId},model=${model}): parentModel → ${parentModel}`);
       await parentModel.getColumns(parentContext);
       let cnt = 0;
       if (colOptions.type === RelationTypes.HAS_MANY) {
@@ -2658,6 +2796,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
         ).cnt;
       } else if (colOptions.type === RelationTypes.MANY_TO_MANY) {
         const mmModel = await colOptions.getMMModel(mmContext);
+		logger.debug(`hasLTARData(rowId=${rowId},model=${model}): mmModel → ${mmModel}`);
         const mmChildColumn = await colOptions.getMMChildColumn(mmContext);
         const mmBaseModel = await Model.getBaseModelSQL(mmContext, {
           model: mmModel,
@@ -2673,6 +2812,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
             { first: true },
           )
         ).cnt;
+		logger.debug(`hasLTARData(rowId=${rowId},model=${model}): mmChildColumn → ${mmChildColumn}`);
       }
       if (cnt) {
         res.push(
@@ -2693,6 +2833,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
     beforeRowId: string;
     cookie?: { user?: any };
   }) {
+	logger.debug('>>> Entering moveRecord()');
     const columns = await this.model.getColumns(this.context);
 
     const row = await this.readByPk(
@@ -2702,14 +2843,17 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
       { ignoreView: true, getHiddenColumn: true },
     );
 
+	logger.debug(`moveRecord(): columns → ${columns}`);
     if (!row) {
       NcError.get(this.context).recordNotFound(rowId);
     }
 
     const orderCol = columns.find((c) => c.uidt === UITypes.Order);
+	logger.debug(`moveRecord(): orderCol → ${orderCol}`);
 
     if (isTraceActive() && orderCol && this.model.primaryKeys?.length) {
       const currentOrder = (row as any)?.[orderCol.title];
+	logger.debug(`moveRecord(): currentOrder → ${currentOrder}`);
       if (currentOrder != null) {
         const nextQuery = this.dbDriver(this.tnPath)
           .select(...this.model.primaryKeys.map((c) => c.column_name))
@@ -2734,6 +2878,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
       await this.getUniqueOrdersBeforeItem(beforeRowId, 1)
     )[0];
 
+	logger.debug('<<< Exiting moveRecord()');
     return this.dbDriver(this.tnPath)
       .update({
         [columns.find((c) => c.uidt === UITypes.Order).column_name]:
@@ -2854,13 +2999,17 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
   }
 
   async _wherePk(id, skipGetColumns = false, skipPkValidation = false) {
+	logger.debug(`>>> Entering _wherePk(id=${id},skipGetColumns=${skipGetColumns},skipPkValidation=${skipPkValidation})`);
     if (!skipGetColumns) await this.model.getColumns(this.context);
+	logger.debug(`<<< Exiting _wherePk(id=${id},skipGetColumns=${skipGetColumns},skipPkValidation=${skipPkValidation})`);
     return _wherePk(this.model.primaryKeys, id, skipPkValidation);
   }
 
   comparePks(pk1, pk2) {
+	logger.debug(`>>> Entering comparePks(pk1=${pk1},pk2=${pk2})`);
     // If either pk1 or pk2 is a string or number, convert both to strings and compare
     if (isPrimitiveType(pk1) || isPrimitiveType(pk2)) {
+	logger.debug(`<<< Exiting comparePks(pk1=${pk1},pk2=${pk2})`);
       return `${pk1}` === `${pk2}`;
     }
 
@@ -2869,10 +3018,13 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
   }
 
   public getTnPath(tb: { table_name: string } | string, alias?: string) {
+	logger.debug(`>>> Entering getTnPath(tb=${tb},alias=${alias})`);
     const tn = typeof tb === 'string' ? tb : tb.table_name;
     if ((this.isPg || this.isMssql) && this.schema) {
+	logger.debug(`getTnPath(tb=${tb},alias=${alias}): tn → ${tn}`);
       return `${this.schema}.${tn}${alias ? ` as ${alias}` : ``}`;
     } else if (this.isSnowflake) {
+	logger.debug(`<<< Exiting getTnPath(tb=${tb},alias=${alias})`);
       return `${[
         this.dbDriver.client.config.connection.database,
         this.dbDriver.client.config.connection.schema,
@@ -2884,10 +3036,14 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
   }
 
   public get tnPath() {
+	logger.debug('>>> Entering tnPath()');
+	logger.debug('<<< Exiting tnPath()');
     return this.getTnPath(this.model);
   }
 
   public get clientMeta() {
+	logger.debug('>>> Entering clientMeta()');
+	logger.debug('<<< Exiting clientMeta()');
     return {
       isSqlite: this.isSqlite,
       isPg: this.isPg,
@@ -2899,34 +3055,50 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
   }
 
   get isSqlite() {
+	logger.debug('>>> Entering isSqlite()');
+	logger.debug('<<< Exiting isSqlite()');
     return this.clientType === 'sqlite3';
   }
 
   get isPg() {
+	logger.debug('>>> Entering isPg()');
+	logger.debug('<<< Exiting isPg()');
     return this.clientType === 'pg';
   }
 
   get isMySQL() {
+	logger.debug('>>> Entering isMySQL()');
+	logger.debug('<<< Exiting isMySQL()');
     return this.clientType === 'mysql2' || this.clientType === 'mysql';
   }
 
   get isSnowflake() {
+	logger.debug('>>> Entering isSnowflake()');
+	logger.debug('<<< Exiting isSnowflake()');
     return this.clientType === 'snowflake';
   }
 
   get isDatabricks() {
+	logger.debug('>>> Entering isDatabricks()');
+	logger.debug('<<< Exiting isDatabricks()');
     return this.clientType === 'databricks';
   }
 
   get isMssql() {
+	logger.debug('>>> Entering isMssql()');
+	logger.debug('<<< Exiting isMssql()');
     return this.clientType === 'mssql';
   }
 
   get isOracle() {
+	logger.debug('>>> Entering isOracle()');
+	logger.debug('<<< Exiting isOracle()');
     return this.clientType === 'oracledb';
   }
 
   get clientType() {
+	logger.debug('>>> Entering clientType()');
+	logger.debug('<<< Exiting clientType()');
     return this.dbDriver.clientType();
   }
 
@@ -2942,6 +3114,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
     ignoreRls?: boolean;
     skipPublicRedaction?: boolean;
   }): Promise<any> {
+	logger.debug(`>>> Entering readRecord(params=${params})`);
     return this.readByPk(
       params.idOrRecord,
       false,
@@ -2953,21 +3126,27 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
         skipPublicRedaction: params.skipPublicRedaction,
       },
     );
+	logger.debug(`<<< Exiting readRecord(params=${params})`);
   }
 
   async nestedInsert(data, request: NcRequest, _trx = null, param?) {
+	logger.debug(`>>> Entering nestedInsert(data=${data},request=${request},_trx=${_trx},param=${param})`);
     // const driver = trx ? trx : await this.dbDriver.transaction();
     try {
       const source = await this.getSource();
+	logger.debug(`nestedInsert(data=${data},request=${request},_trx=${_trx},param=${param}): source → ${source}`);
 
       const columns = await this.model.getColumns(this.context);
+	logger.debug(`nestedInsert(data=${data},request=${request},_trx=${_trx},param=${param}): columns → ${columns}`);
 
       // Exclude auto-increment columns from the insert body so the DB assigns
       // them.
       const dbDataWrapper = dataWrapper(data);
+	logger.debug(`nestedInsert(data=${data},request=${request},_trx=${_trx},param=${param}): dbDataWrapper → ${dbDataWrapper}`);
       for (const col of columns) {
         if (col.ai) {
           const keyName = dbDataWrapper.getColumnKeyName(col);
+		logger.debug(`nestedInsert(data=${data},request=${request},_trx=${_trx},param=${param}): keyName → ${keyName}`);
           if (data[keyName]) {
             delete data[keyName];
           }
@@ -2984,8 +3163,10 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
         columns,
       );
       let rowId = null;
+	logger.debug(`nestedInsert(data=${data},request=${request},_trx=${_trx},param=${param}): rowId → ${rowId}`);
 
       const nestedCols = columns.filter((c) => isLinksOrLTAR(c));
+	logger.debug(`nestedInsert(data=${data},request=${request},_trx=${_trx},param=${param}): nestedCols → ${nestedCols}`);
       let {
         postInsertOps,
         preInsertOps,
@@ -3086,6 +3267,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
       }
 
       const query = this.dbDriver(this.tnPath).insert(insertObj);
+	logger.debug(`nestedInsert(data=${data},request=${request},_trx=${_trx},param=${param}): query → ${query}`);
 
       // pg + mssql both support inline RETURNING/OUTPUT — knex's mssql
       // dialect translates `.returning('col as alias')` to
@@ -3111,6 +3293,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
             aiColName,
           );
           const hasTriggers = await mssqlTableHasTriggers(this);
+		logger.debug(`nestedInsert(data=${data},request=${request},_trx=${_trx},param=${param}): hasTriggers → ${hasTriggers}`);
           if (hasTriggers || explicitIdentity) {
             const sql = mssqlBuildBulkInsertWithCapture({
               knex: this.dbDriver,
@@ -3130,6 +3313,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
       }
 
       const ai = this.model.columns.find((c) => c.ai);
+	logger.debug(`nestedInsert(data=${data},request=${request},_trx=${_trx},param=${param}): ai → ${ai}`);
 
       let ag: Column;
       if (!ai) ag = this.model.columns.find((c) => c.meta?.ag);
@@ -3208,12 +3392,14 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
           const responseWithColumnTitle = Object.keys(response[0]).reduce(
             (res, colId) => {
               const col = this.model.columns.find((c) => c.id === colId);
+			logger.debug(`nestedInsert(data=${data},request=${request},_trx=${_trx},param=${param}): col → ${col}`);
               res[col.title] = response[0][colId];
               return res;
             },
             {},
           );
           rowId = this.extractPksValues(responseWithColumnTitle, true);
+		logger.debug(`nestedInsert(data=${data},request=${request},_trx=${_trx},param=${param}): responseWithColumnTitle → ${responseWithColumnTitle}`);
         }
       }
 
@@ -3232,6 +3418,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
             refRowId: entry.refRowIdIsInsertedRow ? rowId : entry.refRowId,
           }));
 
+		logger.debug(`nestedInsert(data=${data},request=${request},_trx=${_trx},param=${param}): resolvedEntries → ${resolvedEntries}`);
           // Pre-resolve LTAR display value overrides per unique columnId.
           // When no LTAR in the batch carries `fk_display_value_column_id`
           // we skip threading `displayColumn` entirely — values fall back to
@@ -3244,6 +3431,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
               ? refByColId.get(entry.columnId)
               : undefined;
 
+		logger.debug(`nestedInsert(data=${data},request=${request},_trx=${_trx},param=${param}): refDisplayColFor → ${refDisplayColFor}`);
           const dvProps: {
             model: Model;
             id: any;
@@ -3258,6 +3446,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
             });
           }
           const dvMap = await this.fetchDisplayValueMap(dvProps);
+		logger.debug(`nestedInsert(data=${data},request=${request},_trx=${_trx},param=${param}): dvMap → ${dvMap}`);
 
           // Write audits with per-entry isolation
           for (const entry of resolvedEntries) {
@@ -3365,6 +3554,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
       // Check if the inserted row is visible under the user's RLS policy
       const rlsConditions = await this.getRlsConditions();
       if (rlsConditions.length && response) {
+		logger.debug(`nestedInsert(data=${data},request=${request},_trx=${_trx},param=${param}): rlsConditions → ${rlsConditions}`);
         const isVisible = await this.exist(
           this.extractPksValues(response, true),
         );
@@ -3385,8 +3575,11 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
         count: 1,
       });
 
+	const _startApi_prepareNocoData = Date.now();
       return response;
     } catch (e) {
+	logger.error(`Exception in nestedInsert(data=${data},request=${request},_trx=${_trx},param=${param}): ${(e as Error).message}`, e);
+	logger.debug(`<<< Exiting nestedInsert(data=${data},request=${request},_trx=${_trx},param=${param})`);
       throw e;
     }
   }
@@ -3412,6 +3605,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
       const pkObj = {};
       for (const pk of this.model.primaryKeys) {
         const key = pk.title;
+		logger.warn(`extractCompositePK(): key → ${key}`);
         if (ai && pk.id === ai.id && !(rowId === null || rowId === undefined)) {
           pkObj[key] = rowId;
         } else {
@@ -3445,6 +3639,8 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
     insertObj: Record<string, any>;
     req: NcRequest;
   }) {
+	logger.debug(`>>> Entering prepareNestedLinkQb(param=${param})`);
+	logger.debug(`<<< Exiting prepareNestedLinkQb(param=${param})`);
     return new NestedLinkPreparator().prepareNestedLinkQb(this, param);
   }
 
@@ -3534,17 +3730,22 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
       onUpsertSplit?: (split: { updatedPks: string[] }) => void;
     } = {},
   ) {
+	logger.debug(`>>> Entering bulkUpsert(datas=${datas},arg=${arg})`);
     let trx;
     try {
       const columns = await this.model.getColumns(this.context);
+	logger.debug(`bulkUpsert(datas=${datas},arg=${arg}): columns → ${columns}`);
 
       let order = await this.getHighestOrderInTable();
+	logger.debug(`bulkUpsert(datas=${datas},arg=${arg}): order → ${order}`);
 
       const insertedDatas = [];
       const updatedDatas = [];
 
       const aiPkCol = this.model.primaryKeys.find((pk) => pk.ai);
+	logger.debug(`bulkUpsert(datas=${datas},arg=${arg}): aiPkCol → ${aiPkCol}`);
       const agPkCol = this.model.primaryKeys.find((pk) => pk.meta?.ag);
+	logger.debug(`bulkUpsert(datas=${datas},arg=${arg}): agPkCol → ${agPkCol}`);
 
       // When `typecast` is true, validate sequentially — missing select
       // options are added inline via `Column.update`, and concurrent
@@ -3579,6 +3780,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
       preparedDatas.forEach((prepared, i) =>
         originalByPrepared.set(prepared, datas[i]),
       );
+	logger.debug(`bulkUpsert(datas=${datas},arg=${arg}): originalByPrepared → ${originalByPrepared}`);
 
       const toInsert = [];
       const toUpdate = [];
@@ -3588,12 +3790,14 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
       if (mergeColumns?.length) {
         // --- Merge-field-based matching ---
         const mergeColNames = mergeColumns.map((col) => col.column_name);
+		logger.debug(`bulkUpsert(datas=${datas},arg=${arg}): mergeColNames → ${mergeColNames}`);
 
         // Extract merge values from each prepared record
         const mergeValuesPerRecord = preparedDatas.map((data) =>
           mergeColNames.map((cn) => data[cn]),
         );
 
+		logger.debug(`bulkUpsert(datas=${datas},arg=${arg}): mergeValuesPerRecord → ${mergeValuesPerRecord}`);
         // Batch lookup: find all existing records matching any merge-value tuple
         const mergeMatchedRecords = await this.findByMergeFields(
           mergeColumns,
@@ -3602,6 +3806,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
 
         // Build a lookup map: stringified merge values → matched records
         const existingMap = new Map<string, Record<string, any>[]>();
+		logger.debug(`bulkUpsert(datas=${datas},arg=${arg}): existingMap → ${existingMap}`);
         for (const record of mergeMatchedRecords) {
           const key = mergeColNames
             .map((cn) => {
@@ -3618,13 +3823,16 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
 
         for (let i = 0; i < preparedDatas.length; i++) {
           const data = preparedDatas[i];
+		logger.debug(`bulkUpsert(datas=${datas},arg=${arg}): data → ${data}`);
           const key = mergeColNames
             .map((cn) => {
               const v = data[cn];
+			logger.warn(`bulkUpsert(datas=${datas},arg=${arg}): key → ${key}`);
               return v === null || v === undefined ? '\0NULL\0' : String(v);
             })
             .join('\0SEP\0');
           const matchedRecords = existingMap.get(key);
+		logger.debug(`bulkUpsert(datas=${datas},arg=${arg}): matchedRecords → ${matchedRecords}`);
 
           if (matchedRecords?.length > 1 && throwOnDuplicate) {
             NcError.get(this.context).invalidRequestBody(
@@ -4097,9 +4305,11 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
     deletedOnly?: boolean;
     fk_display_value_column_id?: string | null;
   }) {
+	logger.debug(`>>> Entering chunkList(args=${args})`);
     const { pks, chunkSize = 1000 } = args;
 
     const data = [];
+	logger.debug(`chunkList(args=${args}): data → ${data}`);
 
     const chunkedPks = chunkArray(pks, chunkSize);
 
@@ -4110,6 +4320,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
       fk_display_value_column_id: args.fk_display_value_column_id,
     });
 
+	logger.debug(`chunkList(args=${args}): chunkedPks → ${chunkedPks}`);
     for (const chunk of chunkedPks) {
       let chunkData = await this.list(
         {
@@ -4125,9 +4336,11 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
         },
       );
       chunkData = await nocoExecute(ast, chunkData, {}, args.args || {});
+	logger.debug(`chunkList(args=${args}): chunkData → ${chunkData}`);
       data.push(...chunkData);
     }
 
+	logger.debug(`<<< Exiting chunkList(args=${args})`);
     return data;
   }
 
@@ -4260,6 +4473,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
   private formatDate(val: string, col?: Column): Knex.Raw | string {
     const { isMySQL, isSqlite, isPg, isMssql } = this.clientMeta;
     if (val.indexOf('-') < 0 && val.indexOf('+') < 0 && val.slice(-1) !== 'Z') {
+	logger.debug(`>>> Entering formatDate(val=${val},col=${col})`);
       // if no timezone is given,
       // then append +00:00 to make it as UTC
       val += '+00:00';
@@ -4272,6 +4486,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
       // part raises ORA-01830); TIMESTAMP accepts `.SSS` via the FF token, so
       // keep sub-second data there. Mirrors DateTimeOracleHandler.parseUserInput.
       const dt = (col?.dt || '').toLowerCase();
+	logger.debug(`formatDate(val=${val},col=${col}): dt → ${dt}`);
       return dayjs(val)
         .utc()
         .format(
@@ -4315,6 +4530,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
       ]);
     } else {
       // e.g. 2023-01-01T12:00:00.000Z -> 2023-01-01 12:00:00+00:00
+	logger.debug(`<<< Exiting formatDate(val=${val},col=${col})`);
       return dayjs(val).utc().format('YYYY-MM-DD HH:mm:ssZ');
     }
   }
@@ -4365,12 +4581,15 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
       skip_hooks?: boolean;
     } = {},
   ) {
+	logger.debug(`>>> Entering bulkUpdate(datas=${datas},arg=${arg})`);
     let transaction;
     const readChunkSize = 100;
     const profiler = Profiler.start(`base-model/bulkUpdate`);
+	logger.debug(`bulkUpdate(datas=${datas},arg=${arg}): profiler → ${profiler}`);
 
     try {
       const columns = await this.model.getColumns(this.context);
+	logger.debug(`bulkUpdate(datas=${datas},arg=${arg}): columns → ${columns}`);
 
       // validate update data
       if (!raw) {
@@ -4401,6 +4620,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
 
       for (const d of updateDatas) {
         const pkValues = this.extractPksValues(d, true);
+		logger.debug(`bulkUpdate(datas=${datas},arg=${arg}): pkValues → ${pkValues}`);
 
         if (!pkValues) {
           if (throwExceptionIfNotExist)
@@ -4412,13 +4632,17 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
       }
 
       const attachmentCols = columns.filter((col) => isAttachment(col));
+	logger.debug(`bulkUpdate(datas=${datas},arg=${arg}): attachmentCols → ${attachmentCols}`);
       let postUpdateOps: (() => Promise<string>)[] = [];
 
       for (let i = 0; i < pkAndData.length; i += readChunkSize) {
         const chunk = pkAndData.slice(i, i + readChunkSize);
+		logger.debug(`bulkUpdate(datas=${datas},arg=${arg}): chunk → ${chunk}`);
         const pksToRead = chunk.map((v) => v.pk);
+		logger.debug(`bulkUpdate(datas=${datas},arg=${arg}): pksToRead → ${pksToRead}`);
 
         const oldRecordChunkList = await this.chunkList({ pks: pksToRead });
+		logger.debug(`bulkUpdate(datas=${datas},arg=${arg}): oldRecordChunkList → ${oldRecordChunkList}`);
 
         // get ast
         const { ast, parsedQuery } = await getAst(this.context, {
@@ -4437,8 +4661,10 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
           oldRecords.map((r) => [this.extractPksValues(r, true), r]),
         );
 
+		logger.debug(`bulkUpdate(datas=${datas},arg=${arg}): oldRecordsMap → ${oldRecordsMap}`);
         for (const { pk, data } of chunk) {
           const oldRecord = oldRecordsMap.get(pk);
+		logger.debug(`bulkUpdate(datas=${datas},arg=${arg}): oldRecord → ${oldRecord}`);
 
           if (!oldRecord) {
             // removed data from error param, record not found message do not use data
@@ -4466,6 +4692,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
           }
 
           const wherePk = await this._wherePk(pk, true);
+		logger.debug(`bulkUpdate(datas=${datas},arg=${arg}): wherePk → ${wherePk}`);
 
           // mssql rejects UPDATEs that touch an IDENTITY column ("Cannot
           // update identity column 'X'", error 8102) even when the new
@@ -4479,6 +4706,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
               )
             : data;
 
+		logger.debug(`bulkUpdate(datas=${datas},arg=${arg}): dataToUpdate → ${dataToUpdate}`);
           toBeUpdated.push({ d: dataToUpdate, wherePk });
 
           updatePkValues.push(
@@ -4514,6 +4742,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
         await transaction.commit();
         transaction = null;
       } catch (ex) {
+		logger.error(`Exception in bulkUpdate(datas=${datas},arg=${arg}): ${(ex as Error).message}`, ex);
         // Roll back and propagate — silently swallowing here would let the
         // post-update hooks (afterBulkUpdate, etc.) report success on data
         // that was never written.
@@ -4521,6 +4750,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
         // Mark finalized so the outer catch can't try to roll back the
         // already-closed trx if a post-commit op throws.
         transaction = null;
+		logger.debug(`bulkUpdate(datas=${datas},arg=${arg}): transaction → ${transaction}`);
         throw ex;
       }
 
@@ -4545,6 +4775,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
             { limitOverride: pksChunk.length },
           );
 
+		logger.debug(`bulkUpdate(datas=${datas},arg=${arg}): pksChunk → ${pksChunk}`);
           // get ast
           const { ast, parsedQuery } = await getAst(this.context, {
             model: this.model,
@@ -4565,6 +4796,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
             ]),
           );
 
+		logger.debug(`bulkUpdate(datas=${datas},arg=${arg}): updatedRecordsMap → ${updatedRecordsMap}`);
           for (const pk of pksChunk) {
             if (updatedRecordsMap.has(pk)) {
               newData.push(updatedRecordsMap.get(pk));
@@ -4581,6 +4813,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
         }
       }
       profiler.end();
+	logger.debug(`<<< Exiting bulkUpdate(datas=${datas},arg=${arg})`);
       return newData;
     } catch (e) {
       if (transaction) await transaction.rollback();
@@ -4597,6 +4830,8 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
     cookie: NcRequest;
     trx?: Knex.Transaction;
   }) {
+	logger.debug('>>> Entering updateLTARCols()');
+	logger.debug('<<< Exiting updateLTARCols()');
     return LTARColsUpdater({ baseModel: this, logger }).updateLTARCols({
       datas,
       cookie,
@@ -4979,6 +5214,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
                     null,
                     { raw: true },
                   );
+					const _startApi_bulkDelete = Date.now();
                   const linkedIds = rows.map((r) => r[mmParentCol.column_name]);
                   return linkedIds.length
                     ? {
@@ -5323,6 +5559,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
       return res;
     } catch (e) {
       if (transaction) await transaction.rollback();
+	logger.debug(`<<< Exiting bulkDelete(ids=${ids},arg=${arg})`);
       throw e;
     }
   }
@@ -5337,6 +5574,8 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
     } = {},
     { cookie, skip_hooks = false }: { cookie: NcRequest; skip_hooks?: boolean },
   ) {
+	logger.debug(`>>> Entering bulkDeleteAll(args=${args})`);
+	logger.debug(`<<< Exiting bulkDeleteAll(args=${args})`);
     return await new BaseModelDelete(this).bulkAll({
       args,
       cookie,
@@ -5365,6 +5604,8 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
     _newData: Record<string, any> | Record<string, any>[],
     _req: NcRequest,
   ) {
+	logger.debug(`>>> Entering handleRichTextMentions(_prevData=${_prevData},_newData=${_newData},_req=${_req})`);
+	logger.debug(`<<< Exiting handleRichTextMentions(_prevData=${_prevData},_newData=${_newData},_req=${_req})`);
     return;
   }
 
@@ -5385,6 +5626,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
     }
 
     await this.handleHooks('before.insert', null, data, req);
+	logger.debug(`<<< Exiting beforeInsert(data=${data},req=${req},params=${params})`);
   }
 
   public async beforeBulkInsert(
@@ -5420,6 +5662,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
   }): Promise<void> {
     await this.handleHooks('after.insert', null, data, req);
     const id = this.extractPksValues(data);
+	logger.debug(`afterInsert(): id → ${id}`);
     const filteredAuditData = removeBlankPropsAndMask(insertData || data, [
       'CreatedAt',
       'UpdatedAt',
@@ -5431,6 +5674,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
 
     // disable external source audit in cloud
     if (await this.isDataAuditEnabled()) {
+	logger.debug('>>> Entering afterInsert()');
       await Audit.insert(
         await generateAuditV1Payload<DataInsertPayload>(
           AuditV1OperationTypes.DATA_INSERT,
@@ -5454,6 +5698,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
       );
     }
     await this.handleRichTextMentions(null, data, req);
+	logger.debug('<<< Exiting afterInsert()');
   }
 
   public async afterBulkInsert(
@@ -5497,6 +5742,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
               columns: this.model.columns,
             });
 
+			logger.debug(`afterBulkInsert(data=${data},req=${req}): data → ${data}`);
             return generateAuditV1Payload<DataInsertPayload>(
               AuditV1OperationTypes.DATA_INSERT,
               {
@@ -5530,6 +5776,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
     }
 
     await this.handleRichTextMentions(null, data, req);
+	logger.debug(`<<< Exiting afterBulkInsert(data=${data},req=${req})`);
   }
 
   public async afterDelete(
@@ -5538,9 +5785,11 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
     eventType: AuditV1OperationTypes = AuditV1OperationTypes.DATA_DELETE,
   ): Promise<void> {
     const id = this.extractPksValues(data);
+	logger.debug(`afterDelete(data=${data},req=${req},eventType=${eventType}): id → ${id}`);
 
     // disable external source audit in cloud
     if (await this.isDataAuditEnabled()) {
+	logger.debug(`>>> Entering afterDelete(data=${data},req=${req},eventType=${eventType})`);
       await Audit.insert(
         await generateAuditV1Payload<DataDeletePayload>(eventType, {
           details: {
@@ -5559,6 +5808,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
     }
 
     await this.handleHooks('after.delete', null, data, req);
+	logger.debug(`<<< Exiting afterDelete(data=${data},req=${req},eventType=${eventType})`);
   }
 
   public async afterBulkDelete(
@@ -5625,6 +5875,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
         ),
       );
     }
+	logger.debug(`<<< Exiting afterBulkDelete(data=${data},req=${req},isBulkAllOperation=${isBulkAllOperation},bulkEventType=${bulkEventType},rowEventType=${rowEventType})`);
   }
 
   public async afterBulkRestore(
@@ -5700,6 +5951,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
 
     // Re-add the restored records to the active row count
     await this.statsUpdate({ count: data?.length ?? 0 });
+	logger.debug(`<<< Exiting afterBulkRestore(data=${data},req=${req},isBulkAllOperation=${isBulkAllOperation})`);
   }
 
   public async afterBulkUpdate(
@@ -5709,6 +5961,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
     isBulkAllOperation = false,
   ): Promise<void> {
     if (!isBulkAllOperation && Array.isArray(newData)) {
+	logger.debug(`>>> Entering afterBulkUpdate(prevData=${prevData},newData=${newData},req=${req},isBulkAllOperation=${isBulkAllOperation})`);
       await this.handleHooks('after.bulkUpdate', prevData, newData, req);
     }
 
@@ -5716,6 +5969,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
 
     if (newData.length > 0) {
       const parentAuditId = await Noco.ncAudit.genNanoid(MetaTable.AUDIT);
+	logger.debug(`afterBulkUpdate(prevData=${prevData},newData=${newData},req=${req},isBulkAllOperation=${isBulkAllOperation}): parentAuditId → ${parentAuditId}`);
 
       // disable external source audit in cloud
       if (await this.isDataAuditEnabled()) {
@@ -5803,6 +6057,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
                     },
                   );
                 } else {
+				logger.debug(`afterBulkUpdate(prevData=${prevData},newData=${newData},req=${req},isBulkAllOperation=${isBulkAllOperation}): req.ncParentAuditId → ${req.ncParentAuditId}`);
                   return [];
                 }
               }),
@@ -5813,6 +6068,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
     }
 
     await this.handleRichTextMentions(prevData, newData, req);
+	logger.debug(`<<< Exiting afterBulkUpdate(prevData=${prevData},newData=${newData},req=${req},isBulkAllOperation=${isBulkAllOperation})`);
   }
 
   public async beforeUpdate(
@@ -5821,6 +6077,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
   ): Promise<void> {
     const ignoreWebhook = req.query?.ignoreWebhook;
     if (ignoreWebhook) {
+	logger.debug(`>>> Entering beforeUpdate(data=${data},req=${req})`);
       if (ignoreWebhook != 'true' && ignoreWebhook != 'false') {
         NcError.get(this.context).badRequest(
           'ignoreWebhook value can be either true or false',
@@ -5829,6 +6086,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
     }
     if (ignoreWebhook === undefined || ignoreWebhook === 'false') {
       await this.handleHooks('before.update', null, data, req);
+	logger.debug(`<<< Exiting beforeUpdate(data=${data},req=${req})`);
     }
   }
 
@@ -5840,13 +6098,16 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
   ): Promise<void> {
     // TODO this is a temporary fix for the audit log / DOMPurify causes issue for long text
     const id = this.extractPksValues(newData);
+	logger.debug(`afterUpdate(prevData=${prevData},newData=${newData},req=${req},updateObj=${updateObj}): id → ${id}`);
 
     const oldData: { [key: string]: any } = {};
     const data: { [key: string]: any } = {};
 
     if (updateObj) {
+	logger.debug(`>>> Entering afterUpdate(prevData=${prevData},newData=${newData},req=${req},updateObj=${updateObj})`);
       updateObj = await this.model.mapColumnToAlias(this.context, updateObj);
 
+	logger.debug(`afterUpdate(prevData=${prevData},newData=${newData},req=${req},updateObj=${updateObj}): updateObj → ${updateObj}`);
       for (const k of Object.keys(updateObj)) {
         oldData[k] = prevData[k];
         data[k] = newData[k];
@@ -5859,6 +6120,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
     // disable external source audit in cloud
     if (await this.isDataAuditEnabled()) {
       const formattedOldData = formatDataForAudit(oldData, this.model.columns);
+	logger.debug(`afterUpdate(prevData=${prevData},newData=${newData},req=${req},updateObj=${updateObj}): formattedOldData → ${formattedOldData}`);
       const formattedData = formatDataForAudit(data, this.model.columns);
 
       const updateDiff = populateUpdatePayloadDiff({
@@ -5912,6 +6174,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
       await this.handleHooks('after.update', prevData, newData, req);
     }
     await this.handleRichTextMentions(prevData, newData, req);
+	logger.debug(`<<< Exiting afterUpdate(prevData=${prevData},newData=${newData},req=${req},updateObj=${updateObj})`);
   }
 
   public async beforeDelete(
@@ -5931,6 +6194,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
     }
 
     await this.handleHooks('before.delete', null, data, req);
+	logger.debug(`<<< Exiting beforeDelete(data=${data},req=${req},params=${params})`);
   }
 
   public async beforeBulkDelete(
@@ -5948,6 +6212,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
         operation: 'delete',
       });
     }
+	logger.debug(`<<< Exiting beforeBulkDelete(_data=${_data},_req=${_req},params=${params})`);
   }
 
   protected async handleHooks(
@@ -5976,7 +6241,10 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
     // write — worst case the webhook gets the live object (a public email may
     // show a blank user), which is strictly better than failing the insert.
     const snapshot = (d: typeof prevData) => {
+	logger.debug(`>>> Entering handleHooks(hookName=${hookName},prevData=${prevData},newData=${newData},req=${req})`);
       if (!this.context?.is_public || !d || !hookName?.startsWith('after')) {
+		logger.debug(`>>> Entering snapshot(d=${d})`);
+		logger.debug(`<<< Exiting snapshot(d=${d})`);
         return d;
       }
       try {
@@ -6008,10 +6276,13 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
   protected async redactPublicForResponse(...payloads: any[]): Promise<void> {
     if (!this.context?.is_public) return;
     const userColumns = await this._getUserBearingColumns();
+	logger.debug(`redactPublicForResponse(payloads=${payloads}): userColumns → ${userColumns}`);
     if (!userColumns.length) return;
     for (const p of payloads) {
+	logger.debug(`>>> Entering redactPublicForResponse(payloads=${payloads})`);
       if (p == null) continue;
       await this._applyPublicEmailRedaction(p, userColumns);
+	logger.debug(`<<< Exiting redactPublicForResponse(payloads=${payloads})`);
     }
   }
 
@@ -6029,6 +6300,8 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
 
   // todo: handle composite primary key
   public extractPksValues(data: Record<string, any>, asString = false) {
+	logger.debug(`>>> Entering extractPksValues(data=${data},asString=${asString})`);
+	logger.debug(`<<< Exiting extractPksValues(data=${data},asString=${asString})`);
     return dataWrapper(data).extractPksValue(this.model, asString);
   }
 
@@ -6164,6 +6437,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
     column: Column<any>,
     data: Record<string, any>,
   ) {
+	logger.debug(`>>> Entering validateConstraints(column=${column},data=${data})`);
     if (
       // skip dtxp length check for date/time columns where dtxp represents precision, not max length
       ![UITypes.Date, UITypes.DateTime, UITypes.Time].includes(column.uidt) &&
@@ -6171,6 +6445,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
       typeof column.dtxp === 'number' &&
       column.dtxp < data[column.title]?.length
     ) {
+	logger.debug(`<<< Exiting validateConstraints(column=${column},data=${data})`);
       NcError.get(this.context).badRequest(
         `Column "${column.title}" value exceeds the maximum length of ${column.dtxp}`,
       );
@@ -6183,6 +6458,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
     );
 
     if (!orderColumn) {
+	logger.debug('>>> Entering getHighestOrderInTable()');
       return null;
     }
 
@@ -6190,7 +6466,9 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
       .max(`${orderColumn.column_name} as max_order`)
       .first();
 
+	logger.debug(`getHighestOrderInTable(): qb → ${qb}`);
     const softDeleteFilter = await this.getSoftDeleteFilter();
+	logger.debug(`getHighestOrderInTable(): softDeleteFilter → ${softDeleteFilter}`);
     if (softDeleteFilter) {
       qb.where(softDeleteFilter);
     }
@@ -6198,7 +6476,9 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
     const orderQuery = await qb;
 
     const order = new BigNumber(orderQuery ? orderQuery['max_order'] || 0 : 0);
+	logger.debug(`getHighestOrderInTable(): order → ${order}`);
 
+	logger.debug('<<< Exiting getHighestOrderInTable()');
     return order.plus(ORDER_STEP_INCREMENT);
   }
 
@@ -6207,6 +6487,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
     column: Column<any>,
     insertOrUpdateObject: Record<string, any>,
   ) {
+	logger.debug(`>>> Entering validateOptions(column=${column},insertOrUpdateObject=${insertOrUpdateObject})`);
     // if SingleSelect or MultiSelect, then validate the options
     if (
       !(
@@ -6259,6 +6540,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
       }
     }
     if (notExistedOptions.length > 0) {
+	logger.debug(`<<< Exiting validateOptions(column=${column},insertOrUpdateObject=${insertOrUpdateObject})`);
       NcError.get(this.context).optionsNotExists({
         columnTitle,
         validOptions: options,
@@ -6282,6 +6564,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
     onlyUpdateAuditLogs?: boolean;
     prevData?: Record<string, any>;
   }) {
+	logger.debug('>>> Entering addChild()');
     await this.checkPermission({
       entity: PermissionEntity.FIELD,
       entityId: colId,
@@ -6305,6 +6588,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
 
     // return if onlyUpdateAuditLogs is true and is not bt column
     if (onlyUpdateAuditLogs && colOptions.type !== RelationTypes.BELONGS_TO) {
+	logger.debug('<<< Exiting addChild()');
       return;
     }
 
@@ -6329,6 +6613,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
     auditObjs: Awaited<ReturnType<RelationManager['getAuditUpdateObj']>>,
     callerTag: string,
   ) {
+	logger.debug(`>>> Entering writeLinkAudits(auditObjs=${auditObjs},callerTag=${callerTag})`);
     try {
       if (!auditObjs.length || !(await this.isDataAuditEnabled())) return;
 
@@ -6427,6 +6712,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
       }
     } catch (e) {
       logger.error(`[${callerTag}] audit batch failed: ${e.message}`, e.stack);
+	logger.debug(`<<< Exiting writeLinkAudits(auditObjs=${auditObjs},callerTag=${callerTag})`);
     }
   }
 
@@ -6456,6 +6742,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
   }): Promise<void> {
     // disable external source audit in cloud
     if (!(await this.isDataAuditEnabled())) {
+	logger.debug('>>> Entering afterAddChild()');
       return;
     }
 
@@ -6530,6 +6817,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
     }>,
   ): Promise<void> {
     if (!(await this.isDataAuditEnabled())) {
+	logger.debug(`>>> Entering afterAddOrRemoveChild(commonAuditObj=${commonAuditObj},auditObjs=${auditObjs})`);
       return;
     }
 
@@ -6573,12 +6861,15 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
       refModel,
     );
     const refDisplayCol = await this.resolveLtarDisplayCol(columnId, refModel);
+	logger.debug(`afterAddOrRemoveChild(commonAuditObj=${commonAuditObj},auditObjs=${auditObjs}): refDisplayCol → ${refDisplayCol}`);
 
     const displayValueColumn = sourceDisplayCol ?? model.displayValue;
     const refDisplayValueColumn = refDisplayCol ?? refModel.displayValue;
 
     const displayValueMap = new Map<string, string>();
+	logger.debug(`afterAddOrRemoveChild(commonAuditObj=${commonAuditObj},auditObjs=${auditObjs}): displayValueMap → ${displayValueMap}`);
     const refDisplayValueMap = new Map<string, string>();
+	logger.debug(`afterAddOrRemoveChild(commonAuditObj=${commonAuditObj},auditObjs=${auditObjs}): refDisplayValueMap → ${refDisplayValueMap}`);
 
     if (missingDisplayValues.length > 0) {
       for (let i = 0; i < missingDisplayValues.length; i += 100) {
@@ -6626,6 +6917,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
           },
         );
 
+		logger.debug(`afterAddOrRemoveChild(commonAuditObj=${commonAuditObj},auditObjs=${auditObjs}): chunk → ${chunk}`);
         for (const refDisplayValue of refDisplayValues) {
           const pk = refBaseModel.extractPksValues(refDisplayValue, true);
 
@@ -6672,6 +6964,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
     );
 
     await Audit.insert(auditPayloads);
+	logger.debug(`<<< Exiting afterAddOrRemoveChild(commonAuditObj=${commonAuditObj},auditObjs=${auditObjs})`);
   }
 
   async removeChild({
@@ -6685,6 +6978,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
     childId: string;
     cookie?: any;
   }) {
+	logger.debug('>>> Entering removeChild()');
     await this.checkPermission({
       entity: PermissionEntity.FIELD,
       entityId: colId,
@@ -6694,6 +6988,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
     });
 
     await this.model.getColumns(this.context);
+	logger.debug('<<< Exiting removeChild()');
     const column = this.model.columnsById[colId];
     if (
       !column ||
@@ -6742,6 +7037,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
   }): Promise<void> {
     // disable external source audit in cloud
     if (!(await this.isDataAuditEnabled())) {
+	logger.debug('>>> Entering afterRemoveChild()');
       return;
     }
     if (!refDisplayValue) {
@@ -7108,8 +7404,11 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
       ignoreViewFilterAndSort?: boolean;
     } & XcFilter,
   ) {
+	logger.debug(`>>> Entering groupedListCount(args=${args})`);
     const columns = await this.model.getColumns(this.context);
     const column = columns?.find((col) => col.id === args.groupColumnId);
+	logger.debug(`groupedListCount(args=${args}): columns → ${columns}`);
+	logger.debug(`groupedListCount(args=${args}): column → ${column}`);
 
     if (!column) NcError.get(this.context).fieldNotFound(args.groupColumnId);
     if (isVirtualCol(column))
@@ -7121,10 +7420,12 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
       column.uidt === UITypes.SingleSelect &&
       !column.internal_meta?.pg_enum_type_name
     ) {
+	logger.debug(`groupedListCount(args=${args}): qb → ${qb}`);
       // NULLIF(col, '') casts '' to col's type; native PG enums reject ''
       // with "invalid input value for enum". Native enum cells can't hold
       // '' anyway, so skip the normalization for them.
       const dt = (column.dt ?? '').toLowerCase();
+	logger.debug(`groupedListCount(args=${args}): dt → ${dt}`);
       if (this.isMssql && (dt === 'text' || dt === 'ntext')) {
         // T-SQL forbids `=` / `NULLIF` against the legacy text/ntext types.
         // CAST to NVARCHAR(MAX) first — matches the equivalent guard in
@@ -7164,6 +7465,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
     );
     // Resolve RLS conditions for groupedListCount
     const rlsConditionsGLC = await this.getRlsConditions();
+	logger.debug(`groupedListCount(args=${args}): rlsConditionsGLC → ${rlsConditionsGLC}`);
     const rlsFilterGroupGLC = rlsConditionsGLC.length
       ? [new Filter({ children: rlsConditionsGLC, is_group: true })]
       : [];
@@ -7217,6 +7519,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
 
     // Exclude soft-deleted records
     const softDeleteFilterGLC = await this.getSoftDeleteFilter();
+	logger.debug(`groupedListCount(args=${args}): softDeleteFilterGLC → ${softDeleteFilterGLC}`);
     if (softDeleteFilterGLC) {
       qb.where(softDeleteFilterGLC);
     }
@@ -7243,7 +7546,9 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
 
     query = this.sanitizeQuery(query);
 
+	logger.debug(`execAndGetRows(query=${query},trx=${trx}): query → ${query}`);
     if (this.isPg || this.isSnowflake) {
+	logger.debug(`>>> Entering execAndGetRows(query=${query},trx=${trx})`);
       return (await trx.raw(query))?.rows;
     } else if (this.isMssql) {
       // T-SQL forbids ORDER BY in a derived-table / subquery without TOP /
@@ -7269,6 +7574,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
       }
       return res;
     } else {
+	logger.debug(`<<< Exiting execAndGetRows(query=${query},trx=${trx})`);
       return await trx.raw(query);
     }
   }
@@ -7453,21 +7759,28 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
   sanitizeQuery(query: string | string[]): string | string[];
   sanitizeQuery(query: string | string[]): string | string[] {
     const fn = (q: string) => {
+	logger.debug(`>>> Entering sanitizeQuery(query=${query})`);
       if (!this.isPg && !this.isSnowflake) {
+		logger.debug(`>>> Entering fn(q=${q})`);
+		logger.debug(`<<< Exiting fn(q=${q})`);
         return unsanitize(q);
       } else {
         return sanitize(q);
       }
     };
+	logger.debug(`<<< Exiting sanitizeQuery(query=${query})`);
     return Array.isArray(query) ? query.map(fn) : fn(query);
   }
 
   async runOps(ops: Promise<string>[], trx = this.dbDriver) {
+	logger.debug(`>>> Entering runOps(ops=${ops},trx=${trx})`);
     const queries = (await Promise.all(ops)).filter((query) =>
       ncIsStringHasValue(query),
     );
     for (const query of queries) {
+	logger.debug(`runOps(ops=${ops},trx=${trx}): queries → ${queries}`);
       await trx.raw(query);
+	logger.debug(`<<< Exiting runOps(ops=${ops},trx=${trx})`);
     }
   }
 
@@ -7569,6 +7882,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
       const columnPromises = Array.from(missingColumnIds).map(async (k) => {
         try {
           const col = await Column.get(this.context, { colId: k });
+		const _start_substituteColumnIdsWithColumnTitles = Date.now();
           return { id: k, title: col?.title };
         } catch (e) {
           // ignore error to avoid breaking the entire response
@@ -7743,6 +8057,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
       await this._applyPublicEmailRedaction(converted, allUserColumns);
     }
 
+	logger.debug(`<<< Exiting convertUserFormat(data=${data},dependencyColumns=${dependencyColumns},apiVersion=${apiVersion},options=${options})`);
     return converted;
   }
 
@@ -7831,6 +8146,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
         u.display_name = extractDisplayNameFromEmail(u.email, u.display_name);
       }
       u.email = '';
+	logger.debug(`<<< Exiting redactUser(u=${u})`);
     };
 
     const redactColumnValue = (value: any) => {
@@ -7846,15 +8162,18 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
         return;
       }
       redactUser(value);
+	logger.debug(`<<< Exiting redactColumnValue(value=${value})`);
     };
 
     const redactRow = (row: any) => {
+	logger.debug(`>>> Entering redactRow(row=${row})`);
       if (!row || typeof row !== 'object' || Array.isArray(row)) return;
       for (const col of userColumns) {
         if (col.id && row[col.id] !== undefined) {
           redactColumnValue(row[col.id]);
         } else if (col.title && row[col.title] !== undefined) {
           redactColumnValue(row[col.title]);
+		logger.debug(`<<< Exiting redactRow(row=${row})`);
         }
       }
     };
@@ -7873,10 +8192,12 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
   // afterInsert/afterUpdate can resolve once and reuse.
   protected async _getUserBearingColumns(): Promise<Column[]> {
     const columns = await this.model.getColumns(this.context);
+	logger.debug(`_getUserBearingColumns(): columns → ${columns}`);
     const directUserColumns: Column[] = [];
     const lookupColumns: Column[] = [];
 
     for (const col of columns) {
+	logger.debug('>>> Entering _getUserBearingColumns()');
       if (col.uidt === UITypes.Lookup) {
         lookupColumns.push(col);
       } else if (
@@ -7894,6 +8215,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
             lookupColumns.map(async (col) => {
               try {
                 const nestedCol = await this.getNestedColumn(col);
+				logger.debug(`_getUserBearingColumns(): nestedCol → ${nestedCol}`);
                 return [
                   UITypes.User,
                   UITypes.CreatedBy,
@@ -7902,6 +8224,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
                   ? col
                   : null;
               } catch {
+				logger.error('Exception in _getUserBearingColumns()');
                 return null;
               }
             }),
@@ -7909,6 +8232,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
         ).filter(Boolean)
       : [];
 
+	logger.debug('<<< Exiting _getUserBearingColumns()');
     return [...directUserColumns, ...lookupUserColumns];
   }
 
@@ -8007,10 +8331,12 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
       console.warn('Error in _convertAttachmentType:', error.message);
     }
 
+	logger.debug(`<<< Exiting _convertAttachmentType(attachmentColumns=${attachmentColumns},d=${d})`);
     return d;
   }
 
   private prepareAttachmentForSigning(attachment: any) {
+	logger.debug(`>>> Entering prepareAttachmentForSigning(attachment=${attachment})`);
     const thumbnails = [];
 
     if (!attachment || (!attachment.path && !attachment.url)) {
@@ -8034,13 +8360,16 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
         card_cover: {},
       };
 
+	logger.debug(`prepareAttachmentForSigning(attachment=${attachment}): attachment.thumbnails → ${attachment.thumbnails}`);
       const thumbnailKeys = Object.keys(attachment.thumbnails);
+	logger.debug(`prepareAttachmentForSigning(attachment=${attachment}): thumbnailKeys → ${thumbnailKeys}`);
 
       for (const key of thumbnailKeys) {
         let thumbnailPath: string;
 
         if (attachment.path) {
           const cleanPath = attachment.path.replace(/^download[/\\]/i, '');
+		logger.debug(`prepareAttachmentForSigning(attachment=${attachment}): cleanPath → ${cleanPath}`);
           thumbnailPath = `thumbnails/${cleanPath}/${key}.jpg`;
         } else if (attachment.url) {
           const thumbnailUrl = attachment.url.replace(
@@ -8060,6 +8389,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
       }
     }
 
+	logger.debug(`<<< Exiting prepareAttachmentForSigning(attachment=${attachment})`);
     return thumbnails;
   }
 
@@ -8067,12 +8397,14 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
     jsonColumns: Record<string, any>[],
     d: Record<string, any>,
   ) {
+	logger.debug(`>>> Entering _convertJsonType(jsonColumns=${jsonColumns},d=${d})`);
     if (d) {
       for (const col of jsonColumns) {
         if (d[col.id] && typeof d[col.id] === 'string') {
           try {
             d[col.id] = JSON.parse(d[col.id]);
           } catch {}
+		logger.error(`Exception in _convertJsonType(jsonColumns=${jsonColumns},d=${d}): (no error binding)`);
         }
 
         if (d[col.id]?.length) {
@@ -8086,6 +8418,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
         }
       }
     }
+	logger.debug(`<<< Exiting _convertJsonType(jsonColumns=${jsonColumns},d=${d})`);
     return d;
   }
 
@@ -8094,6 +8427,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
     multiSelectColumns: Record<string, any>[],
     d: Record<string, any>,
   ) {
+	logger.debug(`>>> Entering _convertMultiSelectType(multiSelectColumns=${multiSelectColumns},d=${d})`);
     try {
       if (d) {
         for (const col of multiSelectColumns) {
@@ -8105,12 +8439,15 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
         }
       }
     } catch {
+	logger.error(`Exception in _convertMultiSelectType(multiSelectColumns=${multiSelectColumns},d=${d}): (no error binding)`);
       // ignore
     }
+	logger.debug(`<<< Exiting _convertMultiSelectType(multiSelectColumns=${multiSelectColumns},d=${d})`);
     return d;
   }
 
   public async getNestedColumn(column: Column, context = this.context) {
+	logger.debug(`>>> Entering getNestedColumn(column=${column},context=${context})`);
     if (!column)
       return {
         uidt: UITypes.SingleLineText,
@@ -8120,14 +8457,17 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
       return column;
     }
     const colOptions = await column.getColOptions<LookupColumn>(context);
+	logger.debug(`getNestedColumn(column=${column},context=${context}): colOptions → ${colOptions}`);
     if (colOptions?.error) return { uidt: UITypes.SingleLineText };
     const relationCol = await colOptions.getRelationColumn(context);
+	logger.debug(`getNestedColumn(column=${column},context=${context}): relationCol → ${relationCol}`);
     if (!relationCol) return { uidt: UITypes.SingleLineText };
     const relationColOpt = await (relationCol.colOptions ??
       relationCol.getColOptions<LinkToAnotherRecordColumn>(context));
     if (!relationColOpt) return { uidt: UITypes.SingleLineText };
 
     const { refContext } = relationColOpt.getRelContext(context);
+	logger.debug(`<<< Exiting getNestedColumn(column=${column},context=${context})`);
     return this.getNestedColumn(
       await colOptions?.getLookupColumn(refContext),
       refContext,
@@ -8146,6 +8486,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
     data: Record<string, any>,
     dependencyColumns?: Column[],
   ) {
+	logger.debug(`>>> Entering convertJsonTypes(data=${data},dependencyColumns=${dependencyColumns})`);
     // buttons & AI result are stringified json in Sqlite and need to be parsed
     // converJsonTypes is used to convert the response in string to object in API response
     if (!data) {
@@ -8153,6 +8494,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
     }
 
     const columns = this.model?.columns.concat(dependencyColumns ?? []);
+	logger.debug(`convertJsonTypes(data=${data},dependencyColumns=${dependencyColumns}): columns → ${columns}`);
 
     // Separate JSON and lookup columns for efficient processing
     const directJsonColumns = [];
@@ -8200,6 +8542,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
         data.map((d) => this._convertJsonType(allJsonColumns, d)),
       );
     } else {
+	logger.debug(`<<< Exiting convertJsonTypes(data=${data},dependencyColumns=${dependencyColumns})`);
       return this._convertJsonType(allJsonColumns, data);
     }
   }
@@ -8216,6 +8559,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
     data: Record<string, any>,
     dependencyColumns?: Column[],
   ) {
+	logger.debug(`>>> Entering convertMultiSelectTypes(data=${data},dependencyColumns=${dependencyColumns})`);
     if (!data) {
       return data;
     }
@@ -8225,6 +8569,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
       (col) => col.uidt === UITypes.MultiSelect,
     );
 
+	logger.debug(`convertMultiSelectTypes(data=${data},dependencyColumns=${dependencyColumns}): columns → ${columns}`);
     if (!multiSelectColumns.length) {
       return data;
     }
@@ -8234,6 +8579,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
         data.map((d) => this._convertMultiSelectType(multiSelectColumns, d)),
       );
     } else {
+	logger.debug(`<<< Exiting convertMultiSelectTypes(data=${data},dependencyColumns=${dependencyColumns})`);
       return this._convertMultiSelectType(multiSelectColumns, data);
     }
   }
@@ -8250,6 +8596,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
     data: Record<string, any>,
     dependencyColumns?: Column[],
   ) {
+	logger.debug(`>>> Entering convertAttachmentType(data=${data},dependencyColumns=${dependencyColumns})`);
     // attachment is stored in text and parse in UI
     // convertAttachmentType is used to convert the response in string to array of object in API response
     if (!data) {
@@ -8257,6 +8604,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
     }
 
     const columns = this.model?.columns.concat(dependencyColumns ?? []);
+	logger.debug(`convertAttachmentType(data=${data},dependencyColumns=${dependencyColumns}): columns → ${columns}`);
 
     // Separate attachment and lookup columns for efficient processing
     const directAttachmentColumns = [];
@@ -8274,6 +8622,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
         col.uidt === UITypes.Formula
       ) {
         const colOptions = await col.getColOptions<FormulaColumn>(this.context);
+		logger.debug(`convertAttachmentType(data=${data},dependencyColumns=${dependencyColumns}): colOptions → ${colOptions}`);
         const parsedTree: ParsedFormulaNode = colOptions.getParsedTree();
         if (parsedTree?.referencedColumn?.uidt === UITypes.Attachment) {
           formulaColumns.push(col);
@@ -8288,6 +8637,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
             lookupColumns.map(async (col) => {
               try {
                 const nestedCol = await this.getNestedColumn(col);
+				logger.debug(`convertAttachmentType(data=${data},dependencyColumns=${dependencyColumns}): nestedCol → ${nestedCol}`);
                 return nestedCol?.uidt === UITypes.Attachment ? col : null;
               } catch (error) {
                 // Log error but continue processing
@@ -8316,6 +8666,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
         data.map((d) => this._convertAttachmentType(allAttachmentColumns, d)),
       );
     } else {
+	logger.debug(`<<< Exiting convertAttachmentType(data=${data},dependencyColumns=${dependencyColumns})`);
       return this._convertAttachmentType(allAttachmentColumns, data);
     }
   }
@@ -8325,6 +8676,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
     dateTimeColumns: Record<string, any>[],
     d: Record<string, any>,
   ) {
+	logger.debug(`>>> Entering _convertDateFormat(dateTimeColumns=${dateTimeColumns},d=${d})`);
     if (!d) return d;
 
     // Cache timezone and regex patterns at the method level for better performance
@@ -8353,6 +8705,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
 
         // Reset regex lastIndex for reuse
         isoRegex.lastIndex = 0;
+		logger.debug(`_convertDateFormat(dateTimeColumns=${dateTimeColumns},d=${d}): isoRegex.lastIndex → ${isoRegex.lastIndex}`);
         if (isoRegex.test(d[col.id])) {
           // convert ISO string (e.g. in MSSQL) to YYYY-MM-DD hh:mm:ssZ
           // e.g. 2023-05-18T05:30:00.000Z -> 2023-05-18 11:00:00+05:30
@@ -8372,6 +8725,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
         // the datetime is either YYYY-MM-DD hh:mm:ss (xcdb)
         // or YYYY-MM-DD hh:mm:ss+/-xx:yy (ext)
         datetimeRegex.lastIndex = 0; // Reset for replace
+		logger.debug(`_convertDateFormat(dateTimeColumns=${dateTimeColumns},d=${d}): datetimeRegex.lastIndex → ${datetimeRegex.lastIndex}`);
         d[col.id] = d[col.id].replace(datetimeRegex, (dateStr: string) => {
           if (!dayjs(dateStr).isValid()) {
             return dateStr;
@@ -8410,6 +8764,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
       }
 
       let keepLocalTime = true;
+	logger.debug(`_convertDateFormat(dateTimeColumns=${dateTimeColumns},d=${d}): keepLocalTime → ${keepLocalTime}`);
 
       if (this.isSqlite) {
         if (!col.cdf) {
@@ -8468,6 +8823,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
         // show the timezone even for Mysql
         .format('YYYY-MM-DD HH:mm:ssZ');
     }
+	logger.debug(`<<< Exiting _convertDateFormat(dateTimeColumns=${dateTimeColumns},d=${d})`);
     return d;
   }
 
@@ -8483,6 +8839,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
     data: Record<string, any>,
     dependencyColumns?: Column[],
   ) {
+	logger.debug(`>>> Entering convertDateFormat(data=${data},dependencyColumns=${dependencyColumns})`);
     // Show the date time in UTC format in API response
     // e.g. 2022-01-01 04:30:00+00:00
     if (data) {
@@ -8521,6 +8878,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
     data: Record<string, any>,
     dependencyColumns?: Column[],
   ) {
+	logger.debug(`>>> Entering convertFormulaNonFinite(data=${data},dependencyColumns=${dependencyColumns})`);
     if (!data || !this.isPg) return data;
 
     const columns = this.model?.columns.concat(dependencyColumns ?? []);
@@ -8528,17 +8886,22 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
       (c) => c.uidt === UITypes.Formula,
     );
     if (!formulaColumns?.length) return data;
+	logger.debug(`convertFormulaNonFinite(data=${data},dependencyColumns=${dependencyColumns}): columns → ${columns}`);
 
     const apply = (d: Record<string, any>) => {
+	logger.debug(`>>> Entering apply(d=${d})`);
       if (!d) return d;
       for (const col of formulaColumns) {
         // The select is aliased with getAs (asId || id), not the raw id.
         const key = getAs(col);
+		logger.warn(`apply(d=${d}): key → ${key}`);
         if (key in d) d[key] = mapNonFiniteToString(d[key]);
       }
+	logger.debug(`<<< Exiting apply(d=${d})`);
       return d;
     };
 
+	logger.debug(`<<< Exiting convertFormulaNonFinite(data=${data},dependencyColumns=${dependencyColumns})`);
     return Array.isArray(data) ? data.map(apply) : apply(data);
   }
 
@@ -8548,6 +8911,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
     colId: string;
     rowId: string;
   }) {
+	logger.debug(`>>> Entering addLinks(params=${params})`);
     await this.checkPermission({
       entity: PermissionEntity.FIELD,
       entityId: params.colId,
@@ -8556,6 +8920,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
       req: params.cookie,
     });
 
+	logger.debug(`<<< Exiting addLinks(params=${params})`);
     return addOrRemoveLinks(this).addLinks(params);
   }
 
@@ -8565,6 +8930,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
     colId: string;
     rowId: string;
   }) {
+	logger.debug(`>>> Entering removeLinks(params=${params})`);
     await this.checkPermission({
       entity: PermissionEntity.FIELD,
       entityId: params.colId,
@@ -8573,6 +8939,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
       req: params.cookie,
     });
 
+	logger.debug(`<<< Exiting removeLinks(params=${params})`);
     return addOrRemoveLinks(this).removeLinks(params);
   }
 
@@ -8583,6 +8950,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
     childId: string | number;
     before?: string | number | null;
   }) {
+	logger.debug(`>>> Entering reorderLink(params=${params})`);
     await this.checkPermission({
       entity: PermissionEntity.FIELD,
       entityId: params.colId,
@@ -8591,6 +8959,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
       req: params.cookie,
     });
 
+	logger.debug(`<<< Exiting reorderLink(params=${params})`);
     return addOrRemoveLinks(this).reorderLink(params);
   }
 
@@ -8598,6 +8967,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
     { colId, id }: { colId; id; apiVersion?: NcApiVersion },
     _args: { limit?; offset?; fieldSet?: Set<string> } = {},
   ) {
+	logger.debug(`>>> Entering ooRead(_args=${_args})`);
     try {
       await this.model.getColumns(this.context);
 
@@ -8620,6 +8990,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
       const relatedColumn = (
         await relatedBaseModel.model.getColumns(relatedBaseModel.context)
       ).find((col) => joinIds.includes(col.id));
+	logger.debug(`ooRead(_args=${_args}): relatedContext → ${relatedContext}`);
 
       const ooQb = relatedBaseModel
         .dbDriver(relatedBaseModel.getTnPath(relatedBaseModel.model.table_name))
@@ -8627,6 +8998,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
 
       // Exclude soft-deleted related records
       const ooSoftDeleteFilter = await relatedBaseModel.getSoftDeleteFilter();
+	logger.debug(`ooRead(_args=${_args}): ooSoftDeleteFilter → ${ooSoftDeleteFilter}`);
       if (ooSoftDeleteFilter) {
         ooQb.where(ooSoftDeleteFilter);
       }
@@ -8641,11 +9013,13 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
         return {};
       }
 
+	logger.debug(`<<< Exiting ooRead(_args=${_args})`);
       return relatedBaseModel.readByPk(
         relatedBaseModel.extractPksValues(row, true),
         row.id,
       );
     } catch (e) {
+	logger.error(`Exception in ooRead(_args=${_args}): ${(e as Error).message}`, e);
       throw e;
     }
   }
@@ -8654,6 +9028,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
     { colId, id }: { colId; id; apiVersion?: NcApiVersion },
     args: { limit?; offset?; fieldSet?: Set<string> } = {},
   ) {
+	logger.debug(`>>> Entering btRead(args=${args})`);
     try {
       await this.model.getColumns(this.context);
 
@@ -8663,8 +9038,10 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
       const relColumn = this.model.columnsById[colId];
 
       const childQb = this.dbDriver(this.tnPath).where(await this._wherePk(id));
+	logger.debug(`btRead(args=${args}): childQb → ${childQb}`);
 
       const childSoftDeleteFilter = await this.getSoftDeleteFilter();
+	logger.debug(`btRead(args=${args}): childSoftDeleteFilter → ${childSoftDeleteFilter}`);
       if (childSoftDeleteFilter) {
         childQb.where(childSoftDeleteFilter);
       }
@@ -8687,8 +9064,11 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
         await colOptions.getParentChildContext(this.context);
 
       const parentCol = await colOptions.getParentColumn(parentContext);
+	logger.debug(`btRead(args=${args}): parentCol → ${parentCol}`);
       const parentTable = await parentCol.getModel(parentContext);
+	logger.debug(`btRead(args=${args}): parentTable → ${parentTable}`);
       const chilCol = await colOptions.getChildColumn(childContext);
+	logger.debug(`btRead(args=${args}): chilCol → ${chilCol}`);
       const childTable = await chilCol.getModel(childContext);
 
       const parentModel = await Model.getBaseModelSQL(parentContext, {
@@ -8701,11 +9081,15 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
         dbDriver: this.dbDriver,
       });
       await childTable.getColumns(childContext);
+	logger.debug(`btRead(args=${args}): childTable → ${childTable}`);
 
       const childTn = childBaseModel.getTnPath(childTable);
+	logger.debug(`btRead(args=${args}): childTn → ${childTn}`);
       const parentTn = parentModel.getTnPath(parentTable);
+	logger.debug(`btRead(args=${args}): parentTn → ${parentTn}`);
 
       const qb = this.dbDriver(parentTn);
+	logger.debug(`btRead(args=${args}): qb → ${qb}`);
       await this.applySortAndFilter({ table: parentTable, where, qb, sort });
 
       qb.where(
@@ -8717,6 +9101,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
 
       // Exclude soft-deleted parent records
       const parentSoftDeleteFilter = await parentModel.getSoftDeleteFilter();
+	logger.debug(`btRead(args=${args}): parentSoftDeleteFilter → ${parentSoftDeleteFilter}`);
       if (parentSoftDeleteFilter) {
         qb.where(parentSoftDeleteFilter);
       }
@@ -8732,12 +9117,16 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
       );
 
       const proto = await parentModel.getProto();
+	logger.debug(`btRead(args=${args}): proto → ${proto}`);
 
       if (parent) {
         parent.__proto__ = proto;
+		logger.debug(`btRead(args=${args}): parent.__proto__ → ${parent.__proto__}`);
       }
+	logger.debug(`<<< Exiting btRead(args=${args})`);
       return parent;
     } catch (e) {
+	logger.error(`Exception in btRead(args=${args}): ${(e as Error).message}`, e);
       throw e;
     }
   }
@@ -8762,8 +9151,10 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
     // affected linked record gets the same LastModifiedTime.
     timestamp?: string;
   }) {
+	logger.debug('>>> Entering updateLastModified()');
     const columns = await model.getColumns(this.context);
 
+	logger.debug(`updateLastModified(): columns → ${columns}`);
     const updateObject = {};
 
     const lastModifiedTimeColumn = columns.find(
@@ -8775,6 +9166,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
     );
 
     const metaColumn = columns.find((c) => c.uidt === UITypes.Meta);
+	logger.debug(`updateLastModified(): metaColumn → ${metaColumn}`);
 
     const now = timestamp ?? this.now();
 
@@ -8801,6 +9193,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
     if (Object.keys(updateObject).length === 0) return;
 
     const qb = knex(baseModel.getTnPath(model.table_name)).update(updateObject);
+	logger.debug(`updateLastModified(): qb → ${qb}`);
 
     for (const rowId of Array.isArray(rowIds) ? rowIds : [rowIds]) {
       qb.orWhere(_wherePk(model.primaryKeys, rowId));
@@ -8811,6 +9204,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
       .filter((id) => id != null && id !== '')
       .map((id) => String(id));
     if (normalizedRowIds.length) {
+	logger.debug('<<< Exiting updateLastModified()');
       Noco.eventEmitter.emit(AppEvents.ROW_LMT_TOUCHED, {
         context: { ...this.context, cache: false, cacheMap: undefined },
         modelId: model.id,
@@ -8822,24 +9216,29 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
 
   findIntermediateOrder(before: BigNumber, after: BigNumber): BigNumber {
     if (after.lte(before)) {
+	logger.debug(`>>> Entering findIntermediateOrder(before=${before},after=${after})`);
       NcError.get(this.context).cannotCalculateIntermediateOrderError();
     }
+	logger.debug(`<<< Exiting findIntermediateOrder(before=${before},after=${after})`);
     return before.plus(after.minus(before).div(2));
   }
 
   async getUniqueOrdersBeforeItem(before: unknown, amount = 1, depth = 0) {
+	logger.debug(`>>> Entering getUniqueOrdersBeforeItem(before=${before},amount=${amount},depth=${depth})`);
     try {
       if (depth > MAX_RECURSION_DEPTH) {
         NcError.get(this.context).reorderFailed();
       }
 
       const orderColumn = this.model.columns.find((c) => isOrderCol(c));
+	logger.debug(`getUniqueOrdersBeforeItem(before=${before},amount=${amount},depth=${depth}): orderColumn → ${orderColumn}`);
       if (!orderColumn) {
         return;
       }
 
       if (!before) {
         const highestOrder = await this.getHighestOrderInTable();
+		logger.debug(`getUniqueOrdersBeforeItem(before=${before},amount=${amount},depth=${depth}): highestOrder → ${highestOrder}`);
 
         return Array.from({ length: amount }).map((_, i) => {
           return highestOrder.plus(i + 1);
@@ -8858,20 +9257,25 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
       }
 
       const currentRowOrder = new BigNumber(row[orderColumn.title] ?? 0);
+	logger.debug(`getUniqueOrdersBeforeItem(before=${before},amount=${amount},depth=${depth}): currentRowOrder → ${currentRowOrder}`);
 
       const resultQuery = this.dbDriver(this.tnPath)
         .where(orderColumn.column_name, '<', currentRowOrder.toString())
         .max(orderColumn.column_name + ' as maxOrder')
         .first();
 
+	logger.debug(`getUniqueOrdersBeforeItem(before=${before},amount=${amount},depth=${depth}): resultQuery → ${resultQuery}`);
       const softDeleteFilter = await this.getSoftDeleteFilter();
+	logger.debug(`getUniqueOrdersBeforeItem(before=${before},amount=${amount},depth=${depth}): softDeleteFilter → ${softDeleteFilter}`);
       if (softDeleteFilter) {
         resultQuery.where(softDeleteFilter);
       }
 
       const result = await resultQuery;
+	logger.debug(`getUniqueOrdersBeforeItem(before=${before},amount=${amount},depth=${depth}): result → ${result}`);
 
       const adjacentOrder = new BigNumber(result.maxOrder || 0);
+	logger.debug(`getUniqueOrdersBeforeItem(before=${before},amount=${amount},depth=${depth}): adjacentOrder → ${adjacentOrder}`);
 
       const orders = [];
 
@@ -8896,6 +9300,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
       if (error.error === NcErrorType.ERR_CANNOT_CALCULATE_INTERMEDIATE_ORDER) {
         console.error('Error in getUniqueOrdersBeforeItem:', error);
         await this.recalculateFullOrder();
+		logger.debug(`<<< Exiting getUniqueOrdersBeforeItem(before=${before},amount=${amount},depth=${depth})`);
         return await this.getUniqueOrdersBeforeItem(before, amount, depth + 1);
       }
       throw error;
@@ -8903,8 +9308,10 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
   }
 
   async recalculateFullOrder() {
+	logger.debug('>>> Entering recalculateFullOrder()');
     const primaryKeys = this.model.primaryKeys.map((pk) => pk.column_name);
 
+	logger.debug(`recalculateFullOrder(): primaryKeys → ${primaryKeys}`);
     const sql = {
       mysql2: {
         modern: `UPDATE ?? SET ?? = ROW_NUMBER() OVER (ORDER BY ?? ASC)`, // 8.0+
@@ -8944,6 +9351,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
         .map((_pk) => `t.?? = s.??`)
         .join(' AND ')}) WHEN MATCHED THEN UPDATE SET t.?? = s.rn`,
     };
+			logger.debug('<<< Exiting recalculateFullOrder()');
 
     const orderColumn = this.model.columns.find((c) => isOrderCol(c));
     if (!orderColumn) {
@@ -9639,6 +10047,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
   }
 
   public now() {
+	logger.debug('>>> Entering now()');
     // T-SQL `datetime`/`datetime2` reject the `+00:00` offset suffix that
     // dayjs's `Z` token produces; mysql also stores in local-zone wall
     // clock so it drops the offset. Oracle DATE/TIMESTAMP implicitly
@@ -9650,6 +10059,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
       this.isMySQL || this.isMssql || this.isOracle
         ? 'YYYY-MM-DD HH:mm:ss'
         : 'YYYY-MM-DD HH:mm:ssZ';
+	logger.debug('<<< Exiting now()');
     return dayjs().utc().format(fmt);
   }
 
@@ -9662,6 +10072,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
     rowId;
     columns?: Column[];
   }): Promise<any> {
+	logger.debug(`>>> Entering getCustomConditionsAndApply(params=${params})`);
     const { filters, qb, view } = params;
     await conditionV2(
       this,
@@ -9685,10 +10096,13 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
       ],
       qb,
     );
+	logger.debug(`<<< Exiting getCustomConditionsAndApply(params=${params})`);
   }
 
   async getSource() {
+	logger.debug('>>> Entering getSource()');
     // return this.source if defined or fetch and return
+	const _start_getSource = Date.now();
     return (
       this.source ||
       (this.source = await Source.get(this.context, this.model.source_id))
@@ -9786,6 +10200,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
   }
 
   private async broadcastLinkUpdateAwaited(ids: Array<string>) {
+	logger.debug(`>>> Entering broadcastLinkUpdateAwaited(ids=${ids})`);
     const ast = await getAst(this.context, {
       model: this.model,
     });
@@ -9804,12 +10219,15 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
         payload: item,
       })),
     });
+	logger.debug(`<<< Exiting broadcastLinkUpdateAwaited(ids=${ids})`);
   }
 
   public async broadcastLinkUpdates(ids: Array<string>) {
+	logger.debug(`>>> Entering broadcastLinkUpdates(ids=${ids})`);
     this.broadcastLinkUpdateAwaited(ids).catch((e) => {
       logger.error(e);
     });
+	logger.debug(`<<< Exiting broadcastLinkUpdates(ids=${ids})`);
   }
 
   /**
@@ -10203,6 +10621,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
     req: NcRequest;
     event: BulkAuditV1OperationTypes;
   }) {
+	logger.debug('>>> Entering bulkAudit()');
     try {
       let batchStart = 0;
       const batchSize = 1000;
@@ -10230,6 +10649,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
         }
 
         const ids = await this.execAndParse(pkQb);
+		logger.debug(`bulkAudit(): ids → ${ids}`);
 
         if (!ids?.length) break;
 
@@ -10255,6 +10675,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
       }
     } catch (e) {
       logger.error(e.message, e.stack);
+	logger.debug('<<< Exiting bulkAudit()');
     }
   }
 
@@ -10269,6 +10690,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
     data?: Record<string, any>;
     req: NcRequest;
   }) {
+	logger.debug('>>> Entering bulkUpdateAudit()');
     // disable external source audit in cloud
     if (!(await this.isDataAuditEnabled())) return;
 
@@ -10311,6 +10733,7 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
       );
     }
     await Audit.insert(auditUpdateObj);
+	logger.debug('<<< Exiting bulkUpdateAudit()');
   }
 
   protected async bulkDeleteAudit(_: {
@@ -10318,14 +10741,20 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
     conditions: FilterType[];
     req: NcRequest;
   }) {
+	logger.debug(`>>> Entering bulkDeleteAudit(_=${_})`);
     // placeholder
+	logger.debug(`<<< Exiting bulkDeleteAudit(_=${_})`);
   }
 
   async isDataAuditEnabled() {
+	logger.debug('>>> Entering isDataAuditEnabled()');
+	logger.debug('<<< Exiting isDataAuditEnabled()');
     return isDataAuditEnabledFn() as boolean;
   }
 
   getViewId() {
+	logger.debug('>>> Entering getViewId()');
+	logger.debug('<<< Exiting getViewId()');
     return this.viewId;
   }
 
@@ -10352,7 +10781,9 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
    * filters it is handed (`comparison_op` / `value` normalization).
    */
   public async getRlsConditions(): Promise<Filter[]> {
+	logger.debug('>>> Entering getRlsConditions()');
     this._rlsConditions ??= this.resolveRlsConditions();
+	logger.debug('<<< Exiting getRlsConditions()');
     return cloneFilters(await this._rlsConditions);
   }
 
@@ -10360,6 +10791,8 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
    * CE: no-op, no RLS. EE overrides with policy resolution.
    */
   protected async resolveRlsConditions(): Promise<Filter[]> {
+	logger.debug('>>> Entering resolveRlsConditions()');
+	logger.debug('<<< Exiting resolveRlsConditions()');
     return [];
   }
 
@@ -10371,21 +10804,29 @@ class BaseModelSqlv2 implements IBaseModelSqlV2 {
     if (this._softDeleteFilter !== undefined) return this._softDeleteFilter;
 
     this._softDeleteFilter = (async () => {
+	logger.debug('>>> Entering getSoftDeleteFilter()');
       const columns = await this.model.getColumns(this.context);
       const deletedColumn = columns.find((c) => isDeletedCol(c));
+	logger.debug(`getSoftDeleteFilter(): columns → ${columns}`);
+	logger.debug(`getSoftDeleteFilter(): deletedColumn → ${deletedColumn}`);
       if (!deletedColumn) return null;
 
       const source = await this.getSource();
+	logger.debug(`getSoftDeleteFilter(): source → ${source}`);
       if (!source.isMeta() || !this.model.isTrashEnabled) return null;
       const columnName = deletedColumn.column_name;
       const notDeletedSql = boolSqlLiteral(this, false);
+	logger.debug(`getSoftDeleteFilter(): notDeletedSql → ${notDeletedSql}`);
       return function () {
+	logger.debug('>>> Entering function()');
         this.whereNull(columnName).orWhereRaw(`?? = ${notDeletedSql}`, [
           columnName,
         ]);
+		logger.debug('<<< Exiting function()');
       };
     })();
 
+	logger.debug('<<< Exiting getSoftDeleteFilter()');
     return this._softDeleteFilter;
   }
 }

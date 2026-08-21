@@ -11,6 +11,7 @@ import type { NcRequest } from 'nocodb-sdk';
 import type { IBaseModelSqlV2 } from '~/db/IBaseModelSqlV2';
 import type { Column } from '~/models';
 import type CustomKnex from '~/db/CustomKnex';
+const logger = new Logger('CacheMgr');
 import { Profiler } from '~/helpers/profiler';
 import { Model } from '~/models';
 import { addOrRemoveLinks } from '~/db/BaseModelSqlv2/add-remove-links';
@@ -20,6 +21,7 @@ export const LTARColsUpdater = (param: {
   baseModel: IBaseModelSqlV2;
   logger: Logger;
 }) => {
+logger.debug(`>>> Entering LTARColsUpdater(param=${param})`);
   const { baseModel } = param;
   const update = async ({
     datas,
@@ -191,6 +193,7 @@ export const LTARColsUpdater = (param: {
 
       if (ownsTrx) await trx.commit();
     } catch (e) {
+	logger.error(`Exception in LTARColsUpdater(param=${param}): ${(e as Error).message}`, e);
       if (ownsTrx) await trx.rollback();
       throw e;
     }
@@ -233,6 +236,7 @@ export const LTARColsUpdater = (param: {
       });
     }
   };
+logger.debug(`<<< Exiting LTARColsUpdater(param=${param})`);
   return {
     updateLTARCols: update,
     updateLTARCol: updateForColumn,

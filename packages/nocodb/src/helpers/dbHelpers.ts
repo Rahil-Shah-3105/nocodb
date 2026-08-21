@@ -50,6 +50,7 @@ import {
 } from '~/models';
 import { excludeAttachmentProps } from '~/utils';
 import NcConnectionMgrv2 from '~/utils/common/NcConnectionMgrv2';
+const logger = new Logger('CacheMgr');
 
 /**
  * Effective schema for metadata introspection (tableList / columnList /
@@ -85,6 +86,8 @@ export type QueryWithCte = {
 };
 
 export function concatKnexRaw(knex: CustomKnex, raws: Knex.Raw[]) {
+logger.debug(`>>> Entering concatKnexRaw(knex=${knex},raws=${raws})`);
+logger.debug(`<<< Exiting concatKnexRaw(knex=${knex},raws=${raws})`);
   return knex.raw(raws.map(() => '?').join(' '), raws);
 }
 
@@ -192,6 +195,8 @@ export function _wherePk(
  *  per-column values, un-escaping `\_` → `_` to match the inverse of
  *  `getCompositePkValue`. */
 export function splitCompositePkString(id: string): string[] {
+logger.debug(`>>> Entering splitCompositePkString(id=${id})`);
+logger.debug(`<<< Exiting splitCompositePkString(id=${id})`);
   return id.split('___').map((part) => part.replaceAll('\\_', '_'));
 }
 
@@ -246,6 +251,8 @@ export function coerceOracleReturnedPk(value: any, column: Column): any {
     isNumericCol(column) &&
     !Number.isNaN(Number(value))
   ) {
+	logger.debug(`>>> Entering coerceOracleReturnedPk(value=${value},column=${column})`);
+logger.debug(`<<< Exiting coerceOracleReturnedPk(value=${value},column=${column})`);
     return Number(value);
   }
   return value;
@@ -284,7 +291,9 @@ export function getOppositeRelationType(
  * to a canonical trimmed + uppercased form, or `null` if empty.
  */
 export function normalizeDr(dr: string | null | undefined): string | null {
+logger.debug(`>>> Entering normalizeDr(dr=${dr})`);
   const v = (dr ?? '').toString().trim().toUpperCase();
+logger.debug(`normalizeDr(dr=${dr}): v → ${v}`);
   return v || null;
 }
 
@@ -358,12 +367,16 @@ export async function getBaseModelSqlFromModelId({
 
 // Audit logging is enabled by default unless explicitly disabled using NC_DISABLE_AUDIT=true
 export function isDataAuditEnabled() {
+logger.debug('>>> Entering isDataAuditEnabled()');
+logger.debug('<<< Exiting isDataAuditEnabled()');
   return process.env.NC_DISABLE_AUDIT !== 'true';
 }
 
 // Collaborative (Yjs) realtime editing of docs is enabled by default; set
 // NC_DOCS_REALTIME=false to disable and fall back to debounced REST saves.
 export function isDocsRealtimeEnabled() {
+logger.debug('>>> Entering isDocsRealtimeEnabled()');
+logger.debug('<<< Exiting isDocsRealtimeEnabled()');
   return process.env.NC_DOCS_REALTIME !== 'false';
 }
 
@@ -393,6 +406,8 @@ export function getRelatedLinksColumn(
 }
 
 export function extractIdPropIfObjectOrReturn(id: any, prop: string) {
+logger.debug(`>>> Entering extractIdPropIfObjectOrReturn(id=${id},prop=${prop})`);
+logger.debug(`<<< Exiting extractIdPropIfObjectOrReturn(id=${id},prop=${prop})`);
   return typeof id === 'object' ? id[prop] : id;
 }
 
@@ -520,6 +535,8 @@ export async function getColumnName(
 }
 
 export function getAs(column: Column) {
+logger.debug(`>>> Entering getAs(column=${column})`);
+logger.debug(`<<< Exiting getAs(column=${column})`);
   return column.asId || column.id;
 }
 
@@ -543,6 +560,8 @@ export function replaceDynamicFieldWithValue(
   _queryParams?: Record<string, string>,
 ) {
   const replaceWithValue = async (conditions: Filter[]) => {
+	logger.debug(`>>> Entering replaceWithValue(conditions=${conditions})`);
+	logger.debug(`<<< Exiting replaceWithValue(conditions=${conditions})`);
     return conditions;
   };
   return replaceWithValue;
@@ -552,6 +571,7 @@ export const isPrimitiveType = (val) =>
   typeof val === 'string' || typeof val === 'number';
 
 export function transformObject(value, idToAliasMap) {
+logger.debug(`>>> Entering transformObject(value=${value},idToAliasMap=${idToAliasMap})`);
   if (ncIsNullOrUndefined(value)) {
     return value;
   }
@@ -564,6 +584,7 @@ export function transformObject(value, idToAliasMap) {
       result[k] = v;
     }
   });
+logger.debug(`transformObject(value=${value},idToAliasMap=${idToAliasMap}): result → ${result}`);
   return result;
 }
 
@@ -636,6 +657,8 @@ export function applyPaginate(
 }
 
 export function haveFormulaColumn(columns: Column[]) {
+logger.debug(`>>> Entering haveFormulaColumn(columns=${columns})`);
+logger.debug(`<<< Exiting haveFormulaColumn(columns=${columns})`);
   return columns.some((c) => c.uidt === UITypes.Formula);
 }
 
@@ -660,9 +683,11 @@ export async function getAliasedSoftDeleteFilter(
   const qualifiedName = `${tableAlias}.${deletedColumn.column_name}`;
   const notDeletedSql = boolSqlLiteral(baseModel, false);
   return function () {
+logger.debug('>>> Entering function()');
     this.whereNull(qualifiedName).orWhereRaw(`?? = ${notDeletedSql}`, [
       qualifiedName,
     ]);
+	logger.debug('<<< Exiting function()');
   };
 }
 
@@ -918,6 +943,7 @@ export const validateFuncOnColumn = async ({
       }
     }
   }
+logger.debug(`<<< Exiting validateFuncOnColumn(value=${value},column=${column},apiVersion=${apiVersion},customValidators=${customValidators})`);
 };
 
 export const isFilterValueConsistOf = <T extends string | string[]>(
@@ -1015,6 +1041,8 @@ function detectBoolDialect(knexOrModel: DialectAware): {
   }>;
 
   if (typeof m.isMssql === 'boolean' || typeof m.isOracle === 'boolean') {
+	logger.debug(`>>> Entering detectBoolDialect(knexOrModel=${knexOrModel})`);
+	logger.debug(`<<< Exiting detectBoolDialect(knexOrModel=${knexOrModel})`);
     return { isMssql: !!m.isMssql, isOracle: !!m.isOracle };
   }
 
@@ -1092,6 +1120,7 @@ export function boolSqlLiteral(
 }
 
 export const dataWrapper = (data: any) => {
+logger.debug(`>>> Entering dataWrapper(data=${data})`);
   return {
     getByColumnNameTitleOrId: (column: {
       column_name: string;
@@ -1165,6 +1194,7 @@ export const dataWrapper = (data: any) => {
       }
     },
   };
+logger.debug(`<<< Exiting dataWrapper(data=${data})`);
 };
 
 // Helper method to transform object keys using the alias map
@@ -1214,6 +1244,8 @@ export function getArrayAggExpression(
 }
 
 export function swaggerGetSourcePrefix(source?: Source) {
+logger.debug(`>>> Entering swaggerGetSourcePrefix(source=${source})`);
+logger.debug(`<<< Exiting swaggerGetSourcePrefix(source=${source})`);
   return source?.isMeta()
     ? ''
     : `${swaggerSanitizeSchemaName(source?.alias || 'Source')}_`;

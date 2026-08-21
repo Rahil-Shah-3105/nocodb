@@ -1,3 +1,4 @@
+const logger = new Logger('CacheMgr');
 const path = require('path');
 const fs = require('fs').promises;
 
@@ -8,9 +9,11 @@ const camelize = (s) => s.replace(/-./g, (x) => x[1].toUpperCase());
 const prepareComponentName = (name) => capitalize(camelize(name));
 
 async function registerIntegrations(EE = false) {
+logger.debug(`>>> Entering registerIntegrations(EE=${EE})`);
   // Read the package.json file
   const packageJsonPath = path.join(__dirname, '..', 'package.json');
   const packageJson = JSON.parse(await fs.readFile(packageJsonPath, 'utf-8'));
+logger.debug(`registerIntegrations(EE=${EE}): packageJson → ${packageJson}`);
 
   // Get all dependencies that start with @noco-integrations/ from package.json
   const integrationDeps = {};
@@ -125,7 +128,9 @@ async function registerIntegrations(EE = false) {
 
   // Generate index.ts content for standard integrations
   const integrationRoot = EE ? 'src/ee/integrations' : 'src/integrations';
+logger.debug(`registerIntegrations(EE=${EE}): integrationRoot → ${integrationRoot}`);
   const indexPath = path.join(__dirname, '..', `${integrationRoot}/index.ts`);
+logger.debug(`registerIntegrations(EE=${EE}): indexPath → ${indexPath}`);
 
   // Generate the content for index.ts
   let indexContent = `/*
@@ -143,6 +148,7 @@ async function registerIntegrations(EE = false) {
     integrationDeps,
   )) {
     const componentName = prepareComponentName(packageName);
+	logger.debug(`registerIntegrations(EE=${EE}): componentName → ${componentName}`);
     importStatements.push(`import ${componentName} from '${fullPackageName}';`);
     exportEntries.push(componentName);
   }
@@ -155,6 +161,7 @@ async function registerIntegrations(EE = false) {
 
   // Add export statement with array flattening
   // Some packages export an array of entries (e.g., workflow-node packages)
+logger.debug(`<<< Exiting registerIntegrations(EE=${EE})`);
   indexContent += `export default [
 ${exportEntries
   .map((entry) => `  ...(Array.isArray(${entry}) ? ${entry} : [${entry}]),`)
@@ -168,17 +175,21 @@ ${exportEntries
 }
 
 async function main() {
+logger.debug('>>> Entering main()');
   // check if src/ee/integrations/index.ts exists
   const eeIndexPath = path.join(__dirname, '..', 'src/ee/integrations');
+logger.debug(`main(): eeIndexPath → ${eeIndexPath}`);
   const isEE = await fs
     .access(eeIndexPath)
     .then(() => true)
     .catch(() => false);
 
+logger.error('Exception in main()');
   if (isEE) {
     await registerIntegrations(true);
   } else {
     await registerIntegrations();
+	logger.debug('<<< Exiting main()');
   }
 }
 

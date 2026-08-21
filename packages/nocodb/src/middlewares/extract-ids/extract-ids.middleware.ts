@@ -62,6 +62,7 @@ import { JwtStrategy } from '~/strategies/jwt.strategy';
 import { RootScopes } from '~/utils/globals';
 import MCPToken from '~/models/MCPToken';
 import Noco from '~/Noco';
+const logger = new Logger('CacheMgr');
 // Re-export VIEW_KEY for external consumers (previously defined here)
 export { VIEW_KEY };
 
@@ -95,9 +96,11 @@ export function getRolesLabels(
 }
 
 const getApiVersionFromUrl = (url: string) => {
+logger.debug(`>>> Entering getApiVersionFromUrl(url=${url})`);
   if (url.startsWith('/api/v3')) return NcApiVersion.V3;
   else if (url.startsWith('/api/v2')) return NcApiVersion.V2;
   else if (url.startsWith('/api/v1')) return NcApiVersion.V1;
+logger.debug(`<<< Exiting getApiVersionFromUrl(url=${url})`);
   return undefined;
 };
 
@@ -109,8 +112,10 @@ export class ExtractIdsMiddleware implements NestMiddleware, CanActivate {
   async use(req, res, next): Promise<any> {
     const { params, query } = req;
 
+	const _start_use = Date.now();
     req.ncApiVersion = getApiVersionFromUrl(req.route.path);
     req.ncSocketId = req.headers['xc-socket-id'];
+	logger.debug(`use(req=${req},res=${res},next=${next}): req.ncSocketId → ${req.ncSocketId}`);
 
     const bypassContext = {
       workspace_id: RootScopes.BYPASS,
@@ -121,13 +126,17 @@ export class ExtractIdsMiddleware implements NestMiddleware, CanActivate {
 
     // this is a special route for ws operations we pass 'nc' as base id
     const isInternalApi = !!req.path?.startsWith('/api/v2/internal');
+	logger.debug(`use(req=${req},res=${res},next=${next}): isInternalApi → ${isInternalApi}`);
     const isInternalWorkspaceScope = isInternalApi && params.baseId === 'nc';
+	logger.debug(`use(req=${req},res=${res},next=${next}): isInternalWorkspaceScope → ${isInternalWorkspaceScope}`);
 
     const baseId = params.baseId || params.baseName;
 
     if (!isInternalWorkspaceScope && baseId) {
+	logger.debug(`>>> Entering use(req=${req},res=${res},next=${next})`);
       const base = await Base.get(bypassContext, baseId);
       if (!base) {
+		logger.info(`use(req=${req}, res=${res}, next=${next}): API call took ${Date.now() - _start_use} ms`);
         NcError.get(bypassContext).baseNotFound(baseId);
       }
 
@@ -139,7 +148,9 @@ export class ExtractIdsMiddleware implements NestMiddleware, CanActivate {
       };
 
       req.ncBaseId = base.id;
+	logger.debug(`use(req=${req},res=${res},next=${next}): req.ncBaseId → ${req.ncBaseId}`);
       req.ncWorkspaceId = base.fk_workspace_id;
+	logger.debug(`use(req=${req},res=${res},next=${next}): req.ncWorkspaceId → ${req.ncWorkspaceId}`);
 
       req.context = {
         workspace_id: req.ncWorkspaceId,
@@ -151,6 +162,7 @@ export class ExtractIdsMiddleware implements NestMiddleware, CanActivate {
         permissions: [],
       };
 
+	logger.debug(`use(req=${req},res=${res},next=${next}): req.context → ${req.context}`);
       let view;
       // See the note on the same binding in `legacyExtractIds` — kept apart from
       // `view` so a shared view never reaches `markPersonalViewIfNeeded`.
@@ -204,11 +216,13 @@ export class ExtractIdsMiddleware implements NestMiddleware, CanActivate {
         req.ncWorkspaceId = mcpToken.fk_workspace_id;
       } else if (integrationId) {
         const integration = await Integration.get(context, integrationId);
+		logger.debug(`use(req=${req},res=${res},next=${next}): integration → ${integration}`);
         if (!integration) {
           NcError.get(context).integrationNotFound(integrationId);
         }
       } else if (tableId) {
         const model = await Model.get(context, tableId);
+		logger.debug(`use(req=${req},res=${res},next=${next}): model → ${model}`);
 
         if (!model) {
           NcError.get(context).tableNotFound(tableId);
@@ -276,12 +290,14 @@ export class ExtractIdsMiddleware implements NestMiddleware, CanActivate {
         req.ncSourceId = view.source_id;
       } else if (sharedBaseUuid) {
         const base = await Base.getByUuid(context, sharedBaseUuid);
+		logger.debug(`use(req=${req},res=${res},next=${next}): base → ${base}`);
 
         if (!base) {
           NcError.get(context).baseNotFound(sharedBaseUuid);
         }
       } else if (hookId) {
         const hook = await Hook.get(context, hookId);
+		logger.debug(`use(req=${req},res=${res},next=${next}): hook → ${hook}`);
 
         if (!hook) {
           NcError.get(context).genericNotFound('Webhook', hookId);
@@ -310,6 +326,7 @@ export class ExtractIdsMiddleware implements NestMiddleware, CanActivate {
         }
 
         const view = await View.get(context, rowColorCondition.fk_view_id);
+		logger.debug(`use(req=${req},res=${res},next=${next}): view → ${view}`);
         req.ncSourceId = view.source_id;
       } else if (gridViewColumnId) {
         const gridViewColumn = await GridViewColumn.get(
@@ -358,6 +375,7 @@ export class ExtractIdsMiddleware implements NestMiddleware, CanActivate {
         }
       } else if (columnId) {
         const column = await Column.get(context, { colId: columnId });
+		logger.debug(`use(req=${req},res=${res},next=${next}): column → ${column}`);
 
         if (!column) {
           NcError.get(context).fieldNotFound(columnId);
@@ -378,6 +396,7 @@ export class ExtractIdsMiddleware implements NestMiddleware, CanActivate {
         req.ncSourceId = filter.source_id;
       } else if (filterParentId) {
         const filter = await Filter.get(context, filterParentId);
+		logger.debug(`use(req=${req},res=${res},next=${next}): filter → ${filter}`);
 
         if (!filter) {
           NcError.genericNotFound('Filter', filterParentId);
@@ -390,12 +409,14 @@ export class ExtractIdsMiddleware implements NestMiddleware, CanActivate {
         req.ncSourceId = filter.source_id;
       } else if (widgetId) {
         const widget = await Widget.get(context, widgetId);
+		logger.debug(`use(req=${req},res=${res},next=${next}): widget → ${widget}`);
 
         if (!widget) {
           NcError.genericNotFound('Widget', widgetId);
         }
       } else if (sectionId) {
         const section = await ViewSection.get(context, sectionId);
+		logger.debug(`use(req=${req},res=${res},next=${next}): section → ${section}`);
 
         if (!section) {
           NcError.viewSectionNotFound(sectionId);
@@ -406,12 +427,14 @@ export class ExtractIdsMiddleware implements NestMiddleware, CanActivate {
         // Base-level sections are base-scoped, so there is no source to pin.
         // This branch exists only to 404 an unknown id before the handler runs.
         const baseSection = await BaseSection.get(context, baseSectionId);
+		logger.debug(`use(req=${req},res=${res},next=${next}): baseSection → ${baseSection}`);
 
         if (!baseSection) {
           NcError.baseSectionNotFound(baseSectionId);
         }
       } else if (sortId) {
         const sort = await Sort.get(context, sortId);
+		logger.debug(`use(req=${req},res=${res},next=${next}): sort → ${sort}`);
 
         if (!sort) {
           NcError.genericNotFound('Sort', sortId);
@@ -424,6 +447,7 @@ export class ExtractIdsMiddleware implements NestMiddleware, CanActivate {
         req.ncSourceId = sort.source_id;
       } else if (syncId) {
         const syncSource = await SyncSource.get(context, syncId);
+		logger.debug(`use(req=${req},res=${res},next=${next}): syncSource → ${syncSource}`);
 
         if (!syncSource) {
           NcError.genericNotFound('Sync Source', syncId);
@@ -432,6 +456,7 @@ export class ExtractIdsMiddleware implements NestMiddleware, CanActivate {
         req.ncSourceId = syncSource.source_id;
       } else if (extensionId) {
         const extension = await Extension.get(context, extensionId);
+		logger.debug(`use(req=${req},res=${res},next=${next}): extension → ${extension}`);
 
         if (!extension) {
           NcError.genericNotFound('Extension', extensionId);
@@ -454,13 +479,17 @@ export class ExtractIdsMiddleware implements NestMiddleware, CanActivate {
     await this.additionalValidation({ req, res, next });
 
     next();
+	logger.debug(`<<< Exiting use(req=${req},res=${res},next=${next})`);
   }
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
+	logger.debug(`>>> Entering canActivate(context=${context})`);
     const req = context.switchToHttp().getRequest();
+	logger.debug(`canActivate(context=${context}): req → ${req}`);
     // @Acl scope gates the default-workspace fallback in use() (undefined = no @Acl)
     req.ncAclScope = this.reflector.get<string>('scope', context.getHandler());
     await this.use(req, context.switchToHttp().getResponse(), () => {});
+	logger.debug(`<<< Exiting canActivate(context=${context})`);
     return true;
   }
 
@@ -470,12 +499,16 @@ export class ExtractIdsMiddleware implements NestMiddleware, CanActivate {
     res: any;
     req: any;
   }) {
+	logger.debug(`>>> Entering additionalValidation(_param=${_param})`);
     // do nothing
+	logger.debug(`<<< Exiting additionalValidation(_param=${_param})`);
   }
 
   protected async legacyExtractIds(req) {
+	logger.debug(`>>> Entering legacyExtractIds(req=${req})`);
     const { params } = req;
     let view;
+	const _start_legacyExtractIds = Date.now();
     // Type of the view behind a share uuid, for the `access_source` refinement
     // where `req.context` is built. Deliberately NOT the `view` binding above:
     // that one feeds `markPersonalViewIfNeeded`, and attaching a locked or
@@ -491,12 +524,17 @@ export class ExtractIdsMiddleware implements NestMiddleware, CanActivate {
       timezone: req.query?.whereTz,
     };
     req.ncApiVersion = context.api_version;
+	logger.debug(`legacyExtractIds(req=${req}): req.ncApiVersion → ${req.ncApiVersion}`);
     req.ncSocketId = context.socket_id;
+	logger.debug(`legacyExtractIds(req=${req}): req.ncSocketId → ${req.ncSocketId}`);
 
     // this is a special route for ws operations we pass 'nc' as base id
     const isInternalApi = !!req.path?.startsWith('/api/v2/internal');
+	logger.debug(`legacyExtractIds(req=${req}): isInternalApi → ${isInternalApi}`);
     const isInternalWorkspaceScope = isInternalApi && params.baseId === 'nc';
+	logger.debug(`legacyExtractIds(req=${req}): isInternalWorkspaceScope → ${isInternalWorkspaceScope}`);
     const isInternalOrgScope = isInternalApi && params.workspaceId === 'nc';
+	logger.debug(`legacyExtractIds(req=${req}): isInternalOrgScope → ${isInternalOrgScope}`);
 
     // We don't extract ncBaseId here intentionally to keep single source of truth
     if (
@@ -506,6 +544,7 @@ export class ExtractIdsMiddleware implements NestMiddleware, CanActivate {
       // We only allow base id to be used for EE edition
       const base = await Base.get(context, params.baseId ?? params.baseName);
 
+	logger.info(`legacyExtractIds(req=${req}): API call took ${Date.now() - _start_legacyExtractIds} ms`);
       if (!base) {
         NcError.get(context).baseNotFound(params.baseId ?? params.baseName);
       }
@@ -534,14 +573,17 @@ export class ExtractIdsMiddleware implements NestMiddleware, CanActivate {
       }
 
       req.ncBaseId = mcpToken.base_id;
+	logger.debug(`legacyExtractIds(req=${req}): req.ncBaseId → ${req.ncBaseId}`);
       req.ncWorkspaceId = mcpToken.fk_workspace_id;
     } else if (
       params.baseId &&
       !(isInternalWorkspaceScope || isInternalOrgScope)
     ) {
+	logger.debug(`legacyExtractIds(req=${req}): req.ncWorkspaceId → ${req.ncWorkspaceId}`);
       req.ncBaseId = params.baseId;
     } else if (params.integrationId) {
       const integration = await Integration.get(context, params.integrationId);
+	logger.debug(`legacyExtractIds(req=${req}): integration → ${integration}`);
       if (!integration) {
         NcError.get(context).integrationNotFound(params.integrationId);
       }
@@ -557,6 +599,7 @@ export class ExtractIdsMiddleware implements NestMiddleware, CanActivate {
 
       req.ncBaseId = model.base_id;
       req.ncSourceId = model.source_id;
+	logger.debug(`legacyExtractIds(req=${req}): req.ncSourceId → ${req.ncSourceId}`);
 
       // Extract table ID for permission check at the end
       tableIdToCheck = model.id;
@@ -614,6 +657,7 @@ export class ExtractIdsMiddleware implements NestMiddleware, CanActivate {
       req.ncSourceId = view?.source_id;
     } else if (params.sharedViewUuid) {
       const view = await View.getByUUID(context, req.params.sharedViewUuid);
+	logger.debug(`legacyExtractIds(req=${req}): view → ${view}`);
 
       if (!view) {
         NcError.get(context).viewNotFound(req.params.sharedViewUuid);
@@ -631,6 +675,7 @@ export class ExtractIdsMiddleware implements NestMiddleware, CanActivate {
       req.ncBaseId = base?.id;
     } else if (params.hookId) {
       const hook = await Hook.get(context, params.hookId);
+	logger.debug(`legacyExtractIds(req=${req}): hook → ${hook}`);
 
       if (!hook) {
         NcError.get(context).genericNotFound('Webhook', params.hookId);
@@ -725,6 +770,7 @@ export class ExtractIdsMiddleware implements NestMiddleware, CanActivate {
       }
     } else if (params.columnId) {
       const column = await Column.get(context, { colId: params.columnId });
+	logger.debug(`legacyExtractIds(req=${req}): column → ${column}`);
 
       if (!column) {
         NcError.get(context).fieldNotFound(params.columnId);
@@ -773,6 +819,7 @@ export class ExtractIdsMiddleware implements NestMiddleware, CanActivate {
       }
     } else if (params.widgetId) {
       const widget = await Widget.get(context, params.widgetId);
+	logger.debug(`legacyExtractIds(req=${req}): widget → ${widget}`);
 
       if (!widget) {
         NcError.genericNotFound('Widget', params.widgetId);
@@ -781,6 +828,7 @@ export class ExtractIdsMiddleware implements NestMiddleware, CanActivate {
       req.ncBaseId = widget.base_id;
     } else if (params.sectionId) {
       const section = await ViewSection.get(context, params.sectionId);
+	logger.debug(`legacyExtractIds(req=${req}): section → ${section}`);
 
       if (!section) {
         NcError.viewSectionNotFound(params.sectionId);
@@ -812,6 +860,7 @@ export class ExtractIdsMiddleware implements NestMiddleware, CanActivate {
       }
     } else if (params.syncId) {
       const syncSource = await SyncSource.get(context, req.params.syncId);
+	logger.debug(`legacyExtractIds(req=${req}): syncSource → ${syncSource}`);
 
       if (!syncSource) {
         NcError.genericNotFound('Sync Source', req.params.syncId);
@@ -821,6 +870,7 @@ export class ExtractIdsMiddleware implements NestMiddleware, CanActivate {
       req.ncSourceId = syncSource.source_id;
     } else if (params.extensionId) {
       const extension = await Extension.get(context, req.params.extensionId);
+	logger.debug(`legacyExtractIds(req=${req}): extension → ${extension}`);
 
       if (!extension) {
         NcError.genericNotFound('Extension', req.params.extensionId);
@@ -882,6 +932,7 @@ export class ExtractIdsMiddleware implements NestMiddleware, CanActivate {
       req.params.commentId
     ) {
       const audit = await Comment.get(context, params.commentId);
+	logger.debug(`legacyExtractIds(req=${req}): audit → ${audit}`);
 
       if (!audit) {
         NcError.genericNotFound('Comment', params.commentId);
@@ -952,12 +1003,14 @@ export class ExtractIdsMiddleware implements NestMiddleware, CanActivate {
       req.ncWorkspaceId = req.params.workspaceId;
     } else if (req.params.workspaceOrOrgId) {
       const workspace = await Workspace.get(req.params.workspaceOrOrgId);
+	logger.debug(`legacyExtractIds(req=${req}): workspace → ${workspace}`);
 
       if (workspace) {
         req.ncWorkspaceId = workspace.id;
         req.ncWorkspace = workspace;
       } else {
         req.ncOrgId = req.params.workspaceOrOrgId;
+		logger.debug(`legacyExtractIds(req=${req}): req.ncOrgId → ${req.ncOrgId}`);
       }
     }
     // extract workspace id from body only if it's base create endpoint
@@ -979,6 +1032,7 @@ export class ExtractIdsMiddleware implements NestMiddleware, CanActivate {
     ) {
       // check if baseId is valid and under the workspace
       const base = await Base.get(context, req.query.baseId);
+	logger.debug(`legacyExtractIds(req=${req}): base → ${base}`);
       if (!base || base.fk_workspace_id !== req.ncWorkspaceId) {
         NcError.baseNotFound(req.query.baseId);
       }
@@ -998,16 +1052,20 @@ export class ExtractIdsMiddleware implements NestMiddleware, CanActivate {
       }
     } else if (!view && req.query.filterId) {
       const filter = await Filter.get(context, req.query.filterId);
+	logger.debug(`legacyExtractIds(req=${req}): filter → ${filter}`);
       if (filter?.fk_view_id) {
         const viewFromFilter = await View.get(context, filter.fk_view_id);
+		logger.debug(`legacyExtractIds(req=${req}): viewFromFilter → ${viewFromFilter}`);
         if (viewFromFilter instanceof View) {
           view = viewFromFilter;
         }
       }
     } else if (!view && req.query.sortId) {
       const sort = await Sort.get(context, req.query.sortId);
+	logger.debug(`legacyExtractIds(req=${req}): sort → ${sort}`);
       if (sort?.fk_view_id) {
         const viewFromSort = await View.get(context, sort.fk_view_id);
+		logger.debug(`legacyExtractIds(req=${req}): viewFromSort → ${viewFromSort}`);
         if (viewFromSort instanceof View) {
           view = viewFromSort;
         }
@@ -1045,16 +1103,19 @@ export class ExtractIdsMiddleware implements NestMiddleware, CanActivate {
           }
         : {}),
     };
+	logger.debug(`legacyExtractIds(req=${req}): req.context → ${req.context}`);
 
     // Store table ID to check in context for ACL middleware to perform table visibility check
     if (tableIdToCheck) {
       req.context.ncTableId = tableIdToCheck;
+	logger.debug(`<<< Exiting legacyExtractIds(req=${req})`);
     }
   }
 }
 
 // todo: refactor and move scope name to enum
 function getUserRoleForScope(user: any, scope: string) {
+logger.debug(`>>> Entering getUserRoleForScope(user=${user},scope=${scope})`);
   if (scope === 'workspace') {
     return user?.workspace_roles;
   } else if (scope === 'base') {
@@ -1154,6 +1215,7 @@ export class AclMiddleware implements NestInterceptor {
       extendedScope && getUserRoleForScope(req.user, extendedScope);
     if (!userScopeRole && !extendedScopeRoles) {
       NcError.forbidden('Unauthorized access');
+	logger.debug(`<<< Exiting getUserRoleForScope(user=${user},scope=${scope})`);
     }
 
     const roles: Record<string, boolean> = extractRolesObj(userScopeRole);
@@ -1277,6 +1339,7 @@ export class AclMiddleware implements NestInterceptor {
         }
       } else if (req.ncSourceId) {
         source = await Source.get(req.context, req.ncSourceId);
+		const _startApi_aclFn = Date.now();
       }
 
       // todo: replace with better error and this is not an expected error
@@ -1352,6 +1415,7 @@ export class AclMiddleware implements NestInterceptor {
 
     return next.handle().pipe(
       map((data) => {
+	logger.debug(`<<< Exiting intercept(context=${context},next=${next})`);
         return data;
       }),
     );

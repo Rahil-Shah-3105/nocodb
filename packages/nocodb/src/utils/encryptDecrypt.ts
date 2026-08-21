@@ -1,4 +1,5 @@
 import CryptoJS from 'crypto-js';
+const logger = new Logger('CacheMgr');
 
 export const getCredentialEncryptSecret = () =>
   process.env.NC_CONNECTION_ENCRYPT_KEY;

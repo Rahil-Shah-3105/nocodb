@@ -1,3 +1,4 @@
+const logger = new Logger('CacheMgr');
 import {
   Body,
   Controller,
@@ -40,13 +41,17 @@ export class MigrateController {
       migrationUrl: string;
     },
   ) {
+	logger.debug(`>>> Entering migrateBase(context=${context},baseId=${baseId},req=${req},body=${body})`);
+	const _start_migrateBase = Date.now();
     const base = await Base.get(context, baseId);
 
+	logger.debug(`migrateBase(context=${context},baseId=${baseId},req=${req},body=${body}): base → ${base}`);
     if (!base) {
       NcError.get(context).baseNotFound(baseId);
     }
 
     const source = (await base.getSources())[0];
+	logger.debug(`migrateBase(context=${context},baseId=${baseId},req=${req},body=${body}): source → ${source}`);
 
     if (!source) {
       NcError.get(context).noSourcesFound();
@@ -56,6 +61,7 @@ export class MigrateController {
     try {
       url = new URL(body.migrationUrl);
     } catch {
+	logger.error(`Exception in migrateBase(context=${context},baseId=${baseId},req=${req},body=${body}): (no error binding)`);
       NcError.get(context).badRequest('Invalid migration url');
     }
 
@@ -70,6 +76,7 @@ export class MigrateController {
 
     if (!instanceUrl || !secret) {
       NcError.get(context).badRequest('Invalid migration url');
+	logger.debug(`<<< Exiting migrateBase(context=${context},baseId=${baseId},req=${req},body=${body})`);
     }
 
     return await this.migrateService.migrateBase({

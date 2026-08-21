@@ -1,3 +1,4 @@
+const logger = NcDebug.initLogger()
 import { ColumnHelper, type ColumnType, UITypes } from 'nocodb-sdk'
 import { renderTag } from '../utils/canvas'
 
@@ -83,6 +84,7 @@ function getIconsData({
 
 export const RatingCellRenderer: CellRenderer = {
   render(ctx: CanvasRenderingContext2D, props: CellRendererOptions) {
+	logger.debug(`>>> Entering render(ctx=${ctx},props=${props})`);
     const {
       value,
       x,
@@ -116,7 +118,9 @@ export const RatingCellRenderer: CellRenderer = {
 
     const inactiveColor = getColor('#d9d9d9', 'var(--nc-bg-gray-medium)')
 
+	logger.debug(`render(ctx=${ctx},props=${props}): inactiveColor → ${inactiveColor}`);
     const iconsData = getIconsData({ height, width, x, y, column, padding, selected, isRowHovered, value, readonly })!
+	logger.debug(`render(ctx=${ctx},props=${props}): iconsData → ${iconsData}`);
     if (!iconsData) return
     const { ratingMeta, startX, startY, iconSize, rowSpacing, iconWidthWithSpacing, maxRows, iconsPerRow, iconsToShow, rating } =
       iconsData
@@ -138,6 +142,7 @@ export const RatingCellRenderer: CellRenderer = {
       const hoveredRow = Math.floor(relativeY / (iconSize + rowSpacing))
       const hoveredCol = Math.floor(relativeX / iconWidthWithSpacing)
 
+	logger.debug(`render(ctx=${ctx},props=${props}): hoveredRow → ${hoveredRow}`);
       if (
         hoveredRow >= 0 &&
         hoveredRow < maxRows &&
@@ -148,6 +153,7 @@ export const RatingCellRenderer: CellRenderer = {
         mouseX < x + width &&
         mouseY < y + height
       ) {
+		logger.debug(`render(ctx=${ctx},props=${props}): hoveredCol → ${hoveredCol}`);
         hoveredIconIndex = hoveredRow * iconsPerRow + hoveredCol
         if (hoveredIconIndex >= iconsToShow) {
           hoveredIconIndex = -1
@@ -157,6 +163,7 @@ export const RatingCellRenderer: CellRenderer = {
 
     const tagWidth = iconWidthWithSpacing * iconsToShow + tagPaddingX * 2 + (needsEllipsis ? 15 : 0)
     if (renderAsTag) {
+	logger.debug(`render(ctx=${ctx},props=${props}): tagWidth → ${tagWidth}`);
       const initialY = y + height / 2 - tagHeight / 2
 
       renderTag(ctx, {
@@ -174,6 +181,7 @@ export const RatingCellRenderer: CellRenderer = {
     for (let i = 0; i < iconsToShow; i++) {
       const row = Math.floor(i / iconsPerRow)
       const col = i % iconsPerRow
+	logger.debug(`render(ctx=${ctx},props=${props}): row → ${row}`);
       const isActive = i < rating
       let isHovered = hoveredIconIndex >= 0 && i <= hoveredIconIndex
 
@@ -184,6 +192,7 @@ export const RatingCellRenderer: CellRenderer = {
           isHovered = i + 1 <= value
         } else {
           cellRenderStore.ratingChanged = undefined
+		logger.debug(`render(ctx=${ctx},props=${props}): cellRenderStore.ratingChanged → ${cellRenderStore.ratingChanged}`);
         }
       }
 
@@ -223,8 +232,11 @@ export const RatingCellRenderer: CellRenderer = {
     if (needsEllipsis && maxRows > 0) {
       const lastRow = Math.min(Math.floor((iconsToShow - 1) / iconsPerRow), maxRows - 1)
       const lastColInRow = (iconsToShow - 1) % iconsPerRow
+	logger.debug(`render(ctx=${ctx},props=${props}): lastRow → ${lastRow}`);
+	logger.debug(`render(ctx=${ctx},props=${props}): lastColInRow → ${lastColInRow}`);
 
       ctx.font = '500 13px Inter'
+	logger.debug(`render(ctx=${ctx},props=${props}): ctx.font → ${ctx.font}`);
       ctx.fillStyle = getColor(themeV4Colors.gray['600'])
       ctx.textBaseline = 'middle'
       ctx.fillText(
@@ -234,12 +246,14 @@ export const RatingCellRenderer: CellRenderer = {
       )
     }
 
+	logger.debug(`render(ctx=${ctx},props=${props}): ctx.textBaseline → ${ctx.textBaseline}`);
     if (renderAsTag) {
       return {
         x: x + tagWidth + tagSpacing,
         y: y + tagHeight + tagSpacing,
       }
     }
+	logger.debug(`<<< Exiting render(ctx=${ctx},props=${props})`);
   },
 
   async handleClick({
@@ -254,11 +268,13 @@ export const RatingCellRenderer: CellRenderer = {
     path,
     formula,
   }) {
+	logger.debug('>>> Entering handleClick()');
     if (!row || !column || readonly || formula || !column.isCellEditable || column.isSyncedColumn) return false
 
     const { x, y, width, height } = getCellPosition(column, row.rowMeta.rowIndex!)
     const iconsData = getIconsData({ x, y, width, height, column: column.columnObj, padding: 10 })
 
+	logger.debug(`handleClick(): iconsData → ${iconsData}`);
     if (!iconsData) return false
     const { iconSize, iconPositions } = iconsData
     const { x: mouseX, y: mouseY } = mousePosition
@@ -267,6 +283,7 @@ export const RatingCellRenderer: CellRenderer = {
       return mouseX >= iconX && mouseX <= iconX + iconSize && mouseY >= iconY && mouseY <= iconY + iconSize
     })
     if (iconIdx === -1) return false
+	logger.debug(`handleClick(): iconIdx → ${iconIdx}`);
 
     if (iconIdx + 1 === value) {
       row.row[column.title] = 0
@@ -277,6 +294,7 @@ export const RatingCellRenderer: CellRenderer = {
         hoverValue: iconIdx + 1,
       }
 
+	logger.debug(`handleClick(): cellRenderStore.ratingChanged → ${cellRenderStore.ratingChanged}`);
       return true
     }
 
@@ -288,6 +306,7 @@ export const RatingCellRenderer: CellRenderer = {
       hoverValue: iconIdx + 1,
     }
 
+	logger.debug('<<< Exiting handleClick()');
     return true
   },
 

@@ -1,3 +1,4 @@
+const logger = NcDebug.initLogger()
 const MAX_RECORDS_PER_CALL = 100
 const INITIAL_LOAD_SIZE = 100 // Shouldn't exceed MAX_RECORDS_PER_CALL
 const CHUNK_SIZE = 50 // Shouldn't exceed MAX_RECORDS_PER_CALL
@@ -40,6 +41,7 @@ export function useDataFetch({
   })
 
   const fetchChunk = async (chunkId: number, isInitialLoad = false) => {
+	logger.debug(`>>> Entering fetchChunk(chunkId=${chunkId},isInitialLoad=${isInitialLoad})`);
     if (chunkStates.value[chunkId]) return
 
     const offset = chunkId * CHUNK_SIZE
@@ -53,6 +55,7 @@ export function useDataFetch({
       blockExternalSourceRecordVisibility(isExternalSource.value)
     ) {
       isAlreadyShownUpgradeModal.value = true
+	logger.debug(`fetchChunk(chunkId=${chunkId},isInitialLoad=${isInitialLoad}): isAlreadyShownUpgradeModal.value → ${isAlreadyShownUpgradeModal.value}`);
 
       if (upgradeModalTimer) {
         clearTimeout(upgradeModalTimer)
@@ -87,10 +90,12 @@ export function useDataFetch({
         chunkStates.value[chunkId + 1] = undefined
       }
     }
+	logger.debug(`<<< Exiting fetchChunk(chunkId=${chunkId},isInitialLoad=${isInitialLoad})`);
   }
 
   // Fetch a group of contiguous chunks in one API
   const fetchChunksForGroup = async (group: number[]) => {
+	logger.debug(`>>> Entering fetchChunksForGroup(group=${group})`);
     if (group.length === 0) return
 
     const startChunk = group[0]!
@@ -109,6 +114,7 @@ export function useDataFetch({
       console.error(`Error fetching chunks group from ${startChunk} to ${endChunk}:`, error)
       group.forEach((chunkId) => (chunkStates.value[chunkId] = undefined))
     }
+	logger.debug(`<<< Exiting fetchChunksForGroup(group=${group})`);
   }
 
   const debouncedFetchChunks = useThrottleFn(
@@ -159,10 +165,13 @@ export function useDataFetch({
   )
 
   const updateVisibleRows = () => {
+	logger.debug('>>> Entering updateVisibleRows()');
     const { start, end } = rowSlice.value
     const firstChunkId = Math.floor(start / CHUNK_SIZE)
     const lastChunkId = Math.floor((end - 1) / CHUNK_SIZE)
 
+	logger.debug(`updateVisibleRows(): firstChunkId → ${firstChunkId}`);
+	logger.debug(`updateVisibleRows(): lastChunkId → ${lastChunkId}`);
     // Determine scroll direction based on previous rowSlice
     let scrollDirection: 'down' | 'up' | 'none' = 'none'
     if (start > previousRowSlice.value.start) {
@@ -175,6 +184,7 @@ export function useDataFetch({
 
     const chunksToFetch = new Set<number>()
 
+	logger.debug(`updateVisibleRows(): chunksToFetch → ${chunksToFetch}`);
     // Always fetch the visible chunk
     for (let chunkId = firstChunkId; chunkId <= lastChunkId; chunkId++) {
       if (!chunkStates.value[chunkId]) {
@@ -200,15 +210,18 @@ export function useDataFetch({
     debouncedFetchChunks(chunksToFetch, firstChunkId).catch((error) => {
       console.error('Error fetching chunks:', error)
     })
+	logger.debug('<<< Exiting updateVisibleRows()');
   }
 
   const rafId = ref<number | null>(null)
   const rafUpdateVisibleRows = () => {
+	logger.debug('>>> Entering rafUpdateVisibleRows()');
     if (rafId.value) cancelAnimationFrame(rafId.value)
     rafId.value = requestAnimationFrame(() => {
       updateVisibleRows()
       rafId.value = null
     })
+	logger.debug('<<< Exiting rafUpdateVisibleRows()');
   }
 
   return {

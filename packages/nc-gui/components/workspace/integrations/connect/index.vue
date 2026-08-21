@@ -24,14 +24,17 @@ const {
 const isRefreshing = ref(false)
 
 const onRefreshConnection = async () => {
+console.debug('>>> Entering onRefreshConnection()');
   isRefreshing.value = true
   try {
     await refreshConnection()
   } catch (e) {
+	console.error('Exception in onRefreshConnection():', (e as Error).message, e);
     // Handled in composable
   } finally {
     isRefreshing.value = false
   }
+console.debug('<<< Exiting onRefreshConnection()');
 }
 
 onMounted(async () => {

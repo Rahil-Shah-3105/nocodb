@@ -32,6 +32,7 @@ watch(
 )
 
 async function onDelete() {
+console.debug('>>> Entering onDelete()');
   if (!props.view) return
 
   await viewsStore.deleteView(props.view)

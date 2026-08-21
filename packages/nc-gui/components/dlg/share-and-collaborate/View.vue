@@ -40,16 +40,19 @@ const isViewSharingRestricted = computed(() => {
 })
 
 const openManageAccess = async () => {
+console.debug('>>> Entering openManageAccess()');
   isOpeningManageAccess.value = true
   try {
     await navigateToProjectPage({ page: 'collaborator' })
     showShareModal.value = false
+	logger.debug(`openManageAccess(): showShareModal.value → ${showShareModal.value}`);
   } catch (e) {
     console.error(e)
     message.error('Failed to open manage access')
   } finally {
     isOpeningManageAccess.value = false
   }
+console.debug('<<< Exiting openManageAccess()');
 }
 
 watch(showShareModal, (val) => {

@@ -4,6 +4,7 @@ import { customValidators } from 'src/db/util/customValidators';
 import type { Knex } from 'knex';
 import type Filter from '~/models/Filter';
 import type Sort from '~/models/Sort';
+const logger = new Logger('CacheMgr');
 
 const autoBind = require('auto-bind');
 const Validator = require('validator');
@@ -157,6 +158,8 @@ abstract class BaseModel {
    * @returns {Object} knex instance attached to a table
    */
   get $db() {
+	logger.debug('>>> Entering db()');
+	logger.debug('<<< Exiting db()');
     return this.dbDriver(this.tn);
   }
 
@@ -168,11 +171,14 @@ abstract class BaseModel {
    * @private
    */
   _wherePk(id) {
+	logger.debug(`>>> Entering _wherePk(id=${id})`);
     const ids = (id + '').split('___');
     const where = {};
+	logger.debug(`_wherePk(id=${id}): ids → ${ids}`);
     for (let i = 0; i < this.pks.length; ++i) {
       where[this.pks?.[i]?.cn] = ids[i];
     }
+	logger.debug(`<<< Exiting _wherePk(id=${id})`);
     return where;
   }
 
@@ -186,8 +192,10 @@ abstract class BaseModel {
    * @private
    */
   _whereFk({ tnp, parentId }) {
+	logger.debug(`>>> Entering _whereFk(tnp=${tnp},parentId=${parentId})`);
     const { rcn } = this.belongsToRelations.find(({ rtn }) => rtn === tnp);
     const where = { [rcn]: parentId };
+	logger.debug(`<<< Exiting _whereFk(tnp=${tnp},parentId=${parentId})`);
     return where;
   }
 
@@ -198,12 +206,14 @@ abstract class BaseModel {
    * @private
    */
   _extractPks(obj) {
+	logger.debug(`>>> Entering _extractPks(obj=${obj})`);
     const objCopy = JSON.parse(JSON.stringify(obj));
     for (const key in obj) {
       if (this.pks.filter((pk) => pk.cn === key).length === 0) {
         delete objCopy[key];
       }
     }
+	logger.debug(`_extractPks(obj=${obj}): objCopy → ${objCopy}`);
     return objCopy;
   }
 
@@ -296,6 +306,7 @@ abstract class BaseModel {
    * @returns {Promise<*>}
    */
   async insertb(data) {
+	logger.debug(`>>> Entering insertb(data=${data})`);
     try {
       await this.beforeInsertb(data);
 
@@ -312,6 +323,7 @@ abstract class BaseModel {
 
       await this.afterInsertb(data);
 
+	logger.debug(`<<< Exiting insertb(data=${data})`);
       return response;
     } catch (e) {
       await this.errorInsertb(e, data);
@@ -328,7 +340,9 @@ abstract class BaseModel {
    */
   // @ts-ignore
   async readByPk(id) {
+	logger.debug(`>>> Entering readByPk(id=${id})`);
     try {
+	logger.debug(`<<< Exiting readByPk(id=${id})`);
       return await this._run(
         this.$db.select().where(this._wherePk(id)).first(),
       );
@@ -348,7 +362,9 @@ abstract class BaseModel {
    * @returns {Promise<Object>} returns row
    */
   async readByFk({ id, parentId, tnp }) {
+	logger.debug(`>>> Entering readByFk(id=${id},parentId=${parentId},tnp=${tnp})`);
     try {
+	logger.debug(`<<< Exiting readByFk(id=${id},parentId=${parentId},tnp=${tnp})`);
       return await this._run(
         this.$db
           .select()
@@ -381,6 +397,7 @@ abstract class BaseModel {
    * @throws {Error}
    */
   async list(args) {
+	logger.debug(`>>> Entering list(args=${args})`);
     try {
       const { fields, where, limit, offset, sort, condition } =
         this._getListArgs(args);
@@ -392,6 +409,7 @@ abstract class BaseModel {
 
       this._paginateAndSort(query, { limit, offset, sort });
 
+	logger.debug(`<<< Exiting list(args=${args})`);
       return await this._run(query);
     } catch (e) {
       console.log(e);
@@ -413,6 +431,7 @@ abstract class BaseModel {
    * @throws {Error}
    */
   async findOne(args) {
+	logger.debug(`>>> Entering findOne(args=${args})`);
     try {
       const { fields, where, condition } = this._getListArgs(args);
       const query = this.$db
@@ -421,6 +440,7 @@ abstract class BaseModel {
         .condition(condition)
         .first();
       this._paginateAndSort(query, args);
+	logger.debug(`<<< Exiting findOne(args=${args})`);
       return await this._run(query);
     } catch (e) {
       console.log(e);
@@ -444,6 +464,7 @@ abstract class BaseModel {
    * @throws {Error}
    */
   async findOneByFk({ parentId, tnp, ...args }) {
+	logger.debug(`>>> Entering findOneByFk(parentId=${parentId},tnp=${tnp},args=${args})`);
     try {
       const { fields, where, condition } = this._getListArgs(args);
       const query = this.$db
@@ -453,6 +474,7 @@ abstract class BaseModel {
         .condition(condition)
         .first();
       this._paginateAndSort(query, args);
+	logger.debug(`<<< Exiting findOneByFk(parentId=${parentId},tnp=${tnp},args=${args})`);
       return await this._run(query);
     } catch (e) {
       console.log(e);
@@ -470,7 +492,9 @@ abstract class BaseModel {
    * @throws {Error}
    */
   async countByPk({ where, condition }) {
+	logger.debug(`>>> Entering countByPk(where=${where},condition=${condition})`);
     try {
+	logger.debug(`<<< Exiting countByPk(where=${where},condition=${condition})`);
       return await this._run(
         this.$db
           .count(`${(this.pks?.[0] || this.columns[0]).cn} as count`)
@@ -496,7 +520,9 @@ abstract class BaseModel {
    * @throws {Error}
    */
   async countByFk({ where, parentId, tnp, condition }) {
+	logger.debug(`>>> Entering countByFk(where=${where},parentId=${parentId},tnp=${tnp},condition=${condition})`);
     try {
+	logger.debug(`<<< Exiting countByFk(where=${where},parentId=${parentId},tnp=${tnp},condition=${condition})`);
       return await this._run(
         this.$db
           .where(
@@ -572,6 +598,8 @@ abstract class BaseModel {
         ),
       );
       await this.afterUpdate(response, trx, cookie);
+	logger.debug(`>>> Entering _run(query=${query})`);
+	logger.debug(`<<< Exiting _run(query=${query})`);
       return response;
     } catch (e) {
       console.log(e);
@@ -643,6 +671,7 @@ abstract class BaseModel {
    * @returns {Promise<Number[]>} - 1 for success, 0 for failure
    */
   async updateb(data) {
+	logger.debug(`>>> Entering updateb(data=${data})`);
     let trx: Knex.Transaction;
     try {
       await this.beforeUpdateb(data);
@@ -656,11 +685,13 @@ abstract class BaseModel {
           trx(this.tn).update(d).where(this._extractPks(d)),
         );
         res.push(response);
+		logger.debug(`updateb(data=${data}): response → ${response}`);
       }
 
       await trx.commit();
       await this.afterUpdateb(res);
 
+	logger.debug(`<<< Exiting updateb(data=${data})`);
       return res;
     } catch (e) {
       if (trx) await trx.rollback();
@@ -677,6 +708,7 @@ abstract class BaseModel {
    * @returns {Promise<Number[]>} - 1 for success, 0 for failure
    */
   async delb(ids) {
+	logger.debug(`>>> Entering delb(ids=${ids})`);
     let trx: Knex.Transaction;
     try {
       await this.beforeDeleteb(ids);
@@ -688,11 +720,13 @@ abstract class BaseModel {
           trx(this.tn).del().where(this._extractPks(d)),
         );
         res.push(response);
+		logger.debug(`delb(ids=${ids}): response → ${response}`);
       }
       await trx.commit();
 
       await this.afterDeleteb(res);
 
+	logger.debug(`<<< Exiting delb(ids=${ids})`);
       return res;
     } catch (e) {
       if (trx) await trx.rollback();
@@ -709,7 +743,9 @@ abstract class BaseModel {
    * @returns {Promise<boolean>} - true for exits and false for none
    */
   async exists(id, _) {
+	logger.debug(`>>> Entering exists(id=${id},_=${_})`);
     try {
+	logger.debug(`<<< Exiting exists(id=${id},_=${_})`);
       return Object.keys(await this.readByPk(id)).length !== 0;
     } catch (e) {
       console.log(e);
@@ -724,7 +760,9 @@ abstract class BaseModel {
    * @returns {Promise<boolean>} - true for exits and false for none
    */
   async existsByFk({ id, parentId, tnp }) {
+	logger.debug(`>>> Entering existsByFk(id=${id},parentId=${parentId},tnp=${tnp})`);
     try {
+	logger.debug(`<<< Exiting existsByFk(id=${id},parentId=${parentId},tnp=${tnp})`);
       return (await this.readByFk({ id, parentId, tnp })).length !== 0;
     } catch (e) {
       console.log(e);
@@ -747,6 +785,7 @@ abstract class BaseModel {
    * @throws {Error}
    */
   async groupBy({ having, fields = '', column_name, limit, offset, sort }) {
+	logger.debug(`>>> Entering groupBy(having=${having},fields=${fields},column_name=${column_name},limit=${limit},offset=${offset},sort=${sort})`);
     try {
       const columns = [
         ...(column_name ? [column_name] : []),
@@ -760,6 +799,7 @@ abstract class BaseModel {
 
       this._paginateAndSort(query, { limit, offset, sort });
 
+	logger.debug(`<<< Exiting groupBy(having=${having},fields=${fields},column_name=${column_name},limit=${limit},offset=${offset},sort=${sort})`);
       return await this._run(query);
     } catch (e) {
       console.log(e);
@@ -791,8 +831,10 @@ abstract class BaseModel {
     offset,
     sort,
   }) {
+	logger.debug('>>> Entering aggregate()');
     try {
       const query = this.$db.select(...fields.split(',')).xhaving(having);
+	logger.debug(`aggregate(): query → ${query}`);
 
       if (fields) {
         query.groupBy(...fields.split(','));
@@ -803,6 +845,7 @@ abstract class BaseModel {
 
       this._paginateAndSort(query, { limit, offset, sort });
 
+	logger.debug('<<< Exiting aggregate()');
       return await this._run(query);
     } catch (e) {
       console.log(e);
@@ -839,16 +882,19 @@ abstract class BaseModel {
    * @throws {Error}
    */
   async distribution({ column_name, steps, func = 'count', min, max, step }) {
+	logger.debug(`>>> Entering distribution(column_name=${column_name},steps=${steps},func=${func},min=${min},max=${max},step=${step})`);
     try {
       const ranges = [];
 
       // @ts-ignore
       const generateWindows = (ranges, min, max, step) => {
+		logger.debug(`>>> Entering generateWindows(ranges=${ranges},min=${min},max=${max},step=${step})`);
         max = +max;
         step = +step;
 
         for (let i = 0; i < max / step; i++) {
           ranges.push([i * step + (i && 1), Math.min((i + 1) * step, max)]);
+		logger.debug(`<<< Exiting generateWindows(ranges=${ranges},min=${min},max=${max},step=${step})`);
         }
       };
 
@@ -856,6 +902,7 @@ abstract class BaseModel {
         generateWindows(ranges, min, max, step);
       } else if (steps) {
         const splitArr = steps.split(',');
+		logger.debug(`distribution(column_name=${column_name},steps=${steps},func=${func},min=${min},max=${max},step=${step}): splitArr → ${splitArr}`);
         for (let i = 0; i < splitArr.length - 1; i++) {
           ranges.push([+splitArr[i] + (i ? 1 : 0), splitArr[i + 1]]);
         }
@@ -889,6 +936,7 @@ abstract class BaseModel {
       });
     } catch (e) {
       console.log(e);
+	logger.debug(`<<< Exiting distribution(column_name=${column_name},steps=${steps},func=${func},min=${min},max=${max},step=${step})`);
       throw e;
     }
   }
@@ -916,11 +964,14 @@ abstract class BaseModel {
     sort,
     condition,
   }) {
+	logger.debug('>>> Entering distinct()');
     try {
       const query = this.$db;
       query.distinct(column_name, ...fields.split(',').filter(Boolean));
+	logger.info(`distinct()=: query operation took ${Date.now() - startTime} ms`);
       query.xwhere(where).condition(condition);
       this._paginateAndSort(query, { limit, offset, sort });
+	logger.debug('<<< Exiting distinct()');
       return await this._run(query);
     } catch (e) {
       console.log(e);
@@ -936,8 +987,11 @@ abstract class BaseModel {
    * @returns {Promise<*>} - return raw data from database driver
    */
   async raw(queryString, params = []) {
+	logger.debug(`>>> Entering raw(queryString=${queryString},params=${params})`);
     try {
       const query = this.dbDriver.raw(queryString, params);
+	logger.debug(`raw(queryString=${queryString},params=${params}): query → ${query}`);
+	logger.debug(`<<< Exiting raw(queryString=${queryString},params=${params})`);
       return await this._run(query);
     } catch (e) {
       console.log(e);
@@ -956,6 +1010,7 @@ abstract class BaseModel {
    * @private
    */
   async _getChildListInParent({ parent, child }, rest = {}, index) {
+	logger.debug(`>>> Entering _getChildListInParent(parent=${parent},child=${child},rest=${rest},index=${index})`);
     let { fields, where, limit, offset, sort, condition } =
       this._getChildListArgs(rest, index);
     const { cn } = this.hasManyRelations.find(({ tn }) => tn === child) || {};
@@ -973,6 +1028,7 @@ abstract class BaseModel {
             .condition(condition)
             .select(...fields.split(','));
 
+		logger.debug(`_getChildListInParent(parent=${parent},child=${child},rest=${rest},index=${index}): query → ${query}`);
           this._paginateAndSort(query, { sort, limit, offset });
           return this.isSqlite() ? this.dbDriver.select().from(query) : query;
         }),
@@ -981,9 +1037,11 @@ abstract class BaseModel {
     );
 
     const gs = groupBy(childs, cn);
+	logger.debug(`_getChildListInParent(parent=${parent},child=${child},rest=${rest},index=${index}): gs → ${gs}`);
     parent.forEach((row) => {
       row[child] = gs[row[this.pks?.[0]?.cn]] || [];
     });
+	logger.debug(`<<< Exiting _getChildListInParent(parent=${parent},child=${child},rest=${rest},index=${index})`);
   }
 
   /**
@@ -1000,6 +1058,7 @@ abstract class BaseModel {
    * @returns {Promise<Object[]>} return child rows
    */
   async hasManyChildren({ child, parentId, ...args }) {
+	logger.debug(`>>> Entering hasManyChildren(child=${child},parentId=${parentId},args=${args})`);
     try {
       const { fields, where, limit, offset, sort, condition } =
         this._getListArgs(args);
@@ -1012,7 +1071,9 @@ abstract class BaseModel {
         .xwhere(where)
         .condition(condition);
 
+	logger.debug(`hasManyChildren(child=${child},parentId=${parentId},args=${args}): query → ${query}`);
       this._paginateAndSort(query, { limit, offset, sort });
+	logger.debug(`<<< Exiting hasManyChildren(child=${child},parentId=${parentId},args=${args})`);
       return await this._run(query);
     } catch (e) {
       console.log(e);
@@ -1038,6 +1099,7 @@ abstract class BaseModel {
    * @returns {Promise<Object[]>}
    */
   async hasManyList({ childs, where, fields, f, ...rest }) {
+	logger.debug(`>>> Entering hasManyList(childs=${childs},where=${where},fields=${fields},f=${f},rest=${rest})`);
     fields = fields || f || '*';
     try {
       if (
@@ -1048,6 +1110,7 @@ abstract class BaseModel {
       }
 
       const parent = await this.list({ childs, where, fields, ...rest });
+	logger.debug(`hasManyList(childs=${childs},where=${where},fields=${fields},f=${f},rest=${rest}): parent → ${parent}`);
       if (parent && parent.length)
         await Promise.all(
           [...new Set(childs.split('.'))].map((child, index) =>
@@ -1061,6 +1124,8 @@ abstract class BaseModel {
             ),
           ),
         );
+	logger.debug(`hasManyList(childs=${childs},where=${where},fields=${fields},f=${f},rest=${rest}): fields → ${fields}`);
+	logger.debug(`<<< Exiting hasManyList(childs=${childs},where=${where},fields=${fields},f=${f},rest=${rest})`);
       return parent;
     } catch (e) {
       console.log(e);
@@ -1082,6 +1147,7 @@ abstract class BaseModel {
    * @returns {Promise<Object[]>}
    */
   async belongsTo({ parents, where, fields, f, ...rest }) {
+	logger.debug(`>>> Entering belongsTo(parents=${parents},where=${where},fields=${fields},f=${f},rest=${rest})`);
     fields = fields || f || '*';
     try {
       for (const parent of parents.split('~')) {
@@ -1098,7 +1164,9 @@ abstract class BaseModel {
         parents.split('~').map((parent, index) => {
           const { cn, rcn } =
             this.belongsToRelations.find(({ rtn }) => rtn === parent) || {};
+			logger.debug(`belongsTo(parents=${parents},where=${where},fields=${fields},f=${f},rest=${rest}): childs → ${childs}`);
           const parentIds = [...new Set(childs.map((c) => c[cn]))];
+		logger.debug(`belongsTo(parents=${parents},where=${where},fields=${fields},f=${f},rest=${rest}): parentIds → ${parentIds}`);
           return this._belongsTo(
             { parent, rcn, parentIds, childs, cn, ...rest },
             index,
@@ -1106,9 +1174,11 @@ abstract class BaseModel {
         }),
       );
 
+	logger.debug(`<<< Exiting belongsTo(parents=${parents},where=${where},fields=${fields},f=${f},rest=${rest})`);
       return childs;
     } catch (e) {
       console.log(e);
+	logger.debug(`belongsTo(parents=${parents},where=${where},fields=${fields},f=${f},rest=${rest}): fields → ${fields}`);
       throw e;
     }
   }
@@ -1125,6 +1195,7 @@ abstract class BaseModel {
    * @private
    */
   async _belongsTo({ parent, rcn, parentIds, childs, cn, ...rest }, index) {
+	logger.debug(`>>> Entering _belongsTo(parent=${parent},rcn=${rcn},parentIds=${parentIds},childs=${childs},cn=${cn},rest=${rest},index=${index})`);
     let { fields } = this._getChildListArgs(rest, index);
     if (fields !== '*' && fields.split(',').indexOf(rcn) === -1) {
       fields += ',' + rcn;
@@ -1137,10 +1208,12 @@ abstract class BaseModel {
     );
 
     const gs = groupBy(parents, rcn);
+	logger.debug(`_belongsTo(parent=${parent},rcn=${rcn},parentIds=${parentIds},childs=${childs},cn=${cn},rest=${rest},index=${index}): gs → ${gs}`);
 
     childs.forEach((row) => {
       row[parent] = gs[row[cn]] && gs[row[cn]][0];
     });
+	logger.debug(`<<< Exiting _belongsTo(parent=${parent},rcn=${rcn},parentIds=${parentIds},childs=${childs},cn=${cn},rest=${rest},index=${index})`);
   }
 
   /**
@@ -1156,6 +1229,7 @@ abstract class BaseModel {
    * @returns {Promise<Object.<string, Object[]>>}  key will be parent pk and value will be child list
    */
   async hasManyListGQL({ child, ids, ...rest }) {
+	logger.debug(`>>> Entering hasManyListGQL(child=${child},ids=${ids},rest=${rest})`);
     try {
       let { fields, where, limit, offset, sort, condition } =
         this._getChildListArgs(rest);
@@ -1175,7 +1249,9 @@ abstract class BaseModel {
               .condition(condition)
               .select(...fields.split(','));
 
+			logger.debug(`hasManyListGQL(child=${child},ids=${ids},rest=${rest}): query → ${query}`);
             this._paginateAndSort(query, { sort, limit, offset });
+	logger.debug(`<<< Exiting hasManyListGQL(child=${child},ids=${ids},rest=${rest})`);
             return this.isSqlite() ? this.dbDriver.select().from(query) : query;
           }),
           !this.isSqlite(),
@@ -1190,6 +1266,7 @@ abstract class BaseModel {
   }
 
   isSqlite(): boolean {
+	logger.debug('>>> Entering isSqlite()');
     return this.clientType === 'sqlite3';
   }
 
@@ -1206,6 +1283,7 @@ abstract class BaseModel {
    * @returns {Promise<Object.<string, Object[]>>}  key will be parent pk and value will be child list
    */
   async hasManyListCount({ child, ids, ...rest }) {
+	logger.debug(`>>> Entering hasManyListCount(child=${child},ids=${ids},rest=${rest})`);
     try {
       const { where, condition } = this._getChildListArgs(rest);
 
@@ -1220,12 +1298,14 @@ abstract class BaseModel {
               .condition(condition)
               .count(`${cn} as count`)
               .first();
+			logger.debug(`hasManyListCount(child=${child},ids=${ids},rest=${rest}): query → ${query}`);
             return this.isSqlite() ? this.dbDriver.select().from(query) : query;
           }),
           !this.isSqlite(),
         ),
       );
 
+	logger.debug(`<<< Exiting hasManyListCount(child=${child},ids=${ids},rest=${rest})`);
       return childs.map(({ count }) => count);
       // return groupBy(childs, cn);
     } catch (e) {
@@ -1303,6 +1383,7 @@ abstract class BaseModel {
    * @private
    */
   _getListArgs(args) {
+	logger.debug(`>>> Entering _getListArgs(args=${args})`);
     const obj: XcFilter = {};
     obj.where = args.where || args.w || '';
     obj.limit = Math.max(
@@ -1313,7 +1394,11 @@ abstract class BaseModel {
       this.config.limitMin,
     );
     obj.offset = args.offset || args.o || 0;
+	logger.debug(`_getListArgs(args=${args}): obj.where → ${obj.where}`);
+	logger.debug(`_getListArgs(args=${args}): obj.offset → ${obj.offset}`);
+	logger.debug(`_getListArgs(args=${args}): obj.sort → ${obj.sort}`);
     obj.fields = args.fields || args.f || '*';
+	logger.debug(`_getListArgs(args=${args}): obj.fields → ${obj.fields}`);
     obj.sort = args.sort || args.s;
     return obj;
   }
@@ -1327,6 +1412,7 @@ abstract class BaseModel {
    * @private
    */
   _getChildListArgs(args: any, index?: number) {
+	logger.debug(`>>> Entering _getChildListArgs(args=${args},index=${index})`);
     index++;
     const obj: XcFilter = {};
     obj.where = args[`where${index}`] || args[`w${index}`] || '';
@@ -1338,8 +1424,12 @@ abstract class BaseModel {
       this.config.limitMin,
     );
     obj.offset = args[`offset${index}`] || args[`o${index}`] || 0;
+	logger.debug(`_getChildListArgs(args=${args},index=${index}): obj.where → ${obj.where}`);
+	logger.debug(`_getChildListArgs(args=${args},index=${index}): obj.offset → ${obj.offset}`);
+	logger.debug(`_getChildListArgs(args=${args},index=${index}): obj.sort → ${obj.sort}`);
     obj.fields = args[`fields${index}`] || args[`f${index}`] || '*';
     obj.sort = args[`sort${index}`] || args[`s${index}`];
+	logger.debug(`<<< Exiting _getChildListArgs(args=${args},index=${index})`);
     return obj;
   }
 

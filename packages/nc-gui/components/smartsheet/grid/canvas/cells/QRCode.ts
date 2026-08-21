@@ -1,3 +1,4 @@
+const logger = NcDebug.initLogger()
 import { NC_ERROR_SENTINEL } from 'nocodb-sdk'
 import { isBoxHovered, renderCellError, renderMultiLineText } from '../utils/canvas'
 
@@ -93,6 +94,7 @@ export const QRCodeCellRenderer: CellRenderer = {
   },
 
   async handleClick({ row, column, mousePosition, makeCellEditable, cellRenderStore, selected, isDoubleClick }) {
+	logger.debug(`>>> Entering handleClick(row=${row},column=${column},mousePosition=${mousePosition},makeCellEditable=${makeCellEditable},cellRenderStore=${cellRenderStore},selected=${selected},isDoubleClick=${isDoubleClick})`);
     if (!selected || isDoubleClick) return false
 
     const { x, y, width, height } = cellRenderStore
@@ -105,6 +107,7 @@ export const QRCodeCellRenderer: CellRenderer = {
       return true
     }
 
+	logger.debug(`<<< Exiting handleClick(row=${row},column=${column},mousePosition=${mousePosition},makeCellEditable=${makeCellEditable},cellRenderStore=${cellRenderStore},selected=${selected},isDoubleClick=${isDoubleClick})`);
     return false
   },
 }

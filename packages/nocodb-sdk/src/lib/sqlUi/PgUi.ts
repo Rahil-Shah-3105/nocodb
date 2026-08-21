@@ -1,4 +1,5 @@
 import UITypes from '../UITypes';
+import logger from "../../utils/logger.js";
 import { abstractTypeToMetaUIType } from './metaUiDataType';
 import { IDType } from './index';
 import { ColumnType } from '~/lib/Api';
@@ -108,6 +109,8 @@ const dbTypes = [
 export class PgUi implements SqlUi {
   //#region statics
   static getNewTableColumns() {
+	logger.debug('>>> Entering getNewTableColumns()');
+	logger.debug('<<< Exiting getNewTableColumns()');
     return [
       {
         column_name: 'id',
@@ -299,6 +302,8 @@ export class PgUi implements SqlUi {
   }
 
   static getNewColumn(suffix) {
+	logger.debug(`>>> Entering getNewColumn(suffix=${suffix})`);
+	logger.debug(`<<< Exiting getNewColumn(suffix=${suffix})`);
     return {
       column_name: 'title' + suffix,
       dt: 'TEXT',
@@ -547,11 +552,13 @@ export class PgUi implements SqlUi {
       case 'multipolygon':
         return '';
       case 'json':
+		logger.debug(`<<< Exiting getDefaultLengthForDatatype(type=${type})`);
         return '';
     }
   }
 
   static getDefaultLengthIsDisabled(type): any {
+	logger.debug(`>>> Entering getDefaultLengthIsDisabled(type=${type})`);
     switch (type) {
       case 'anyenum':
       case 'anynonarray':
@@ -676,11 +683,13 @@ export class PgUi implements SqlUi {
       case 'multilinestring':
       case 'multipolygon':
       case 'json':
+		logger.debug(`<<< Exiting getDefaultLengthIsDisabled(type=${type})`);
         return true;
     }
   }
 
   static getDefaultValueForDatatype(type): any {
+	logger.debug(`>>> Entering getDefaultValueForDatatype(type=${type})`);
     switch (type) {
       case 'anyenum':
         return 'eg: ';
@@ -1049,11 +1058,13 @@ export class PgUi implements SqlUi {
         return 'eg: ';
 
       case 'multipolygon':
+		logger.debug(`<<< Exiting getDefaultValueForDatatype(type=${type})`);
         return 'eg: ';
     }
   }
 
   static getDefaultScaleForDatatype(type): any {
+	logger.debug(`>>> Entering getDefaultScaleForDatatype(type=${type})`);
     switch (type) {
       case 'int':
         return ' ';
@@ -1159,11 +1170,13 @@ export class PgUi implements SqlUi {
       case 'multipolygon':
         return ' ';
       case 'json':
+		logger.debug(`<<< Exiting getDefaultScaleForDatatype(type=${type})`);
         return ' ';
     }
   }
 
   static colPropAIDisabled(col, columns) {
+	logger.debug(`>>> Entering colPropAIDisabled(col=${col},columns=${columns})`);
     // console.log(col);
     if (
       col.dt === 'int4' ||
@@ -1178,12 +1191,15 @@ export class PgUi implements SqlUi {
       }
       return false;
     } else {
+	logger.debug(`<<< Exiting colPropAIDisabled(col=${col},columns=${columns})`);
       return true;
     }
   }
 
   static colPropUNDisabled(_col) {
+	logger.debug(`>>> Entering colPropUNDisabled(_col=${_col})`);
     // console.log(col);
+	logger.debug(`<<< Exiting colPropUNDisabled(_col=${_col})`);
     return true;
     // if (col.dt === 'int' ||
     //   col.dt === 'tinyint' ||
@@ -1197,6 +1213,7 @@ export class PgUi implements SqlUi {
   }
 
   static onCheckboxChangeAI(col) {
+	logger.debug(`>>> Entering onCheckboxChangeAI(col=${col})`);
     console.log(col);
     if (
       col.dt === 'int' ||
@@ -1205,8 +1222,10 @@ export class PgUi implements SqlUi {
       col.dt === 'tinyint'
     ) {
       col.altered = col.altered || 2;
+	logger.debug(`onCheckboxChangeAI(col=${col}): col.altered → ${col.altered}`);
     }
 
+	logger.debug(`<<< Exiting onCheckboxChangeAI(col=${col})`);
     // if (!col.ai) {
     //   col.dtx = 'specificType'
     // } else {
@@ -1215,14 +1234,17 @@ export class PgUi implements SqlUi {
   }
 
   static onCheckboxChangeAU(col) {
+	logger.debug(`>>> Entering onCheckboxChangeAU(col=${col})`);
     console.log(col);
     // if (1) {
     col.altered = col.altered || 2;
+	logger.debug(`onCheckboxChangeAU(col=${col}): col.altered → ${col.altered}`);
     // }
     if (col.au) {
       col.cdf = 'now()';
     }
 
+	logger.debug(`<<< Exiting onCheckboxChangeAU(col=${col})`);
     // if (!col.ai) {
     //   col.dtx = 'specificType'
     // } else {
@@ -1231,10 +1253,13 @@ export class PgUi implements SqlUi {
   }
 
   static showScale(_columnObj) {
+	logger.debug(`>>> Entering showScale(_columnObj=${_columnObj})`);
+	logger.debug(`<<< Exiting showScale(_columnObj=${_columnObj})`);
     return false;
   }
 
   static removeUnsigned(columns) {
+	logger.debug(`>>> Entering removeUnsigned(columns=${columns})`);
     for (let i = 0; i < columns.length; ++i) {
       if (
         columns[i].altered === 1 &&
@@ -1250,29 +1275,37 @@ export class PgUi implements SqlUi {
         console.log('>> resetting unsigned value', columns[i].cn);
       }
       console.log(columns[i].cn);
+	logger.debug(`<<< Exiting removeUnsigned(columns=${columns})`);
     }
   }
 
   static columnEditable(colObj) {
+	logger.debug(`>>> Entering columnEditable(colObj=${colObj})`);
+	logger.debug(`<<< Exiting columnEditable(colObj=${colObj})`);
     return colObj.tn !== '_evolutions' || colObj.tn !== 'nc_evolutions';
   }
   /*
 
   static extractFunctionName(query) {
+	logger.debug(`>>> Entering extractFunctionName(query=${query})`);
     const reg =
       /^\s*CREATE\s+(?:OR\s+REPLACE\s*)?\s*FUNCTION\s+(?:[\w\d_]+\.)?([\w_\d]+)/i;
     const match = query.match(reg);
+	logger.debug(`extractFunctionName(query=${query}): match → ${match}`);
     return match && match[1];
   }
 
   static extractProcedureName(query) {
+	logger.debug(`>>> Entering extractProcedureName(query=${query})`);
     const reg =
       /^\s*CREATE\s+(?:OR\s+REPLACE\s*)?\s*PROCEDURE\s+(?:[\w\d_]+\.)?([\w_\d]+)/i;
     const match = query.match(reg);
+	logger.debug(`extractProcedureName(query=${query}): match → ${match}`);
     return match && match[1];
   }
 
   static handleRawOutput(result, headers) {
+	logger.debug(`>>> Entering handleRawOutput(result=${result},headers=${headers})`);
     if (['DELETE', 'INSERT', 'UPDATE'].includes(result.command.toUpperCase())) {
       headers.push({ text: 'Row count', value: 'rowCount', sortable: false });
       result = [
@@ -1284,6 +1317,7 @@ export class PgUi implements SqlUi {
       result = result.rows;
       if (Array.isArray(result) && result[0]) {
         const keys = Object.keys(result[0]);
+		logger.debug(`handleRawOutput(result=${result},headers=${headers}): keys → ${keys}`);
         // set headers before settings result
         for (let i = 0; i < keys.length; i++) {
           const text = keys[i];
@@ -1291,6 +1325,7 @@ export class PgUi implements SqlUi {
         }
       }
     }
+	logger.debug(`handleRawOutput(result=${result},headers=${headers}): result → ${result}`);
     return result;
   }
 
@@ -1299,6 +1334,7 @@ export class PgUi implements SqlUi {
      * we are splitting based on semicolon
      * there are mechanism to escape semicolon within single/double quotes(string)
      *!/
+	logger.debug(`<<< Exiting splitQueries(query=${query})`);
     return query.match(/\b("[^"]*;[^"]*"|'[^']*;[^']*'|[^;])*;/g);
   }
 
@@ -1308,8 +1344,10 @@ export class PgUi implements SqlUi {
    * @returns {string|*}
    *!/
   sanitiseQuery(args) {
+	logger.debug(`>>> Entering sanitiseQuery(args=${args})`);
     let q = args.query.trim().split(';');
 
+	logger.debug(`sanitiseQuery(args=${args}): q → ${q}`);
     if (q[0].startsWith('Select')) {
       q = q[0] + ` LIMIT 0,${args.limit ? args.limit : 100};`;
     } else if (q[0].startsWith('select')) {
@@ -1317,6 +1355,7 @@ export class PgUi implements SqlUi {
     } else if (q[0].startsWith('SELECT')) {
       q = q[0] + ` LIMIT 0,${args.limit ? args.limit : 100};`;
     } else {
+	logger.debug(`<<< Exiting sanitiseQuery(args=${args})`);
       return args.query;
     }
 
@@ -1324,11 +1363,13 @@ export class PgUi implements SqlUi {
   }
 
   static getColumnsFromJson(json, tn) {
+	logger.debug(`>>> Entering getColumnsFromJson(json=${json},tn=${tn})`);
     const columns = [];
 
     try {
       if (typeof json === 'object' && !Array.isArray(json)) {
         const keys = Object.keys(json);
+		logger.debug(`getColumnsFromJson(json=${json},tn=${tn}): keys → ${keys}`);
         for (let i = 0; i < keys.length; ++i) {
           const column = {
             dp: null,
@@ -1421,6 +1462,7 @@ export class PgUi implements SqlUi {
       console.log('Error in getColumnsFromJson', e);
     }
 
+	logger.debug(`<<< Exiting getColumnsFromJson(json=${json},tn=${tn})`);
     return columns;
   }
 
@@ -1437,6 +1479,7 @@ export class PgUi implements SqlUi {
 */
 
   static colPropAuDisabled(col) {
+	logger.debug(`>>> Entering colPropAuDisabled(col=${col})`);
     if (col.altered !== 1) {
       return true;
     }
@@ -1452,11 +1495,13 @@ export class PgUi implements SqlUi {
       case 'time with time zone':
         return false;
       default:
+		logger.debug(`<<< Exiting colPropAuDisabled(col=${col})`);
         return true;
     }
   }
 
   static getAbstractType(col): any {
+	logger.debug(`>>> Entering getAbstractType(col=${col})`);
     switch (col.dt?.toLowerCase()) {
       case 'anyenum':
         return 'enum';
@@ -1637,6 +1682,7 @@ export class PgUi implements SqlUi {
         return 'string';
       case 'json':
       case 'jsonb':
+	logger.debug(`<<< Exiting getAbstractType(col=${col})`);
         return 'json';
     }
     return 'string';
@@ -1646,11 +1692,14 @@ export class PgUi implements SqlUi {
   // ModelXcMetaPg.getUIDataType (+ its getAbstractType). Distinct from
   // getUIType (column-creation default). See metaUiDataType.ts.
   static getMetaUIDataType(col): any {
+	logger.debug(`>>> Entering getMetaUIDataType(col=${col})`);
+	logger.debug(`<<< Exiting getMetaUIDataType(col=${col})`);
     return abstractTypeToMetaUIType(this.getMetaAbstractType(col));
   }
 
   static getMetaAbstractType(col): any {
     const dt = col.dt.toLowerCase();
+	logger.debug(`>>> Entering getMetaAbstractType(col=${col})`);
     switch (dt) {
       case 'anyenum':
         return 'enum';
@@ -1834,11 +1883,13 @@ export class PgUi implements SqlUi {
       case 'multipoint':
       case 'multilinestring':
       case 'multipolygon':
+		logger.debug(`<<< Exiting getMetaAbstractType(col=${col})`);
         return 'geometry';
     }
   }
 
   static getUIType(col): any {
+	logger.debug(`>>> Entering getUIType(col=${col})`);
     switch (this.getAbstractType(col)) {
       case 'integer':
         return 'Number';
@@ -1865,11 +1916,13 @@ export class PgUi implements SqlUi {
       case 'set':
         return 'MultiSelect';
       case 'json':
+		logger.debug(`<<< Exiting getUIType(col=${col})`);
         return 'LongText';
     }
   }
 
   static getDataTypeForUiType(col: { uidt: UITypes }, idType?: IDType) {
+	logger.debug(`>>> Entering getDataTypeForUiType(col=${col},idType=${idType})`);
     const colProp: any = {};
     switch (col.uidt) {
       case 'ID':
@@ -1886,14 +1939,20 @@ export class PgUi implements SqlUi {
         break;
       case 'ForeignKey':
         colProp.dt = 'character varying';
+		logger.debug(`getDataTypeForUiType(col=${col},idType=${idType}): colProp.dt → ${colProp.dt}`);
         break;
       case 'SingleLineText':
+		logger.debug(`getDataTypeForUiType(col=${col},idType=${idType}): colProp.rqd → ${colProp.rqd}`);
+		logger.debug(`getDataTypeForUiType(col=${col},idType=${idType}): colProp.pk → ${colProp.pk}`);
         colProp.dt = 'text';
         break;
       case 'LongText':
+		logger.debug(`getDataTypeForUiType(col=${col},idType=${idType}): colProp.un → ${colProp.un}`);
+		logger.debug(`getDataTypeForUiType(col=${col},idType=${idType}): colProp.ai → ${colProp.ai}`);
         colProp.dt = 'text';
         break;
       case 'Attachment':
+		logger.debug(`getDataTypeForUiType(col=${col},idType=${idType}): colProp.meta → ${colProp.meta}`);
         colProp.dt = 'text';
         break;
       case 'GeoData':
@@ -1902,6 +1961,7 @@ export class PgUi implements SqlUi {
       case 'Checkbox':
         colProp.dt = 'bool';
         colProp.cdf = 'false';
+		logger.debug(`getDataTypeForUiType(col=${col},idType=${idType}): colProp.cdf → ${colProp.cdf}`);
         break;
       case 'MultiSelect':
         colProp.dt = 'text';
@@ -1931,6 +1991,7 @@ export class PgUi implements SqlUi {
         };
         break;
       case 'Email':
+		logger.debug(`getDataTypeForUiType(col=${col},idType=${idType}): colProp.validate → ${colProp.validate}`);
         colProp.dt = 'character varying';
         colProp.validate = {
           func: ['isEmail'],
@@ -2026,6 +2087,7 @@ export class PgUi implements SqlUi {
   }
 
   static getDataTypeListForUiType(col: { uidt?: UITypes }, idType: IDType) {
+	logger.debug(`>>> Entering getDataTypeListForUiType(col=${col},idType=${idType})`);
     switch (col.uidt) {
       case 'ID':
         if (idType === 'AG') {
@@ -2309,10 +2371,13 @@ export class PgUi implements SqlUi {
   }
 
   static getUnsupportedFnList() {
+	logger.debug('>>> Entering getUnsupportedFnList()');
+	logger.debug('<<< Exiting getUnsupportedFnList()');
     return [];
   }
 
   static getCurrentDateDefault(col: Partial<ColumnType>) {
+	logger.debug(`>>> Entering getCurrentDateDefault(col=${col})`);
     if (col.uidt === UITypes.DateTime || col.uidt === UITypes.Date) {
       return 'NOW()';
     }
@@ -2320,9 +2385,11 @@ export class PgUi implements SqlUi {
   }
 
   static isEqual(dataType1: string, dataType2: string) {
+	logger.debug(`>>> Entering isEqual(dataType1=${dataType1},dataType2=${dataType2})`);
     if (dataType1?.toLowerCase() === dataType2?.toLowerCase()) return true;
 
     const abstractType1 = this.getAbstractType({ dt: dataType1 });
+	logger.debug(`isEqual(dataType1=${dataType1},dataType2=${dataType2}): abstractType1 → ${abstractType1}`);
     const abstractType2 = this.getAbstractType({ dt: dataType2 });
 
     if (
@@ -2429,6 +2496,8 @@ export class PgUi implements SqlUi {
     _oldColumn?: ColumnType
   ) {}
   isParsedJsonReturnType(col: ColumnType): boolean {
+	logger.debug(`>>> Entering isParsedJsonReturnType(col=${col})`);
+	logger.debug(`<<< Exiting isParsedJsonReturnType(col=${col})`);
     return ['json', 'jsond'].includes(col.dt?.toLowerCase());
   }
   get tableNameLengthLimit(): number {

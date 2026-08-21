@@ -1,10 +1,13 @@
+import logger from "../../utils/logger.js";
 import { NcBaseErrorv2, NcErrorArgs } from '~/lib/error/nc-base.error';
 import { NcErrorType } from '~/lib/globals';
 import { presetErrorCodexMap } from '~/lib/error-handler/preset-error-codex-map';
 
 export class NcErrorCodexManager {
   constructor() {
+	logger.debug('>>> Entering constructor()');
     this.setErrorCodexes(presetErrorCodexMap);
+	logger.debug('<<< Exiting constructor()');
   }
 
   errorCodexMap: Partial<
@@ -45,6 +48,7 @@ export class NcErrorCodexManager {
   }
 
   generateError(error: NcErrorType, args?: NcErrorArgs) {
+	logger.debug(`>>> Entering generateError(error=${error},args=${args})`);
     const errorHelper = this.errorCodexMap[error];
     const { params, customMessage, details } = args || {};
 
@@ -65,6 +69,7 @@ export class NcErrorCodexManager {
       message = messageHelper;
     }
 
+	logger.debug(`<<< Exiting generateError(error=${error},args=${args})`);
     return new NcBaseErrorv2(message, errorHelper.code, error, {
       details: details,
     });

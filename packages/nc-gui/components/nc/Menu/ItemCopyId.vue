@@ -16,6 +16,7 @@ const isCopied = ref<boolean>(false)
 let copiedTimeoutId: any
 
 const onClickCopy = async () => {
+console.debug('>>> Entering onClickCopy()');
   if (copiedTimeoutId) {
     clearTimeout(copiedTimeoutId)
   }
@@ -28,12 +29,15 @@ const onClickCopy = async () => {
     isCopied.value = true
 
     copiedTimeoutId = setTimeout(() => {
+	logger.debug(`onClickCopy(): copiedTimeoutId → ${copiedTimeoutId}`);
       isCopied.value = false
       clearTimeout(copiedTimeoutId)
     }, 3000)
   } catch (e: any) {
+	console.error('Exception in onClickCopy():', (e as Error).message, e);
     message.error(e.message)
   }
+console.debug('<<< Exiting onClickCopy()');
 }
 </script>
 

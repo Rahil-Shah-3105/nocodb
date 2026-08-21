@@ -1,3 +1,4 @@
+const logger = NcDebug.initLogger()
 import {
   type ColumnType,
   IconType,
@@ -24,8 +25,10 @@ const RECORD_STAMPING_SERVICE_USERS = [
 // them as selectable options in the filter dropdown so records created by
 // e.g. "NocoDB Workflow" can be filtered.
 export const getSystemUserFilterOptions = (column: ColumnType): UserFieldRecordType[] => {
+logger.debug(`>>> Entering getSystemUserFilterOptions(column=${column})`);
   if (![UITypes.CreatedBy, UITypes.LastModifiedBy].includes(column.uidt as UITypes)) return []
 
+logger.debug(`<<< Exiting getSystemUserFilterOptions(column=${column})`);
   return RECORD_STAMPING_SERVICE_USERS.map((key) => {
     const user = NOCO_SERVICE_USERS[key]
     return {
@@ -43,6 +46,7 @@ export const getOptions = (
   isForm: boolean,
   baseUsers: (Partial<UserType> | Partial<User>)[],
 ) => {
+logger.debug(`>>> Entering getOptions(column=${column},isEditColumn=${isEditColumn},isForm=${isForm},baseUsers=${baseUsers})`);
   let order = 1
   const limitOptionsById =
     ((parseProp(column.meta)?.limitOptions || []).reduce(
@@ -93,6 +97,7 @@ export const getOptions = (
         .sort((a, b) => a.order - b.order),
     )
   }
+logger.debug(`<<< Exiting getOptions(column=${column},isEditColumn=${isEditColumn},isForm=${isForm},baseUsers=${baseUsers})`);
   return collaborators
 }
 
@@ -115,6 +120,7 @@ export const getSelectedUsers = (
   optionsMap: Record<string, UserFieldRecordType>,
   modelValue?: UserFieldRecordType[] | UserFieldRecordType | string | null,
 ) => {
+logger.debug(`>>> Entering getSelectedUsers(optionsMap=${optionsMap},modelValue=${modelValue})`);
   let selected: SelectedUserType[] = []
 
   if (!modelValue) {
@@ -130,6 +136,7 @@ export const getSelectedUsers = (
     try {
       localModelValue = JSON.parse(localModelValue)
     } catch (e) {
+	logger.error(`Exception in getSelectedUsers(optionsMap=${optionsMap},modelValue=${modelValue}): ${(e as Error).message}`, e);
       // do nothing
     }
   }
@@ -137,6 +144,7 @@ export const getSelectedUsers = (
   if (typeof localModelValue === 'string') {
     const idsOrMails = localModelValue.split(',').map((idOrMail) => idOrMail.trim())
     selected = idsOrMails.reduce((acc, idOrMail) => {
+	logger.debug(`getSelectedUsers(optionsMap=${optionsMap},modelValue=${modelValue}): idsOrMails → ${idsOrMails}`);
       const user = optionsMap[idOrMail]
       if (user) {
         acc.push({

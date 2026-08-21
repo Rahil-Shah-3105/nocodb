@@ -91,10 +91,12 @@ const showTableNodeTooltip = ref(true)
 const emojiPickerRef = ref<HTMLElement>()
 
 const onChangeIcon = () => {
+console.debug('>>> Entering onChangeIcon()');
   isOptionsOpen.value = false
   nextTick(() => {
     emojiPickerRef.value?.querySelector<HTMLElement>('.nc-emoji')?.click()
   })
+console.debug('<<< Exiting onChangeIcon()');
 }
 
 const input = ref<HTMLInputElement>()
@@ -180,6 +182,7 @@ const setIcon = async (icon: string, table: TableType) => {
   } catch (e) {
     message.error(await extractSdkResponseErrorMsg(e))
   }
+console.debug(`<<< Exiting setIcon(icon=${icon},table=${table})`);
 }
 
 // Todo: temp
@@ -195,6 +198,7 @@ const isExpanded = ref(false)
 const isLoading = ref(false)
 
 const onExpand = async () => {
+console.debug('>>> Entering onExpand()');
   if (isExpanded.value) {
     isExpanded.value = false
     return
@@ -204,20 +208,24 @@ const onExpand = async () => {
   try {
     await _loadViews({ tableId: table.value?.id as string, baseId: base.value.id!, ignoreLoading: true })
   } catch (e) {
+	console.error('Exception in onExpand():', (e as Error).message, e);
     message.error(await extractSdkResponseErrorMsg(e))
   } finally {
     isLoading.value = false
     isExpanded.value = true
   }
+console.debug('<<< Exiting onExpand()');
 }
 
 const onOpenTable = async () => {
+console.debug('>>> Entering onOpenTable()');
   if (isEditing.value || isStopped.value) return
 
   if (isMac() ? metaKey.value : control.value) {
     try {
       await _openTable(table.value, true)
     } catch (e: any) {
+	console.error('Exception in onOpenTable():', (e as Error).message, e);
       message.error(await extractSdkResponseErrorMsg(e))
     }
     return
@@ -229,6 +237,7 @@ const onOpenTable = async () => {
 
     if (isMobileMode.value) {
       isLeftSidebarOpen.value = false
+	logger.debug(`onOpenTable(): isLeftSidebarOpen.value → ${isLeftSidebarOpen.value}`);
     }
   } catch (e: any) {
     message.error(await extractSdkResponseErrorMsg(e))
@@ -236,6 +245,7 @@ const onOpenTable = async () => {
     isLoading.value = false
     isExpanded.value = true
   }
+console.debug('<<< Exiting onOpenTable()');
 }
 
 watch(
@@ -253,21 +263,26 @@ watch(
 )
 
 const duplicateTable = (table: SidebarTableNode) => {
+console.debug(`>>> Entering duplicateTable(table=${table})`);
   isOptionsOpen.value = false
 
   if (showRecordPlanLimitExceededModal()) return
 
   _duplicateTable(table)
+console.debug(`<<< Exiting duplicateTable(table=${table})`);
 }
 
 const focusInput = () => {
+console.debug('>>> Entering focusInput()');
   setTimeout(() => {
     input.value?.focus()
     input.value?.select()
   })
+console.debug('<<< Exiting focusInput()');
 }
 
 const onRenameMenuClick = (table: SidebarTableNode) => {
+console.debug(`>>> Entering onRenameMenuClick(table=${table})`);
   if (isMobileMode.value || !isUIAllowed('tableRename', { roles: baseRole?.value, source: source.value })) return
 
   isOptionsOpen.value = false
@@ -280,6 +295,7 @@ const onRenameMenuClick = (table: SidebarTableNode) => {
       focusInput()
     })
   }
+console.debug(`<<< Exiting onRenameMenuClick(table=${table})`);
 }
 
 watch(
@@ -298,73 +314,89 @@ watch(
 )
 
 const openTableDescriptionDialog = (table: SidebarTableNode) => {
+console.debug(`>>> Entering openTableDescriptionDialog(table=${table})`);
   isOptionsOpen.value = false
   _openTableDescriptionDialog(table)
 }
 
 const deleteTable = () => {
+console.debug('>>> Entering deleteTable()');
   isOptionsOpen.value = false
   isTableDeleteDialogVisible.value = true
 }
 
 async function onPermissions(_table: SidebarTableNode) {
+console.debug(`>>> Entering onPermissions(_table=${_table})`);
   isOptionsOpen.value = false
 
   isTablePermissionsDialogVisible.value = true
 }
 
 function onRowLevelSecurity() {
+console.debug('>>> Entering onRowLevelSecurity()');
   isOptionsOpen.value = false
   isTableRlsDialogVisible.value = true
 }
 
 function onDateDependency() {
+console.debug('>>> Entering onDateDependency()');
   isOptionsOpen.value = false
   isTableDateDependencyDialogVisible.value = true
 }
 
 /** Cancel renaming view */
 function onCancel() {
+console.debug('>>> Entering onCancel()');
   if (!isEditing.value) return
 
   onStopEdit()
+console.debug('<<< Exiting onCancel()');
 }
 
 /** Stop editing view name, timeout makes sure that view navigation (click trigger) does not pick up before stop is done */
 function onStopEdit() {
+console.debug('>>> Entering onStopEdit()');
   isStopped.value = true
   isEditing.value = false
+logger.debug(`onStopEdit(): tableRenameId.value → ${tableRenameId.value}`);
   formState.title = ''
   tableRenameId.value = ''
 
   setTimeout(() => {
     isStopped.value = false
   }, 250)
+console.debug('<<< Exiting onStopEdit()');
 }
 
 /** Handle keydown on input field */
 function onKeyDown(event: KeyboardEvent) {
+console.debug(`>>> Entering onKeyDown(event=${event})`);
   if (event.key === 'Escape') {
     onKeyEsc(event)
   } else if (event.key === 'Enter') {
     onKeyEnter(event)
   }
+console.debug(`<<< Exiting onKeyDown(event=${event})`);
 }
 
 /** Rename view when enter is pressed */
 function onKeyEnter(event: KeyboardEvent) {
+console.debug(`>>> Entering onKeyEnter(event=${event})`);
   event.stopImmediatePropagation()
   event.preventDefault()
 
   onRename()
+console.debug(`<<< Exiting onKeyEnter(event=${event})`);
 }
 
 /** Disable renaming view when escape is pressed */
 function onKeyEsc(event: KeyboardEvent) {
+console.debug(`>>> Entering onKeyEsc(event=${event})`);
   event.stopImmediatePropagation()
   event.preventDefault()
 
   onCancel()
+console.debug(`<<< Exiting onKeyEsc(event=${event})`);
 }
 
 onKeyStroke('Enter', (event) => {
@@ -374,6 +406,7 @@ onKeyStroke('Enter', (event) => {
 })
 
 const validateTitle = async () => {
+console.debug('>>> Entering validateTitle()');
   try {
     await validate()
     return true
@@ -385,10 +418,12 @@ const validateTitle = async () => {
       message.error(errMsg)
     }
   }
+console.debug('<<< Exiting validateTitle()');
 }
 
 /** Rename a table */
 async function onRename() {
+console.debug('>>> Entering onRename()');
   if (!isEditing.value) return
 
   if (!formState.title?.trim() || table.value.title === formState.title) {
@@ -398,6 +433,7 @@ async function onRename() {
 
   const isValid = await validateTitle()
 
+console.debug(`onRename(): isValid → ${isValid}`);
   if (!isValid) {
     onCancel()
     return
@@ -408,7 +444,9 @@ async function onRename() {
   table.value.title = formState.title.trim() || ''
 
   const updateTitle = (title: string) => {
+	console.debug(`>>> Entering updateTitle(title=${title})`);
     table.value.title = title
+	console.debug(`<<< Exiting updateTitle(title=${title})`);
   }
 
   handleTableRename(table.value, formState.title, originalTitle, updateTitle)

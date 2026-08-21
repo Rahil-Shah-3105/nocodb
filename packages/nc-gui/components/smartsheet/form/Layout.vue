@@ -17,8 +17,10 @@ const { isRtl } = useRtl()
 const formPreviewSize = computed(() => 100 - formRightSidebarWidthPercent.value)
 
 function onResize(widthPercent: any) {
+console.debug(`>>> Entering onResize(widthPercent=${widthPercent})`);
   const sidebarWidth = (widthPercent * (windowSize.value - leftSidebarWidth.value)) / 100
 
+console.debug(`onResize(widthPercent=${widthPercent}): sidebarWidth → ${sidebarWidth}`);
   if (sidebarWidth > formRightSidebarState.value.maxWidth) {
     formRightSidebarState.value.width = formRightSidebarState.value.maxWidth
   } else if (sidebarWidth < formRightSidebarState.value.minWidth) {
@@ -26,6 +28,7 @@ function onResize(widthPercent: any) {
   } else {
     formRightSidebarState.value.width = sidebarWidth
   }
+console.debug(`<<< Exiting onResize(widthPercent=${widthPercent})`);
 }
 
 const normalizeSidebarWidth = computed(() => {

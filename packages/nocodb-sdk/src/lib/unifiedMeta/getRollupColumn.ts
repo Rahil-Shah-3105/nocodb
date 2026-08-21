@@ -1,3 +1,4 @@
+import logger from "../../utils/logger.js";
 import { NcContext } from '../ncTypes';
 import { UnifiedMetaType } from '../types';
 import { getColOptions } from './getColOptions';

@@ -134,26 +134,32 @@ const onClick = useDebounceFn(() => {
 }, 250)
 
 const handleOnClick = () => {
+console.debug('>>> Entering handleOnClick()');
   if (isEditing.value || isStopped.value) return
 
   const cmdOrCtrl = isMac() ? metaKey.value : control.value
 
+console.debug(`handleOnClick(): cmdOrCtrl → ${cmdOrCtrl}`);
   if (cmdOrCtrl) {
     emits('changeView', vModel.value)
   } else {
     onClick()
   }
+console.debug('<<< Exiting handleOnClick()');
 }
 
 const focusInput = () => {
+console.debug('>>> Entering focusInput()');
   setTimeout(() => {
     input.value?.focus()
     input.value?.select()
   })
+console.debug('<<< Exiting focusInput()');
 }
 
 /** Enable editing view name on dbl click */
 function onDblClick() {
+console.debug('>>> Entering onDblClick()');
   if (isMobileMode.value || !canModifyView.value) return
 
   if (!isEditing.value) {
@@ -165,31 +171,38 @@ function onDblClick() {
       focusInput()
     })
   }
+console.debug('<<< Exiting onDblClick()');
 }
 
 /** Handle keydown on input field */
 function onKeyDown(event: KeyboardEvent) {
+console.debug(`>>> Entering onKeyDown(event=${event})`);
   if (event.key === 'Escape') {
     onKeyEsc(event)
   } else if (event.key === 'Enter') {
     onKeyEnter(event)
   }
+console.debug(`<<< Exiting onKeyDown(event=${event})`);
 }
 
 /** Rename view when enter is pressed */
 function onKeyEnter(event: KeyboardEvent) {
+console.debug(`>>> Entering onKeyEnter(event=${event})`);
   event.stopImmediatePropagation()
   event.preventDefault()
 
   onRename()
+console.debug(`<<< Exiting onKeyEnter(event=${event})`);
 }
 
 /** Disable renaming view when escape is pressed */
 function onKeyEsc(event: KeyboardEvent) {
+console.debug(`>>> Entering onKeyEsc(event=${event})`);
   event.stopImmediatePropagation()
   event.preventDefault()
 
   onCancel()
+console.debug(`<<< Exiting onKeyEsc(event=${event})`);
 }
 
 onKeyStroke('Enter', (event) => {
@@ -199,6 +212,7 @@ onKeyStroke('Enter', (event) => {
 })
 
 const onRenameMenuClick = () => {
+console.debug('>>> Entering onRenameMenuClick()');
   if (isMobileMode.value || !canModifyView.value) return
 
   if (!isEditing.value) {
@@ -213,17 +227,21 @@ const onRenameMenuClick = () => {
       focusInput()
     })
   }
+console.debug('<<< Exiting onRenameMenuClick()');
 }
 
 const onChangeIcon = () => {
+console.debug('>>> Entering onChangeIcon()');
   isDropdownOpen.value = false
   nextTick(() => {
     emojiPickerRef.value?.querySelector<HTMLElement>('.nc-emoji')?.click()
   })
+console.debug('<<< Exiting onChangeIcon()');
 }
 
 /** Rename a view */
 async function onRename() {
+console.debug('>>> Entering onRename()');
   isDropdownOpen.value = false
   if (!isEditing.value) return
 
@@ -233,6 +251,7 @@ async function onRename() {
 
   const isValid = props.onValidate({ ...vModel.value, title: _title.value! })
 
+console.debug(`onRename(): isValid → ${isValid}`);
   if (isValid !== true) {
     message.toast(isValid)
 
@@ -255,21 +274,26 @@ async function onRename() {
 }
 
 const openViewDescriptionDialog = (view: ViewType) => {
+console.debug(`>>> Entering openViewDescriptionDialog(view=${view})`);
   isDropdownOpen.value = false
 
   _openViewDescriptionDialog(view)
+console.debug(`<<< Exiting openViewDescriptionDialog(view=${view})`);
 }
 
 /** Cancel renaming view */
 function onCancel() {
+console.debug('>>> Entering onCancel()');
   if (!isEditing.value) return
 
   // vModel.value.title = _title || ''
   onStopEdit()
+console.debug('<<< Exiting onCancel()');
 }
 
 /** Stop editing view name, timeout makes sure that view navigation (click trigger) does not pick up before stop is done */
 function onStopEdit() {
+console.debug('>>> Entering onStopEdit()');
   isStopped.value = true
   isEditing.value = false
   _title.value = ''
@@ -277,12 +301,15 @@ function onStopEdit() {
   setTimeout(() => {
     isStopped.value = false
   }, 250)
+console.debug('<<< Exiting onStopEdit()');
 }
 
 const onDelete = () => {
+console.debug('>>> Entering onDelete()');
   isDropdownOpen.value = false
 
   emits('delete', vModel.value)
+console.debug('<<< Exiting onDelete()');
 }
 
 const viewModeInfo = computed(() => {

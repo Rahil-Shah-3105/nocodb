@@ -142,6 +142,8 @@ const availableColumns = computed(() => {
 })
 
 const getColumnUidtByID = (key?: string) => {
+console.debug(`>>> Entering getColumnUidtByID(key=${key})`);
+console.debug(`<<< Exiting getColumnUidtByID(key=${key})`);
   return sortGetColumnUidtByID(key, columnByID.value)
 }
 
@@ -159,6 +161,7 @@ useMenuCloseOnEsc(open)
 const isSavingGroupBy = ref(false)
 
 const saveGroupBy = async () => {
+console.debug('>>> Entering saveGroupBy()');
   if (!view.value?.id) {
     message.error(t('msg.error.viewNotFound'))
     return
@@ -209,6 +212,7 @@ const saveGroupBy = async () => {
 
       eventBus.emit(SmartsheetStoreEvents.GROUP_BY_RELOAD)
     } catch (e) {
+	console.error('Exception in saveGroupBy():', (e as Error).message, e);
       message.error(t('msg.error.errorWhileUpdatingView'))
     } finally {
       isSavingGroupBy.value = false
@@ -227,6 +231,7 @@ const saveGroupBy = async () => {
       .filter((g) => g.column)
 
     localGroupBy.value = newLocalGroupBy
+	logger.debug(`saveGroupBy(): localGroupBy.value → ${localGroupBy.value}`);
 
     $e('a:group-by:update', { groupBy: _groupBy.value, local: true })
 
@@ -238,9 +243,11 @@ const saveGroupBy = async () => {
 
     eventBus.emit(SmartsheetStoreEvents.GROUP_BY_RELOAD)
   }
+console.debug('<<< Exiting saveGroupBy()');
 }
 
 const addFieldToGroupBy = (column: ColumnType) => {
+console.debug(`>>> Entering addFieldToGroupBy(column=${column})`);
   _groupBy.value.push({ fk_column_id: column.id, sort: 'asc', order: _groupBy.value.length + 1, enabled: true })
   saveGroupBy()
   showCreateGroupBy.value = false
@@ -248,6 +255,7 @@ const addFieldToGroupBy = (column: ColumnType) => {
 
 // Toggle a group-by on/off without removing it.
 const onToggleGroupByEnabled = (group: Group) => {
+console.debug(`>>> Entering onToggleGroupByEnabled(group=${group})`);
   if (blockToggleGroupBy.value) {
     showUpgradeToUseToggleGroupBy({ triggerSource: 'toolbar-toggle-groupby' })
     return
@@ -256,9 +264,11 @@ const onToggleGroupByEnabled = (group: Group) => {
   group.enabled = group.enabled === false
   $e('a:group-by:toggle-enabled', { enabled: group.enabled })
   saveGroupBy()
+console.debug(`<<< Exiting onToggleGroupByEnabled(group=${group})`);
 }
 
 const removeFieldFromGroupBy = async (group: Group) => {
+console.debug(`>>> Entering removeFieldFromGroupBy(group=${group})`);
   if (groupedByColumnIds.value.length === 0) {
     open.value = false
     return
@@ -269,6 +279,7 @@ const removeFieldFromGroupBy = async (group: Group) => {
     _groupBy.value.splice(index, 1)
   }
   await saveGroupBy()
+console.debug(`<<< Exiting removeFieldFromGroupBy(group=${group})`);
 }
 
 watch(open, () => {
@@ -333,6 +344,7 @@ const smartSheetListener = async (event: SmartsheetStoreEvents, payload: any = {
 
     await saveGroupBy()
   }
+console.debug(`<<< Exiting smartSheetListener(event=${event},payload=${payload})`);
 }
 
 eventBus.on(smartSheetListener)
@@ -342,29 +354,35 @@ onBeforeUnmount(() => {
 })
 
 const onMove = async (event: { moved: { newIndex: number; oldIndex: number } }) => {
+console.debug(`>>> Entering onMove(event=${event})`);
   const { newIndex, oldIndex } = event.moved
 
   const tempGroups = [..._groupBy.value]
 
   const movedItem = tempGroups.splice(oldIndex, 1)[0]
 
+console.debug(`onMove(event=${event}): movedItem → ${movedItem}`);
   tempGroups.splice(newIndex, 0, movedItem ?? [])
 
   const updatedGroups = tempGroups.map((group, index) => ({ ...group, order: index + 1 }))
 
+console.debug(`onMove(event=${event}): updatedGroups → ${updatedGroups}`);
   _groupBy.value = [...updatedGroups]
 
   await saveGroupBy()
+console.debug(`<<< Exiting onMove(event=${event})`);
 }
 
 const isHideEmptyGroupsLoading = ref(false)
 
 const updateHideEmptyGroups = async (v: boolean) => {
+console.debug(`>>> Entering updateHideEmptyGroups(v=${v})`);
   if (!view.value?.id) return
 
   const previousValue = hideEmptyGroups.value
 
   hideEmptyGroups.value = v
+logger.debug(`updateHideEmptyGroups(v=${v}): hideEmptyGroups.value → ${hideEmptyGroups.value}`);
 
   // Local-mode hosts (public shares, interface synthetic views) keep the
   // toggle session-local — the server has no real view row to update.
@@ -372,9 +390,11 @@ const updateHideEmptyGroups = async (v: boolean) => {
     try {
       const currentMeta = parseProp((view.value?.view as GridType)?.meta)
       const payload = { ...currentMeta, hide_empty_groups: v }
+	console.debug(`updateHideEmptyGroups(v=${v}): currentMeta → ${currentMeta}`);
 
       await updateViewMeta(view.value.id, ViewTypes.GRID, { meta: payload })
     } catch (e) {
+	console.error(`Exception in updateHideEmptyGroups(v=${v}): ${(e as Error).message}`, e);
       hideEmptyGroups.value = previousValue
       message.error(t('msg.error.errorWhileUpdatingView'))
       return
@@ -382,6 +402,7 @@ const updateHideEmptyGroups = async (v: boolean) => {
   }
 
   eventBus.emit(SmartsheetStoreEvents.GROUP_BY_RELOAD)
+console.debug(`<<< Exiting updateHideEmptyGroups(v=${v})`);
 }
 
 const hideEmptyGroupsToggle = computed({
@@ -397,6 +418,8 @@ const hideEmptyGroupsToggle = computed({
 
 // exclude columns which are already grouped by
 const getFieldsToGroupBy = (currentGroup: Group) => {
+console.debug(`>>> Entering getFieldsToGroupBy(currentGroup=${currentGroup})`);
+console.debug(`<<< Exiting getFieldsToGroupBy(currentGroup=${currentGroup})`);
   return fieldsToGroupBy.value.filter((column) => {
     return _groupBy.value?.every((group) => {
       return group.fk_column_id !== column.id || group.fk_column_id === currentGroup.fk_column_id

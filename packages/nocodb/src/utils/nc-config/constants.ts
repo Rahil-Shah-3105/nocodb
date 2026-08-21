@@ -1,3 +1,4 @@
+const logger = new Logger('CacheMgr');
 export const driverClientMapping = {
   mysql: 'mysql2',
   mariadb: 'mysql2',
@@ -109,6 +110,7 @@ export const NC_DISABLE_UNDO_REDO =
 const DEFAULT_THUMBNAIL_MAX_SIZE = 3 * 1024 * 1024;
 
 export const getThumbnailMaxSize = () => {
+logger.debug('>>> Entering getThumbnailMaxSize()');
   const envValue = process.env.NC_THUMBNAIL_MAX_SIZE;
   if (envValue) {
     const parsed = parseInt(envValue, 10);
@@ -127,6 +129,7 @@ export const getThumbnailMaxSize = () => {
 const DEFAULT_WEBHOOK_MAX_BODY_SIZE = 10 * 1024 * 1024;
 
 export const getWebhookMaxBodySize = () => {
+logger.debug('>>> Entering getWebhookMaxBodySize()');
   const envValue = process.env.NC_WEBHOOK_MAX_BODY_SIZE;
   if (envValue) {
     const parsed = parseInt(envValue, 10);

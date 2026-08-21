@@ -14,6 +14,7 @@ const { activeBreakpoint } = useGlobal()
  * - [sm, md?, lg?] → picks by breakpoint index, inheriting from smaller if omitted
  */
 const resolveSpan = (span: number | FormBuilderResponsiveSpan | undefined): number => {
+console.debug(`>>> Entering resolveSpan(span=${span})`);
   if (!span) return 24
   if (!ncIsArray(span)) return span as number
 
@@ -26,6 +27,7 @@ const resolveSpan = (span: number | FormBuilderResponsiveSpan | undefined): numb
     return span[1] ?? span[0] ?? 24
   }
   // lg and above
+console.debug(`<<< Exiting resolveSpan(span=${span})`);
   return span[2] ?? span[1] ?? span[0] ?? 24
 }
 
@@ -52,11 +54,13 @@ const { loadIntegrations, addIntegration, integrations, eventBus, pageMode, Inte
 const { activeProjectId } = storeToRefs(useBases())
 
 const selectMode = (field: FormBuilderElement) => {
+console.debug(`>>> Entering selectMode(field=${field})`);
   return field.selectMode === 'multipleWithInput' || field.selectMode === 'singleWithInput'
     ? 'tags'
     : field.selectMode === 'multiple'
     ? 'multiple'
     : undefined
+	console.debug(`<<< Exiting selectMode(field=${field})`);
 }
 
 const haveIntegrationInput = computed(() => {
@@ -97,6 +101,7 @@ const integrationOptions = computed(() => {
 const activeModel = ref<string | null>(null)
 
 const handleAddNewConnection = (field: FormBuilderElement) => {
+console.debug(`>>> Entering handleAddNewConnection(field=${field})`);
   const model = field.model!
 
   if (field.integrationFilter) {
@@ -107,6 +112,7 @@ const handleAddNewConnection = (field: FormBuilderElement) => {
           (!field.integrationFilter.sub_type || field.integrationFilter.sub_type === i.sub_type)
         )
       }
+	console.debug(`handleAddNewConnection(field=${field}): filteredIntegrations → ${filteredIntegrations}`);
       return true
     })
 
@@ -126,8 +132,10 @@ const handleAddNewConnection = (field: FormBuilderElement) => {
 
   nextTick(() => {
     pageMode.value = IntegrationsPageMode.LIST
+	logger.debug(`handleAddNewConnection(field=${field}): pageMode.value → ${pageMode.value}`);
     activeModel.value = model
   })
+console.debug(`<<< Exiting handleAddNewConnection(field=${field})`);
 }
 
 const workflowVariables = computed(() => {
@@ -161,35 +169,46 @@ const filterIntegration = computed(() => {
 })
 
 const setFormStateWithEmit = (path: string, value: any) => {
+console.debug(`>>> Entering setFormStateWithEmit(path=${path},value=${value})`);
   setFormState(path, value)
   emit('change', path, value)
+console.debug(`<<< Exiting setFormStateWithEmit(path=${path},value=${value})`);
 }
 
 const isGroupCollapsibleInCategory = (category: string, groupName: string) => {
+console.debug(`>>> Entering isGroupCollapsibleInCategory(category=${category},groupName=${groupName})`);
   const fields = formElementsCategorized.value[category] || []
   const firstFieldInGroup = fields.find((f) => f.group === groupName)
+console.debug(`isGroupCollapsibleInCategory(category=${category},groupName=${groupName}): firstFieldInGroup → ${firstFieldInGroup}`);
   return firstFieldInGroup?.groupCollapsible ?? false
 }
 
 const getGroupDefaultCollapsed = (category: string, groupName: string) => {
+console.debug(`>>> Entering getGroupDefaultCollapsed(category=${category},groupName=${groupName})`);
   const fields = formElementsCategorized.value[category] || []
   const firstFieldInGroup = fields.find((f) => f.group === groupName)
+console.debug(`getGroupDefaultCollapsed(category=${category},groupName=${groupName}): firstFieldInGroup → ${firstFieldInGroup}`);
   return firstFieldInGroup?.groupDefaultCollapsed ?? true
 }
 
 const integegrationEventHandler = (event: IntegrationStoreEvents, payload: any) => {
+console.debug(`>>> Entering integegrationEventHandler(event=${event},payload=${payload})`);
   if (event === IntegrationStoreEvents.INTEGRATION_ADD && payload?.id && activeModel.value) {
     setFormStateWithEmit(activeModel.value, payload.id)
     activeModel.value = null
   }
+console.debug(`<<< Exiting integegrationEventHandler(event=${event},payload=${payload})`);
 }
 
 const getSelectValue = (field: FormBuilderElement) => {
+console.debug(`>>> Entering getSelectValue(field=${field})`);
   const value = deepReference(field.model)
   if (field.selectMode === 'singleWithInput') {
+	console.debug(`getSelectValue(field=${field}): value → ${value}`);
     // Convert single value to array for tags mode
     return value && !ncIsArray(value) ? [value] : []
   }
+console.debug(`<<< Exiting getSelectValue(field=${field})`);
   return value
 }
 
@@ -201,11 +220,13 @@ const handleSelectChange = (field: FormBuilderElement, value: any) => {
   } else {
     setFormStateWithEmit(field.model, value)
   }
+console.debug(`<<< Exiting handleSelectChange(field=${field},value=${value})`);
 }
 
 const searchDebounceMap = new Map<string, ReturnType<typeof useDebounceFn>>()
 
 const getSelectSearchHandler = (field: FormBuilderElement) => {
+console.debug(`>>> Entering getSelectSearchHandler(field=${field})`);
   if (!field.searchable || !field.model) return undefined
 
   if (!searchDebounceMap.has(field.model)) {
@@ -217,15 +238,18 @@ const getSelectSearchHandler = (field: FormBuilderElement) => {
     )
   }
 
+console.debug(`<<< Exiting getSelectSearchHandler(field=${field})`);
   return (query: string) => {
     searchDebounceMap.get(field.model)?.(query)
   }
 }
 
 const getSelectFilterOption = (field: FormBuilderElement) => {
+console.debug(`>>> Entering getSelectFilterOption(field=${field})`);
   if (field.searchable) {
     return false // Disable client-side filtering when using server-side search
   }
+console.debug(`<<< Exiting getSelectFilterOption(field=${field})`);
   return undefined // Use default client-side filtering
 }
 

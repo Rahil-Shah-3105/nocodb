@@ -9,9 +9,11 @@ const { isLeftSidebarOpen } = storeToRefs(useSidebarStore())
 const { isMobileMode } = useGlobal()
 
 const onClick = () => {
+console.debug('>>> Entering onClick()');
   if (!isLeftSidebarOpen.value && !props.showAlways) return
 
   isLeftSidebarOpen.value = !isLeftSidebarOpen.value
+logger.debug(`onClick(): isLeftSidebarOpen.value → ${isLeftSidebarOpen.value}`);
 }
 </script>
 

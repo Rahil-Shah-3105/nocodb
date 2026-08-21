@@ -193,6 +193,7 @@ const {
 } = useViewRowColorRender()
 
 const getCellColorStyle = (record: Row, columnId: string) => {
+console.debug(`>>> Entering getCellColorStyle(record=${record},columnId=${columnId})`);
   // Access pre-computed cell colors from rowMeta (optimized - no function calls)
   const cellColorInfo = record.rowMeta?.cellColors?.[columnId]
   if (!cellColorInfo) return {}
@@ -200,25 +201,33 @@ const getCellColorStyle = (record: Row, columnId: string) => {
   const style: Record<string, string> = {}
   if (cellColorInfo.cellBgColor) {
     style.backgroundColor = cellColorInfo.cellBgColor
+	logger.debug(`getCellColorStyle(record=${record},columnId=${columnId}): style.backgroundColor → ${style.backgroundColor}`);
   }
+console.debug(`<<< Exiting getCellColorStyle(record=${record},columnId=${columnId})`);
   return style
 }
 
 const getCellLeftBorderStyle = (record: Row, columnId: string) => {
+console.debug(`>>> Entering getCellLeftBorderStyle(record=${record},columnId=${columnId})`);
   // Access pre-computed cell colors from rowMeta (optimized - no function calls)
   const cellColorInfo = record.rowMeta?.cellColors?.[columnId]
   if (!cellColorInfo || cellColorInfo.is_set_as_background || !cellColorInfo.cellLeftBorderColor) return null
 
+console.debug(`<<< Exiting getCellLeftBorderStyle(record=${record},columnId=${columnId})`);
   return { backgroundColor: cellColorInfo.cellLeftBorderColor }
 }
 
 const getCellColorClass = (record: Row, columnId: string) => {
+console.debug(`>>> Entering getCellColorClass(record=${record},columnId=${columnId})`);
   const bgStyle = getCellColorStyle(record, columnId)
+console.debug(`getCellColorClass(record=${record},columnId=${columnId}): bgStyle → ${bgStyle}`);
   return bgStyle?.backgroundColor ? 'has-cell-bg-color' : ''
 }
 
 const getCellColorBgVar = (record: Row, columnId: string) => {
+console.debug(`>>> Entering getCellColorBgVar(record=${record},columnId=${columnId})`);
   const bgStyle = getCellColorStyle(record, columnId)
+console.debug(`getCellColorBgVar(record=${record},columnId=${columnId}): bgStyle → ${bgStyle}`);
   return bgStyle?.backgroundColor ? { '--cell-bg-color': bgStyle.backgroundColor } : {}
 }
 
@@ -227,8 +236,10 @@ const getCellColorBgVar = (record: Row, columnId: string) => {
 const showRecordColorLeftBar = computed(() => isRowColouringEnabled.value && !showRecordColorDot.value)
 
 function getCardColorStyle(record: RowType): Record<string, string> {
+console.debug(`>>> Entering getCardColorStyle(record=${record})`);
   const colorStyle = extractRowBackgroundColorStyle(record)
 
+console.debug(`getCardColorStyle(record=${record}): colorStyle → ${colorStyle}`);
   if (kanbanCardTheme.value === 'board') {
     return { ...colorStyle.rowBgColor, ...colorStyle.rowBorderColor }
   }
@@ -237,6 +248,7 @@ function getCardColorStyle(record: RowType): Record<string, string> {
   // handed to the host CSS (tint wash / accent bar) via a custom property.
   const rawColor = record.rowMeta?.rowLeftBorderColor
 
+console.debug(`<<< Exiting getCardColorStyle(record=${record})`);
   return rawColor ? { '--nc-record-color': rawColor } : {}
 }
 
@@ -251,14 +263,17 @@ const reloadViewDataListener = withLoading(async () => {
 reloadViewDataHook?.on(reloadViewDataListener)
 
 const smartsheetEventHandler = (event: SmartsheetStoreEvents) => {
+console.debug(`>>> Entering smartsheetEventHandler(event=${event})`);
   if (event === SmartsheetStoreEvents.DATA_RELOAD) {
     reloadViewDataHook?.trigger()
   }
+console.debug(`<<< Exiting smartsheetEventHandler(event=${event})`);
 }
 
 eventBus.on(smartsheetEventHandler)
 
 const attachments = (record: any): Attachment[] => {
+console.debug(`>>> Entering attachments(record=${record})`);
   if (!coverImageColumn.value?.title || !record.row[coverImageColumn.value.title]) return []
 
   try {
@@ -276,6 +291,8 @@ const attachments = (record: any): Attachment[] => {
 
     return []
   } catch (e) {
+	console.error(`Exception in attachments(record=${record}): ${(e as Error).message}`, e);
+console.debug(`<<< Exiting attachments(record=${record})`);
     return []
   }
 }
@@ -283,11 +300,13 @@ const attachments = (record: any): Attachment[] => {
 const reloadAttachments = ref(false)
 
 const reloadViewMetaListener = async () => {
+console.debug('>>> Entering reloadViewMetaListener()');
   reloadAttachments.value = true
 
   nextTick(() => {
     reloadAttachments.value = false
   })
+console.debug('<<< Exiting reloadViewMetaListener()');
 }
 
 reloadViewMetaHook?.on(reloadViewMetaListener)
@@ -296,12 +315,15 @@ reloadViewMetaHook?.on(reloadViewMetaListener)
 const selectedCardId = ref<string | null>(null)
 
 function isCardSelected(record: RowType) {
+console.debug(`>>> Entering isCardSelected(record=${record})`);
   if (!selectedCardId.value || !meta.value?.columns) return false
 
+console.debug(`<<< Exiting isCardSelected(record=${record})`);
   return selectedCardId.value === extractPkFromRow(record.row, meta.value.columns)
 }
 
 const expandForm = (row: RowType, state?: Record<string, any>) => {
+console.debug(`>>> Entering expandForm(row=${row},state=${state})`);
   if (interfaceExpandRecord?.(row)) {
     // Click-into-details off — the swallowed click still lands visibly by
     // selecting the card.
@@ -314,6 +336,7 @@ const expandForm = (row: RowType, state?: Record<string, any>) => {
 
   const rowId = extractPkFromRow(row.row, meta.value!.columns!)
   expandedFormRowState.value = state
+console.debug(`expandForm(row=${row},state=${state}): rowId → ${rowId}`);
   if (rowId && !isPublic.value) {
     expandedFormRow.value = undefined
 
@@ -345,6 +368,8 @@ const contextMenu = computed({
     if (hasEditPermission.value || interfacePageDataApi) {
       _contextMenu.value = val
     }
+	console.debug(`>>> Entering set(val=${val})`);
+	console.debug(`<<< Exiting set(val=${val})`);
   },
 })
 
@@ -354,6 +379,7 @@ const contextMenu = computed({
  * trigger opens the menu, so only card clicks ever have one.
  */
 function resetContextMenuTarget() {
+console.debug('>>> Entering resetContextMenuTarget()');
   contextMenuTarget.value = null
 }
 
@@ -378,6 +404,7 @@ const showContextMenu = (e: MouseEvent, target?: RowType) => {
 
 /** Interface: duplicate the right-clicked card into its stack, directly below it. */
 async function interfaceDuplicateRow() {
+console.debug('>>> Entering interfaceDuplicateRow()');
   const target = contextMenuTarget.value
   if (!target || !canDuplicateRow.value || !interfacePageDataApi) return
 
@@ -386,16 +413,20 @@ async function interfaceDuplicateRow() {
   // when the record holds links the copy can't share (null = prompt dismissed).
   const clonedData = await prepareDuplicateRowData(target.row, meta.value?.columns as ColumnType[])
   if (!clonedData) return
+console.debug(`interfaceDuplicateRow(): clonedData → ${clonedData}`);
 
   // `before` is the pk of the next card in the source's stack, so the copy
   // lands right below the original (grid/gallery record-menu parity).
   const pk = extractPkFromRow(target.row, meta.value?.columns as ColumnType[])
   let beforeRowId: string | undefined
+console.debug(`interfaceDuplicateRow(): pk → ${pk}`);
   for (const rows of formattedData.value.values()) {
     const idx = rows.findIndex((r) => extractPkFromRow(r.row, meta.value?.columns as ColumnType[]) === pk)
     if (idx !== -1) {
+	console.debug(`interfaceDuplicateRow(): idx → ${idx}`);
       const next = rows[idx + 1]
       beforeRowId = next ? extractPkFromRow(next.row, meta.value?.columns as ColumnType[]) : undefined
+	logger.debug(`interfaceDuplicateRow(): beforeRowId → ${beforeRowId}`);
       break
     }
   }
@@ -405,12 +436,15 @@ async function interfaceDuplicateRow() {
     message.toast(t('msg.success.rowDuplicated'))
     await loadKanbanData()
   } catch (e: any) {
+	console.error('Exception in interfaceDuplicateRow():', (e as Error).message, e);
     message.error(await extractSdkResponseErrorMsg(e))
   }
+console.debug('<<< Exiting interfaceDuplicateRow()');
 }
 
 /** Interface: deep link to this record — the current page URL with its rowId. */
 async function interfaceCopyRecordUrl() {
+console.debug('>>> Entering interfaceCopyRecordUrl()');
   if (!contextMenuRowId.value) return
 
   const [origin, hash = ''] = window.location.href.split('#')
@@ -420,10 +454,13 @@ async function interfaceCopyRecordUrl() {
 
   await copy(`${origin}#${hashPath}?${params.toString()}`)
   message.toast(t('msg.info.copiedToClipboard'))
+console.debug('<<< Exiting interfaceCopyRecordUrl()');
 }
 
 const expandedFormOnRowIdDlg = computed({
   get() {
+	console.debug('>>> Entering get()');
+	console.debug('<<< Exiting get()');
     return !!route.value.query.rowId
   },
   set(val) {
@@ -438,21 +475,26 @@ const expandedFormOnRowIdDlg = computed({
 })
 
 const expandFormClick = async (e: MouseEvent, row: RowType) => {
+console.debug(`>>> Entering expandFormClick(e=${e},row=${row})`);
   const target = e.target as HTMLElement
   if (target.closest('.arrow') || target.closest('.slick-dots')) return
   if (e.target as HTMLElement) {
     expandForm(row)
   }
+console.debug(`<<< Exiting expandFormClick(e=${e},row=${row})`);
 }
 
 /** Block dragging the stack to first index (reserved for uncategorized) **/
 function onMoveCallback(event: { draggedContext: { futureIndex: number } }) {
+console.debug(`>>> Entering onMoveCallback(event=${event})`);
   if (event.draggedContext.futureIndex === 0) {
+console.debug(`<<< Exiting onMoveCallback(event=${event})`);
     return false
   }
 }
 
 async function onMoveStack(event: any) {
+console.debug(`>>> Entering onMoveStack(event=${event})`);
   if (event.moved) {
     const { oldIndex, newIndex } = event.moved
 
@@ -473,9 +515,11 @@ async function onMoveStack(event: any) {
       meta: updatedStackMetaObj,
     })
   }
+console.debug(`<<< Exiting onMoveStack(event=${event})`);
 }
 
 async function onMove(event: any, stackKey: string) {
+console.debug(`>>> Entering onMove(event=${event},stackKey=${stackKey})`);
   if (event.added) {
     const ele = event.added.element
     ele.row[groupingField.value] = stackKey
@@ -484,6 +528,7 @@ async function onMove(event: any, stackKey: string) {
   } else if (event.removed) {
     countByStack.value.set(stackKey, countByStack.value.get(stackKey)! - 1)
   }
+console.debug(`<<< Exiting onMove(event=${event},stackKey=${stackKey})`);
 }
 
 const kanbanListScrollHandler = useDebounceFn(async (e: any) => {
@@ -508,10 +553,12 @@ const kanbanListScrollHandler = useDebounceFn(async (e: any) => {
 })
 
 const kanbanListRef: VNodeRef = (kanbanListElement) => {
+console.debug(`>>> Entering kanbanListRef(kanbanListElement=${kanbanListElement})`);
   if (kanbanListElement) {
     ;(kanbanListElement as HTMLElement).removeEventListener('scroll', kanbanListScrollHandler)
     ;(kanbanListElement as HTMLElement).addEventListener('scroll', kanbanListScrollHandler)
   }
+console.debug(`<<< Exiting kanbanListRef(kanbanListElement=${kanbanListElement})`);
 }
 
 const handleDeleteStackClick = (stackTitle: string, stackIdx: number) => {
@@ -521,49 +568,62 @@ const handleDeleteStackClick = (stackTitle: string, stackIdx: number) => {
 }
 
 const handleDeleteStackConfirmClick = async () => {
+console.debug('>>> Entering handleDeleteStackConfirmClick()');
   await deleteStack(stackToBeDeleted.value, stackIdxToBeDeleted.value)
   deleteStackVModel.value = false
 }
 
 const handleCollapseStack = async (stackIdx: number) => {
+console.debug(`>>> Entering handleCollapseStack(stackIdx=${stackIdx})`);
   const currentCollapsed = groupingFieldColOptions.value[stackIdx].collapsed
   await updateStackProperty(stackIdx, { collapsed: !currentCollapsed })
+console.debug(`<<< Exiting handleCollapseStack(stackIdx=${stackIdx})`);
 }
 
 const handleCollapseAllStack = async () => {
+console.debug('>>> Entering handleCollapseAllStack()');
   await updateAllStacksProperty((stack) => {
     if (stack.id !== addNewStackId && !stack.collapsed) {
       return { collapsed: true }
     }
+console.debug('<<< Exiting handleCollapseAllStack()');
     return null // No update needed
   })
 }
 
 const handleExpandAllStack = async () => {
+console.debug('>>> Entering handleExpandAllStack()');
   await updateAllStacksProperty((stack) => {
     if (stack.id !== addNewStackId && stack.collapsed) {
       return { collapsed: false }
     }
+console.debug('<<< Exiting handleExpandAllStack()');
     return null // No update needed
   })
 }
 
 const handleCellClick = (col, event) => {
+console.debug(`>>> Entering handleCellClick(col=${col},event=${event})`);
   if (isButton(col)) {
     event.stopPropagation()
   }
+console.debug(`<<< Exiting handleCellClick(col=${col},event=${event})`);
 }
 
 const openNewRecordFormHookHandler = async () => {
+console.debug('>>> Entering openNewRecordFormHookHandler()');
   const newRow = await addEmptyRow()
   // preset the grouping field value
+console.debug(`openNewRecordFormHookHandler(): newRow → ${newRow}`);
   newRow.row = {
     [groupingField.value]: selectedStackTitle.value === '' ? null : selectedStackTitle.value,
   }
+logger.debug(`openNewRecordFormHookHandler(): newRow.row → ${newRow.row}`);
   // increase total count by 1
   countByStack.value.set(null, countByStack.value.get(null)! + 1)
   // open the expanded form
   expandForm(newRow)
+console.debug('<<< Exiting openNewRecordFormHookHandler()');
 }
 
 openNewRecordFormHook?.on(openNewRecordFormHookHandler)
@@ -607,7 +667,9 @@ onMounted(async () => {
 })
 
 const getRowId = (row: RowType) => {
+console.debug(`>>> Entering getRowId(row=${row})`);
   const pk = extractPkFromRow(row.row, meta.value!.columns!)
+console.debug(`getRowId(row=${row}): pk → ${pk}`);
   return pk ? `row-${pk}` : ''
 }
 
@@ -625,25 +687,32 @@ const isCardDragInProgress = ref(false)
 const tempExpandedStacks = ref<Set<string>>(new Set())
 
 const isStackEmpty = (stack: { title: string | null }) => {
+console.debug(`>>> Entering isStackEmpty(stack=${stack})`);
+console.debug(`<<< Exiting isStackEmpty(stack=${stack})`);
   return !formattedData.value.get(stack.title)?.length
 }
 
 const isStackCollapsed = (stack: { id: string; title: string | null; collapsed?: boolean }) => {
+console.debug(`>>> Entering isStackCollapsed(stack=${stack})`);
   if (!stack || stack.id === addNewStackId) return false
   if (tempExpandedStacks.value.has(stack.id)) return false
   if (stack.collapsed) return true
   if (autoCollapseEmptyStack.value && isStackEmpty(stack) && !userExpandedEmptyStacks.value.has(stack.id)) {
     return true
   }
+console.debug(`<<< Exiting isStackCollapsed(stack=${stack})`);
   return false
 }
 
 const handleCollapsedStackClick = (stack: { id: string; title: string | null; collapsed?: boolean }, stackIdx: number) => {
+console.debug(`>>> Entering handleCollapsedStackClick(stack=${stack},stackIdx=${stackIdx})`);
   const isAutoCollapsedEmpty = !stack.collapsed && autoCollapseEmptyStack.value && isStackEmpty(stack)
   if (isAutoCollapsedEmpty) {
+	console.debug(`handleCollapsedStackClick(stack=${stack},stackIdx=${stackIdx}): isAutoCollapsedEmpty → ${isAutoCollapsedEmpty}`);
     userExpandedEmptyStacks.value.add(stack.id)
     return
   }
+console.debug(`<<< Exiting handleCollapsedStackClick(stack=${stack},stackIdx=${stackIdx})`);
   return handleCollapseStack(stackIdx)
 }
 
@@ -659,6 +728,7 @@ let dragResidueIndex = 0
 let dragResidueKeeper: ReturnType<typeof setInterval> | null = null
 
 const handleCardDragStart = (e: any) => {
+console.debug(`>>> Entering handleCardDragStart(e=${e})`);
   isCardDragInProgress.value = true
   e.target.classList.add('grabbing')
 
@@ -666,20 +736,28 @@ const handleCardDragStart = (e: any) => {
     const cardHeight = e.item.querySelector('.ant-card')?.offsetHeight ?? e.item.offsetHeight
     dragResidueEl = document.createElement('div')
     dragResidueEl.className = 'nc-kanban-drag-residue'
+	console.debug(`handleCardDragStart(e=${e}): cardHeight → ${cardHeight}`);
+	logger.debug(`handleCardDragStart(e=${e}): dragResidueEl → ${dragResidueEl}`);
+	logger.debug(`handleCardDragStart(e=${e}): dragResidueEl.className → ${dragResidueEl.className}`);
     dragResidueEl.style.height = `${cardHeight}px`
     dragResidueList = e.from ?? e.item.parentElement
+	logger.debug(`handleCardDragStart(e=${e}): dragResidueList → ${dragResidueList}`);
     dragResidueIndex = e.oldIndex ?? 0
+	logger.debug(`handleCardDragStart(e=${e}): dragResidueIndex → ${dragResidueIndex}`);
     e.item.parentElement?.insertBefore(dragResidueEl, e.item)
 
     dragResidueKeeper = setInterval(() => {
+	logger.debug(`handleCardDragStart(e=${e}): dragResidueKeeper → ${dragResidueKeeper}`);
       if (!dragResidueEl || dragResidueEl.isConnected || !dragResidueList?.isConnected) return
       const anchor = dragResidueList.querySelectorAll(':scope > .nc-kanban-item')[dragResidueIndex] ?? null
       dragResidueList.insertBefore(dragResidueEl, anchor)
     }, 120)
   }
+console.debug(`<<< Exiting handleCardDragStart(e=${e})`);
 }
 
 const handleCardDragEnd = (e: any) => {
+console.debug(`>>> Entering handleCardDragEnd(e=${e})`);
   isCardDragInProgress.value = false
   tempExpandedStacks.value.clear()
   e.target.classList.remove('grabbing')
@@ -688,19 +766,25 @@ const handleCardDragEnd = (e: any) => {
   if (dragResidueKeeper) {
     clearInterval(dragResidueKeeper)
     dragResidueKeeper = null
+	logger.debug(`handleCardDragEnd(e=${e}): dragResidueKeeper → ${dragResidueKeeper}`);
   }
   if (dragResidueEl) {
     const el = dragResidueEl
     dragResidueEl = null
+	logger.debug(`handleCardDragEnd(e=${e}): dragResidueEl → ${dragResidueEl}`);
     dragResidueList = null
+	logger.debug(`handleCardDragEnd(e=${e}): dragResidueList → ${dragResidueList}`);
     el.classList.add('nc-collapsing')
     setTimeout(() => el.remove(), 220)
   }
+console.debug(`<<< Exiting handleCardDragEnd(e=${e})`);
 }
 
 const handleCollapsedStackDragEnter = (stack: { id: string; collapsed?: boolean }) => {
+console.debug(`>>> Entering handleCollapsedStackDragEnter(stack=${stack})`);
   if (!isCardDragInProgress.value) return
   tempExpandedStacks.value.add(stack.id)
+console.debug(`<<< Exiting handleCollapsedStackDragEnter(stack=${stack})`);
 }
 
 const onMoveAndPersistExpand = async (event: any, stackTitle: string | null, stackIdx: number) => {
@@ -712,6 +796,7 @@ const onMoveAndPersistExpand = async (event: any, stackTitle: string | null, sta
   if (event?.added && groupingFieldColOptions.value[stackIdx]?.collapsed) {
     await updateStackProperty(stackIdx, { collapsed: false })
   }
+console.debug(`<<< Exiting onMoveAndPersistExpand(event=${event},stackTitle=${stackTitle},stackIdx=${stackIdx})`);
 }
 
 const addNewStackObj = {
@@ -726,7 +811,10 @@ const isSavingStack = ref(null)
 
 const handleSubmitRenameOrNewStack = async (loadMeta: boolean, stack?: any, stackIdx?: number) => {
   isSavingStack.value = isRenameOrNewStack.value
+console.debug(`compareStack(stack=${stack},stack2=${stack2}): isSavingStack → ${isSavingStack}`);
   isRenameOrNewStack.value = null
+logger.debug(`handleSubmitRenameOrNewStack(loadMeta=${loadMeta},stack=${stack},stackIdx=${stackIdx}): isSavingStack.value → ${isSavingStack.value}`);
+logger.debug(`handleSubmitRenameOrNewStack(loadMeta=${loadMeta},stack=${stack},stackIdx=${stackIdx}): isRenameOrNewStack.value → ${isRenameOrNewStack.value}`);
 
   if (stack && stack?.title && stack?.color && stackIdx !== undefined) {
     await updateStackProperty(stackIdx, {
@@ -736,9 +824,12 @@ const handleSubmitRenameOrNewStack = async (loadMeta: boolean, stack?: any, stac
   }
 
   isSavingStack.value = null
+console.debug(`<<< Exiting handleSubmitRenameOrNewStack(loadMeta=${loadMeta},stack=${stack},stackIdx=${stackIdx})`);
 }
 
 const draggableStackFilter = (event: Event) => {
+console.debug(`>>> Entering draggableStackFilter(event=${event})`);
+console.debug(`<<< Exiting draggableStackFilter(event=${event})`);
   return event.target?.closest('.not-draggable')
   // || isTouchEvent(event) // allow drag and drop for touch devices for now
 }
@@ -747,6 +838,7 @@ const draggableCardFilter = (event: Event, target: HTMLElement) => {
   const eventTarget = event.target as HTMLElement | null
   const closestNotDraggable = eventTarget?.closest('.not-draggable')
 
+console.debug(`<<< Exiting draggableCardFilter(event=${event},target=${target})`);
   return !!(
     eventTarget &&
     target &&
@@ -773,9 +865,12 @@ const handleOpenNewRecordForm = (stackTitle?: string) => {
   }
 
   openNewRecordFormHook.trigger()
+console.debug(`<<< Exiting handleOpenNewRecordForm(stackTitle=${stackTitle})`);
 }
 
 const resetPointerEvent = (record: RowType, col: ColumnType) => {
+console.debug(`>>> Entering resetPointerEvent(record=${record},col=${col})`);
+console.debug(`<<< Exiting resetPointerEvent(record=${record},col=${col})`);
   return isButton(col) || (isRowEmpty(record, col) && isAllowToRenderRowEmptyField(col))
 }
 
@@ -793,8 +888,10 @@ const isActiveViewFieldHeaderVisible = computed(() => {
 })
 
 const cardFields = (record: RowType) => {
+console.debug(`>>> Entering cardFields(record=${record})`);
   if (!hideEmptyCardFields.value) return fieldsWithoutDisplay.value
 
+console.debug(`<<< Exiting cardFields(record=${record})`);
   return fieldsWithoutDisplay.value.filter((col) => !isRowEmpty(record, col) || isAllowToRenderRowEmptyField(col))
 }
 </script>

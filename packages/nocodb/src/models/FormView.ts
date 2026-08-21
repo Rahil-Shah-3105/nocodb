@@ -16,6 +16,7 @@ import { NcError } from '~/helpers/catchError';
 import { isEE } from '~/utils';
 import NocoCache from '~/cache/NocoCache';
 import Noco from '~/Noco';
+const logger = new Logger('CacheMgr');
 import { deserializeJSON, serializeJSON } from '~/utils/serialize';
 import { CacheGetType, CacheScope, MetaTable } from '~/utils/globals';
 import { prepareForDb, prepareForResponse } from '~/utils/modelUtils';
@@ -52,7 +53,9 @@ export default class FormView implements FormViewType {
   meta?: MetaType;
 
   constructor(data: FormView) {
+	logger.debug(`>>> Entering constructor(data=${data})`);
     Object.assign(this, data);
+	logger.debug(`<<< Exiting constructor(data=${data})`);
   }
 
   public static async get(
@@ -60,6 +63,7 @@ export default class FormView implements FormViewType {
     viewId: string,
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering get(context=${context},viewId=${viewId},ncMeta=${ncMeta})`);
     let view =
       viewId &&
       (await NocoCache.get(
@@ -94,8 +98,11 @@ export default class FormView implements FormViewType {
     );
 
     view.banner_image_url = convertedAttachment.banner_image_url || null;
+	logger.debug(`get(context=${context},viewId=${viewId},ncMeta=${ncMeta}): view.banner_image_url → ${view.banner_image_url}`);
     view.logo_url = convertedAttachment.logo_url || null;
+	logger.debug(`get(context=${context},viewId=${viewId},ncMeta=${ncMeta}): view.logo_url → ${view.logo_url}`);
 
+	logger.debug(`<<< Exiting get(context=${context},viewId=${viewId},ncMeta=${ncMeta})`);
     return view && new FormView(view);
   }
 
@@ -104,6 +111,7 @@ export default class FormView implements FormViewType {
     view: Partial<FormView>,
     ncMeta = Noco.ncMeta,
   ) {
+	const _start_insert = Date.now();
     const insertObj = extractProps(view, [
       'fk_view_id',
       'base_id',
@@ -163,6 +171,7 @@ export default class FormView implements FormViewType {
       true,
     );
 
+	logger.debug(`<<< Exiting insert(context=${context},view=${view},ncMeta=${ncMeta})`);
     return this.get(context, view.fk_view_id, ncMeta);
   }
 
@@ -172,6 +181,7 @@ export default class FormView implements FormViewType {
     body: Partial<FormView>,
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering update(context=${context},formId=${formId},body=${body},ncMeta=${ncMeta})`);
     const updateObj = extractProps(body, [
       'heading',
       'subheading',
@@ -228,10 +238,13 @@ export default class FormView implements FormViewType {
       prepareForResponse(updateObj),
     );
 
+	logger.debug(`<<< Exiting update(context=${context},formId=${formId},body=${body},ncMeta=${ncMeta})`);
     return res;
   }
 
   async getColumns(context: NcContext, ncMeta = Noco.ncMeta) {
+	logger.debug(`>>> Entering getColumns(context=${context},ncMeta=${ncMeta})`);
+	logger.debug(`<<< Exiting getColumns(context=${context},ncMeta=${ncMeta})`);
     return (this.columns = await FormViewColumn.list(
       context,
       this.fk_view_id,
@@ -244,13 +257,19 @@ export default class FormView implements FormViewType {
     formViewId: string,
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering getWithInfo(context=${context},formViewId=${formViewId},ncMeta=${ncMeta})`);
+	const _start_getWithInfo = Date.now();
+	logger.info(`getWithInfo(context=${context}, formViewId=${formViewId}, ncMeta=${ncMeta}): API call took ${Date.now() - _start_getWithInfo} ms`);
     const form = await this.get(context, formViewId, ncMeta);
     await form.getColumns(context, ncMeta);
+	logger.debug(`<<< Exiting getWithInfo(context=${context},formViewId=${formViewId},ncMeta=${ncMeta})`);
     return form;
   }
 
   static serializeAttachmentJSON(attachment): string | null {
     if (attachment) {
+	logger.debug(`>>> Entering serializeAttachmentJSON(attachment=${attachment})`);
+	logger.debug(`<<< Exiting serializeAttachmentJSON(attachment=${attachment})`);
       return serializeJSON(
         extractProps(deserializeJSON(attachment), [
           'url',
@@ -269,6 +288,7 @@ export default class FormView implements FormViewType {
     formAttachments: Record<string, any>,
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering convertAttachmentType(formAttachments=${formAttachments},ncMeta=${ncMeta})`);
     try {
       if (formAttachments) {
         const promises = [];
@@ -293,6 +313,8 @@ export default class FormView implements FormViewType {
         await Promise.all(promises);
       }
     } catch {}
+	logger.error(`Exception in convertAttachmentType(formAttachments=${formAttachments},ncMeta=${ncMeta}): (no error binding)`);
+	logger.debug(`<<< Exiting convertAttachmentType(formAttachments=${formAttachments},ncMeta=${ncMeta})`);
     return formAttachments;
   }
 
@@ -301,12 +323,17 @@ export default class FormView implements FormViewType {
     viewId: string,
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering validateFormScheduling(context=${context},viewId=${viewId},ncMeta=${ncMeta})`);
+	const _start_validateFormScheduling = Date.now();
     if (!isEE) return;
 
     const formView = await this.get(context, viewId, ncMeta);
+	logger.debug(`validateFormScheduling(context=${context},viewId=${viewId},ncMeta=${ncMeta}): formView → ${formView}`);
+	logger.info(`validateFormScheduling(context=${context}, viewId=${viewId}, ncMeta=${ncMeta}): API call took ${Date.now() - _start_validateFormScheduling} ms`);
     if (!formView) return;
 
     const now = dayjs.utc();
+	logger.debug(`validateFormScheduling(context=${context},viewId=${viewId},ncMeta=${ncMeta}): now → ${now}`);
 
     if (formView.starts_at) {
       if (dayjs.utc(formView.starts_at).isAfter(now)) {
@@ -318,6 +345,7 @@ export default class FormView implements FormViewType {
 
     if (formView.expires_at) {
       if (dayjs.utc(formView.expires_at).isBefore(now)) {
+		logger.debug(`<<< Exiting validateFormScheduling(context=${context},viewId=${viewId},ncMeta=${ncMeta})`);
         NcError.get(context).badRequest(
           'This form is no longer accepting responses',
         );

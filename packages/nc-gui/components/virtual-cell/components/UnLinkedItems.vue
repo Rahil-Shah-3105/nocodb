@@ -126,9 +126,11 @@ const isSingleTargetLink = computed(() => {
  * "staged.map is not a function" on one-to-one fields, crashing the picker.
  */
 function stagedRows(): Record<string, any>[] {
+console.debug('>>> Entering stagedRows()');
   const colTitle = injectedColumn?.value?.title
   const raw = colTitle ? rowState.value?.[colTitle] : undefined
 
+console.debug('<<< Exiting stagedRows()');
   return Array.isArray(raw) ? raw : raw ? [raw] : []
 }
 
@@ -171,6 +173,7 @@ const linkRow = async (row: Record<string, any>, id: number) => {
   } else {
     await link(row, {}, id)
   }
+console.debug(`<<< Exiting linkRow(row=${row},id=${id})`);
 }
 
 const unlinkRow = async (row: Record<string, any>, id: number) => {
@@ -188,6 +191,7 @@ const unlinkRow = async (row: Record<string, any>, id: number) => {
   } else {
     await unlink(row, {}, id)
   }
+console.debug(`<<< Exiting unlinkRow(row=${row},id=${id})`);
 }
 
 // Records the user removed (deferred unlink, not yet saved). They're still linked server-side
@@ -201,6 +205,7 @@ const showPendingUnlinks = computed(
 // which drops it from pendingUnlinkRows and restores it in the child list.
 const relinkRow = async (row: Record<string, any>) => {
   await link(row, {}, -1)
+console.debug(`<<< Exiting relinkRow(row=${row})`);
 }
 
 /** reload list on modal open */
@@ -280,6 +285,7 @@ watch(filterQueryRef, () => {
 })
 
 const onClick = (refRow: any, id: string) => {
+console.debug(`>>> Entering onClick(refRow=${refRow},id=${id})`);
   if (isSharedBase.value) return
   // New rows route by the staged buffer — the per-index flags don't survive
   // list reloads/reopens, and the click must match the rendered − marker.
@@ -291,9 +297,11 @@ const onClick = (refRow: any, id: string) => {
   } else {
     linkRow(refRow, Number.parseInt(id))
   }
+console.debug(`<<< Exiting onClick(refRow=${refRow},id=${id})`);
 }
 
 const addNewRecord = () => {
+console.debug('>>> Entering addNewRecord()');
   if (showRecordPlanLimitExceededModal()) return
   // Don't allow creating new record if linked table is not accessible
   if (!isLinkedTableAccessible.value) return
@@ -306,6 +314,7 @@ const addNewRecord = () => {
 }
 
 const onCreatedRecord = (record: any) => {
+console.debug(`>>> Entering onCreatedRecord(record=${record})`);
   // Blueprint mode: store the record data as a blueprint in ltarState (no real record created)
   if (isBlueprintMode.value) {
     const blueprint = { ...record, _isBlueprint: true }
@@ -365,11 +374,14 @@ const onCreatedRecord = (record: any) => {
 
   vModel.value = false
   isNewRecord.value = false
+console.debug(`<<< Exiting onCreatedRecord(record=${record})`);
 }
 
 const onDeletedRecord = async () => {
+console.debug('>>> Entering onDeletedRecord()');
   await loadChildrenList()
   loadChildrenExcludedList(rowState.value, true)
+console.debug('<<< Exiting onDeletedRecord()');
 }
 
 const ROW_VIRTUAL_MARGIN = 5
@@ -377,6 +389,7 @@ const ROW_VIRTUAL_MARGIN = 5
 const rowSlice = reactive({ start: 0, end: 0 })
 
 const calculateSlices = () => {
+console.debug('>>> Entering calculateSlices()');
   const container = scrollContainerRef.value
   if (!container || excludedTotalRows.value === 0) return
 
@@ -385,8 +398,12 @@ const calculateSlices = () => {
   const visibleCount = Math.ceil(container.clientHeight / ROW_HEIGHT)
   const endIndex = Math.min(startIndex + visibleCount, excludedTotalRows.value)
 
+console.debug(`calculateSlices(): startIndex → ${startIndex}`);
+console.debug(`calculateSlices(): visibleCount → ${visibleCount}`);
+console.debug(`calculateSlices(): endIndex → ${endIndex}`);
   rowSlice.start = Math.max(0, startIndex - ROW_VIRTUAL_MARGIN)
   rowSlice.end = Math.min(excludedTotalRows.value, endIndex + ROW_VIRTUAL_MARGIN)
+console.debug('<<< Exiting calculateSlices()');
 }
 
 // Recalculate slices when totalRows changes (e.g., after first chunk load)
@@ -395,11 +412,14 @@ watch(excludedTotalRows, () => {
 })
 
 const updateVisibleChunks = () => {
+console.debug('>>> Entering updateVisibleChunks()');
   if (excludedTotalRows.value === 0 && excludedCachedRows.value.size === 0) return
 
   const firstChunk = Math.floor(rowSlice.start / CHUNK_SIZE)
   const lastChunk = Math.floor(Math.max(0, rowSlice.end - 1) / CHUNK_SIZE)
 
+console.debug(`updateVisibleChunks(): firstChunk → ${firstChunk}`);
+console.debug(`updateVisibleChunks(): lastChunk → ${lastChunk}`);
   for (let c = firstChunk; c <= lastChunk; c++) {
     fetchExcludedChunk(c)
   }
@@ -408,6 +428,8 @@ const updateVisibleChunks = () => {
   const bufferStart = Math.max(0, rowSlice.start - 20)
   const bufferEnd = Math.min(excludedTotalRows.value, rowSlice.end + 20)
   clearExcludedCache(bufferStart, bufferEnd)
+console.debug(`updateVisibleChunks(): bufferStart → ${bufferStart}`);
+console.debug(`updateVisibleChunks(): bufferEnd → ${bufferEnd}`);
 }
 
 // Debounce chunk fetching — short delay for normal scroll responsiveness,
@@ -415,8 +437,10 @@ const updateVisibleChunks = () => {
 const debouncedUpdateVisibleChunks = useDebounceFn(updateVisibleChunks, 50, { maxWait: 100 })
 
 const onListScroll = () => {
+console.debug('>>> Entering onListScroll()');
   calculateSlices()
   debouncedUpdateVisibleChunks()
+console.debug('<<< Exiting onListScroll()');
 }
 
 const visibleRows = computed(() => {
@@ -462,10 +486,13 @@ onUnmounted(() => {
 })
 
 const onFilterChange = () => {
+console.debug('>>> Entering onFilterChange()');
   childrenExcludedListPagination.page = 1
   resetChildrenExcludedOffsetCount()
   resetExcludedCache()
   // Fetch first chunk with new query (watcher handles API call via debounce)
+logger.debug(`onFilterChange(): childrenExcludedListPagination.page → ${childrenExcludedListPagination.page}`);
+console.debug('<<< Exiting onFilterChange()');
 }
 
 const isSearchInputFocused = ref(false)

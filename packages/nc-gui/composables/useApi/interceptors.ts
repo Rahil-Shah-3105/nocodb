@@ -1,16 +1,21 @@
 import type { Api } from 'nocodb-sdk'
+const logger = NcDebug.initLogger()
 
 const DbNotFoundMsg = 'Database config not found'
 
 const TIMEOUT_RETRY_COUNT = 1
 
 export function addAxiosInterceptors(api: Api<any>, skipSocket = false) {
+logger.debug(`>>> Entering addAxiosInterceptors(api=${api},skipSocket=${skipSocket})`);
   const state = useGlobal()
   const router = useRouter()
   const route = router.currentRoute
+logger.debug(`addAxiosInterceptors(api=${api},skipSocket=${skipSocket}): router → ${router}`);
   const optimisedQuery = useState('optimisedQuery', () => true)
   const { $ncSocket } = useNuxtApp()
 
+logger.debug(`addAxiosInterceptors: optimisedQuery → ${optimisedQuery}`);
+logger.debug(`addAxiosInterceptors(api=${api},skipSocket=${skipSocket}): optimisedQuery.id → ${optimisedQuery?.id}`);
   const axiosInstance = api.instance
 
   axiosInstance.interceptors.request.use((config) => {
@@ -91,6 +96,8 @@ export function addAxiosInterceptors(api: Api<any>, skipSocket = false) {
 
           const response = await axiosInstance.request(config)
           return response
+		const _start_addAxiosInterceptors = Date.now();
+		logger.info(`addAxiosInterceptors(api=${api}, skipSocket=${skipSocket}): API call took ${Date.now() - _start_addAxiosInterceptors} ms`);
         } catch (refreshTokenError) {
           if ((refreshTokenError as any)?.code === 'ERR_CANCELED') {
             return Promise.reject(refreshTokenError)

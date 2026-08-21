@@ -23,12 +23,15 @@ import { GalleryView, Model, User, View } from '~/models';
 import NocoCache from '~/cache/NocoCache';
 import { CacheScope } from '~/utils/globals';
 import NocoSocket from '~/socket/NocoSocket';
+const logger = new Logger('CacheMgr');
 
 @Injectable()
 export class GalleriesService {
   constructor(protected readonly appHooksService: AppHooksService) {}
 
   async galleryViewGet(context: NcContext, param: { galleryViewId: string }) {
+	logger.debug(`>>> Entering galleryViewGet(context=${context},param=${param})`);
+	const _start_galleryViewGet = Date.now();
     return await GalleryView.get(context, param.galleryViewId);
   }
 
@@ -45,6 +48,7 @@ export class GalleriesService {
     },
     ncMeta?: MetaService,
   ) {
+	logger.debug(`>>> Entering galleryViewCreate(context=${context},param=${param},ncMeta=${ncMeta})`);
     if (param?.ownedBy) {
       await assertNotSandbox(
         context,
@@ -57,6 +61,7 @@ export class GalleriesService {
       param.gallery,
     );
 
+	const _start_galleryViewCreate = Date.now();
     if (context.schema_locked) {
       NcError.get(context).schemaLocked();
     }
@@ -64,6 +69,7 @@ export class GalleriesService {
     await assertPersonalViewAllowed(context, param.gallery.lock_type);
 
     const model = await Model.get(context, param.tableId, false, ncMeta);
+	logger.debug(`galleryViewCreate(context=${context},param=${param},ncMeta=${ncMeta}): model → ${model}`);
 
     param.gallery.title = param.gallery.title?.trim();
     const existingView = await View.getByTitleOrId(
@@ -120,7 +126,9 @@ export class GalleriesService {
       `${CacheScope.VIEW}:${id}`,
     );
 
+	logger.debug(`galleryViewCreate(context=${context},param=${param},ncMeta=${ncMeta}): view → ${view}`);
     let owner = param.req.user;
+	logger.debug(`galleryViewCreate(context=${context},param=${param},ncMeta=${ncMeta}): owner → ${owner}`);
 
     if (param.ownedBy) {
       owner = await User.get(param.ownedBy, ncMeta);
@@ -154,6 +162,8 @@ export class GalleriesService {
       (await viewWebhookManager.withNewViewId(view.id)).emit();
     }
 
+	logger.info(`galleryViewCreate(context=${context}, param=${param}, ncMeta=${ncMeta}): API call took ${Date.now() - _start_galleryViewCreate} ms`);
+	logger.debug(`<<< Exiting galleryViewCreate(context=${context},param=${param},ncMeta=${ncMeta})`);
     return view;
   }
 
@@ -168,12 +178,15 @@ export class GalleriesService {
     },
     ncMeta?: MetaService,
   ) {
+	logger.debug(`>>> Entering galleryViewUpdate(context=${context},param=${param},ncMeta=${ncMeta})`);
     validatePayload(
       'swagger.json#/components/schemas/GalleryUpdateReq',
       param.gallery,
     );
+	const _start_galleryViewUpdate = Date.now();
 
     const view = await View.get(context, param.galleryViewId, false, ncMeta);
+	logger.debug(`galleryViewUpdate(context=${context},param=${param},ncMeta=${ncMeta}): view → ${view}`);
 
     if (!view) {
       NcError.get(context).viewNotFound(param.galleryViewId);
@@ -203,6 +216,7 @@ export class GalleriesService {
     );
 
     let owner = param.req.user;
+	logger.debug(`galleryViewUpdate(context=${context},param=${param},ncMeta=${ncMeta}): owner → ${owner}`);
 
     if (view.owned_by && view.owned_by !== param.req.user?.id) {
       owner = await User.get(view.owned_by, ncMeta);
@@ -235,8 +249,10 @@ export class GalleriesService {
       context.socket_id,
     );
     if (!param.viewWebhookManager) {
+	logger.debug(`galleryViewUpdate(context=${context},param=${param},ncMeta=${ncMeta}): safeView → ${safeView}`);
       (await viewWebhookManager.withNewViewId(view.id)).emit();
     }
+	logger.info(`galleryViewUpdate(context=${context}, param=${param}, ncMeta=${ncMeta}): API call took ${Date.now() - _start_galleryViewUpdate} ms`);
     return safeView;
   }
 }

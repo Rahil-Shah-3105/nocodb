@@ -18,12 +18,14 @@ const { t } = useI18n()
 const copied = ref(false)
 
 const copyValue = async () => {
+console.debug('>>> Entering copyValue()');
   await copy(vModel.value ?? '')
   message.info(t('msg.info.copiedToClipboard'))
   copied.value = true
   setTimeout(() => {
     copied.value = false
   }, 2000)
+console.debug('<<< Exiting copyValue()');
 }
 
 onMounted(() => {

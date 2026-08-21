@@ -1,7 +1,9 @@
 import type { Knex } from 'knex';
+const logger = new Logger('CacheMgr');
 import { MetaTable } from '~/utils/globals';
 
 const up = async (knex: Knex) => {
+logger.debug(`>>> Entering up(knex=${knex})`);
   // Create nc_rls_policies table
   await knex.schema.createTable(MetaTable.RLS_POLICIES, (table) => {
     table.string('id', 20).notNullable();
@@ -59,9 +61,11 @@ const up = async (knex: Knex) => {
     table.string('fk_rls_policy_id', 20);
     table.index(['fk_rls_policy_id'], 'nc_filter_exp_rls_policy_idx');
   });
+logger.debug(`<<< Exiting up(knex=${knex})`);
 };
 
 const down = async (knex: Knex) => {
+logger.debug(`>>> Entering down(knex=${knex})`);
   // Remove fk_rls_policy_id from filter table
   await knex.schema.alterTable(MetaTable.FILTER_EXP, (table) => {
     table.dropIndex(['fk_rls_policy_id'], 'nc_filter_exp_rls_policy_idx');
@@ -71,6 +75,7 @@ const down = async (knex: Knex) => {
   // Drop tables in reverse order
   await knex.schema.dropTableIfExists(MetaTable.RLS_POLICY_SUBJECTS);
   await knex.schema.dropTableIfExists(MetaTable.RLS_POLICIES);
+logger.debug(`<<< Exiting down(knex=${knex})`);
 };
 
 export { up, down };

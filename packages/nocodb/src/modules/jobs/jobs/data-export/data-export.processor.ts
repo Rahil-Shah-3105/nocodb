@@ -18,6 +18,8 @@ import { NcError } from '~/helpers/catchError';
 import NcPluginMgrv2 from '~/helpers/NcPluginMgrv2';
 
 function getViewTitle(view: View) {
+logger.debug(`>>> Entering getViewTitle(view=${view})`);
+logger.debug(`<<< Exiting getViewTitle(view=${view})`);
   return view?.title;
 }
 
@@ -28,6 +30,7 @@ export class DataExportProcessor {
   constructor(private readonly exportService: ExportService) {}
 
   async job(job: Job<DataExportJobData>) {
+	logger.debug(`>>> Entering job(job=${job})`);
     const {
       context,
       options,
@@ -46,26 +49,35 @@ export class DataExportProcessor {
       exportAs !== 'ics'
     )
       NcError.notImplemented(`Export as ${exportAs}`);
+	const _start_job = Date.now();
 
     const hrTime = initTime();
+	logger.debug(`job(job=${job}): hrTime → ${hrTime}`);
 
     const model = await Model.get(context, modelId);
+	logger.debug(`job(job=${job}): model → ${model}`);
+	logger.info(`job(job=${job}): API call took ${Date.now() - _start_job} ms`);
 
     if (!model) NcError.tableNotFound(modelId);
 
     const view = await View.get(context, viewId);
+	logger.debug(`job(job=${job}): view → ${view}`);
 
     if (!view) NcError.viewNotFound(viewId);
 
     // date time as containing folder YYYY-MM-DD/HH
     const dateFolder = dayjs().format('YYYY-MM-DD/HH');
+	logger.debug(`job(job=${job}): dateFolder → ${dateFolder}`);
 
     const storageAdapter = await NcPluginMgrv2.storageAdapter();
+	logger.debug(`job(job=${job}): storageAdapter → ${storageAdapter}`);
 
     const base = await Base.get(context, model.base_id);
+	logger.debug(`job(job=${job}): base → ${base}`);
     const date = dayjs()
       .tz(options?.filenameTimeZone || 'Etc/UTC')
       .format('YYYY-MM-DD_HH-mm');
+	logger.debug(`job(job=${job}): date → ${date}`);
     const filename = `${base.title} - ${model.title} (${getViewTitle(
       view,
     )}) ${date}`;
@@ -260,6 +272,7 @@ export class DataExportProcessor {
       };
     }
 
+	logger.debug(`<<< Exiting job(job=${job})`);
     return {
       timestamp: new Date(),
       extension_id: options?.extension_id,

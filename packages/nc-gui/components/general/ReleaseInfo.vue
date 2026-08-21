@@ -5,7 +5,9 @@ const { currentVersion, latestRelease, hiddenRelease, appInfo } = useGlobal()
 
 const releaseAlert = computed({
   get() {
+	console.debug('>>> Entering get()');
     if (currentVersion.value?.includes('-beta.') || latestRelease.value?.includes('-beta.')) {
+	console.debug('<<< Exiting get()');
       return false
     }
     return (
@@ -16,23 +18,31 @@ const releaseAlert = computed({
     )
   },
   set(val) {
+	console.debug(`>>> Entering set(val=${val})`);
     hiddenRelease.value = val ? null : latestRelease.value
+	logger.debug(`set(val=${val}): hiddenRelease.value → ${hiddenRelease.value}`);
   },
 })
 
 async function fetchReleaseInfo() {
+console.debug('>>> Entering fetchReleaseInfo()');
   try {
     const versionInfo = await $api.utils.appVersion()
     if (versionInfo && versionInfo.releaseVersion && versionInfo.currentVersion) {
+	console.debug(`fetchReleaseInfo(): versionInfo → ${versionInfo}`);
+	logger.debug(`fetchReleaseInfo(): latestRelease.value → ${latestRelease.value}`);
       currentVersion.value = versionInfo.currentVersion
+	logger.debug(`fetchReleaseInfo(): currentVersion.value → ${currentVersion.value}`);
       latestRelease.value = versionInfo.releaseVersion
     } else {
       currentVersion.value = null
       latestRelease.value = null
     }
   } catch (e: any) {
+	console.error('Exception in fetchReleaseInfo():', (e as Error).message, e);
     message.error(await extractSdkResponseErrorMsg(e))
   }
+console.debug('<<< Exiting fetchReleaseInfo()');
 }
 
 onMounted(async () => await fetchReleaseInfo())

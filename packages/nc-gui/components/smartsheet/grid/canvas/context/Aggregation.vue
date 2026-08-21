@@ -25,6 +25,7 @@ const hasColError = computed(() => !!column.value?.columnObj?.colOptions?.error)
 const aggregations = computed(() => (hasColError.value || isMmTable.value ? [] : getAggregations(column.value.columnObj)))
 
 const onClick = (agg) => {
+console.debug(`>>> Entering onClick(agg=${agg})`);
   updateAggregate(column.value.id, agg)
   column.value = null
 }

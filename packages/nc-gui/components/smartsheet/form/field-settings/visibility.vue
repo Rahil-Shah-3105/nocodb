@@ -39,6 +39,7 @@ const isFirstField = computed(() => {
 })
 
 const filterOption = (column: ColumnType) => {
+console.debug(`>>> Entering filterOption(column=${column})`);
   // hide active field from filter option
   const isNotActiveField = column.id !== activeField.value?.fk_column_id
 
@@ -50,6 +51,7 @@ const filterOption = (column: ColumnType) => {
 
   const isVisible = localColumnsMapByFkColumnId.value[column.id]?.show
 
+console.debug(`<<< Exiting filterOption(column=${column})`);
   return isNotActiveField && orderIsLessThanActiveField && isVisible
 }
 </script>

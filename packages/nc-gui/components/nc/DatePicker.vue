@@ -27,6 +27,7 @@ const props = withDefaults(defineProps<Props>(), {
 const emit = defineEmits(['update:selectedDate', 'update:pageDate', 'update:selectedWeek', 'currentDate'])
 
 const dayjsTz = (value?: string | null | dayjs.Dayjs, format?: string) => {
+console.debug(`>>> Entering dayjsTz(value=${value},format=${format})`);
   if (typeof value === 'object') {
     return value
   }
@@ -37,6 +38,7 @@ const dayjsTz = (value?: string | null | dayjs.Dayjs, format?: string) => {
       return dayjs.tz(value, format, props.timezone)
     }
   } else {
+console.debug(`<<< Exiting dayjsTz(value=${value},format=${format})`);
     return dayjs(value, format)
   }
 }
@@ -59,6 +61,7 @@ const pickerStack = ref<Props['type'][]>([])
 const tempPickerType = computed(() => pickerType.value || type.value)
 
 const handleUpdatePickerType = (value?: Props['type']) => {
+console.debug(`>>> Entering handleUpdatePickerType(value=${value})`);
   if (value) {
     pickerType.value = value
     pickerStack.value.push(value)
@@ -67,10 +70,12 @@ const handleUpdatePickerType = (value?: Props['type']) => {
       pickerStack.value.pop()
       const lastPicker = pickerStack.value.pop()
       pickerType.value = lastPicker
+	console.debug(`handleUpdatePickerType(value=${value}): lastPicker → ${lastPicker}`);
     } else {
       pickerStack.value = []
       pickerType.value = type.value
     }
+	console.debug(`<<< Exiting handleUpdatePickerType(value=${value})`);
   }
 }
 

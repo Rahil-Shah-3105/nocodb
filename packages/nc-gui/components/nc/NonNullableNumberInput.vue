@@ -15,20 +15,25 @@ const inputRef = ref<{ input: HTMLInputElement }>()
 const lastSaved = ref()
 
 function onBlur() {
+console.debug('>>> Entering onBlur()');
   // triggered by events like focus-out / pressing enter
   // for non-firefox browsers only
   submitValue()
+console.debug('<<< Exiting onBlur()');
 }
 
 function onKeydownEnter() {
+console.debug('>>> Entering onKeydownEnter()');
   // onBlur is never executed for firefox & safari
   // we use keydown.enter to trigger submitValue
   if (/(Firefox|Safari)/.test(navigator.userAgent)) {
     submitValue()
   }
+console.debug('<<< Exiting onKeydownEnter()');
 }
 
 function submitValue() {
+console.debug('>>> Entering submitValue()');
   if (vModel.value === '') {
     vModel.value = resetTo ?? min
   } else {
@@ -46,13 +51,16 @@ function submitValue() {
     // You can emit a 'save' event here if needed
     // emit('save')
   }
+console.debug('<<< Exiting submitValue()');
 }
 
 function selectText() {
+console.debug('>>> Entering selectText()');
   if (!inputRef.value) return
   const input = inputRef.value.input
   if (!input) return
   input.select()
+console.debug('<<< Exiting selectText()');
 }
 
 onMounted(() => {

@@ -1,3 +1,4 @@
+const logger = NcDebug.initLogger()
 // Height + layout math for calendar week-view record cards.
 //
 // Week-view cards show multiple fields stacked over several lines instead of a
@@ -28,7 +29,9 @@ export const CALENDAR_CARD_ROW_GAP = 8
  * count=1 → 30px, 2 → 52px, 3 → 74px, 5 (cap) → 118px.
  */
 export function cardHeightForFieldCount(count: number): number {
+logger.debug(`>>> Entering cardHeightForFieldCount(count=${count})`);
   const fields = Math.max(1, Math.min(Math.floor(count) || 1, CALENDAR_CARD_MAX_FIELDS))
+logger.debug(`cardHeightForFieldCount(count=${count}): fields → ${fields}`);
   return CALENDAR_CARD_BASE_HEIGHT + (fields - 1) * CALENDAR_CARD_FIELD_HEIGHT
 }
 
@@ -57,10 +60,12 @@ export interface CalendarLayoutItem {
 export function computeColumnPackedLayout(items: CalendarLayoutItem[], gap: number = CALENDAR_CARD_ROW_GAP): number[] {
   const order = items.map((item, index) => ({ ...item, index })).sort((a, b) => a.rowIndex - b.rowIndex)
 
+logger.debug(`computeColumnPackedLayout(items=${items},gap=${gap}): order → ${order}`);
   const columnBottom: Record<number, number> = {}
   const tops: number[] = new Array(items.length)
 
   for (const item of order) {
+	logger.debug(`>>> Entering computeColumnPackedLayout(items=${items},gap=${gap})`);
     let top = gap
     for (let c = item.startCol; c < item.startCol + item.spanCols; c++) {
       top = Math.max(top, columnBottom[c] ?? gap)
@@ -69,6 +74,7 @@ export function computeColumnPackedLayout(items: CalendarLayoutItem[], gap: numb
     const bottom = top + item.height + gap
     for (let c = item.startCol; c < item.startCol + item.spanCols; c++) {
       columnBottom[c] = bottom
+	logger.debug(`<<< Exiting computeColumnPackedLayout(items=${items},gap=${gap})`);
     }
   }
 

@@ -1,8 +1,10 @@
+const logger = new Logger('CacheMgr');
 // import cache from '../../v1-legacy/plugins/cache';
 // import googleAuth from '../../v1-legacy/plugins/googleAuth';
 // import ses from '../../v1-legacy/plugins/ses';
 
 const up = async (knex) => {
+logger.debug(`>>> Entering up(knex=${knex})`);
   await knex.schema.createTable('nc_projects', (table) => {
     table.string('id', 128).primary();
     table.string('title');
@@ -410,9 +412,11 @@ const up = async (knex) => {
     table.boolean('enabled').defaultTo(true);
     table.timestamps();
   });
+logger.debug(`<<< Exiting up(knex=${knex})`);
 };
 
 const down = async (knex) => {
+logger.debug(`>>> Entering down(knex=${knex})`);
   await knex.schema.dropTable('nc_plugins');
   await knex.schema.dropTable('nc_disabled_models_for_role');
   await knex.schema.dropTable('nc_shared_views');
@@ -432,6 +436,7 @@ const down = async (knex) => {
   await knex.schema.dropTable('nc_audit');
   await knex.schema.dropTable('nc_migrations');
   await knex.schema.dropTable('nc_api_tokens');
+logger.debug(`<<< Exiting down(knex=${knex})`);
 };
 
 export { up, down };

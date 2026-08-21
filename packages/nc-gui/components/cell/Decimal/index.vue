@@ -88,6 +88,7 @@ const isForm = inject(IsFormInj)!
 
 // Handle the arrow keys as its default behavior is to increment/decrement the value
 const onKeyDown = (e: any) => {
+console.debug(`>>> Entering onKeyDown(e=${e})`);
   if (e.key === 'ArrowDown') {
     e.preventDefault()
     // Move the cursor to the end of the input
@@ -101,14 +102,18 @@ const onKeyDown = (e: any) => {
     e.target?.setSelectionRange(0, 0)
     e.target.type = 'number'
   }
+console.debug(`<<< Exiting onKeyDown(e=${e})`);
 }
 
 const onPaste = (e: ClipboardEvent) => {
+console.debug(`>>> Entering onPaste(e=${e})`);
   const value = e.clipboardData?.getData('text/plain')
   if (!value) return
+console.debug(`onPaste(e=${e}): value → ${value}`);
 
   const storedData = getCurrentCopiedCellClipboardData(value)
   if (storedData) {
+	console.debug(`onPaste(e=${e}): storedData → ${storedData}`);
     const clipboardItem = storedData.dbCellValueArr?.[0]?.[0]
     if (clipboardItem !== undefined && clipboardItem !== null && !isNaN(Number(clipboardItem))) {
       e.preventDefault()
@@ -116,6 +121,7 @@ const onPaste = (e: ClipboardEvent) => {
       vModel.value = Number(clipboardItem)
     }
   }
+console.debug(`<<< Exiting onPaste(e=${e})`);
   // Fall through to browser native paste for external clipboard
 }
 

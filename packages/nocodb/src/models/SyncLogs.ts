@@ -1,5 +1,6 @@
 import type { NcContext } from '~/interface/config';
 import Noco from '~/Noco';
+const logger = new Logger('CacheMgr');
 import { extractProps } from '~/helpers/extractProps';
 import { MetaTable } from '~/utils/globals';
 
@@ -13,10 +14,13 @@ export default class SyncLogs {
   status_details?: string;
 
   constructor(syncLog: Partial<SyncLogs>) {
+	logger.debug(`>>> Entering constructor(syncLog=${syncLog})`);
     Object.assign(this, syncLog);
+	logger.debug(`<<< Exiting constructor(syncLog=${syncLog})`);
   }
 
   static async list(context: NcContext, baseId: string, ncMeta = Noco.ncMeta) {
+	logger.debug(`>>> Entering list(context=${context},baseId=${baseId},ncMeta=${ncMeta})`);
     const syncLogs = await ncMeta.metaList2(
       context.workspace_id,
       context.base_id,
@@ -30,6 +34,7 @@ export default class SyncLogs {
         },
       },
     );
+	logger.debug(`<<< Exiting list(context=${context},baseId=${baseId},ncMeta=${ncMeta})`);
     return syncLogs?.map((h) => new SyncLogs(h));
   }
 
@@ -38,6 +43,7 @@ export default class SyncLogs {
     syncLog: Partial<SyncLogs>,
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering insert(context=${context},syncLog=${syncLog},ncMeta=${ncMeta})`);
     const insertObj = extractProps(syncLog, [
       'base_id',
       'fk_sync_source_id',
@@ -52,6 +58,7 @@ export default class SyncLogs {
       MetaTable.SYNC_LOGS,
       insertObj,
     );
+	logger.debug(`<<< Exiting insert(context=${context},syncLog=${syncLog},ncMeta=${ncMeta})`);
     return new SyncLogs({ ...insertObj, id });
   }
 
@@ -60,6 +67,7 @@ export default class SyncLogs {
     baseId: string,
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering deleteByBaseId(context=${context},baseId=${baseId},ncMeta=${ncMeta})`);
     await ncMeta.metaDelete(
       context.workspace_id,
       context.base_id,

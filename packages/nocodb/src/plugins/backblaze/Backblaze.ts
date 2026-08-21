@@ -3,6 +3,7 @@ import { S3 as S3Client } from '@aws-sdk/client-s3';
 import type { PutObjectCommandInput, S3ClientConfig } from '@aws-sdk/client-s3';
 import type { IStorageAdapterV2 } from '~/types/nc-plugin';
 import GenericS3 from '~/plugins/GenericS3/GenericS3';
+const logger = new Logger('CacheMgr');
 import { S3_PATCH_KEYS } from '~/constants';
 import { NcError } from '~/helpers/catchError';
 
@@ -21,9 +22,13 @@ export default class Backblaze extends GenericS3 implements IStorageAdapterV2 {
 
   constructor(input: unknown) {
     super(input as BackblazeObjectStorageInput);
+	logger.debug(`>>> Entering constructor(input=${input})`);
+	logger.debug(`<<< Exiting constructor(input=${input})`);
   }
 
   protected get defaultParams() {
+	logger.debug('>>> Entering defaultParams()');
+	logger.debug('<<< Exiting defaultParams()');
     return {
       Bucket: this.input.bucket,
       ACL: this.input?.acl || 'public-read',
@@ -31,6 +36,7 @@ export default class Backblaze extends GenericS3 implements IStorageAdapterV2 {
   }
 
   public async init(): Promise<any> {
+	logger.debug('>>> Entering init()');
     const s3Options: S3ClientConfig = {
       region: this.patchRegion(this.input.region),
       credentials: {
@@ -51,9 +57,12 @@ export default class Backblaze extends GenericS3 implements IStorageAdapterV2 {
     if (
       S3_PATCH_KEYS.some((k) => key.startsWith(`${this.input.bucket}/nc/${k}`))
     ) {
+	logger.debug(`>>> Entering patchKey(key=${key})`);
       key = key.replace(`${this.input.bucket}/`, '');
     }
 
+	logger.warn(`patchKey(key=${key}): key → ${key}`);
+	logger.debug(`<<< Exiting patchKey(key=${key})`);
     return key;
   }
 
@@ -65,8 +74,11 @@ export default class Backblaze extends GenericS3 implements IStorageAdapterV2 {
       });
 
       const data = await upload.done();
+	logger.debug(`upload(uploadParams=${uploadParams}): data → ${data}`);
 
       if (data) {
+		logger.debug(`>>> Entering upload(uploadParams=${uploadParams})`);
+		logger.debug(`<<< Exiting upload(uploadParams=${uploadParams})`);
         return `https://${this.input.bucket}.s3.${this.input.region}.backblazeb2.com/${uploadParams.Key}`;
       }
     } catch (error) {
@@ -79,8 +91,11 @@ export default class Backblaze extends GenericS3 implements IStorageAdapterV2 {
     // in v0.0.2, `region` would be `us-west-001`
     // as backblaze states Region is the 2nd part of your S3 Endpoint in documentation
     if (region.startsWith('s3.')) {
+	logger.debug(`>>> Entering patchRegion(region=${region})`);
       region = region.slice(3);
+	logger.debug(`<<< Exiting patchRegion(region=${region})`);
     }
+	logger.debug(`patchRegion(region=${region}): region → ${region}`);
     return region;
   }
 }

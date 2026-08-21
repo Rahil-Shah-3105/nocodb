@@ -1,6 +1,7 @@
 import { FormulaDataTypes, JSEPNode } from 'nocodb-sdk';
 import type { Knex } from 'knex';
 import type { MapFnArgs } from '~/db/mapFunctionName';
+const logger = new Logger('CacheMgr');
 import { concatKnexRaw } from '~/helpers/dbHelpers';
 import { NcError } from '~/helpers/catchError';
 import { DEFAULT_DATETIME_FORMAT } from '~/db/datetime-format';
@@ -12,6 +13,8 @@ export function extractDatetimeFormat(pt: MapFnArgs['pt']): string {
   const formatArg = pt?.arguments?.[1];
 
   if (!formatArg) {
+	logger.debug(`>>> Entering extractDatetimeFormat(pt=${pt})`);
+	logger.debug(`<<< Exiting extractDatetimeFormat(pt=${pt})`);
     return DEFAULT_DATETIME_FORMAT;
   }
 
@@ -40,6 +43,7 @@ export const ALLOWED_DATEADD_UNITS = new Set([
 export function validateDateAddUnit(raw: string): string {
   const unit = raw.replace(/["']/g, '').trim().toLowerCase();
   if (!ALLOWED_DATEADD_UNITS.has(unit)) {
+	logger.debug(`>>> Entering validateDateAddUnit(raw=${raw})`);
     NcError.badRequest(`Invalid DATEADD unit: ${unit}`);
   }
   return unit;
@@ -48,6 +52,7 @@ export function validateDateAddUnit(raw: string): string {
 // SQL-level sanitization for dynamic unit values (field references, expressions).
 // Returns a CASE expression that constrains the value to valid units at query time.
 export function safeDateAddUnitSQL(knex: Knex, unitBuilder: any): Knex.Raw {
+logger.debug(`>>> Entering safeDateAddUnitSQL(knex=${knex},unitBuilder=${unitBuilder})`);
   const branches = [...ALLOWED_DATEADD_UNITS]
     .map((u) => `WHEN '${u}' THEN '${u}'`)
     .join(' ');
@@ -55,6 +60,8 @@ export function safeDateAddUnitSQL(knex: Knex, unitBuilder: any): Knex.Raw {
 }
 
 function logicalScalarSql(knex: MapFnArgs['knex'], predicates: string): string {
+logger.debug(`>>> Entering logicalScalarSql(knex=${knex},predicates=${predicates})`);
+logger.debug(`<<< Exiting logicalScalarSql(knex=${knex},predicates=${predicates})`);
   return ['mssql', 'oracledb'].includes(knex.clientType())
     ? `CASE WHEN (${predicates}) THEN 1 ELSE 0 END`
     : `(${predicates})`;
@@ -200,6 +207,7 @@ export default {
     // Returns { builder } (not a bare Raw) to avoid async-function thenable
     // unwrapping — knex.Raw implements .then() which would execute the SQL.
     const castToString = async (arg: any) => {
+	logger.debug(`>>> Entering castToString(arg=${arg})`);
       const { builder } = await args.fn(arg);
       const client = args.knex.clientType();
       if (client === 'pg' || client === 'postgres') {
@@ -219,6 +227,7 @@ export default {
           builder: args.knex.raw(`TO_CHAR(?)`, [builder]),
         };
       }
+	logger.debug(`castToString(arg=${arg}): client → ${client}`);
       return { builder };
     };
 
@@ -375,9 +384,13 @@ export default {
   // used only for casting to string internally, this one is dummy function
   // and will work as fallback for dbs which don't support/implemented CAST
   STRING(args: MapFnArgs) {
+	logger.debug(`>>> Entering STRING(args=${args})`);
+	logger.debug(`<<< Exiting STRING(args=${args})`);
     return args.fn(args.pt?.arguments?.[0]);
   },
   BOOLEAN(args: MapFnArgs) {
+	logger.debug(`>>> Entering BOOLEAN(args=${args})`);
+	logger.debug(`<<< Exiting BOOLEAN(args=${args})`);
     return args.fn(args.pt?.arguments?.[0]);
   },
   AND: async (args: MapFnArgs) => {

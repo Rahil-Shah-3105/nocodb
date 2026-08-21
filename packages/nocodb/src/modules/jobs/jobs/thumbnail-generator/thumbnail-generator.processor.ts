@@ -14,9 +14,11 @@ export class ThumbnailGeneratorProcessor {
   private imageGenerator = new ImageThumbnailGenerator();
 
   async job(job: Job<ThumbnailGeneratorJobData>) {
+	logger.debug(`>>> Entering job(job=${job})`);
     const { attachments, scope } = job.data;
 
     const results = [];
+	logger.debug(`job(job=${job}): results → ${results}`);
 
     const sharp = Noco.sharp;
 
@@ -27,6 +29,7 @@ export class ThumbnailGeneratorProcessor {
 
     for (const attachment of attachments) {
       const thumbnail = await this.generateThumbnail(attachment, scope);
+	logger.debug(`job(job=${job}): thumbnail → ${thumbnail}`);
 
       if (!thumbnail) {
         continue;
@@ -40,6 +43,7 @@ export class ThumbnailGeneratorProcessor {
       });
     }
 
+	logger.debug(`<<< Exiting job(job=${job})`);
     return results;
   }
 
@@ -50,6 +54,7 @@ export class ThumbnailGeneratorProcessor {
     const sharp = Noco.sharp;
 
     if (!sharp) {
+	logger.debug(`>>> Entering generateThumbnail(attachment=${attachment},scope=${scope})`);
       return null;
     }
 
@@ -61,6 +66,7 @@ export class ThumbnailGeneratorProcessor {
         scope,
       );
 
+	logger.debug(`generateThumbnail(attachment=${attachment},scope=${scope}): storageAdapter → ${storageAdapter}`);
       const mimeType = attachment.mimetype || '';
 
       switch (true) {
@@ -76,6 +82,7 @@ export class ThumbnailGeneratorProcessor {
             mimetype: mimeType,
             filename: attachment.title,
           });
+		logger.debug(`generateThumbnail(attachment=${attachment},scope=${scope}): mimeType → ${mimeType}`);
           return null;
       }
     } catch (error) {
@@ -86,6 +93,7 @@ export class ThumbnailGeneratorProcessor {
         error: error?.message,
       });
 
+	logger.debug(`<<< Exiting generateThumbnail(attachment=${attachment},scope=${scope})`);
       return null;
     }
   }
@@ -123,6 +131,7 @@ export class ThumbnailGeneratorProcessor {
       relativePath = `${scopePath}/${relativePath}`;
     }
 
+	logger.debug(`<<< Exiting getFileData(attachment=${attachment},storageAdapter=${storageAdapter},scope=${scope})`);
     return { file, relativePath };
   }
 }

@@ -12,9 +12,11 @@ const hasSider = ref(false)
 const sidebar = ref<HTMLDivElement>()
 
 const logout = async () => {
+console.debug('>>> Entering logout()');
   await signOut({
     redirectToSignin: true,
   })
+console.debug('<<< Exiting logout()');
 }
 
 const { hooks } = useNuxtApp()

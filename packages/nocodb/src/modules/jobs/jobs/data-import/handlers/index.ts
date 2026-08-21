@@ -1,4 +1,5 @@
 import type { DataImportHandler } from '~/modules/jobs/jobs/data-import/handlers/data-import-handler.interface';
+const logger = new Logger('CacheMgr');
 import { CsvImportHandler } from '~/modules/jobs/jobs/data-import/handlers/csv-import.handler';
 import { JsonImportHandler } from '~/modules/jobs/jobs/data-import/handlers/json-import.handler';
 import { ExcelImportHandler } from '~/modules/jobs/jobs/data-import/handlers/excel-import.handler';
@@ -13,6 +14,8 @@ const handlers: Record<string, DataImportHandler> = {
 export function getImportHandler(importType: string): DataImportHandler {
   const handler = handlers[importType];
   if (!handler) {
+	logger.debug(`>>> Entering getImportHandler(importType=${importType})`);
+	logger.debug(`<<< Exiting getImportHandler(importType=${importType})`);
     NcError.badRequest(`Unsupported import type: ${importType}`);
   }
   return handler;

@@ -203,6 +203,7 @@ onClickOutside(inputWrapperRef, (e) => {
 })
 
 const onTextClick = () => {
+console.debug('>>> Entering onTextClick()');
   if (!props.virtual) return
 
   isVisible.value = true
@@ -254,6 +255,7 @@ const richTextContent = computedAsync(async () => {
 const isSmartTextModalOpen = ref(false)
 
 const onExpand = () => {
+console.debug('>>> Entering onExpand()');
   if (isSmartMode.value) {
     if (isExpandedFormOpen.value) {
       isSmartTextModalOpen.value = true
@@ -268,6 +270,7 @@ const onExpand = () => {
 }
 
 const onSmartTextSaved = (markdown: string | null) => {
+console.debug(`>>> Entering onSmartTextSaved(markdown=${markdown})`);
   // Mirror the new markdown into the expanded form's local row copy so the
   // form preview updates immediately (without waiting for the reload below).
   if (currentRow.value?.row && column?.value?.title) {
@@ -283,32 +286,39 @@ const onSmartTextSaved = (markdown: string | null) => {
   // forces a redraw. Required because the expanded form's row is a fresh
   // server-fetched object, not the same reference as the canvas cache.
   reloadRowHook?.trigger(null)
+console.debug(`<<< Exiting onSmartTextSaved(markdown=${markdown})`);
 }
 
 // Flatten a ProseMirror doc into plain text — used only as an interim cell
 // preview for a new record. The authoritative markdown is derived on the backend
 // when the buffered draft is flushed on record creation.
 const pmToPlainText = (pm: Record<string, any> | null): string => {
+console.debug(`>>> Entering pmToPlainText(pm=${pm})`);
   if (!pm) return ''
   const lines: string[] = []
   const walk = (node: any) => {
+	console.debug(`>>> Entering walk(node=${node})`);
     if (!node) return
     if (node.type === 'text' && typeof node.text === 'string') lines.push(node.text)
     if (Array.isArray(node.content)) node.content.forEach(walk)
     // Block-level nodes end with a line break so the preview keeps paragraph shape.
     if (node.type && node.type !== 'text' && node.type !== 'doc') lines.push('\n')
+	console.debug(`<<< Exiting walk(node=${node})`);
   }
   walk(pm)
+console.debug(`pmToPlainText(pm=${pm}): walk → ${walk}`);
   return lines
     .join('')
     .replace(/\n{2,}/g, '\n')
     .trim()
+	console.debug(`<<< Exiting pmToPlainText(pm=${pm})`);
 }
 
 // New-record SmartText edit — buffer the ProseMirror draft on the row so it
 // survives modal close and can be flushed to the backend once the record is
 // created, and mirror a plain-text preview into the cell value meanwhile.
 const onSmartTextDraftUpdate = (pm: Record<string, any> | null) => {
+console.debug(`>>> Entering onSmartTextDraftUpdate(pm=${pm})`);
   if (!currentRow.value || !column?.value?.id) return
 
   if (!currentRow.value.rowMeta) currentRow.value.rowMeta = {}
@@ -320,9 +330,11 @@ const onSmartTextDraftUpdate = (pm: Record<string, any> | null) => {
   // disabled and close skips the unsaved-changes prompt when the SmartText field
   // is the only edit on the new record.
   vModel.value = pmToPlainText(pm)
+console.debug(`<<< Exiting onSmartTextDraftUpdate(pm=${pm})`);
 }
 
 const onMouseMove = (e: MouseEvent) => {
+console.debug(`>>> Entering onMouseMove(e=${e})`);
   if (!isDragging.value) return
 
   e.stopPropagation()
@@ -337,6 +349,7 @@ const onMouseMove = (e: MouseEvent) => {
 }
 
 const onMouseUp = (e: MouseEvent) => {
+console.debug(`>>> Entering onMouseUp(e=${e})`);
   if (!isDragging.value) return
 
   e.stopPropagation()
@@ -347,6 +360,7 @@ const onMouseUp = (e: MouseEvent) => {
 
   document.removeEventListener('mousemove', onMouseMove)
   document.removeEventListener('mouseup', onMouseUp)
+console.debug(`<<< Exiting onMouseUp(e=${e})`);
 }
 
 watch(
@@ -364,10 +378,12 @@ watch(
 )
 
 const dragStart = (e: MouseEvent) => {
+console.debug(`>>> Entering dragStart(e=${e})`);
   if (isEditColumn.value) return
 
   const dom = document.querySelector('.nc-long-text-expanded-modal .ant-modal-content') as HTMLElement
 
+console.debug(`dragStart(e=${e}): dom → ${dom}`);
   mousePosition.value = {
     top: e.clientY - dom.getBoundingClientRect().top,
     left: e.clientX - dom.getBoundingClientRect().left + 16,
@@ -380,7 +396,9 @@ const dragStart = (e: MouseEvent) => {
 }
 
 const generate = () => {
+console.debug('>>> Entering generate()');
   emits('generate')
+console.debug('<<< Exiting generate()');
 }
 
 if (props.isAi) {
@@ -402,21 +420,27 @@ watch(editEnabled, () => {
 })
 
 const stopPropagation = (event: MouseEvent) => {
+console.debug(`>>> Entering stopPropagation(event=${event})`);
   event.stopPropagation()
+console.debug(`<<< Exiting stopPropagation(event=${event})`);
 }
 
 const listners: Array<'click' | 'mousedown' | 'mouseup'> = ['click', 'mousedown', 'mouseup']
 
 const addListeners = (element: HTMLDivElement) => {
+console.debug(`>>> Entering addListeners(element=${element})`);
   listners.forEach((listener) => {
     element.addEventListener(listener, stopPropagation)
   })
+console.debug(`<<< Exiting addListeners(element=${element})`);
 }
 
 const removeListeners = (element: HTMLDivElement) => {
+console.debug(`>>> Entering removeListeners(element=${element})`);
   listners.forEach((listener) => {
     element.removeEventListener(listener, stopPropagation)
   })
+console.debug(`<<< Exiting removeListeners(element=${element})`);
 }
 
 watch(inputWrapperRef, () => {
@@ -435,6 +459,7 @@ watch(inputWrapperRef, () => {
 })
 
 const handleClose = () => {
+console.debug('>>> Entering handleClose()');
   isVisible.value = false
 }
 
@@ -445,6 +470,7 @@ watch(textAreaRef, (el) => {
 })
 
 const onCellEvent = (event?: Event, isCanvasEvent?: boolean) => {
+console.debug(`>>> Entering onCellEvent(event=${event},isCanvasEvent=${isCanvasEvent})`);
   if (!(event instanceof KeyboardEvent) || !event.target) return
 
   if (isExpandCellKey(event)) {
@@ -455,6 +481,7 @@ const onCellEvent = (event?: Event, isCanvasEvent?: boolean) => {
       onExpand()
     }
 
+console.debug(`<<< Exiting onCellEvent(event=${event},isCanvasEvent=${isCanvasEvent})`);
     return true
   }
 }
@@ -515,9 +542,12 @@ watch(isVisible, (open) => {
  * Retrieves the stored size and applies it to the corresponding text area element.
  */
 const updateSize = () => {
+console.debug('>>> Entering updateSize()');
   try {
     const size = localStorage.getItem(STORAGE_KEY)
     let elem = document.querySelector('.nc-text-area-expanded') as HTMLElement
+	console.debug(`updateSize(): size → ${size}`);
+	console.debug(`updateSize(): elem → ${elem}`);
 
     if (isRichMode.value) {
       elem = document.querySelector('.nc-long-text-expanded-modal .nc-textarea-rich-editor .tiptap.ProseMirror') as HTMLElement
@@ -525,6 +555,7 @@ const updateSize = () => {
 
     const parsedJSON = JSON.parse(size)
 
+	console.debug(`updateSize(): parsedJSON → ${parsedJSON}`);
     if (parsedJSON && elem) {
       elem.style.width = `${parsedJSON.width}px`
       elem.style.height = `${parsedJSON.height}px`
@@ -532,6 +563,7 @@ const updateSize = () => {
   } catch (e) {
     console.error(e)
   }
+console.debug('<<< Exiting updateSize()');
 }
 
 /**
@@ -539,6 +571,7 @@ const updateSize = () => {
  * @returns {HTMLElement | null} The resize target element.
  */
 const getResizeEl = () => {
+console.debug('>>> Entering getResizeEl()');
   if (!inputWrapperRef.value) return null
 
   if (isRichMode.value) {
@@ -547,6 +580,7 @@ const getResizeEl = () => {
     ) as HTMLElement
   }
 
+console.debug('<<< Exiting getResizeEl()');
   return inputWrapperRef.value.querySelector('.nc-text-area-expanded') as HTMLElement
 }
 

@@ -1,3 +1,4 @@
+const logger = NcDebug.initLogger()
 export default defineNuxtPlugin(() => {
   // Listen when 'Material Symbols' font is loaded
   // and remove 'nc-fonts-not-loaded' class from <html> element
@@ -15,6 +16,7 @@ export default defineNuxtPlugin(() => {
 
     materialFont.loaded
       .then(function () {
+		logger.debug('>>> Entering then()');
         document.documentElement?.classList.remove('nc-fonts-not-loaded')
       })
       .catch(function (error) {
@@ -27,23 +29,31 @@ export default defineNuxtPlugin(() => {
     let intervalId: any
 
     function poll() {
+	logger.debug('>>> Entering poll()');
       const fontFaces = [...document.fonts.values()]
       const materialFont = fontFaces.find((fontFace) => fontFace.family === 'Material Symbols')
 
+	logger.debug(`poll(): fontFaces → ${fontFaces}`);
       if (materialFont?.status === 'unloaded') {
         document.documentElement?.classList.remove('nc-fonts-not-loaded')
         stopPolling()
       } else if (materialFont?.status === 'loaded') {
+		logger.debug(`poll(): materialFont → ${materialFont}`);
         stopPolling()
       }
+	logger.debug('<<< Exiting poll()');
     }
 
     function startPolling(interval: number) {
+	logger.debug(`>>> Entering startPolling(interval=${interval})`);
       intervalId = setInterval(poll, interval)
+	logger.debug(`<<< Exiting startPolling(interval=${interval})`);
     }
 
     function stopPolling() {
+	logger.debug('>>> Entering stopPolling()');
       clearInterval(intervalId)
+	logger.debug('<<< Exiting stopPolling()');
     }
 
     startPolling(200)

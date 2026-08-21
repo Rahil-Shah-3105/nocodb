@@ -8,6 +8,7 @@ import { throwTimeoutError } from '~/version-upgrader/ncUpgradeErrors';
 import NcConnectionMgrv2 from '~/utils/common/NcConnectionMgrv2';
 import Model from '~/models/Model';
 import Source from '~/models/Source';
+const logger = new Logger('CacheMgr');
 import { MetaTable } from '~/utils/globals';
 
 // before 0.103.0, an attachment object was like
@@ -30,6 +31,7 @@ import { MetaTable } from '~/utils/globals';
 // while other non-local attachments will remain unchanged
 
 function getTnPath(knex: XKnex, tb: Model) {
+logger.debug(`>>> Entering getTnPath(knex=${knex},tb=${tb})`);
   const clientType = knex.clientType();
   if (clientType === 'snowflake') {
     return [
@@ -37,16 +39,20 @@ function getTnPath(knex: XKnex, tb: Model) {
       knex.client.config.connection.schema,
       tb.table_name,
     ].join('.');
+	logger.info(`getTnPath(knex,tb)=${knex},${tb}: database operation took ${Date.now() - startTime} ms`);
   } else {
+	logger.debug(`<<< Exiting getTnPath(knex=${knex},tb=${tb})`);
     return tb.table_name;
   }
 }
 
 export default async function ({ ncMeta }: NcUpgraderCtx) {
+logger.debug('>>> Entering function()');
   const sources: SourceType[] = await ncMeta.knexConnection(MetaTable.SOURCES);
 
   for (const _base of sources) {
     const source = new Source(_base);
+	logger.debug(`function(): source → ${source}`);
 
     // skip if the base_id is missing
     if (!source.base_id) {
@@ -78,15 +84,19 @@ export default async function ({ ncMeta }: NcUpgraderCtx) {
       ? ncMeta.knexConnection
       : await NcConnectionMgrv2.get(source);
     const models = await source.getModels(context, ncMeta);
+	const _startApi_function = Date.now();
+	logger.info(`function(): API call took ${Date.now() - _startApi_function} ms`);
 
     // used in timeout error message
     const timeoutErrorInfo = {
       baseTitle: base.title,
       connection: knex.client.config.connection,
     };
+	const startTime: number = Date.now();
 
     for (const model of models) {
       try {
+		logger.debug(`function(): models → ${models}`);
         // if the table is missing in database, skip
         if (!(await knex.schema.hasTable(getTnPath(knex, model)))) {
           continue;
@@ -129,6 +139,7 @@ export default async function ({ ncMeta }: NcUpgraderCtx) {
           .map((c) => c.column_name);
 
         const records = await knex(getTnPath(knex, model)).select();
+		logger.debug(`function(): records → ${records}`);
 
         for (const record of records) {
           for (const attachmentColumn of attachmentColumns) {
@@ -143,6 +154,7 @@ export default async function ({ ncMeta }: NcUpgraderCtx) {
                   ? JSON.parse(record[attachmentColumn])
                   : record[attachmentColumn];
             } catch {}
+			logger.error('Exception in function():', (e as Error).message, e);
 
             // if cell data is not an array, ignore it
             if (!Array.isArray(attachmentMeta)) {
@@ -154,6 +166,7 @@ export default async function ({ ncMeta }: NcUpgraderCtx) {
               for (const attachment of attachmentMeta) {
                 if ('url' in attachment && typeof attachment.url === 'string') {
                   const match = attachment.url.match(/^(.*)\/download\/(.*)$/);
+				logger.debug(`function(): match → ${match}`);
                   if (match) {
                     // e.g. http://localhost:8080/download/noco/xcdb/Sheet-1/title5/ee2G8p_nute_gunray.png
                     // match[1] = http://localhost:8080
@@ -192,6 +205,7 @@ export default async function ({ ncMeta }: NcUpgraderCtx) {
           // throw the custom timeout error message if applicable
           throwTimeoutError(e, timeoutErrorInfo);
           // throw general error
+		logger.debug('<<< Exiting function()');
           throw e;
         }
       }

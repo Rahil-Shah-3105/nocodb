@@ -20,6 +20,7 @@ import type { Filter } from '~/models';
 import type CustomKnex from '~/db/CustomKnex';
 import type { Knex } from '~/db/CustomKnex';
 import type { Column } from '~/models';
+const logger = new Logger('CacheMgr');
 import { NcError } from '~/helpers/catchError';
 import { GenericFieldHandler } from '~/db/field-handler/handlers/generic';
 
@@ -32,6 +33,7 @@ export class DateTimeGeneralHandler extends GenericFieldHandler {
   dateValueFormat = 'YYYY-MM-DD HH:mm:ss';
 
   override async verifyFilter(filter: Filter, column: Column) {
+	logger.debug(`>>> Entering verifyFilter(filter=${filter},column=${column})`);
     const supportedOperations = [
       'gb_eq',
       'gb_null',
@@ -100,6 +102,7 @@ export class DateTimeGeneralHandler extends GenericFieldHandler {
         }
       }
     }
+	logger.debug(`<<< Exiting verifyFilter(filter=${filter},column=${column})`);
     return {
       isValid: true,
     } as FilterVerificationResult;
@@ -115,6 +118,7 @@ export class DateTimeGeneralHandler extends GenericFieldHandler {
       metaService?: MetaService;
     };
   }) {
+	logger.debug(`>>> Entering parseDateTime(params=${params})`);
     // Allow null/undefined/empty values
     if (
       params.value === null ||
@@ -158,6 +162,7 @@ export class DateTimeGeneralHandler extends GenericFieldHandler {
         type: params.column.uidt,
       });
     }
+	logger.debug(`parseDateTime(params=${params}): dayjsUtcValue → ${dayjsUtcValue}`);
     return { value: dayjsUtcValue };
   }
 
@@ -171,6 +176,8 @@ export class DateTimeGeneralHandler extends GenericFieldHandler {
       metaService?: MetaService;
     };
   }): Promise<{ value: any }> {
+	logger.debug(`>>> Entering parseUserInput(params=${params})`);
+	logger.debug(`<<< Exiting parseUserInput(params=${params})`);
     return {
       value: this.parseDateTime(params).value?.format('YYYY-MM-DD HH:mm:ssZ'),
     };
@@ -182,6 +189,7 @@ export class DateTimeGeneralHandler extends GenericFieldHandler {
     column: Column,
     options: FilterOptions,
   ) {
+	logger.debug(`>>> Entering getTimezone(_knex=${_knex},filter=${filter},column=${column},options=${options})`);
     const { context } = options;
 
     const timezone = getNodejsTimezone(
@@ -197,6 +205,7 @@ export class DateTimeGeneralHandler extends GenericFieldHandler {
           context.timezone,
         ]),
     );
+	logger.debug(`<<< Exiting getTimezone(_knex=${_knex},filter=${filter},column=${column},options=${options})`);
     return timezone;
   }
 
@@ -207,6 +216,7 @@ export class DateTimeGeneralHandler extends GenericFieldHandler {
     column: Column,
     options: FilterOptions,
   ) {
+	logger.debug(`>>> Entering parseFilterValue(value=${value},_knex=${_knex},filter=${filter},column=${column},options=${options})`);
     // if the time provided has timezone, return as is
     if (isDateTimeStringHasTimezone(value)) {
       const result = dayjs(value).tz(
@@ -236,6 +246,7 @@ export class DateTimeGeneralHandler extends GenericFieldHandler {
           ' ' +
           result.format(this.dateValueFormat),
       );
+	logger.debug(`parseFilterValue(value=${value},_knex=${_knex},filter=${filter},column=${column},options=${options}): result → ${result}`);
       return result;
     }
   }
@@ -246,6 +257,7 @@ export class DateTimeGeneralHandler extends GenericFieldHandler {
     column: Column,
     options: FilterOptions,
   ) {
+	logger.debug(`>>> Entering getNow(_knex=${_knex},filter=${filter},column=${column},options=${options})`);
     const now = dayjs.tz(
       new Date(),
       this.getTimezone(_knex, filter, column, options),
@@ -254,6 +266,7 @@ export class DateTimeGeneralHandler extends GenericFieldHandler {
       return now.startOf('minute');
     }
     // the val will be start of day in timezone
+	logger.debug(`<<< Exiting getNow(_knex=${_knex},filter=${filter},column=${column},options=${options})`);
     return now.startOf('day');
   }
 
@@ -273,6 +286,7 @@ export class DateTimeGeneralHandler extends GenericFieldHandler {
     { knex }: { knex: CustomKnex; filter: Filter; column: Column },
     _options: FilterOptions,
   ) {
+	logger.debug(`>>> Entering comparisonBetween(_options=${_options})`);
     qb.where(
       knex.raw('?? between ? and ?', [
         sourceField,
@@ -280,6 +294,7 @@ export class DateTimeGeneralHandler extends GenericFieldHandler {
         rangeDate.utc().format(this.dateValueFormat),
       ]),
     );
+	logger.debug(`<<< Exiting comparisonBetween(_options=${_options})`);
   }
 
   protected comparisonOp(
@@ -297,12 +312,14 @@ export class DateTimeGeneralHandler extends GenericFieldHandler {
     { knex }: { knex: CustomKnex; filter: Filter; column: Column },
     _options: FilterOptions,
   ) {
+	logger.debug(`>>> Entering comparisonOp(_options=${_options})`);
     qb.where(
       knex.raw(`?? ${comparisonOp} ?`, [
         sourceField,
         val.utc().format(this.dateValueFormat),
       ]),
     );
+	logger.debug(`<<< Exiting comparisonOp(_options=${_options})`);
   }
 
   override async filter(
@@ -311,6 +328,7 @@ export class DateTimeGeneralHandler extends GenericFieldHandler {
     column: Column,
     options: FilterOptions,
   ) {
+	logger.debug(`>>> Entering filter(knex=${knex},filter=${filter},column=${column},options=${options})`);
     const { alias } = options;
     const field =
       options.customWhereClause ??
@@ -330,7 +348,9 @@ export class DateTimeGeneralHandler extends GenericFieldHandler {
       if (typeof inValue === 'string') {
         inValue = inValue.split(',').map((raw) => {
           const trimmed = raw.trim();
+		logger.debug(`filter(knex=${knex},filter=${filter},column=${column},options=${options}): trimmed → ${trimmed}`);
           const parsed = dayjs.utc(trimmed);
+		logger.debug(`filter(knex=${knex},filter=${filter},column=${column},options=${options}): parsed → ${parsed}`);
           return parsed.isValid()
             ? parsed.format(this.dateValueFormat)
             : trimmed;
@@ -375,8 +395,10 @@ export class DateTimeGeneralHandler extends GenericFieldHandler {
     }
 
     const now = this.getNow(knex, filter, column, options);
+	logger.debug(`filter(knex=${knex},filter=${filter},column=${column},options=${options}): now → ${now}`);
     let anchorDate: dayjs.Dayjs;
     const emptyResult = { clause: () => {} } as FilterOperationResult;
+	logger.debug(`filter(knex=${knex},filter=${filter},column=${column},options=${options}): emptyResult → ${emptyResult}`);
 
     // handle sub operation
     switch (filter.comparison_sub_op) {
@@ -476,6 +498,7 @@ export class DateTimeGeneralHandler extends GenericFieldHandler {
       );
     }
 
+	logger.debug(`<<< Exiting filter(knex=${knex},filter=${filter},column=${column},options=${options})`);
     return await this.handleFilter(
       { val: anchorDate?.valueOf(), sourceField: field },
       { knex, filter, column },
@@ -495,6 +518,7 @@ export class DateTimeGeneralHandler extends GenericFieldHandler {
     },
     _options: FilterOptions,
   ) {
+	logger.debug(`>>> Entering filterEq(args=${args},rootArgs=${rootArgs},_options=${_options})`);
     const { knex, filter, column } = rootArgs;
     const anchorDate = dayjs.tz(
       args.val,
@@ -507,6 +531,7 @@ export class DateTimeGeneralHandler extends GenericFieldHandler {
     return {
       rootApply: undefined,
       clause: (qb: Knex.QueryBuilder) => {
+		logger.debug(`<<< Exiting filterEq(args=${args},rootArgs=${rootArgs},_options=${_options})`);
         qb.where((nestedQb) => {
           this.comparisonBetween(
             { ...args, anchorDate, rangeDate, qb: nestedQb },
@@ -526,22 +551,26 @@ export class DateTimeGeneralHandler extends GenericFieldHandler {
     rootArgs: { knex: CustomKnex; filter: Filter; column: Column },
     _options: FilterOptions,
   ) {
+	logger.debug(`>>> Entering filterNeq(args=${args},rootArgs=${rootArgs},_options=${_options})`);
     const anchorDate = dayjs(args.val);
     const rangeDate = anchorDate.add(24, 'hours').add(-1, 'milliseconds');
 
     return {
       rootApply: undefined,
       clause: (qb: Knex.QueryBuilder) => {
+		logger.debug(`<<< Exiting filterNeq(args=${args},rootArgs=${rootArgs},_options=${_options})`);
         // is earlier than anchor date
         // or later than range date
         // or null
         qb.where((nestedQb) => {
+		logger.debug(`filterNeq(args=${args},rootArgs=${rootArgs},_options=${_options}): anchorDate → ${anchorDate}`);
           this.comparisonOp(
             { ...args, val: anchorDate, qb: nestedQb, comparisonOp: '<' },
             rootArgs,
             _options,
           );
           nestedQb.orWhere((nestedQb2) => {
+			logger.debug(`filterNeq(args=${args},rootArgs=${rootArgs},_options=${_options}): rangeDate → ${rangeDate}`);
             this.comparisonOp(
               { ...args, val: rangeDate, qb: nestedQb2, comparisonOp: '>' },
               rootArgs,
@@ -563,7 +592,9 @@ export class DateTimeGeneralHandler extends GenericFieldHandler {
     _options: FilterOptions,
   ): Promise<{ rootApply: any; clause: (qb: Knex.QueryBuilder) => void }> {
     const anchorDate = dayjs(args.val);
+	logger.debug(`filterGt(args=${args},rootArgs=${rootArgs},_options=${_options}): anchorDate → ${anchorDate}`);
     let rangeDate = anchorDate.add(24, 'hours').add(-1, 'milliseconds');
+	logger.debug(`filterGt(args=${args},rootArgs=${rootArgs},_options=${_options}): rangeDate → ${rangeDate}`);
 
     // when the given filter value has time component,
     // we use it raw as comparison
@@ -571,6 +602,7 @@ export class DateTimeGeneralHandler extends GenericFieldHandler {
       typeof rootArgs.filter.value === 'string' &&
       rootArgs.filter.value?.replace('T', ' ').split(' ')[1]
     ) {
+	logger.debug(`>>> Entering filterGt(args=${args},rootArgs=${rootArgs},_options=${_options})`);
       rangeDate = this.parseFilterValue(
         rootArgs.filter.value,
         rootArgs.knex,
@@ -583,6 +615,7 @@ export class DateTimeGeneralHandler extends GenericFieldHandler {
     return {
       rootApply: undefined,
       clause: (qb: Knex.QueryBuilder) => {
+		logger.debug(`<<< Exiting filterGt(args=${args},rootArgs=${rootArgs},_options=${_options})`);
         qb.where((nestedQb) => {
           this.comparisonOp(
             { ...args, val: rangeDate, qb: nestedQb, comparisonOp: '>' },
@@ -603,6 +636,7 @@ export class DateTimeGeneralHandler extends GenericFieldHandler {
     _options: FilterOptions,
   ): Promise<{ rootApply: any; clause: (qb: Knex.QueryBuilder) => void }> {
     const anchorDate = dayjs(args.val);
+	logger.debug(`filterGte(args=${args},rootArgs=${rootArgs},_options=${_options}): anchorDate → ${anchorDate}`);
     let rangeDate = anchorDate;
 
     // when the given filter value has time component,
@@ -611,6 +645,7 @@ export class DateTimeGeneralHandler extends GenericFieldHandler {
       typeof rootArgs.filter.value === 'string' &&
       rootArgs.filter.value?.replace('T', ' ').split(' ')[1]
     ) {
+	logger.debug(`>>> Entering filterGte(args=${args},rootArgs=${rootArgs},_options=${_options})`);
       rangeDate = this.parseFilterValue(
         rootArgs.filter.value,
         rootArgs.knex,
@@ -623,6 +658,7 @@ export class DateTimeGeneralHandler extends GenericFieldHandler {
     return {
       rootApply: undefined,
       clause: (qb: Knex.QueryBuilder) => {
+		logger.debug(`<<< Exiting filterGte(args=${args},rootArgs=${rootArgs},_options=${_options})`);
         qb.where((nestedQb) => {
           this.comparisonOp(
             { ...args, val: rangeDate, qb: nestedQb, comparisonOp: '>=' },
@@ -643,7 +679,9 @@ export class DateTimeGeneralHandler extends GenericFieldHandler {
     _options: FilterOptions,
   ): Promise<{ rootApply: any; clause: (qb: Knex.QueryBuilder) => void }> {
     const anchorDate = dayjs(args.val);
+	logger.debug(`filterLte(args=${args},rootArgs=${rootArgs},_options=${_options}): anchorDate → ${anchorDate}`);
     let rangeDate = anchorDate.add(24, 'hours').add(-1, 'milliseconds');
+	logger.debug(`filterLte(args=${args},rootArgs=${rootArgs},_options=${_options}): rangeDate → ${rangeDate}`);
 
     // when the given filter value has time component,
     // we use it raw as comparison
@@ -651,6 +689,7 @@ export class DateTimeGeneralHandler extends GenericFieldHandler {
       typeof rootArgs.filter.value === 'string' &&
       rootArgs.filter.value?.replace('T', ' ').split(' ')[1]
     ) {
+	logger.debug(`>>> Entering filterLte(args=${args},rootArgs=${rootArgs},_options=${_options})`);
       rangeDate = this.parseFilterValue(
         rootArgs.filter.value,
         rootArgs.knex,
@@ -663,6 +702,7 @@ export class DateTimeGeneralHandler extends GenericFieldHandler {
     return {
       rootApply: undefined,
       clause: (qb: Knex.QueryBuilder) => {
+		logger.debug(`<<< Exiting filterLte(args=${args},rootArgs=${rootArgs},_options=${_options})`);
         qb.where((nestedQb) => {
           this.comparisonOp(
             { ...args, val: rangeDate, qb: nestedQb, comparisonOp: '<=' },
@@ -683,6 +723,7 @@ export class DateTimeGeneralHandler extends GenericFieldHandler {
     _options: FilterOptions,
   ): Promise<{ rootApply: any; clause: (qb: Knex.QueryBuilder) => void }> {
     const anchorDate = dayjs(args.val);
+	logger.debug(`filterLt(args=${args},rootArgs=${rootArgs},_options=${_options}): anchorDate → ${anchorDate}`);
     let rangeDate = anchorDate;
 
     // when the given filter value has time component,
@@ -691,6 +732,7 @@ export class DateTimeGeneralHandler extends GenericFieldHandler {
       typeof rootArgs.filter.value === 'string' &&
       rootArgs.filter.value?.replace('T', ' ').split(' ')[1]
     ) {
+	logger.debug(`>>> Entering filterLt(args=${args},rootArgs=${rootArgs},_options=${_options})`);
       rangeDate = this.parseFilterValue(
         rootArgs.filter.value,
         rootArgs.knex,
@@ -703,6 +745,7 @@ export class DateTimeGeneralHandler extends GenericFieldHandler {
     return {
       rootApply: undefined,
       clause: (qb: Knex.QueryBuilder) => {
+		logger.debug(`<<< Exiting filterLt(args=${args},rootArgs=${rootArgs},_options=${_options})`);
         qb.where((nestedQb) => {
           this.comparisonOp(
             { ...args, val: rangeDate, qb: nestedQb, comparisonOp: '<' },
@@ -726,11 +769,13 @@ export class DateTimeGeneralHandler extends GenericFieldHandler {
     },
     _options: FilterOptions,
   ) {
+	logger.debug(`>>> Entering filterBlank(args=${args},_rootArgs=${_rootArgs},_options=${_options})`);
     const { sourceField } = args;
 
     return {
       rootApply: undefined,
       clause: (qb: Knex.QueryBuilder) => {
+		logger.debug(`<<< Exiting filterBlank(args=${args},_rootArgs=${_rootArgs},_options=${_options})`);
         qb.where((nestedQb) => {
           nestedQb.whereNull(sourceField as any);
         });
@@ -750,11 +795,13 @@ export class DateTimeGeneralHandler extends GenericFieldHandler {
     },
     _options: FilterOptions,
   ) {
+	logger.debug(`>>> Entering filterNotblank(args=${args},_rootArgs=${_rootArgs},_options=${_options})`);
     const { sourceField } = args;
 
     return {
       rootApply: undefined,
       clause: (qb: Knex.QueryBuilder) => {
+		logger.debug(`<<< Exiting filterNotblank(args=${args},_rootArgs=${_rootArgs},_options=${_options})`);
         qb.where((nestedQb) => {
           nestedQb.whereNotNull(sourceField as any);
         });
@@ -772,10 +819,13 @@ export class DateTimeGeneralHandler extends GenericFieldHandler {
   ): Promise<{ rootApply: any; clause: (qb: Knex.QueryBuilder) => void }> {
     const { knex, filter, column } = rootArgs;
     const anchorDate = dayjs(args.val);
+	logger.debug(`filterIsWithin(args=${args},rootArgs=${rootArgs},_options=${_options}): anchorDate → ${anchorDate}`);
     const now = this.getNow(knex, filter, column, _options);
+	logger.debug(`filterIsWithin(args=${args},rootArgs=${rootArgs},_options=${_options}): now → ${now}`);
     let firstArg: dayjs.Dayjs;
     let secondArg: dayjs.Dayjs;
     if (now.isBefore(anchorDate)) {
+	logger.debug(`>>> Entering filterIsWithin(args=${args},rootArgs=${rootArgs},_options=${_options})`);
       firstArg = now.startOf('day');
       secondArg = anchorDate.add(24, 'hours').add(-1, 'millisecond');
     } else {
@@ -786,6 +836,7 @@ export class DateTimeGeneralHandler extends GenericFieldHandler {
     return {
       rootApply: undefined,
       clause: (qb: Knex.QueryBuilder) => {
+		logger.debug(`<<< Exiting filterIsWithin(args=${args},rootArgs=${rootArgs},_options=${_options})`);
         qb.where((nestedQb) => {
           this.comparisonBetween(
             {

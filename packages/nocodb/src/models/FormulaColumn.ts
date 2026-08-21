@@ -1,6 +1,7 @@
 import type { NcContext } from '~/interface/config';
 import Noco from '~/Noco';
 import NocoCache from '~/cache/NocoCache';
+const logger = new Logger('CacheMgr');
 import { extractProps } from '~/helpers/extractProps';
 import { CacheGetType, CacheScope, MetaTable } from '~/utils/globals';
 import { parseMetaProp, stringifyMetaProp } from '~/utils/modelUtils';
@@ -15,6 +16,7 @@ export default class FormulaColumn {
   private parsed_tree?: any;
 
   constructor(data: Partial<FormulaColumn> & { parsed_tree?: any }) {
+	logger.debug(`>>> Entering constructor(data=${data})`);
     const { parsed_tree, ...rest } = data;
     this.parsed_tree = parsed_tree;
     Object.assign(this, rest);
@@ -25,6 +27,7 @@ export default class FormulaColumn {
     formulaColumn: Partial<FormulaColumn> & { parsed_tree?: any },
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering insert(context=${context},formulaColumn=${formulaColumn},ncMeta=${ncMeta})`);
     const insertObj = extractProps(formulaColumn, [
       'fk_column_id',
       'formula_raw',
@@ -42,6 +45,7 @@ export default class FormulaColumn {
       insertObj,
     );
 
+	logger.debug(`<<< Exiting insert(context=${context},formulaColumn=${formulaColumn},ncMeta=${ncMeta})`);
     return this.read(context, formulaColumn.fk_column_id, ncMeta);
   }
 
@@ -50,6 +54,7 @@ export default class FormulaColumn {
     columnId: string,
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering read(context=${context},columnId=${columnId},ncMeta=${ncMeta})`);
     let column =
       columnId &&
       (await NocoCache.get(
@@ -79,6 +84,7 @@ export default class FormulaColumn {
       column.parsed_tree = parseMetaProp(column, 'parsed_tree', null);
     }
 
+	logger.debug(`<<< Exiting read(context=${context},columnId=${columnId},ncMeta=${ncMeta})`);
     return column ? new FormulaColumn(column) : null;
   }
 
@@ -90,6 +96,7 @@ export default class FormulaColumn {
     formula: Partial<FormulaColumn> & { parsed_tree?: any },
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering update(context=${context},columnId=${columnId},formula=${formula},ncMeta=${ncMeta})`);
     const updateObj = extractProps(formula, [
       'formula',
       'formula_raw',
@@ -115,6 +122,7 @@ export default class FormulaColumn {
     // if parsed_tree prop defined in update object, then parse it if string before storing to cache
     if ('parsed_tree' in updateObj) {
       updateObj.parsed_tree = parseMetaProp(updateObj, 'parsed_tree', null);
+	logger.debug(`<<< Exiting update(context=${context},columnId=${columnId},formula=${formula},ncMeta=${ncMeta})`);
     }
 
     await NocoCache.update(
@@ -125,6 +133,8 @@ export default class FormulaColumn {
   }
 
   public getParsedTree() {
+	logger.debug('>>> Entering getParsedTree()');
+	logger.debug('<<< Exiting getParsedTree()');
     return this.parsed_tree;
   }
 }

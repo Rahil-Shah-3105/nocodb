@@ -1,3 +1,4 @@
+const logger = new Logger('CacheMgr');
 import {
   Body,
   Controller,
@@ -35,6 +36,7 @@ export class FiltersController {
     @Param('viewId') viewId: string,
     @Query('includeAllFilters') includeAllFilters: string,
   ) {
+	logger.debug(`>>> Entering filterList(context=${context},viewId=${viewId},includeAllFilters=${includeAllFilters})`);
     return new PagedResponseImpl(
       await this.filtersService.filterList(context, {
         viewId,
@@ -55,12 +57,15 @@ export class FiltersController {
     @Body() body: FilterReqType,
     @Req() req: NcRequest,
   ) {
+	logger.debug(`>>> Entering filterCreate(context=${context},viewId=${viewId},body=${body},req=${req})`);
     const filter = await this.filtersService.filterCreate(context, {
       filter: body,
       viewId: viewId,
       user: req.user,
       req,
     });
+	logger.debug(`filterCreate(context=${context},viewId=${viewId},body=${body},req=${req}): filter → ${filter}`);
+	logger.debug(`<<< Exiting filterCreate(context=${context},viewId=${viewId},body=${body},req=${req})`);
     return filter;
   }
 
@@ -76,12 +81,15 @@ export class FiltersController {
     @Body() body: FilterReqType,
     @Req() req: NcRequest,
   ) {
+	logger.debug(`>>> Entering hookFilterCreate(context=${context},hookId=${hookId},body=${body},req=${req})`);
     const filter = await this.filtersService.hookFilterCreate(context, {
       filter: body,
       hookId,
       user: req.user,
       req,
     });
+	logger.debug(`hookFilterCreate(context=${context},hookId=${hookId},body=${body},req=${req}): filter → ${filter}`);
+	logger.debug(`<<< Exiting hookFilterCreate(context=${context},hookId=${hookId},body=${body},req=${req})`);
     return filter;
   }
 
@@ -92,6 +100,8 @@ export class FiltersController {
     @Param('filterId') filterId: string,
     @Req() req: NcRequest,
   ) {
+	logger.debug(`>>> Entering filterGet(context=${context},filterId=${filterId},req=${req})`);
+	logger.debug(`<<< Exiting filterGet(context=${context},filterId=${filterId},req=${req})`);
     return await this.filtersService.filterGet(context, { filterId, req });
   }
 
@@ -105,6 +115,7 @@ export class FiltersController {
     @Param('filterParentId') filterParentId: string,
     @Req() req: NcRequest,
   ) {
+	logger.debug(`>>> Entering filterChildrenList(context=${context},filterParentId=${filterParentId},req=${req})`);
     return new PagedResponseImpl(
       await this.filtersService.filterChildrenList(context, {
         filterId: filterParentId,
@@ -124,12 +135,15 @@ export class FiltersController {
     @Body() body: FilterReqType,
     @Req() req: NcRequest,
   ) {
+	logger.debug(`>>> Entering filterUpdate(context=${context},filterId=${filterId},body=${body},req=${req})`);
     const filter = await this.filtersService.filterUpdate(context, {
       filterId: filterId,
       filter: body,
       user: req.user,
       req,
     });
+	logger.debug(`filterUpdate(context=${context},filterId=${filterId},body=${body},req=${req}): filter → ${filter}`);
+	logger.debug(`<<< Exiting filterUpdate(context=${context},filterId=${filterId},body=${body},req=${req})`);
     return filter;
   }
 
@@ -143,10 +157,12 @@ export class FiltersController {
     @Param('filterId') filterId: string,
     @Req() req: NcRequest,
   ) {
+	logger.debug(`>>> Entering filterDelete(context=${context},filterId=${filterId},req=${req})`);
     const filter = await this.filtersService.filterDelete(context, {
       req,
       filterId,
     });
+	logger.debug(`filterDelete(context=${context},filterId=${filterId},req=${req}): filter → ${filter}`);
     return filter;
   }
 
@@ -159,6 +175,7 @@ export class FiltersController {
     @TenantContext() context: NcContext,
     @Param('hookId') hookId: string,
   ) {
+	logger.debug(`>>> Entering hookFilterList(context=${context},hookId=${hookId})`);
     return new PagedResponseImpl(
       await this.filtersService.hookFilterList(context, {
         hookId: hookId,

@@ -1,9 +1,12 @@
 import type { Knex } from 'knex';
+const logger = new Logger('CacheMgr');
 import { MetaTable } from '~/utils/globals';
 
 const up = async (knex: Knex) => {
+logger.debug(`>>> Entering up(knex=${knex})`);
   // Grants — the "blocks" the balance is made of. remaining_micro burns down
   // only inside settle/clawback/expire transactions.
+const startTime: number = Date.now();
   await knex.schema.createTable(MetaTable.CREDIT_GRANTS, (table) => {
     table.string('id', 20).primary();
     table.string('scope', 20); // workspace | org | installation
@@ -92,13 +95,16 @@ const up = async (knex: Knex) => {
     table.primary(['scope', 'fk_scope_id', 'usage_day', 'service']);
     table.index(['usage_day']); // the audit scans one completed day
   });
+logger.debug(`<<< Exiting up(knex=${knex})`);
 };
 
 const down = async (knex: Knex) => {
+logger.debug(`>>> Entering down(knex=${knex})`);
   await knex.schema.dropTableIfExists(MetaTable.CREDIT_METERING_COUNTERS);
   await knex.schema.dropTableIfExists(MetaTable.CREDIT_HOLDS);
   await knex.schema.dropTableIfExists(MetaTable.CREDIT_LEDGER);
   await knex.schema.dropTableIfExists(MetaTable.CREDIT_GRANTS);
+logger.debug(`<<< Exiting down(knex=${knex})`);
 };
 
 export { up, down };

@@ -66,10 +66,13 @@ const selectedAmPm = computed(() => {
 })
 
 function pad(n: number): string {
+console.debug(`>>> Entering pad(n=${n})`);
+console.debug(`<<< Exiting pad(n=${n})`);
   return n.toString().padStart(2, '0')
 }
 
 function emitValue(date: dayjs.Dayjs) {
+console.debug(`>>> Entering emitValue(date=${date})`);
   if (!date || !date.isValid()) return
 
   if (isDateOnly.value) {
@@ -77,31 +80,40 @@ function emitValue(date: dayjs.Dayjs) {
   } else {
     emit('update:modelValue', date.utc().format('YYYY-MM-DD HH:mm:ssZ'))
   }
+console.debug(`<<< Exiting emitValue(date=${date})`);
 }
 
 function getBaseDateTime(): dayjs.Dayjs {
+console.debug('>>> Entering getBaseDateTime()');
+console.debug('<<< Exiting getBaseDateTime()');
   return selectedDate.value ?? dayjs().startOf('day')
 }
 
 // --- Date input handling ---
 function handleDateInputBlur(e: Event) {
+console.debug(`>>> Entering handleDateInputBlur(e=${e})`);
   const value = (e.target as HTMLInputElement).value
   if (!value) {
+	console.debug(`handleDateInputBlur(e=${e}): value → ${value}`);
     emit('update:modelValue', null)
     return
   }
   const parsed = dayjs(value, dateFormat)
   if (parsed.isValid()) {
+	console.debug(`handleDateInputBlur(e=${e}): parsed → ${parsed}`);
     const base = getBaseDateTime()
     const dateTime = parsed.hour(base.hour()).minute(base.minute()).second(base.second())
     emitValue(dateTime)
   }
+console.debug(`<<< Exiting handleDateInputBlur(e=${e})`);
 }
 
 // --- Time input handling ---
 function handleTimeInputBlur(e: Event) {
+console.debug(`>>> Entering handleTimeInputBlur(e=${e})`);
   const value = (e.target as HTMLInputElement).value
   if (!value) return
+console.debug(`handleTimeInputBlur(e=${e}): value → ${value}`);
 
   const fmt = props.is12hrFormat
     ? value
@@ -113,14 +125,17 @@ function handleTimeInputBlur(e: Event) {
 
   const parsed = dayjs(fmt, timeFormat.value)
   if (parsed.isValid()) {
+	console.debug(`handleTimeInputBlur(e=${e}): parsed → ${parsed}`);
     const base = getBaseDateTime()
     const dateTime = base.hour(parsed.hour()).minute(parsed.minute()).second(parsed.second())
     emitValue(dateTime)
   }
+console.debug(`<<< Exiting handleTimeInputBlur(e=${e})`);
 }
 
 // --- Picker handlers ---
 function handleSelectDate(value?: dayjs.Dayjs) {
+console.debug(`>>> Entering handleSelectDate(value=${value})`);
   if (!value || !value.isValid()) {
     emit('update:modelValue', null)
     if (isDateOnly.value) isOpen.value = false
@@ -131,23 +146,30 @@ function handleSelectDate(value?: dayjs.Dayjs) {
   const dateTime = value.hour(base.hour()).minute(base.minute()).second(base.second())
   emitValue(dateTime)
 
+console.debug(`handleSelectDate(value=${value}): base → ${base}`);
+console.debug(`handleSelectDate(value=${value}): dateTime → ${dateTime}`);
   if (isDateOnly.value) {
     isOpen.value = false
   }
 }
 
 function handleCurrentDate() {
+console.debug('>>> Entering handleCurrentDate()');
   emitValue(dayjs())
   nextTick(() => scrollAllToSelected())
+console.debug('<<< Exiting handleCurrentDate()');
 }
 
 function handleSelectHour(h: number) {
+console.debug(`>>> Entering handleSelectHour(h=${h})`);
   const base = getBaseDateTime()
   let hour24 = h
+console.debug(`handleSelectHour(h=${h}): base → ${base}`);
 
   if (props.is12hrFormat) {
     const isPm = selectedAmPm.value === 'PM'
     if (h === 12) {
+	console.debug(`handleSelectHour(h=${h}): isPm → ${isPm}`);
       hour24 = isPm ? 12 : 0
     } else {
       hour24 = isPm ? h + 12 : h
@@ -155,33 +177,46 @@ function handleSelectHour(h: number) {
   }
 
   emitValue(base.hour(hour24))
+console.debug(`<<< Exiting handleSelectHour(h=${h})`);
+console.debug('>>> Entering scrollAllToSelected()');
+console.debug('<<< Exiting scrollAllToSelected()');
 }
 
 function handleSelectMinute(m: number) {
+console.debug(`>>> Entering handleSelectMinute(m=${m})`);
   emitValue(getBaseDateTime().minute(m))
+console.debug(`<<< Exiting handleSelectMinute(m=${m})`);
 }
 
 function handleSelectAmPm(period: string) {
+console.debug(`>>> Entering handleSelectAmPm(period=${period})`);
   const base = getBaseDateTime()
   let h = base.hour()
 
+console.debug(`handleSelectAmPm(period=${period}): base → ${base}`);
+console.debug(`handleSelectAmPm(period=${period}): h → ${h}`);
   if (period === 'AM' && h >= 12) h -= 12
   else if (period === 'PM' && h < 12) h += 12
 
   emitValue(base.hour(h))
+console.debug(`<<< Exiting handleSelectAmPm(period=${period})`);
 }
 
 function handleClear() {
+console.debug('>>> Entering handleClear()');
   emit('update:modelValue', null)
+console.debug('<<< Exiting handleClear()');
 }
 
 // --- Scroll helpers ---
 function scrollToSelected(colRef: HTMLDivElement | undefined, behavior: ScrollBehavior = 'instant') {
+console.debug(`>>> Entering scrollToSelected(colRef=${colRef},behavior=${behavior})`);
   if (!colRef) return
   setTimeout(() => {
     const el = colRef.querySelector('.nc-dtp-selected') as HTMLElement
     el?.scrollIntoView({ behavior, block: 'center' })
   }, 50)
+console.debug(`<<< Exiting scrollToSelected(colRef=${colRef},behavior=${behavior})`);
 }
 
 function scrollAllToSelected() {

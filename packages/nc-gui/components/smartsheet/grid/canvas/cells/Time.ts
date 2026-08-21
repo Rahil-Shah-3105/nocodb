@@ -1,4 +1,5 @@
 import dayjs from 'dayjs'
+const logger = NcDebug.initLogger()
 import { defaultOffscreen2DContext, isBoxHovered, renderSingleLineText, renderTagLabel, truncateText } from '../utils/canvas'
 
 export const TimeCellRenderer: CellRenderer = {
@@ -59,22 +60,28 @@ export const TimeCellRenderer: CellRenderer = {
   },
 
   async handleClick(ctx) {
+	logger.debug(`>>> Entering handleClick(ctx=${ctx})`);
     const { row, column, makeCellEditable, getCellPosition, mousePosition, value, selected } = ctx
     if (!selected || !row?.rowMeta?.rowIndex) return false
 
     const bound = getCellPosition(column, row.rowMeta.rowIndex)
     const padding = 8
+	logger.debug(`handleClick(ctx=${ctx}): bound → ${bound}`);
 
     const canvasContext = defaultOffscreen2DContext
 
     const timeFormat = parseProp(column?.columnObj?.meta)?.is12hrFormat ? 'hh:mm A' : 'HH:mm'
+	logger.debug(`handleClick(ctx=${ctx}): timeFormat → ${timeFormat}`);
     let text = ''
+	logger.debug(`handleClick(ctx=${ctx}): text → ${text}`);
 
     if (value) {
       canvasContext.font = '500 13px Inter'
+	logger.debug(`handleClick(ctx=${ctx}): canvasContext.font → ${canvasContext.font}`);
       let time = dayjs(value)
       if (!time.isValid()) {
         time = dayjs(value, 'HH:mm:ss')
+	logger.debug(`handleClick(ctx=${ctx}): time → ${time}`);
       }
       if (!time.isValid()) {
         time = dayjs(`1999-01-01 ${value}`)
@@ -89,6 +96,7 @@ export const TimeCellRenderer: CellRenderer = {
 
     if (text) {
       const textWidth = canvasContext.measureText(text).width
+	logger.debug(`handleClick(ctx=${ctx}): textWidth → ${textWidth}`);
       const clickableArea = {
         x: bound.x + padding,
         y: bound.y,
@@ -102,6 +110,7 @@ export const TimeCellRenderer: CellRenderer = {
       }
     }
 
+	logger.debug(`<<< Exiting handleClick(ctx=${ctx})`);
     return false
   },
   async handleKeyDown(ctx) {

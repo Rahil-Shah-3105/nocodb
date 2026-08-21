@@ -127,11 +127,13 @@ const columnsHash = ref<string>()
 const newFields = ref<TableExplorerColumn[]>([])
 
 const compareCols = (a?: TableExplorerColumn, b?: TableExplorerColumn) => {
+console.debug(`>>> Entering compareCols(a=${a},b=${b})`);
   if (a?.id && b?.id) {
     return a.id === b.id
   } else if (a?.temp_id && b?.temp_id) {
     return a.temp_id === b.temp_id
   }
+console.debug(`<<< Exiting compareCols(a=${a},b=${b})`);
   return false
 }
 
@@ -156,6 +158,7 @@ const getFieldOrder = (field?: TableExplorerColumn) => {
       return viewField.order
     }
   }
+console.debug(`<<< Exiting getFieldOrder(field=${field})`);
   return -1
 }
 
@@ -272,6 +275,7 @@ const calculateOrderForIndex = (index: number, fromAbove = false) => {
 
   const order = (orderBefore + orderAfter) / 2
 
+console.debug(`<<< Exiting calculateOrderForIndex(index=${index},fromAbove=${fromAbove})`);
   return order
 }
 
@@ -292,11 +296,15 @@ const isKeepAliveType = (field?: TableExplorerColumn) => !!(field?.uidt && KEEP_
 // this session
 const aliveFieldKeys = ref<string[]>([])
 
+console.debug(`isKeepAliveType(field=${field}): aliveFieldKeys → ${aliveFieldKeys}`);
 const addFieldMoveHook = ref<number>()
 
+console.debug(`isKeepAliveType(field=${field}): addFieldMoveHook → ${addFieldMoveHook}`);
 const duplicateFieldHook = ref<TableExplorerColumn>()
 
+console.debug(`isKeepAliveType(field=${field}): duplicateFieldHook → ${duplicateFieldHook}`);
 const hasUnsavedChanges = computed(() => {
+console.debug(`isKeepAliveType(field=${field}): hasUnsavedChanges → ${hasUnsavedChanges}`);
   return (
     ops.value.length > 0 ||
     moveOps.value.length > 0 ||
@@ -306,10 +314,12 @@ const hasUnsavedChanges = computed(() => {
 })
 
 const setFieldMoveHook = (field: TableExplorerColumn, before = false) => {
+console.debug(`>>> Entering setFieldMoveHook(field=${field},before=${before})`);
   const index = fields.value.findIndex((f) => compareCols(f, field))
   if (index !== -1) {
     addFieldMoveHook.value = before ? index : index + 1
   }
+console.debug(`<<< Exiting setFieldMoveHook(field=${field},before=${before})`);
 }
 
 const { isMetaReadOnly } = useRoles()
@@ -322,10 +332,12 @@ const isColumnUpdateAllowed = (column: ColumnType) => {
     !isSystemColumn(column)
   )
     return false
+console.debug(`<<< Exiting isColumnUpdateAllowed(column=${column})`);
   return true
 }
 
 const changeField = (field?: TableExplorerColumn, event?: MouseEvent) => {
+console.debug(`>>> Entering changeField(field=${field},event=${event})`);
   if (field?.id && field?.uidt && !isColumnUpdateAllowed(field)) {
     return message.info(t('msg.info.schemaReadOnly'))
   }
@@ -357,9 +369,11 @@ const changeField = (field?: TableExplorerColumn, event?: MouseEvent) => {
     activeField.value = field
     changingField.value = false
   })
+console.debug(`<<< Exiting changeField(field=${field},event=${event})`);
 }
 
 const addField = (field?: TableExplorerColumn, before = false) => {
+console.debug(`>>> Entering addField(field=${field},before=${before})`);
   if (field) {
     setFieldMoveHook(field, before)
   }
@@ -371,6 +385,7 @@ const addField = (field?: TableExplorerColumn, before = false) => {
       fieldsListWrapperDomRef.value.scrollTop = fieldsListWrapperDomRef.value.scrollHeight
     }
   }, 100)
+console.debug(`<<< Exiting addField(field=${field},before=${before})`);
 }
 
 const displayColumn = computed(() => {
@@ -379,11 +394,13 @@ const displayColumn = computed(() => {
 })
 
 const duplicateField = async (field: TableExplorerColumn) => {
+console.debug(`>>> Entering duplicateField(field=${field})`);
   if (!localMetaColumns.value) return
 
   // generate duplicate column name
   const duplicateColumnName = getUniqueColumnName(`${field.title} copy`, [...localMetaColumns.value, ...newFields.value])
 
+console.debug(`duplicateField(field=${field}): duplicateColumnName → ${duplicateColumnName}`);
   let fieldPayload = {}
 
   // construct column create payload
@@ -450,8 +467,10 @@ const checkForFilterChange = (filters: (FilterType & { status?: string })[]) => 
 }
 // This method is called whenever there is a change in field properties
 const onFieldUpdate = (state: TableExplorerColumn, skipLinkChecks = false) => {
+console.debug(`>>> Entering onFieldUpdate(state=${state},skipLinkChecks=${skipLinkChecks})`);
   const col = fields.value.find((col) => compareCols(col, state))
   if (!col) return
+console.debug(`onFieldUpdate(state=${state},skipLinkChecks=${skipLinkChecks}): col → ${col}`);
 
   if (state.colOptions && [UITypes.SingleSelect, UITypes.MultiSelect].includes(col.uidt)) {
     state = {
@@ -494,6 +513,9 @@ const onFieldUpdate = (state: TableExplorerColumn, skipLinkChecks = false) => {
     const moveField = moveOps.value.find((op) => compareCols(op.column, state))
     const isNewField = newFields.value.find((nField) => compareCols(nField, state))
 
+	console.debug(`onFieldUpdate(state=${state},skipLinkChecks=${skipLinkChecks}): field → ${field}`);
+	console.debug(`onFieldUpdate(state=${state},skipLinkChecks=${skipLinkChecks}): moveField → ${moveField}`);
+	console.debug(`onFieldUpdate(state=${state},skipLinkChecks=${skipLinkChecks}): isNewField → ${isNewField}`);
     if (isNewField) {
       newFields.value = newFields.value.map((op) => {
         if (compareCols(op, state)) {
@@ -514,6 +536,7 @@ const onFieldUpdate = (state: TableExplorerColumn, skipLinkChecks = false) => {
 
     if (field || (field && moveField)) {
       field.column = state
+	logger.debug(`onFieldUpdate(state=${state},skipLinkChecks=${skipLinkChecks}): field.column → ${field.column}`);
     } else if (isLinksOrLTAR(state) && !skipLinkChecks) {
       if (
         ['title', 'column_name', 'description', 'meta'].some((k) => k in diffs) ||
@@ -550,11 +573,14 @@ const onFieldUpdate = (state: TableExplorerColumn, skipLinkChecks = false) => {
       activeField.value = state
     }
   }
+console.debug(`<<< Exiting onFieldUpdate(state=${state},skipLinkChecks=${skipLinkChecks})`);
 }
 
 const onFieldDelete = (state: TableExplorerColumn) => {
+console.debug(`>>> Entering onFieldDelete(state=${state})`);
   const field = ops.value.find((op) => compareCols(op.column, state))
 
+console.debug(`onFieldDelete(state=${state}): field → ${field}`);
   if (field) {
     if (field.op === 'delete') {
       ops.value = ops.value.filter((op) => op.column.id !== state.id)
@@ -568,12 +594,15 @@ const onFieldDelete = (state: TableExplorerColumn) => {
       if (state.is_ai_field) {
         const selectedAiField = predicted.value.find((sf) => sf.ai_temp_id === state.ai_temp_id)
         if (!selectedAiField) return
+		console.debug(`onFieldDelete(state=${state}): selectedAiField → ${selectedAiField}`);
 
         _onToggleTag(selectedAiField)
       }
     } else {
       field.op = 'delete'
+	logger.debug(`onFieldDelete(state=${state}): field.op → ${field.op}`);
       field.column = state
+	logger.debug(`onFieldDelete(state=${state}): field.column → ${field.column}`);
     }
   } else {
     ops.value = [
@@ -584,16 +613,20 @@ const onFieldDelete = (state: TableExplorerColumn) => {
       },
     ]
   }
+console.debug(`<<< Exiting onFieldDelete(state=${state})`);
 }
 
 const onFieldAdd = (state: TableExplorerColumn) => {
+console.debug(`>>> Entering onFieldAdd(state=${state})`);
   if (duplicateFieldHook.value) {
     state = duplicateFieldHook.value
     duplicateFieldHook.value = undefined
   }
 
   state.temp_id = `temp_${++temporaryAddCount.value}`
+logger.debug(`onFieldAdd(state=${state}): state.temp_id → ${state.temp_id}`);
   state.view_id = view.value?.id as string
+logger.debug(`onFieldAdd(state=${state}): state.view_id → ${state.view_id}`);
   ops.value = [
     ...ops.value,
     {
@@ -621,16 +654,21 @@ const onFieldAdd = (state: TableExplorerColumn) => {
   }
 
   changeField(state)
+console.debug(`<<< Exiting onFieldAdd(state=${state})`);
 }
 
 const onMove = (_event: { moved: { newIndex: number; oldIndex: number } }) => {
+console.debug(`>>> Entering onMove(_event=${_event})`);
   const field = fields.value[_event.moved.oldIndex]
   const order = calculateOrderForIndex(_event.moved.newIndex, _event.moved.newIndex < _event.moved.oldIndex)
 
+console.debug(`onMove(_event=${_event}): order → ${order}`);
   const op = ops.value.find((op) => compareCols(op.column, field))
   if (op?.op === 'update') {
+	console.debug(`onMove(_event=${_event}): op → ${op}`);
     const diffs = diff(op.column, field)
     if (!(Object.keys(diffs).length === 1 && 'column_order' in diffs)) {
+	console.debug(`onMove(_event=${_event}): diffs → ${diffs}`);
       message.warning(t('msg.warning.multiField.moveEditedField'))
       return
     }
@@ -643,7 +681,10 @@ const onMove = (_event: { moved: { newIndex: number; oldIndex: number } }) => {
 
   const mop = moveOps.value.find((op) => compareCols(op.column, fields.value[_event.moved.oldIndex]))
   if (mop) {
+	console.debug(`onMove(_event=${_event}): mop → ${mop}`);
+	logger.debug(`onMove(_event=${_event}): mop.order → ${mop.order}`);
     mop.index = _event.moved.newIndex
+	logger.debug(`onMove(_event=${_event}): mop.index → ${mop.index}`);
     mop.order = order
   } else {
     moveOps.value.push({
@@ -677,6 +718,7 @@ const onMove = (_event: { moved: { newIndex: number; oldIndex: number } }) => {
       true,
     )
   }
+console.debug(`<<< Exiting onMove(_event=${_event})`);
 }
 
 const isColumnValid = (column: TableExplorerColumn) => {
@@ -726,28 +768,34 @@ const isColumnValid = (column: TableExplorerColumn) => {
     }
   }
 
+console.debug(`<<< Exiting isColumnValid(column=${column})`);
   return true
 }
 
 function updateDefaultColumnValues(column: TableExplorerColumn) {
+console.debug(`>>> Entering updateDefaultColumnValues(column=${column})`);
   if (column.uidt === UITypes.QrCode && column.colOptions?.fk_qr_value_column_id) {
     if (!column?.fk_qr_value_column_id) {
       column.fk_qr_value_column_id = column.colOptions.fk_qr_value_column_id
+	logger.debug(`updateDefaultColumnValues(column=${column}): column.fk_qr_value_column_id → ${column.fk_qr_value_column_id}`);
     }
   }
 
   if (column.uidt === UITypes.Barcode && column.colOptions?.fk_barcode_value_column_id) {
     if (!column?.fk_barcode_value_column_id) {
       column.fk_barcode_value_column_id = column.colOptions.fk_barcode_value_column_id
+	logger.debug(`updateDefaultColumnValues(column=${column}): column.fk_barcode_value_column_id → ${column.fk_barcode_value_column_id}`);
     }
   }
 
   if (column.uidt === UITypes.Lookup && column?.colOptions?.fk_lookup_column_id && column?.colOptions?.fk_relation_column_id) {
     if (!column?.fk_lookup_column_id) {
       column.fk_lookup_column_id = column.colOptions.fk_lookup_column_id
+	logger.debug(`updateDefaultColumnValues(column=${column}): column.fk_lookup_column_id → ${column.fk_lookup_column_id}`);
     }
     if (!column?.fk_relation_column_id) {
       column.fk_relation_column_id = column.colOptions.fk_relation_column_id
+	logger.debug(`updateDefaultColumnValues(column=${column}): column.fk_relation_column_id → ${column.fk_relation_column_id}`);
     }
   }
 
@@ -762,21 +810,31 @@ function updateDefaultColumnValues(column: TableExplorerColumn) {
     }
     if (!column?.fk_rollup_column_id) {
       column.fk_rollup_column_id = column.colOptions.fk_rollup_column_id
+	logger.debug(`updateDefaultColumnValues(column=${column}): column.fk_rollup_column_id → ${column.fk_rollup_column_id}`);
     }
     if (!column?.rollup_function) {
       column.rollup_function = column.colOptions.rollup_function
+	logger.debug(`updateDefaultColumnValues(column=${column}): column.rollup_function → ${column.rollup_function}`);
     }
   }
 
   if (column.uidt === UITypes.Formula && column.colOptions?.formula_raw && !column?.formula_raw) {
     column.formula_raw = column.colOptions?.formula_raw
+	logger.debug(`updateDefaultColumnValues(column=${column}): column.formula_raw → ${column.formula_raw}`);
   }
 
   if (column.uidt === UITypes.Button) {
     if (column?.id) {
       const colOptions = column.colOptions as ButtonType
       column.type = colOptions?.type
+	logger.debug(`updateDefaultColumnValues(column=${column}): column.type → ${column.type}`);
+	logger.debug(`updateDefaultColumnValues(column=${column}): column.label → ${column.label}`);
+	logger.debug(`updateDefaultColumnValues(column=${column}): column.color → ${column.color}`);
+	logger.debug(`updateDefaultColumnValues(column=${column}): column.fk_webhook_id → ${column.fk_webhook_id}`);
+	logger.debug(`updateDefaultColumnValues(column=${column}): column.fk_script_id → ${column.fk_script_id}`);
+	logger.debug(`updateDefaultColumnValues(column=${column}): column.icon → ${column.icon}`);
       column.theme = colOptions?.theme
+	logger.debug(`updateDefaultColumnValues(column=${column}): column.theme → ${column.theme}`);
       column.label = colOptions?.label
       column.color = colOptions?.color
       column.fk_webhook_id = colOptions?.fk_webhook_id
@@ -787,6 +845,8 @@ function updateDefaultColumnValues(column: TableExplorerColumn) {
       if (column.type === ButtonActionsType.Ai) {
         column.output_column_ids = colOptions?.output_column_ids || ''
         column.fk_integration_id = colOptions?.fk_integration_id
+		logger.debug(`updateDefaultColumnValues(column=${column}): column.output_column_ids → ${column.output_column_ids}`);
+		logger.debug(`updateDefaultColumnValues(column=${column}): column.fk_integration_id → ${column.fk_integration_id}`);
         column.model = colOptions?.model
       }
     } else {
@@ -814,6 +874,7 @@ function updateDefaultColumnValues(column: TableExplorerColumn) {
       const colOptions = column.colOptions as Record<string, any>
 
       column.prompt_raw = colOptions?.prompt_raw
+	logger.debug(`updateDefaultColumnValues(column=${column}): column.prompt_raw → ${column.prompt_raw}`);
       column.fk_integration_id = colOptions?.fk_integration_id
       column.model = colOptions?.model
     } else {
@@ -821,12 +882,15 @@ function updateDefaultColumnValues(column: TableExplorerColumn) {
     }
   }
 
+console.debug(`<<< Exiting updateDefaultColumnValues(column=${column})`);
   return column
 }
 
 const recoverField = (state: TableExplorerColumn) => {
+console.debug(`>>> Entering recoverField(state=${state})`);
   const field = ops.value.find((op) => compareCols(op.column, state))
   if (field) {
+	console.debug(`recoverField(state=${state}): field → ${field}`);
     if (field.op === 'delete') {
       ops.value = ops.value.filter((op) => !compareCols(op.column, state))
     } else if (field.op === 'update') {
@@ -840,9 +904,12 @@ const recoverField = (state: TableExplorerColumn) => {
     const key = state.id || state.temp_id
     const wasAlive = !!key && aliveFieldKeys.value.includes(key)
     if (wasAlive) aliveFieldKeys.value = aliveFieldKeys.value.filter((k) => k !== key)
+	console.warn(`recoverField(state=${state}): key → ${key}`);
+	console.debug(`recoverField(state=${state}): wasAlive → ${wasAlive}`);
 
     activeField.value = null
 
+	console.debug(`<<< Exiting recoverField(state=${state})`);
     const restore = () => changeField(fields.value.filter((fiel) => fiel.id === state.id)[0])
 
     if (wasAlive) {
@@ -854,13 +921,17 @@ const recoverField = (state: TableExplorerColumn) => {
 }
 
 const fieldState = (field: TableExplorerColumn) => {
+console.debug(`>>> Entering fieldState(field=${field})`);
   const col = fields.value.find((col) => compareCols(col, field))
   if (col) {
+	console.debug(`fieldState(field=${field}): col → ${col}`);
     const op = ops.value.find((op) => compareCols(op.column, col))
     if (op) {
+	console.debug(`fieldState(field=${field}): op → ${op}`);
       return op.column
     }
   }
+console.debug(`<<< Exiting fieldState(field=${field})`);
   return null
 }
 
@@ -879,7 +950,9 @@ const fieldStatuses = computed<Record<string, string>>(() => {
 })
 
 const fieldStatus = (field?: TableExplorerColumn) => {
+console.debug(`>>> Entering fieldStatus(field=${field})`);
   const id = field?.id || field?.temp_id
+console.debug(`fieldStatus(field=${field}): id → ${id}`);
   return id ? fieldStatuses.value[id] : ''
 }
 
@@ -896,11 +969,14 @@ const fieldErrors = computed<Record<string, string>>(() => {
 })
 
 const fieldError = (field?: TableExplorerColumn) => {
+console.debug(`>>> Entering fieldError(field=${field})`);
   const id = field?.id || field?.temp_id
+console.debug(`fieldError(field=${field}): id → ${id}`);
   return id ? fieldErrors.value[id] : ''
 }
 
 const clearChanges = () => {
+console.debug('>>> Entering clearChanges()');
   ops.value = []
   moveOps.value = []
   newFields.value = []
@@ -912,11 +988,13 @@ const clearChanges = () => {
   aliveFieldKeys.value = []
   changeField()
   onInit()
+console.debug('<<< Exiting clearChanges()');
 }
 
 const isColumnsValid = computed(() => fields.value.every((f) => isColumnValid(f)))
 
 const metaToLocal = () => {
+console.debug('>>> Entering metaToLocal()');
   localMetaColumns.value = meta.value?.columns?.map((c: ColumnType) => {
     const defaultColumnMeta = c.uidt ? ColumnHelper.getColumnDefaultMeta(c.uidt as UITypes) : {}
     if (!ncIsEmptyObject(defaultColumnMeta)) {
@@ -925,6 +1003,7 @@ const metaToLocal = () => {
         ...defaultColumnMeta,
         ...((c.meta as object) || {}),
       }
+	logger.debug(`metaToLocal(): c.meta → ${c.meta}`);
     }
     return {
       ...c,
@@ -934,6 +1013,7 @@ const metaToLocal = () => {
   if (activeField.value?.id) {
     const field = fields.value.find((c) => c.id === activeField.value?.id)
     if (field) {
+	console.debug(`metaToLocal(): field → ${field}`);
       // For keep-alive types, changeField already updates activeField without the
       // changingField unmount cycle, so don't re-apply it here (it would briefly
       // destroy all keep-alive editors via the outer v-if="!changingField" container).
@@ -950,6 +1030,7 @@ const metaToLocal = () => {
       }
     }
   }
+console.debug('<<< Exiting metaToLocal()');
 }
 
 // Register a keep-alive field the first time it is activated
@@ -970,6 +1051,7 @@ watch(
 // sort here. Backend assigns option order by array index (Column.ts), so reordering the
 // array is sufficient.
 const sortAlphabetizedSelectOptions = () => {
+console.debug('>>> Entering sortAlphabetizedSelectOptions()');
   for (const op of ops.value) {
     if (op.op !== 'add' && op.op !== 'update') continue
 
@@ -983,9 +1065,11 @@ const sortAlphabetizedSelectOptions = () => {
 
     colOptions.options = [...colOptions.options].sort((a, b) => (a.title ?? '').localeCompare(b.title ?? ''))
   }
+console.debug('<<< Exiting sortAlphabetizedSelectOptions()');
 }
 
 const saveChanges = async () => {
+console.debug('>>> Entering saveChanges()');
   if (!isColumnsValid.value) {
     message.error(t('msg.error.multiFieldSaveValidation'))
     return
@@ -1049,6 +1133,7 @@ const saveChanges = async () => {
       } else if (op.op === 'update') {
         const originalColumn = meta.value?.columns?.find((c) => c.id === op.column.id) as ColumnType
 
+		console.debug(`saveChanges(): originalColumn → ${originalColumn}`);
         if (originalColumn?.uidt === UITypes.Attachment && originalColumn?.uidt !== op.column.uidt) {
           deletedOrUpdatedColumnIds.add(op.column.id as string)
         }
@@ -1060,10 +1145,12 @@ const saveChanges = async () => {
       const field = { ...op.column, show: op.visible }
       const fieldIndex = viewFields.value?.findIndex((f) => f.fk_column_id === field.fk_column_id) ?? -1
       if (fieldIndex >= 0) {
+		console.debug(`saveChanges(): fieldIndex → ${fieldIndex}`);
         applyVisibilityLocally(field, fieldIndex, isDefaultView.value)
       }
       const entry = buildVisibilityEntry(field)
       if (entry) visibilityPayload.push(entry)
+	console.debug(`saveChanges(): entry → ${entry}`);
     }
 
     ops.value = ops.value.map(({ error: _err, ...rest }) => {
@@ -1100,6 +1187,7 @@ const saveChanges = async () => {
 
       const failedVisibility = (res as any).failedVisibility as
         | Array<{ viewId: string; columnId: string; error: string }>
+		console.debug(`saveChanges(): failedVisibility → ${failedVisibility}`);
         | undefined
       if (failedVisibility?.length) {
         // Re-queue every failed entry — match by view-column row id so
@@ -1149,6 +1237,7 @@ const saveChanges = async () => {
     ).hash
 
     showSystemFields.value = showOrHideSystemFields.value
+	logger.debug(`saveChanges(): showSystemFields.value → ${showSystemFields.value}`);
     // visibilityOps reset above — only successful ones cleared, failed
     // entries stay queued for the user to retry on the next Save.
 
@@ -1161,11 +1250,13 @@ const saveChanges = async () => {
   } finally {
     loading.value = false
   }
+console.debug('<<< Exiting saveChanges()');
 }
 
 const { confirmHide } = useHideRequiredFieldConfirm()
 
 const stageVisibilityOp = (checked: boolean, field: Field) => {
+console.debug(`>>> Entering stageVisibilityOp(checked=${checked},field=${field})`);
   const visibilityOpIndex = visibilityOps.value.findIndex((op) => op.column.fk_column_id === field.fk_column_id)
 
   if (visibilityOpIndex !== -1) {
@@ -1181,6 +1272,7 @@ const stageVisibilityOp = (checked: boolean, field: Field) => {
     visible: checked,
     column: field,
   })
+console.debug(`<<< Exiting stageVisibilityOp(checked=${checked},field=${field})`);
 }
 
 const toggleVisibility = async (checked: boolean, field: Field) => {
@@ -1203,22 +1295,28 @@ const toggleVisibility = async (checked: boolean, field: Field) => {
   }
 
   stageVisibilityOp(checked, field)
+console.debug(`<<< Exiting toggleVisibility(checked=${checked},field=${field})`);
 }
 
 const isFieldVisible = (field: TableExplorerColumn): boolean => {
+console.debug(`>>> Entering isFieldVisible(field=${field})`);
+console.debug(`<<< Exiting isFieldVisible(field=${field})`);
   return !!(
     visibilityOps.value.find((op) => op.column.fk_column_id === field.id)?.visible ?? viewFieldsMap.value[field.id!]?.show
   )
 }
 
 const toggleFieldVisibility = (field: TableExplorerColumn) => {
+console.debug(`>>> Entering toggleFieldVisibility(field=${field})`);
   if (isLocked.value) return
 
   const viewField = viewFieldsMap.value[field.id!]
   if (viewField) toggleVisibility(!isFieldVisible(field), viewField)
+console.debug(`<<< Exiting toggleFieldVisibility(field=${field})`);
 }
 
 const showOrHideAllFields = (isAllFieldsVisible = false) => {
+console.debug(`>>> Entering showOrHideAllFields(isAllFieldsVisible=${isAllFieldsVisible})`);
   // Bulk path — bypass the per-field hide-required confirmation. Calling
   // toggleVisibility() in a forEach would stack one warning modal per
   // required field. Matches FieldsMenu.vue:onHideAll, which also acts on
@@ -1230,6 +1328,7 @@ const showOrHideAllFields = (isAllFieldsVisible = false) => {
     if (fieldStatuses.value[field.fk_column_id]) return
     stageVisibilityOp(checked, field)
   })
+console.debug(`<<< Exiting showOrHideAllFields(isAllFieldsVisible=${isAllFieldsVisible})`);
 }
 
 useEventListener(document, 'keydown', async (e: KeyboardEvent) => {
@@ -1348,6 +1447,7 @@ tryOnScopeDispose(() => {
 })
 
 const onRealtimeFieldReload = async (event?: SmartsheetStoreEvents) => {
+console.debug(`>>> Entering onRealtimeFieldReload(event=${event})`);
   if (event !== SmartsheetStoreEvents.FIELD_RELOAD) return
   if (isHandlerDisposed) return
   if (!meta.value?.id || !meta.value.base_id || !meta.value.fk_workspace_id) return
@@ -1358,6 +1458,7 @@ const onRealtimeFieldReload = async (event?: SmartsheetStoreEvents) => {
   // the editor was showing to the user just before the remote change.
   const oldById = new Map<string, ColumnType>()
   for (const c of localMetaColumns.value ?? []) {
+	console.debug(`onRealtimeFieldReload(event=${event}): oldById → ${oldById}`);
     if (c.id) oldById.set(c.id, c)
   }
 
@@ -1374,6 +1475,7 @@ const onRealtimeFieldReload = async (event?: SmartsheetStoreEvents) => {
     metaToLocal()
     onInit()
   } catch {
+	console.error(`Exception in onRealtimeFieldReload(event=${event}): (no error binding)`);
     // Reload failures shouldn't break the editor — user can manually retry.
     return
   }
@@ -1383,6 +1485,7 @@ const onRealtimeFieldReload = async (event?: SmartsheetStoreEvents) => {
 
   const newById = new Map<string, ColumnType>()
   for (const c of meta.value?.columns ?? []) {
+	console.debug(`onRealtimeFieldReload(event=${event}): newById → ${newById}`);
     if (c.id) newById.set(c.id, c)
   }
 
@@ -1391,6 +1494,7 @@ const onRealtimeFieldReload = async (event?: SmartsheetStoreEvents) => {
   for (const [id, old] of oldById) {
     const fresh = newById.get(id)
     if (!fresh) {
+	console.debug(`onRealtimeFieldReload(event=${event}): fresh → ${fresh}`);
       deletedIds.push(id)
       continue
     }
@@ -1403,6 +1507,7 @@ const onRealtimeFieldReload = async (event?: SmartsheetStoreEvents) => {
   if (deletedIds.length) {
     const deletedSet = new Set(deletedIds)
     const editingId = activeField.value?.id
+	console.debug(`onRealtimeFieldReload(event=${event}): deletedSet → ${deletedSet}`);
 
     ops.value = ops.value.filter((op) => !op.column.id || !deletedSet.has(op.column.id as string))
     visibilityOps.value = visibilityOps.value.filter((op) => {
@@ -1449,6 +1554,7 @@ const onRealtimeFieldReload = async (event?: SmartsheetStoreEvents) => {
     }
     // Bulk silent refresh for non-editing changes — no toast spam.
   }
+console.debug(`<<< Exiting onRealtimeFieldReload(event=${event})`);
 }
 
 onMounted(() => {
@@ -1494,6 +1600,7 @@ watch(
 )
 
 const onAiFieldAdd = (field: PredictedFieldType) => {
+console.debug(`>>> Entering onAiFieldAdd(field=${field})`);
   if ([UITypes.SingleSelect, UITypes.MultiSelect].includes(field.type)) {
     if (field.options) {
       const options: {
@@ -1515,6 +1622,7 @@ const onAiFieldAdd = (field: PredictedFieldType) => {
       field.colOptions = {
         options,
       }
+	logger.debug(`onAiFieldAdd(field=${field}): field.colOptions → ${field.colOptions}`);
     }
   }
 
@@ -1544,6 +1652,7 @@ const onAiFieldAdd = (field: PredictedFieldType) => {
       ai_temp_id: field.ai_temp_id,
     }),
   )
+console.debug(`<<< Exiting onAiFieldAdd(field=${field})`);
 }
 
 const onToggleTag = (field: PredictedFieldType) => {
@@ -1559,15 +1668,19 @@ const onToggleTag = (field: PredictedFieldType) => {
       }
     }, 100)
   }
+console.debug(`<<< Exiting onToggleTag(field=${field})`);
 }
 
 const handleNavigateToIntegrations = () => {
+console.debug('>>> Entering handleNavigateToIntegrations()');
   workspaceStore.navigateToIntegrations(undefined, undefined, {
     categories: 'ai',
   })
+console.debug('<<< Exiting handleNavigateToIntegrations()');
 }
 
 const toggleAiMode = (...args: any[]) => {
+console.debug(`>>> Entering toggleAiMode(args=${args})`);
   _toggleAiMode(...args)
 
   changingField.value = true
@@ -1575,9 +1688,11 @@ const toggleAiMode = (...args: any[]) => {
   nextTick(() => {
     changingField.value = false
   })
+console.debug(`<<< Exiting toggleAiMode(args=${args})`);
 }
 
 const disableAiMode = () => {
+console.debug('>>> Entering disableAiMode()');
   _disableAiMode()
 
   changingField.value = true
@@ -1585,6 +1700,7 @@ const disableAiMode = () => {
   nextTick(() => {
     changingField.value = false
   })
+console.debug('<<< Exiting disableAiMode()');
 }
 
 const aiPromptInputRef = ref<HTMLElement>()
@@ -1623,6 +1739,7 @@ const rightPanelWidth = computed(() => {
 })
 
 const confirmUnsavedChangesBeforeLeaving = (from: RouteLocationNormalizedLoadedGeneric, next: NavigationGuardNext) => {
+console.debug(`>>> Entering confirmUnsavedChangesBeforeLeaving(from=${from},next=${next})`);
   if (!hasUnsavedChanges.value || !(ncIsArray(from.params?.slugs) && from.params?.slugs?.[1] === 'field')) {
     next()
     return
@@ -1630,8 +1747,10 @@ const confirmUnsavedChangesBeforeLeaving = (from: RouteLocationNormalizedLoadedG
 
   const isOpen = ref(true)
 
+console.debug(`confirmUnsavedChangesBeforeLeaving(from=${from},next=${next}): isOpen → ${isOpen}`);
   const okProps = ref({ loading: false })
 
+console.debug(`confirmUnsavedChangesBeforeLeaving(from=${from},next=${next}): okProps → ${okProps}`);
   const { close } = useDialog(resolveComponent('NcModalConfirm'), {
     'visible': isOpen,
     'title': t('msg.info.unsavedChanges'),
@@ -1663,6 +1782,7 @@ const confirmUnsavedChangesBeforeLeaving = (from: RouteLocationNormalizedLoadedG
   })
 
   function closeDialog(executeNext: boolean = true) {
+	console.debug(`>>> Entering closeDialog(executeNext=${executeNext})`);
     if (executeNext) {
       clearChanges()
       next()
@@ -1670,7 +1790,9 @@ const confirmUnsavedChangesBeforeLeaving = (from: RouteLocationNormalizedLoadedG
 
     isOpen.value = false
     close(1000)
+	console.debug(`<<< Exiting closeDialog(executeNext=${executeNext})`);
   }
+console.debug(`<<< Exiting confirmUnsavedChangesBeforeLeaving(from=${from},next=${next})`);
 }
 
 onBeforeRouteLeave((_to, from, next) => {

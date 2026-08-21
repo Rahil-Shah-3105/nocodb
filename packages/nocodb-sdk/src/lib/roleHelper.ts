@@ -1,3 +1,4 @@
+import logger from "../utils/logger.js";
 import {
   OrderedProjectRoles,
   OrderedWorkspaceRoles,
@@ -82,21 +83,27 @@ export function extractWorkspaceRolePower(
  * @returns The project roles object.
  */
 export function mapWorkspaceRolesObjToProjectRolesObj(wsRoles: any) {
+logger.debug(`>>> Entering mapWorkspaceRolesObjToProjectRolesObj(wsRoles=${wsRoles})`);
   wsRoles = extractRolesObj(wsRoles);
   let baseRoles: Record<string, any> | null = null;
+logger.debug(`mapWorkspaceRolesObjToProjectRolesObj(wsRoles=${wsRoles}): wsRoles → ${wsRoles}`);
   if (wsRoles) {
     for (const r of Object.keys(wsRoles)) {
       if (!baseRoles) baseRoles = {};
       baseRoles[WorkspaceRolesToProjectRoles[r]] = wsRoles[r];
     }
   }
+logger.debug(`<<< Exiting mapWorkspaceRolesObjToProjectRolesObj(wsRoles=${wsRoles})`);
   return baseRoles;
 }
 
 export function getProjectRole(user, inheritFromWorkspace = false) {
+logger.debug(`>>> Entering getProjectRole(user=${user},inheritFromWorkspace=${inheritFromWorkspace})`);
   // get most powerful role of user (TODO moving forward we will confirm that user has only one role)
   let role = null;
+logger.debug(`getProjectRole(user=${user},inheritFromWorkspace=${inheritFromWorkspace}): role → ${role}`);
   let power = -1;
+logger.debug(`getProjectRole(user=${user},inheritFromWorkspace=${inheritFromWorkspace}): power → ${power}`);
 
   if (user.base_roles) {
     for (const r of Object.keys(user.base_roles)) {
@@ -111,6 +118,7 @@ export function getProjectRole(user, inheritFromWorkspace = false) {
   } else if (inheritFromWorkspace && user.workspace_roles) {
     for (const r of Object.keys(user.workspace_roles)) {
       const ind = OrderedWorkspaceRoles.indexOf(r as WorkspaceUserRoles);
+	logger.debug(`getProjectRole(user=${user},inheritFromWorkspace=${inheritFromWorkspace}): ind → ${ind}`);
       if (ind > power) {
         role = r;
         power = ind;
@@ -119,6 +127,7 @@ export function getProjectRole(user, inheritFromWorkspace = false) {
 
     return role;
   } else {
+	logger.debug(`<<< Exiting getProjectRole(user=${user},inheritFromWorkspace=${inheritFromWorkspace})`);
     return null;
   }
 }

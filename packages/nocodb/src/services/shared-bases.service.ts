@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { AppEvents } from 'nocodb-sdk';
 import { v4 as uuidv4 } from 'uuid';
 import type { NcContext, NcRequest } from '~/interface/config';
+const logger = new Logger('CacheMgr');
 import { AppHooksService } from '~/services/app-hooks/app-hooks.service';
 import { validatePayload } from '~/helpers';
 import { NcError } from '~/helpers/catchError';
@@ -21,12 +22,16 @@ export class SharedBasesService {
       req: NcRequest;
     },
   ): Promise<any> {
+	const _start_createSharedBaseLink = Date.now();
     validatePayload('swagger.json#/components/schemas/SharedBaseReq', param);
 
     const base = await Base.get(context, param.baseId);
+	logger.debug(`createSharedBaseLink(context=${context},param=${param}): base → ${base}`);
 
     let roles = param?.roles;
+	logger.debug(`createSharedBaseLink(context=${context},param=${param}): roles → ${roles}`);
     if (!roles || (roles !== 'editor' && roles !== 'viewer')) {
+	logger.debug(`>>> Entering createSharedBaseLink(context=${context},param=${param})`);
       roles = 'viewer';
     }
 
@@ -73,6 +78,11 @@ export class SharedBasesService {
       },
     });
 
+	logger.info(`createSharedBaseLink(context=${context}, param=${param}): API call took ${Date.now() - _start_createSharedBaseLink} ms`);
+	logger.debug(`>>> Entering getUrl(base=${base},_siteUrl=${_siteUrl})`);
+	logger.debug(`getUrl(base=${base},_siteUrl=${_siteUrl}): siteUrl → ${siteUrl}`);
+	logger.debug(`<<< Exiting getUrl(base=${base},_siteUrl=${_siteUrl})`);
+	logger.debug(`<<< Exiting createSharedBaseLink(context=${context},param=${param})`);
     return data;
   }
 
@@ -86,12 +96,16 @@ export class SharedBasesService {
       custom_url_path?: string;
     },
   ): Promise<any> {
+	const _start_updateSharedBaseLink = Date.now();
     validatePayload('swagger.json#/components/schemas/SharedBaseReq', param);
 
     const base = await Base.get(context, param.baseId);
+	logger.debug(`updateSharedBaseLink(context=${context},param=${param}): base → ${base}`);
 
     let roles = param.roles;
+	logger.debug(`updateSharedBaseLink(context=${context},param=${param}): roles → ${roles}`);
     if (!roles || (roles !== 'editor' && roles !== 'viewer')) {
+	logger.debug(`>>> Entering updateSharedBaseLink(context=${context},param=${param})`);
       roles = 'viewer';
     }
 
@@ -127,6 +141,7 @@ export class SharedBasesService {
 
         if (param.custom_url_path !== undefined) {
           updates.custom_path = param.custom_url_path;
+		logger.debug(`updateSharedBaseLink(context=${context},param=${param}): updates.custom_path → ${updates.custom_path}`);
         }
 
         // Perform the update if there are changes
@@ -151,6 +166,7 @@ export class SharedBasesService {
       });
     }
 
+	logger.debug(`updateSharedBaseLink(context=${context},param=${param}): customUrl → ${customUrl}`);
     const data: any = {
       uuid: base.uuid || uuidv4(),
       // Shared bases have no password feature — force it null (see create).
@@ -176,6 +192,7 @@ export class SharedBasesService {
       uuid: data.uuid,
       customUrl,
     });
+	logger.info(`updateSharedBaseLink(context=${context}, param=${param}): API call took ${Date.now() - _start_updateSharedBaseLink} ms`);
     return data;
   }
 
@@ -198,9 +215,12 @@ export class SharedBasesService {
       req: NcRequest;
     },
   ): Promise<any> {
+	const _start_disableSharedBaseLink = Date.now();
     const base = await Base.get(context, param.baseId);
+	logger.debug(`disableSharedBaseLink(context=${context},param=${param}): base → ${base}`);
 
     if (!base) {
+	logger.debug(`>>> Entering disableSharedBaseLink(context=${context},param=${param})`);
       NcError.baseNotFound(param.baseId);
     }
     const data: any = {
@@ -220,6 +240,7 @@ export class SharedBasesService {
       context,
       uuid: base.uuid,
     });
+	logger.info(`disableSharedBaseLink(context=${context}, param=${param}): API call took ${Date.now() - _start_disableSharedBaseLink} ms`);
     return { uuid: null };
   }
 
@@ -230,9 +251,12 @@ export class SharedBasesService {
       siteUrl: string;
     },
   ): Promise<any> {
+	const _start_getSharedBaseLink = Date.now();
     const base = await Base.get(context, param.baseId);
+	logger.debug(`getSharedBaseLink(context=${context},param=${param}): base → ${base}`);
 
     if (!base) {
+	logger.debug(`>>> Entering getSharedBaseLink(context=${context},param=${param})`);
       NcError.baseNotFound(param.baseId);
     }
 
@@ -243,6 +267,8 @@ export class SharedBasesService {
     };
     if (data.uuid) data.url = `${param.siteUrl}/base/${data.uuid}`;
 
+	logger.info(`getSharedBaseLink(context=${context}, param=${param}): API call took ${Date.now() - _start_getSharedBaseLink} ms`);
+	logger.debug(`<<< Exiting getSharedBaseLink(context=${context},param=${param})`);
     return data;
   }
 }

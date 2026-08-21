@@ -1,4 +1,5 @@
 import type { TableType } from 'nocodb-sdk'
+const logger = NcDebug.initLogger()
 
 export class TableMetaLoader {
   private loadingCache = new Map<string, string>() // Cache for ongoing loading promises
@@ -20,6 +21,7 @@ export class TableMetaLoader {
     const effectiveBaseId = baseIdOverride || this.baseId
 
     if (!effectiveBaseId) {
+	logger.debug(`>>> Entering getTableMeta(tableIdOrTitle=${tableIdOrTitle},baseIdOverride=${baseIdOverride})`);
       console.error('[TableMetaLoader] baseId is required but was not provided')
       return
     }
@@ -35,6 +37,7 @@ export class TableMetaLoader {
     } finally {
       this.loadingCache.delete(cacheKey)
     }
+	logger.debug(`<<< Exiting getTableMeta(tableIdOrTitle=${tableIdOrTitle},baseIdOverride=${baseIdOverride})`);
   }
 
   /**
@@ -43,14 +46,18 @@ export class TableMetaLoader {
    * @param baseIdOverride - Optional base ID for cross-base checks
    */
   isLoading(id: string, baseIdOverride?: string): boolean {
+	logger.debug(`>>> Entering isLoading(id=${id},baseIdOverride=${baseIdOverride})`);
     const effectiveBaseId = baseIdOverride || this.baseId
     if (!effectiveBaseId) return false
 
     const cacheKey = `${effectiveBaseId}:${id}`
+	logger.debug(`<<< Exiting isLoading(id=${id},baseIdOverride=${baseIdOverride})`);
     return this.loadingCache.has(cacheKey)
   }
 
   clearCaches(): void {
+	logger.debug('>>> Entering clearCaches()');
     this.loadingCache.clear()
+	logger.debug('<<< Exiting clearCaches()');
   }
 }

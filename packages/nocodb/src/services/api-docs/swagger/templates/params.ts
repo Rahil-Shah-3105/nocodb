@@ -2,6 +2,7 @@ import { isLinksOrLTAR, isLTARType, RelationTypes } from 'nocodb-sdk';
 import type { LinkToAnotherRecordColumn } from '~/models';
 import type { SwaggerColumn } from '../getSwaggerColumnMetas';
 import type { NcContext } from '~/interface/config';
+const logger = new Logger('CacheMgr');
 
 export const rowIdParam = {
   schema: {
@@ -99,12 +100,14 @@ export const columnNameQueryParam = {
 };
 
 export const columnNameParam = (columns: SwaggerColumn[]) => {
+logger.debug(`>>> Entering columnNameParam(columns=${columns})`);
   const columnNames = [];
   for (const { column } of columns) {
     if (!isLinksOrLTAR(column) || column.system) continue;
     columnNames.push(column.title);
   }
 
+logger.debug(`<<< Exiting columnNameParam(columns=${columns})`);
   return {
     schema: {
       type: 'string',
@@ -197,6 +200,8 @@ export const getNestedParams = async (
   context: NcContext,
   columns: SwaggerColumn[],
 ): Promise<any[]> => {
+logger.debug(`>>> Entering getNestedParams(context=${context},columns=${columns})`);
+logger.debug(`<<< Exiting getNestedParams(context=${context},columns=${columns})`);
   return await columns.reduce(async (paramsArr, { column }) => {
     if (isLTARType(column)) {
       // exclude system columns(relations to junction table)

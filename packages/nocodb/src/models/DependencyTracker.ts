@@ -1,6 +1,7 @@
 import { DependencyTableType } from 'nocodb-sdk';
 import type { NcContext } from '~/interface/config';
 import Noco from '~/Noco';
+const logger = new Logger('CacheMgr');
 import { MetaTable } from '~/utils/globals';
 import { dependencySlotMapper } from '~/helpers/DependencySlotMapper';
 
@@ -98,7 +99,9 @@ export default class DependencyTracker implements DependencyTrackerType {
   updated_at: string;
 
   constructor(data: DependencyTrackerType) {
+	logger.debug(`>>> Entering constructor(data=${data})`);
     Object.assign(this, data);
+	logger.debug(`<<< Exiting constructor(data=${data})`);
   }
 
   /**
@@ -158,6 +161,7 @@ export default class DependencyTracker implements DependencyTrackerType {
     ignoreClear?: boolean,
   ): Promise<void> {
     if (!ignoreClear) {
+	logger.debug(`>>> Entering trackDependencies(context=${context},dependentType=${dependentType},dependentId=${dependentId},dependencies=${dependencies},ncMeta=${ncMeta},ignoreClear=${ignoreClear})`);
       await this.clearDependencies(context, dependentType, dependentId, ncMeta);
     }
 
@@ -200,6 +204,7 @@ export default class DependencyTracker implements DependencyTrackerType {
     }
 
     if (deps.length > 0) {
+	logger.debug(`<<< Exiting trackDependencies(context=${context},dependentType=${dependentType},dependentId=${dependentId},dependencies=${dependencies},ncMeta=${ncMeta},ignoreClear=${ignoreClear})`);
       await ncMeta.bulkMetaInsert(
         context.workspace_id,
         context.base_id,
@@ -218,6 +223,7 @@ export default class DependencyTracker implements DependencyTrackerType {
     dependentId: string,
     ncMeta = Noco.ncMeta,
   ): Promise<void> {
+	logger.debug(`>>> Entering clearDependencies(context=${context},dependentType=${dependentType},dependentId=${dependentId},ncMeta=${ncMeta})`);
     await ncMeta.metaDelete(
       context.workspace_id,
       context.base_id,
@@ -227,6 +233,7 @@ export default class DependencyTracker implements DependencyTrackerType {
         dependent_id: dependentId,
       },
     );
+	logger.debug(`<<< Exiting clearDependencies(context=${context},dependentType=${dependentType},dependentId=${dependentId},ncMeta=${ncMeta})`);
   }
 
   /**
@@ -237,6 +244,7 @@ export default class DependencyTracker implements DependencyTrackerType {
     baseId: string,
     ncMeta = Noco.ncMeta,
   ): Promise<void> {
+	logger.debug(`>>> Entering deleteByBaseId(context=${context},baseId=${baseId},ncMeta=${ncMeta})`);
     await ncMeta.metaDelete(
       context.workspace_id,
       context.base_id,
@@ -245,6 +253,7 @@ export default class DependencyTracker implements DependencyTrackerType {
         base_id: baseId,
       },
     );
+	logger.debug(`<<< Exiting deleteByBaseId(context=${context},baseId=${baseId},ncMeta=${ncMeta})`);
   }
 
   /**
@@ -279,11 +288,14 @@ export default class DependencyTracker implements DependencyTrackerType {
     };
 
     if (options?.dependentType) {
+	logger.debug(`>>> Entering getDependentsBySource(context=${context},sourceType=${sourceType},sourceId=${sourceId},options=${options},ncMeta=${ncMeta})`);
       condition.dependent_type = options.dependentType;
 
+	logger.debug(`getDependentsBySource(context=${context},sourceType=${sourceType},sourceId=${sourceId},options=${options},ncMeta=${ncMeta}): condition.dependent_type → ${condition.dependent_type}`);
       if (options.dependentType === DependencyTableType.Workflow) {
         if (options.dependentId) {
           condition.dependent_id = options.dependentId;
+		logger.debug(`getDependentsBySource(context=${context},sourceType=${sourceType},sourceId=${sourceId},options=${options},ncMeta=${ncMeta}): condition.dependent_id → ${condition.dependent_id}`);
         }
 
         if (options.nodeType) {
@@ -303,6 +315,7 @@ export default class DependencyTracker implements DependencyTrackerType {
       { condition },
     );
 
+	logger.debug(`getDependentsBySource(context=${context},sourceType=${sourceType},sourceId=${sourceId},options=${options},ncMeta=${ncMeta}): results → ${results}`);
     // Hydrate results with logical field names
     return results.map((record) => {
       if (record.dependent_type) {
@@ -315,6 +328,7 @@ export default class DependencyTracker implements DependencyTrackerType {
         const { queryable_field_0, queryable_field_1, meta, ...cleanRecord } =
           record;
 
+		logger.debug(`<<< Exiting getDependentsBySource(context=${context},sourceType=${sourceType},sourceId=${sourceId},options=${options},ncMeta=${ncMeta})`);
         return { ...cleanRecord, ...hydratedFields };
       }
       return record;
@@ -348,8 +362,10 @@ export default class DependencyTracker implements DependencyTrackerType {
     );
 
     const affectedMap = new Map<string, DependencyTableType>();
+	logger.debug(`checkBreakingChanges(context=${context},ncMeta=${ncMeta}): affectedMap → ${affectedMap}`);
 
     for (const dep of dependents) {
+	logger.debug(`>>> Entering checkBreakingChanges(context=${context},ncMeta=${ncMeta})`);
       affectedMap.set(dep.dependent_id, dep.dependent_type);
     }
 
@@ -361,6 +377,7 @@ export default class DependencyTracker implements DependencyTrackerType {
       })),
       dependents,
     };
+	logger.debug(`<<< Exiting checkBreakingChanges(context=${context},ncMeta=${ncMeta})`);
   }
 
   /**
@@ -381,6 +398,7 @@ export default class DependencyTracker implements DependencyTrackerType {
     >
   > {
     const visited = new Set<string>();
+	logger.debug(`getTransitiveDependents(context=${context},sourceType=${sourceType},sourceId=${sourceId},maxDepth=${maxDepth},ncMeta=${ncMeta}): visited → ${visited}`);
     const result: Array<
       HydratedDependencyTrackerType & {
         depth: number;
@@ -398,11 +416,14 @@ export default class DependencyTracker implements DependencyTrackerType {
       depth: number,
       pathSoFar: string[],
     ): Promise<void> => {
+	logger.debug(`>>> Entering getTransitiveDependents(context=${context},sourceType=${sourceType},sourceId=${sourceId},maxDepth=${maxDepth},ncMeta=${ncMeta})`);
       if (depth > maxDepth) {
         return;
       }
+	logger.debug(`>>> Entering traverse(currentType=${currentType},currentId=${currentId},depth=${depth},pathSoFar=${pathSoFar})`);
 
       const key = createKey(currentType, currentId);
+	logger.warn(`traverse(currentType=${currentType},currentId=${currentId},depth=${depth},pathSoFar=${pathSoFar}): key → ${key}`);
       if (visited.has(key)) {
         return;
       }
@@ -418,6 +439,7 @@ export default class DependencyTracker implements DependencyTrackerType {
 
       for (const dep of directDependents) {
         const depKey = createKey(dep.dependent_type, dep.dependent_id);
+		logger.debug(`traverse(currentType=${currentType},currentId=${currentId},depth=${depth},pathSoFar=${pathSoFar}): depKey → ${depKey}`);
         const currentPath = [...pathSoFar, depKey];
 
         if (!visited.has(depKey)) {
@@ -432,6 +454,7 @@ export default class DependencyTracker implements DependencyTrackerType {
             dep.dependent_type === DependencyTableType.Model ||
             dep.dependent_type === DependencyTableType.View
           ) {
+			logger.debug(`<<< Exiting traverse(currentType=${currentType},currentId=${currentId},depth=${depth},pathSoFar=${pathSoFar})`);
             await traverse(
               dep.dependent_type,
               dep.dependent_id,
@@ -445,6 +468,7 @@ export default class DependencyTracker implements DependencyTrackerType {
 
     await traverse(sourceType, sourceId, 1, [createKey(sourceType, sourceId)]);
 
+	logger.debug(`<<< Exiting getTransitiveDependents(context=${context},sourceType=${sourceType},sourceId=${sourceId},maxDepth=${maxDepth},ncMeta=${ncMeta})`);
     return result;
   }
 
@@ -480,6 +504,7 @@ export default class DependencyTracker implements DependencyTrackerType {
     >();
 
     for (const dep of transitiveDeps) {
+	logger.debug(`>>> Entering checkTransitiveBreakingChanges(context=${context},sourceType=${sourceType},sourceId=${sourceId},ncMeta=${ncMeta})`);
       if (!affectedMap.has(dep.dependent_id)) {
         affectedMap.set(dep.dependent_id, {
           type: dep.dependent_type,
@@ -495,6 +520,7 @@ export default class DependencyTracker implements DependencyTrackerType {
       affected: Array.from(affectedMap.values()),
       totalAffected: transitiveDeps.length,
     };
+	logger.debug(`<<< Exiting checkTransitiveBreakingChanges(context=${context},sourceType=${sourceType},sourceId=${sourceId},ncMeta=${ncMeta})`);
   }
 
   /**
@@ -504,6 +530,8 @@ export default class DependencyTracker implements DependencyTrackerType {
     dependentType: DependencyTableType,
     item: DependencyInfo,
   ): Record<string, any> {
+	logger.debug(`>>> Entering extractQueryableFields(dependentType=${dependentType},item=${item})`);
+	logger.debug(`<<< Exiting extractQueryableFields(dependentType=${dependentType},item=${item})`);
     return dependencySlotMapper.extractSlotFields(dependentType, item);
   }
 
@@ -514,6 +542,8 @@ export default class DependencyTracker implements DependencyTrackerType {
     dependentType: DependencyTableType,
     record: any,
   ): Record<string, any> {
+	logger.debug(`>>> Entering hydrateQueryableFields(dependentType=${dependentType},record=${record})`);
+	logger.debug(`<<< Exiting hydrateQueryableFields(dependentType=${dependentType},record=${record})`);
     return dependencySlotMapper.hydrateSlotFields(dependentType, record);
   }
 }

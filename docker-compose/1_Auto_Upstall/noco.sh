@@ -53,6 +53,7 @@ warn()   { printf '  %b!%b %s\n' "$YELLOW" "$NC" "$1"; }
 fail()   { printf '  %bError: %s%b\n' "$RED" "$1" "$NC" >&2; exit 1; }
 
 ask() {
+echo ">>> Entering ask()" >&2
   local prompt="$1" default="${2:-}"
   if [ -n "$default" ]; then
     printf '  %s %b[%s]%b: ' "$prompt" "$DIM" "$default" "$NC"
@@ -60,16 +61,21 @@ ask() {
     printf '  %s: ' "$prompt"
   fi
   read -r REPLY </dev/tty
+echo "<<< Exiting ask()" >&2
+echo "ask(): REPLY → $REPLY" >&2
   REPLY="${REPLY:-$default}"
 }
 
 ask_secret() {
+echo ">>> Entering ask_secret()" >&2
   printf '  %s: ' "$1"
   read -rs REPLY </dev/tty
   echo
+echo "<<< Exiting ask_secret()" >&2
 }
 
 pick() {
+echo ">>> Entering pick()" >&2
   local i=1
   for opt in "$@"; do
     printf '  %b%d%b) %s\n' "$BOLD" "$i" "$NC" "$opt"
@@ -77,9 +83,11 @@ pick() {
   done
   printf '  > '
   read -r REPLY </dev/tty
+echo "<<< Exiting pick()" >&2
 }
 
 generate_password() {
+echo ">>> Entering generate_password()" >&2
   local pw
   pw="$(LC_ALL=C tr -dc 'A-Za-z0-9' </dev/urandom 2>/dev/null | head -c 24 || true)"
   if [ -n "$pw" ] && [ "${#pw}" -ge 24 ]; then
@@ -87,9 +95,11 @@ generate_password() {
   else
     printf 'CHANGE_ME_%s' "$(date +%s)"
   fi
+echo "<<< Exiting generate_password()" >&2
 }
 
 json_escape() {
+echo ">>> Entering json_escape()" >&2
   local s="$1"
   s="${s//\\/\\\\}"
   s="${s//\"/\\\"}"
@@ -97,23 +107,29 @@ json_escape() {
   s="${s//$'\r'/\\r}"
   s="${s//$'\t'/\\t}"
   printf '%s' "$s"
+echo "<<< Exiting json_escape()" >&2
 }
 
 is_valid_domain() {
+echo ">>> Entering is_valid_domain()" >&2
   local re="^([a-zA-Z0-9]([-a-zA-Z0-9]{0,61}[a-zA-Z0-9])?\.)*[a-zA-Z0-9]([-a-zA-Z0-9]{0,61}[a-zA-Z0-9])?\.[a-zA-Z]{2,}$"
   [[ "$1" =~ $re ]]
+echo "<<< Exiting is_valid_domain()" >&2
 }
 
 get_public_ip() {
+__logStart=$SECONDS
   curl -s --max-time 3 https://api.ipify.org 2>/dev/null \
     || curl -s --max-time 3 https://ifconfig.me 2>/dev/null \
     || echo ""
+	echo "get_public_ip(): external service call took $((SECONDS - __logStart)) ms" >&2
 }
 
 # ── Prerequisites ─────────────────────────────────────────────────────────────
 # Runs on Linux, macOS, and Windows (Git Bash / WSL). We don't install anything
 # for you: if a dependency is missing, we point you at it and ask you to re-run.
 check_prereqs() {
+echo ">>> Entering check_prereqs()" >&2
   [ -n "$NOCO_SKIP_PREFLIGHT" ] && return 0
   printf '\n%bNocoDB Auto-upstall%b\n' "$BOLD" "$NC"
   printf '%b═══════════════════════════════════════════%b\n' "$DIM" "$NC"
@@ -135,26 +151,34 @@ check_prereqs() {
 
   ok "Docker:  $(docker version --format '{{.Server.Version}}' 2>/dev/null || echo unknown)"
   ok "Compose: $(docker compose version --short 2>/dev/null || echo unknown)"
+echo "<<< Exiting check_prereqs()" >&2
 }
 
 check_selinux() {
+echo ">>> Entering check_selinux()" >&2
   if command -v getenforce >/dev/null 2>&1 && [ "$(getenforce 2>/dev/null)" = "Enforcing" ]; then
     SELINUX_SUFFIX=":Z"
+	echo "check_selinux(): SELINUX_SUFFIX → $SELINUX_SUFFIX" >&2
     warn "SELinux Enforcing detected. Applying :Z to bind mounts."
   fi
+echo "<<< Exiting check_selinux()" >&2
 }
 
 check_ports() {
+echo ">>> Entering check_ports()" >&2
   [ -n "$NOCO_SKIP_PREFLIGHT" ] && return 0
   [ "$MODE" = "production" ] || return 0
+echo "[ERROR] Exception in check_ports(): failed at line ${LINENO}" >&2
   for port in 80 443; do
     if lsof -Pi :"$port" -sTCP:LISTEN -t >/dev/null 2>&1; then
       warn "Port $port is in use. Free it before continuing or Traefik will fail to bind."
     fi
   done
+echo "<<< Exiting check_ports()" >&2
 }
 
 check_existing() {
+echo ">>> Entering check_existing()" >&2
   if [ -f "$WORK_DIR/docker-compose.yml" ]; then
     warn "Existing configuration found at $WORK_DIR/"
     if [ "$NON_INTERACTIVE" -eq 0 ]; then
@@ -163,10 +187,12 @@ check_existing() {
       [[ "$confirm" =~ ^[Yy] ]] || { info "Aborted."; exit 0; }
     fi
   fi
+echo "<<< Exiting check_existing()" >&2
 }
 
 # ── Prompts ───────────────────────────────────────────────────────────────────
 collect_domain() {
+echo ">>> Entering collect_domain()" >&2
   [ -n "$DOMAIN" ] && return 0
   [ "$NON_INTERACTIVE" -eq 1 ] && return 0
   header "Domain"
@@ -175,12 +201,16 @@ collect_domain() {
 
   local pub_ip; pub_ip="$(get_public_ip)"
   ask "Domain or IP" "${pub_ip:-localhost}"
+echo "<<< Exiting collect_domain()" >&2
+echo "collect_domain(): DOMAIN → $DOMAIN" >&2
   DOMAIN="$REPLY"
 }
 
 determine_mode() {
+echo ">>> Entering determine_mode()" >&2
   if [ -z "$DOMAIN" ] || [ "$DOMAIN" = "localhost" ]; then
     MODE="local"
+	echo "determine_mode(): MODE → $MODE" >&2
     ok "Mode: Local (port 8080, no SSL)"
   elif is_valid_domain "$DOMAIN"; then
     MODE="production"
@@ -189,14 +219,17 @@ determine_mode() {
     MODE="production-ip"
     warn "Mode: Production via IP ($DOMAIN). SSL not available."
   fi
+echo "<<< Exiting determine_mode()" >&2
 }
 
 collect_pg() {
+echo ">>> Entering collect_pg()" >&2
   [ -n "$PG_MODE" ] && return 0
   header "Postgres"
   info "Either provide an existing Postgres or let us run it."
   pick "Bundled  $(printf '%b(we run it for you)%b' "$DIM" "$NC")" \
        "Existing $(printf '%b(you provide host + credentials)%b' "$DIM" "$NC")"
+	echo "collect_pg(): PG_MODE → $PG_MODE" >&2
   case "$REPLY" in
     1)
       PG_MODE="bundled"
@@ -218,11 +251,16 @@ collect_pg() {
            "Custom CA certificate" \
            "No SSL"
       case "$REPLY" in
+		echo "collect_pg(): PG_USER → $PG_USER" >&2
+		echo "collect_pg(): PG_PASSWORD → <redacted>" >&2
         1) PG_SSL="managed" ;;
         2)
           PG_SSL="custom"
+		echo "collect_pg(): PG_SSL → $PG_SSL" >&2
+		echo "collect_pg(): PG_CA_FILE → $PG_CA_FILE" >&2
           ask "Path to CA certificate file"
           PG_CA_FILE="$REPLY"
+		echo "<<< Exiting collect_pg()" >&2
           [ -f "$PG_CA_FILE" ] || fail "File not found: $PG_CA_FILE"
           ;;
         3) PG_SSL="none" ;;
@@ -234,9 +272,12 @@ collect_pg() {
 }
 
 collect_redis() {
+echo ">>> Entering collect_redis()" >&2
+echo "collect_redis(): REDIS_URL → $REDIS_URL" >&2
   [ -n "$REDIS_MODE" ] && return 0
   header "Redis"
   pick "Bundled" "Existing"
+echo "collect_redis(): REDIS_MODE → $REDIS_MODE" >&2
   case "$REPLY" in
     1) REDIS_MODE="bundled"; REDIS_URL="redis://redis:6379" ;;
     2)
@@ -249,16 +290,21 @@ collect_redis() {
 }
 
 collect_acme_email() {
+echo ">>> Entering collect_acme_email()" >&2
   [ "$MODE" = "production" ] || return 0
   [ -n "$ACME_EMAIL" ] && return 0
   [ "$NON_INTERACTIVE" -eq 1 ] && fail "--acme-email is required in production mode (Let's Encrypt SSL)"
   header "Let's Encrypt"
+echo "[ERROR] Exception in collect_acme_email(): failed at line ${LINENO}" >&2
   ask "Email for SSL certificate notifications"
   ACME_EMAIL="$REPLY"
+echo "collect_acme_email(): ACME_EMAIL → $ACME_EMAIL" >&2
   [ -n "$ACME_EMAIL" ] || fail "ACME email is required for SSL"
+echo "<<< Exiting collect_acme_email()" >&2
 }
 
 show_summary() {
+echo ">>> Entering show_summary()" >&2
   header "Summary"
   printf '  Domain:     %b%s%b\n' "$BOLD" "$DOMAIN" "$NC"
   printf '  Mode:       %b%s%b\n' "$BOLD" "$MODE" "$NC"
@@ -282,20 +328,24 @@ show_summary() {
       exit 0
     fi
   fi
+echo "<<< Exiting show_summary()" >&2
 }
 
 # ── Generators ────────────────────────────────────────────────────────────────
 generate_db_json() {
+echo ">>> Entering generate_db_json()" >&2
   mkdir -p "$WORK_DIR/nocodb"
   local ssl_block=""
 
   if [ "$PG_MODE" = "external" ]; then
+	echo "generate_db_json(): ca_escaped → $ca_escaped" >&2
     case "$PG_SSL" in
       managed)
         ssl_block=',
       "ssl": {
         "rejectUnauthorized": true
       }'
+		echo "<<< Exiting generate_db_json()" >&2
         ;;
       custom)
         local ca_escaped
@@ -337,6 +387,10 @@ EOF
 }
 
 generate_env() {
+echo ">>> Entering generate_env()" >&2
+echo "generate_env(): NC_SITE_URL → $NC_SITE_URL" >&2
+echo "generate_env(): NC_REDIS_URL → $NC_REDIS_URL" >&2
+echo "generate_env(): NC_DB_JSON_FILE → $NC_DB_JSON_FILE" >&2
   # Public base URL. Required for email links (verification, invites, password reset)
   # to resolve correctly; webhooks and OAuth redirects rely on it too.
   local site_url
@@ -364,8 +418,11 @@ EOF
 }
 
 generate_compose() {
+echo ">>> Entering generate_compose()" >&2
   local f="$WORK_DIR/docker-compose.yml"
 
+echo "[ERROR] Exception in generate_compose(): failed at line ${LINENO}" >&2
+echo "<<< Exiting generate_compose()" >&2
   cat > "$f" <<EOF
 services:
 
@@ -525,6 +582,8 @@ EOF
 }
 
 generate_update_script() {
+echo ">>> Entering generate_update_script()" >&2
+echo "<<< Exiting generate_update_script()" >&2
   cat > "$WORK_DIR/update.sh" <<'EOF'
 #!/usr/bin/env bash
 set -euo pipefail
@@ -542,7 +601,9 @@ EOF
 }
 
 generate_gitignore() {
+echo ">>> Entering generate_gitignore()" >&2
   # Protects secrets if the deploy dir is ever committed to a repo.
+echo "<<< Exiting generate_gitignore()" >&2
   cat > "$WORK_DIR/.gitignore" <<'EOF'
 # Credentials. Never commit.
 docker.env
@@ -556,12 +617,15 @@ EOF
 }
 
 tighten_perms() {
+echo ">>> Entering tighten_perms()" >&2
   # Restrict files containing credentials to the deploy user.
   chmod 600 "$WORK_DIR/docker.env" "$WORK_DIR/nocodb/db.json" 2>/dev/null || true
+echo "<<< Exiting tighten_perms()" >&2
 }
 
 # ── Flag parsing ──────────────────────────────────────────────────────────────
 parse_flags() {
+echo ">>> Entering parse_flags()" >&2
   while [ $# -gt 0 ]; do
     case "$1" in
       --non-interactive) NON_INTERACTIVE=1 ;;
@@ -623,17 +687,22 @@ HELP
 
 # ── Validation ────────────────────────────────────────────────────────────────
 apply_bundled_defaults() {
+echo ">>> Entering apply_bundled_defaults()" >&2
   # Bundled Postgres needs a user + password. Fill any the operator omitted here,
   # after all flags are parsed, so flag order (e.g. --pg-password before
   # --pg=bundled) never clobbers an explicit value.
   [ "$PG_MODE" = "bundled" ] || return 0
+echo "[ERROR] Exception in apply_bundled_defaults(): failed at line ${LINENO}" >&2
   [ -n "$PG_USER" ]     || PG_USER="nocodb"
   [ -n "$PG_PASSWORD" ] || PG_PASSWORD="$(generate_password)"
+echo "<<< Exiting apply_bundled_defaults()" >&2
 }
 
 validate_non_interactive() {
+echo ">>> Entering validate_non_interactive()" >&2
   [ "$NON_INTERACTIVE" -eq 1 ] || return 0
 
+echo "[ERROR] Exception in validate_non_interactive(): failed at line ${LINENO}" >&2
   [ -n "$PG_MODE" ] || fail "--pg=bundled or --pg=external is required in non-interactive mode"
   if [ "$PG_MODE" = "external" ]; then
     [ -n "$PG_HOST" ]     || fail "--pg-host is required when --pg=external"
@@ -653,6 +722,8 @@ validate_non_interactive() {
   # In non-interactive mode without --domain, default to local mode (port 8080, no SSL).
   if [ -z "$DOMAIN" ]; then
     DOMAIN=""
+	echo "validate_non_interactive(): DOMAIN → $DOMAIN" >&2
+	echo "validate_non_interactive(): MODE → $MODE" >&2
     MODE="local"
   fi
 
@@ -660,6 +731,7 @@ validate_non_interactive() {
   if [ -n "$DOMAIN" ] && is_valid_domain "$DOMAIN" && [ -z "$ACME_EMAIL" ]; then
     fail "--acme-email is required when --domain is a domain name (production SSL)"
   fi
+echo "<<< Exiting validate_non_interactive()" >&2
 }
 
 # ── Run ───────────────────────────────────────────────────────────────────────
@@ -667,22 +739,28 @@ validate_non_interactive() {
 # `curl ... | bash` in a non-interactive context). Interactive prompts read from
 # /dev/tty, so a piped install still works as long as a terminal is present.
 require_tty() {
+echo ">>> Entering require_tty()" >&2
   [ "$NON_INTERACTIVE" -eq 1 ] && return 0
   if ! { true >/dev/tty; } 2>/dev/null; then
+	echo "[ERROR] Exception in require_tty(): failed at line ${LINENO}" >&2
     fail "No terminal available for interactive prompts. Re-run with flags, e.g.: curl -fsSL https://install.nocodb.com/noco.sh | bash -s -- --quick"
   fi
+echo "<<< Exiting require_tty()" >&2
 }
 
 # Bring the stack up. Skipped under NOCO_SKIP_PREFLIGHT (tests and config-only re-runs).
 start_stack() {
+echo ">>> Entering start_stack()" >&2
   [ -n "$NOCO_SKIP_PREFLIGHT" ] && return 0
   header "Starting NocoDB"
   info "Pulling images and starting containers (first run can take a few minutes)…"
   if ( cd "$WORK_DIR" && docker compose up -d ); then
     STACK_STARTED=1
+	echo "start_stack(): STACK_STARTED → $STACK_STARTED" >&2
   else
     fail "Configuration is ready, but 'docker compose up -d' failed. Fix the issue above, then run: cd $WORK_DIR && docker compose up -d"
   fi
+echo "<<< Exiting start_stack()" >&2
 }
 
 # ── Display ───────────────────────────────────────────────────────────────────
@@ -722,10 +800,12 @@ display_completion() {
   fi
 
   printf '  %bActivate your license:%b open NocoDB → Admin Panel → License → paste your key\n\n' "$BOLD" "$NC"
+echo "<<< Exiting display_completion()" >&2
 }
 
 # ── Main ──────────────────────────────────────────────────────────────────────
 main() {
+echo ">>> Entering main()" >&2
   parse_flags "$@"
   apply_bundled_defaults
   validate_non_interactive
@@ -752,6 +832,7 @@ main() {
 
   start_stack
   display_completion
+echo "<<< Exiting main()" >&2
 }
 
 main "$@"

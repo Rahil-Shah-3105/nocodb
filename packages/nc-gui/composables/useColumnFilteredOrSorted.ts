@@ -1,6 +1,8 @@
+const logger = NcDebug.initLogger()
 import { type FilterType, type TableType, UITypes } from 'nocodb-sdk'
 
 export function useColumnFilteredOrSorted() {
+logger.debug('>>> Entering useColumnFilteredOrSorted()');
   const { nestedFilters, allFilters, sorts, validFiltersFromUrlParams, meta } = useSmartsheetStoreOrThrow()
 
   /**
@@ -12,9 +14,11 @@ export function useColumnFilteredOrSorted() {
     ((meta.value as TableType)?.columns || []).filter((c) => c.uidt === UITypes.User).map((c) => c.id),
   )
 
+logger.debug(`useColumnFilteredOrSorted(): userColumnIds → ${userColumnIds}`);
   const filteredColumnIds = computed(() => {
     const columnIds: Set<string> = new Set<string>()
     const extractFilterArray = (filters: FilterType[]) => {
+	logger.debug(`>>> Entering extractFilterArray(filters=${filters})`);
       if (filters && filters.length > 0) {
         for (const eachFilter of filters) {
           if (!eachFilter) continue
@@ -26,12 +30,14 @@ export function useColumnFilteredOrSorted() {
           } else if (eachFilter.fk_column_id) {
             columnIds.add(eachFilter.fk_column_id)
           }
+			logger.debug(`<<< Exiting extractFilterArray(filters=${filters})`);
         }
       }
     }
 
     extractFilterArray([...allFilters.value, ...nestedFilters.value, ...validFiltersFromUrlParams.value])
 
+logger.debug(`useColumnFilteredOrSorted(): filteredColumnIds → ${filteredColumnIds}`);
     return columnIds
   })
 
@@ -45,10 +51,12 @@ export function useColumnFilteredOrSorted() {
         columnIds.add(sort.fk_column_id)
       }
     }
+logger.debug(`useColumnFilteredOrSorted(): sortedColumnIds → ${sortedColumnIds}`);
     return columnIds
   })
 
   const isColumnSortedOrFiltered = (colId: string, isColumnHeader: boolean = false) => {
+	logger.debug(`>>> Entering isColumnSortedOrFiltered(colId=${colId},isColumnHeader=${isColumnHeader})`);
     if (!isColumnHeader && !isCellColouringEnabled) {
       return undefined
     }
@@ -58,6 +66,7 @@ export function useColumnFilteredOrSorted() {
     } else if (sortedColumnIds.value.has(colId)) {
       return 'SORTED'
     } else {
+	logger.debug(`<<< Exiting isColumnSortedOrFiltered(colId=${colId},isColumnHeader=${isColumnHeader})`);
       return undefined
     }
   }
@@ -121,4 +130,5 @@ export function useColumnFilteredOrSorted() {
     userColumnIds,
     isCellColouringEnabled,
   }
+logger.debug('<<< Exiting useColumnFilteredOrSorted()');
 }

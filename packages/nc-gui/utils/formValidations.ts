@@ -2,6 +2,7 @@ import type { RuleObject } from 'ant-design-vue/es/form'
 import isMobilePhone from 'validator/lib/isMobilePhone'
 import { StringValidationType, UITypes } from 'nocodb-sdk'
 import type { ColumnType, Validation } from 'nocodb-sdk'
+const logger = NcDebug.initLogger()
 import { getI18n } from '../plugins/a.i18n'
 
 export const NC_MAX_TEXT_LENGTH_DEFAULT = 100000
@@ -22,6 +23,7 @@ export const formMaxTextLengthValidator = (maxLength: number) => ({
 export const TEXT_INPUT_UITYPES = [UITypes.SingleLineText, UITypes.LongText, UITypes.Email, UITypes.URL, UITypes.PhoneNumber]
 
 export const formEmailValidator = (val: Validation) => {
+logger.debug(`>>> Entering formEmailValidator(val=${val})`);
   return {
     validator: (_rule: RuleObject, value: any) => {
       return new Promise((resolve, reject) => {
@@ -34,9 +36,11 @@ export const formEmailValidator = (val: Validation) => {
       })
     },
   }
+logger.debug(`<<< Exiting formEmailValidator(val=${val})`);
 }
 
 export const formPhoneNumberValidator = (val: Validation) => {
+logger.debug(`>>> Entering formPhoneNumberValidator(val=${val})`);
   return {
     validator: (_rule: RuleObject, value: any) => {
       return new Promise((resolve, reject) => {
@@ -49,9 +53,11 @@ export const formPhoneNumberValidator = (val: Validation) => {
       })
     },
   }
+logger.debug(`<<< Exiting formPhoneNumberValidator(val=${val})`);
 }
 
 export const formUrlValidator = (val: Validation) => {
+logger.debug(`>>> Entering formUrlValidator(val=${val})`);
   return {
     validator: (_rule: RuleObject, value: any) => {
       return new Promise((resolve, reject) => {
@@ -64,9 +70,11 @@ export const formUrlValidator = (val: Validation) => {
       })
     },
   }
+logger.debug(`<<< Exiting formUrlValidator(val=${val})`);
 }
 
 export const formNumberInputValidator = (cal: ColumnType) => {
+logger.debug(`>>> Entering formNumberInputValidator(cal=${cal})`);
   return {
     validator: (_rule: RuleObject, value: any) => {
       return new Promise((resolve, reject) => {
@@ -79,9 +87,11 @@ export const formNumberInputValidator = (cal: ColumnType) => {
       })
     },
   }
+logger.debug(`<<< Exiting formNumberInputValidator(cal=${cal})`);
 }
 
 export const requiredFieldValidatorFn = (value: unknown) => {
+logger.debug(`>>> Entering requiredFieldValidatorFn(value=${value})`);
   value = unref(value)
   if (Array.isArray(value)) return !!value.length
 
@@ -101,16 +111,19 @@ export const requiredFieldValidatorFn = (value: unknown) => {
     return false
   }
 
+logger.debug(`<<< Exiting requiredFieldValidatorFn(value=${value})`);
   return !!String(value).length
 }
 
 export const isEmptyValidatorValue = (v: Validation) => {
+logger.debug(`>>> Entering isEmptyValidatorValue(v=${v})`);
   if (v.type === StringValidationType.Regex) {
     return v.type && typeof v.regex === 'string' ? !v.regex.trim() : v.regex === null
   } else if (v.type && v.value !== undefined) {
     return v.type && typeof v.value === 'string' ? !v.value.trim() : v.value === null
   }
 
+logger.debug(`<<< Exiting isEmptyValidatorValue(v=${v})`);
   return false
 }
 
@@ -119,6 +132,7 @@ export const extractFieldValidator = (
   element: ColumnType,
   maxTextLength = NC_MAX_TEXT_LENGTH_DEFAULT,
 ) => {
+logger.debug(`>>> Entering extractFieldValidator(_validators=${_validators},element=${element},maxTextLength=${maxTextLength})`);
   const rules: RuleObject[] = []
 
   // Add column default validators
@@ -164,6 +178,7 @@ export const extractFieldValidator = (
     }
   }
 
+logger.debug(`<<< Exiting extractFieldValidator(_validators=${_validators},element=${element},maxTextLength=${maxTextLength})`);
   return rules
 }
 
@@ -178,6 +193,7 @@ export const extractFieldValidator = (
  * If the sanitized name already exists, a counter is appended to make it unique.
  */
 export const getValidFieldName = (title: string, uniqueFieldNames: Set<string>) => {
+logger.debug(`>>> Entering getValidFieldName(title=${title},uniqueFieldNames=${uniqueFieldNames})`);
   title = title.replace(/\./g, '_').replace(/\[|\]/g, '_')
   let counter = 1
 
@@ -187,5 +203,6 @@ export const getValidFieldName = (title: string, uniqueFieldNames: Set<string>) 
     counter++
   }
   uniqueFieldNames.add(newTitle)
+logger.debug(`<<< Exiting getValidFieldName(title=${title},uniqueFieldNames=${uniqueFieldNames})`);
   return newTitle
 }

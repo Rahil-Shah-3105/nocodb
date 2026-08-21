@@ -16,6 +16,8 @@ const logger = new Logger('verifyDefaultOrg');
  * Works across PG (23505), MySQL (ER_DUP_ENTRY), and SQLite (SQLITE_CONSTRAINT).
  */
 export function isDuplicateKeyError(e: any): boolean {
+logger.debug(`>>> Entering isDuplicateKeyError(e=${e})`);
+logger.debug(`<<< Exiting isDuplicateKeyError(e=${e})`);
   return (
     e?.code === '23505' ||
     e?.code === 'ER_DUP_ENTRY' ||
@@ -30,6 +32,7 @@ export function isDuplicateKeyError(e: any): boolean {
  * Follows the same pattern as verifyDefaultWorkspace().
  */
 export const verifyDefaultOrg = async (ncMeta = Noco.ncMeta) => {
+logger.debug(`>>> Entering verifyDefaultOrg(ncMeta=${ncMeta})`);
   // Only create default org on licensed on-prem
   // Cloud manages orgs explicitly, CE/unlicensed don't need it
   if (!isOnPrem || !Noco.isEE()) {
@@ -53,6 +56,7 @@ export const verifyDefaultOrg = async (ncMeta = Noco.ncMeta) => {
 
   if (storedOrgId?.value) {
     Noco.ncDefaultOrgId = storedOrgId.value;
+	logger.debug(`verifyDefaultOrg(ncMeta=${ncMeta}): Noco.ncDefaultOrgId → ${Noco.ncDefaultOrgId}`);
     return;
   }
 
@@ -124,6 +128,7 @@ export const verifyDefaultOrg = async (ncMeta = Noco.ncMeta) => {
         roles: EnterpriseOrgUserRoles.ADMIN,
       });
     } catch (e: any) {
+	logger.error(`Exception in verifyDefaultOrg(ncMeta=${ncMeta}): ${(e as Error).message}`, e);
       if (isDuplicateKeyError(e)) {
         // Already exists — skip
       } else {
@@ -145,18 +150,22 @@ export const verifyDefaultOrg = async (ncMeta = Noco.ncMeta) => {
       .select('fk_user_id');
 
     const existingSet = new Set(existingOrgUsers.map((u) => u.fk_user_id));
+	logger.debug(`verifyDefaultOrg(ncMeta=${ncMeta}): existingSet → ${existingSet}`);
 
     const wsUsers = await ncMeta
       .knexConnection(MetaTable.WORKSPACE_USER)
       .distinct('fk_user_id')
       .whereNotNull('fk_user_id')
       .where(function () {
+		logger.debug('>>> Entering where()');
         this.where('deleted', false).orWhereNull('deleted');
       });
+	const startTime: number = Date.now();
 
     const newUserIds = wsUsers
       .map((wu) => wu.fk_user_id)
       .filter((id) => id && id !== superUser.id && !existingSet.has(id));
+	logger.info(`verifyDefaultOrg(ncMeta)=${ncMeta}: database operation took ${Date.now() - startTime} ms`);
 
     if (newUserIds.length) {
       const client = ncMeta.knexConnection.client.config.client;
@@ -212,6 +221,7 @@ export const verifyDefaultOrg = async (ncMeta = Noco.ncMeta) => {
   Noco.ncDefaultOrgId = NC_DEFAULT_ORG_ID;
 
   logger.log('Default organization created');
+logger.debug(`<<< Exiting verifyDefaultOrg(ncMeta=${ncMeta})`);
 };
 
 /**
@@ -223,6 +233,7 @@ export const ensureUserInDefaultOrg = async (
   role: EnterpriseOrgUserRoles = EnterpriseOrgUserRoles.VIEWER,
   ncMeta = Noco.ncMeta,
 ) => {
+logger.debug(`>>> Entering ensureUserInDefaultOrg(userId=${userId},role=${role},ncMeta=${ncMeta})`);
   // Only on licensed on-prem
   if (!isOnPrem || !Noco.isEE()) return;
 
@@ -253,6 +264,7 @@ export const ensureUserInDefaultOrg = async (
         logger.debug(`User ${userId} already in default org`);
         return;
       }
+	logger.debug(`<<< Exiting ensureUserInDefaultOrg(userId=${userId},role=${role},ncMeta=${ncMeta})`);
       throw e;
     });
 };

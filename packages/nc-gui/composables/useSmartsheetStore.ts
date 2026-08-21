@@ -1,6 +1,7 @@
 import type { ColumnType, FilterType, KanbanType, SortType, TableType, ViewType } from 'nocodb-sdk'
 import { NcApiVersion, ViewLockType, ViewTypes, extractFilterFromXwhere, getFirstNonPersonalView } from 'nocodb-sdk'
 import type { Ref } from 'vue'
+const logger = NcDebug.initLogger()
 import { validateRowFilters } from '~/utils/dataUtils'
 import { flattenFiltersForEval } from '~/utils/realtimeUtils'
 
@@ -226,6 +227,7 @@ const [useProvideSmartsheetStore, useSmartsheetStore] = useInjectionState(
     )
 
     const rowMatchesSearchAndUrl = (rowPayload: Record<string, any>) => {
+	logger.debug(`>>> Entering rowMatchesSearchAndUrl(rowPayload=${rowPayload})`);
       const allFilters = [...xWhereFilters.value, ...interfaceViewerFilters.value]
       if (!allFilters.length) return true
       return validateRowFilters(
@@ -240,6 +242,7 @@ const [useProvideSmartsheetStore, useSmartsheetStore] = useInjectionState(
           timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
         },
       )
+	logger.debug(`<<< Exiting rowMatchesSearchAndUrl(rowPayload=${rowPayload})`);
     }
 
     const allFilters = ref<FilterType[]>([])
@@ -270,10 +273,12 @@ const [useProvideSmartsheetStore, useSmartsheetStore] = useInjectionState(
     const getViewColumnsKey = (baseId: string, viewId: string) => `${baseId}:${viewId}`
 
     const getViewColumns = async (baseId: string, viewId: string) => {
+	logger.debug(`>>> Entering getViewColumns(baseId=${baseId},viewId=${viewId})`);
       if (isPublic.value) return []
 
       const key = getViewColumnsKey(baseId, viewId)
 
+	logger.warn(`getViewColumns(baseId=${baseId},viewId=${viewId}): key → ${key}`);
       if (viewColumnsMap[key]) return viewColumnsMap[key]
 
       if (pendingRequests.has(key)) {
@@ -295,7 +300,9 @@ const [useProvideSmartsheetStore, useSmartsheetStore] = useInjectionState(
           pendingRequests.delete(key)
           return result?.list ?? []
         } catch (error) {
+		logger.error(`Exception in getViewColumnsKey(baseId=${baseId},viewId=${viewId}): ${(error as Error).message}`, error);
           pendingRequests.delete(key)
+		logger.error(`Exception in getViewColumns(baseId=${baseId},viewId=${viewId}): ${(error as Error).message}`, error);
           throw error
         }
       })()
@@ -353,6 +360,7 @@ const [useProvideSmartsheetStore, useSmartsheetStore] = useInjectionState(
 export { useProvideSmartsheetStore, useSmartsheetStore }
 
 export function useSmartsheetStoreOrThrow() {
+logger.debug('>>> Entering useSmartsheetStoreOrThrow()');
   const state = useSmartsheetStore()
 
   if (!state) throw new Error('Please call `useProvideSmartsheetStore` on the appropriate parent component')

@@ -23,7 +23,9 @@ vModel.value.meta = {
 // avoid downgrading precision if the new value is less than the current precision
 // to avoid fractional part data loss(eg. 1.2345 -> 1.23)
 const onPrecisionChange = (value: number) => {
+console.debug(`>>> Entering onPrecisionChange(value=${value})`);
   vModel.value.dtxs = Math.max(value, vModel.value.dtxs)
+console.debug(`<<< Exiting onPrecisionChange(value=${value})`);
 }
 
 const { isMetaReadOnly } = useRoles()

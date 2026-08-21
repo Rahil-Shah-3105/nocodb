@@ -1,7 +1,9 @@
 import type { Knex } from 'knex';
+const logger = new Logger('CacheMgr');
 import { MetaTable } from '~/utils/globals';
 
 const up = async (knex: Knex) => {
+logger.debug(`>>> Entering up(knex=${knex})`);
   await knex.schema.createTable(MetaTable.MCP_TOKENS, (table) => {
     table.string('id', 20).primary();
     table.string('title', 512);
@@ -18,9 +20,11 @@ const up = async (knex: Knex) => {
 
     table.index(['base_id', 'fk_workspace_id'], 'nc_mc_tokens_context');
   });
+logger.debug(`<<< Exiting up(knex=${knex})`);
 };
 
 const down = async (knex: Knex) => {
+logger.debug(`>>> Entering down(knex=${knex})`);
   await knex.schema.dropTableIfExists(MetaTable.MCP_TOKENS);
 };
 

@@ -1,6 +1,7 @@
 import { NcBaseErrorv2, NcErrorType } from 'nocodb-sdk';
 import { NcErrorV1 } from './NcErrorV1';
 import type { ErrorObject } from 'ajv';
+const logger = new Logger('CacheMgr');
 
 export class AjvErrorV3 extends NcBaseErrorv2 {
   humanReadableError: boolean;
@@ -14,6 +15,7 @@ export class AjvErrorV3 extends NcBaseErrorv2 {
     });
     this.errors = param.errors;
     this.humanReadableError = param.humanReadableError || false;
+	logger.debug(`constructor(param=${param}): this.errors → ${this.errors}`);
   }
 
   errors: ErrorObject[];
@@ -87,16 +89,22 @@ export class NcErrorV3 extends NcErrorV1 {
     errors: ErrorObject[];
     humanReadableError: boolean;
   }): never {
+	logger.debug(`>>> Entering ajvValidationError(param=${param})`);
+	logger.debug(`<<< Exiting ajvValidationError(param=${param})`);
     throw new AjvErrorV3(param);
   }
 
   override invalidRequestBody(message: string): never {
+	logger.debug(`>>> Entering invalidRequestBody(message=${message})`);
+	logger.debug(`<<< Exiting invalidRequestBody(message=${message})`);
     throw this.errorCodex.generateError(NcErrorType.ERR_INVALID_REQUEST_BODY, {
       params: message,
     });
   }
 
   override teamNotFound(id: string, args?: any): never {
+	logger.debug(`>>> Entering teamNotFound(id=${id},args=${args})`);
+	logger.debug(`<<< Exiting teamNotFound(id=${id},args=${args})`);
     throw this.errorCodex.generateError(NcErrorType.ERR_TEAM_NOT_FOUND, {
       params: id,
       ...args,

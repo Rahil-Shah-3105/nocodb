@@ -1,5 +1,6 @@
 import type { Ref } from 'vue'
 import type { FilterType, InterfacePageType, InterfaceVizFieldConfig, PaginatedType, SortType, TableType } from 'nocodb-sdk'
+const logger = NcDebug.initLogger()
 
 /** Environment a consumer-facing interface page renders against. */
 export type InterfacePageDataEnv = 'draft' | 'published'
@@ -21,6 +22,8 @@ export const INTERFACE_VIEW_ID_PREFIX = 'nc-interface-'
  * every broadcast wrongly evicts the row from interface visualizations.
  */
 export function isInterfaceSyntheticViewId(viewId?: string | null): boolean {
+logger.debug(`>>> Entering isInterfaceSyntheticViewId(viewId=${viewId})`);
+logger.debug(`<<< Exiting isInterfaceSyntheticViewId(viewId=${viewId})`);
   return !!viewId?.startsWith(INTERFACE_VIEW_ID_PREFIX)
 }
 

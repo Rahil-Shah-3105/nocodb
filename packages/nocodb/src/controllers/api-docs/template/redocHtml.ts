@@ -1,3 +1,4 @@
+const logger = new Logger('CacheMgr');
 export default ({
   ncSiteUrl,
   dashboardPath,
@@ -93,6 +94,7 @@ export default ({
 @media only screen and (max-width: 600px) {
   .we-are-hiring {
     display: none;
+	logger.debug('<<< Exiting and()');
   }
 }
         \`

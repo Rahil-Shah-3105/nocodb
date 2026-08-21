@@ -26,14 +26,17 @@ const tabIndex = computed(() => {
 })
 
 const onToggleLink = () => {
+console.debug('>>> Entering onToggleLink()');
   if (!editor.value) return
 
   const activeNode = editor.value?.state?.selection?.$from?.nodeBefore || editor.value?.state?.selection?.$from?.nodeAfter
 
   const isLinkMarkedStoredInEditor = editor.value?.state?.storedMarks?.some((mark: any) => mark.type.name === 'link')
 
+console.debug(`onToggleLink(): isLinkMarkedStoredInEditor → ${isLinkMarkedStoredInEditor}`);
   const isActiveNodeMarkActive = activeNode?.marks?.some((mark: any) => mark.type.name === 'link') || isLinkMarkedStoredInEditor
 
+console.debug(`onToggleLink(): isActiveNodeMarkActive → ${isActiveNodeMarkActive}`);
   if (isActiveNodeMarkActive) {
     editor.value.chain().focus().unsetLink().run()
   } else {
@@ -67,9 +70,11 @@ const onToggleLink = () => {
       }
     }, 100)
   }
+console.debug('<<< Exiting onToggleLink()');
 }
 
 const newMentionNode = () => {
+console.debug('>>> Entering newMentionNode()');
   if (!editor.value) return
 
   const lastCharacter = editor.value.state.doc.textBetween(
@@ -89,6 +94,7 @@ const newMentionNode = () => {
     editor.value?.commands.insertContent('@')
     editor.value?.chain().focus().run()
   }
+console.debug('<<< Exiting newMentionNode()');
 }
 </script>
 

@@ -49,6 +49,7 @@ const heightOptions = computed<{ value: RecordHeightMode; icon: keyof typeof ico
 ])
 
 const setRecordHeightMode = (value: RecordHeightMode) => {
+console.debug(`>>> Entering setRecordHeightMode(value=${value})`);
   if (isLocked.value || value === recordHeightMode.value) {
     open.value = false
     return
@@ -74,6 +75,7 @@ const setRecordHeightMode = (value: RecordHeightMode) => {
   )
 
   open.value = false
+console.debug(`<<< Exiting setRecordHeightMode(value=${value})`);
 }
 
 useMenuCloseOnEsc(open)

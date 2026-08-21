@@ -1,3 +1,4 @@
+import logger from "./utils/logger.js";
 export class IntegrationWrapper<T = any> {
   protected _config: Readonly<T & { _vars?: any }>;
   protected logger: (message: string) => void;
@@ -25,9 +26,12 @@ export class IntegrationWrapper<T = any> {
     return { ...rest } as Readonly<T>;
   }
   getVars(): any | undefined {
+	logger.debug('>>> Entering getVars()');
+	logger.debug('<<< Exiting getVars()');
     return { ...this._config._vars };
   }
   async saveVars(variable: any) {
+	logger.debug(`>>> Entering saveVars(variable=${variable})`);
     const newConfig = {
       ...this.config,
       _vars: variable,
@@ -35,11 +39,14 @@ export class IntegrationWrapper<T = any> {
     await this.saveConfig(newConfig);
 
     this._config = newConfig;
+	logger.debug(`saveVars(variable=${variable}): this._config → ${this._config}`);
   }
 
   log(message: string) {
+	logger.debug(`>>> Entering log(message=${message})`);
     if (this.logger) {
       this.logger(message);
+	logger.debug(`<<< Exiting log(message=${message})`);
     }
   }
 }

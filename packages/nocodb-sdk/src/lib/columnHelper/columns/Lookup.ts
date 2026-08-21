@@ -9,6 +9,7 @@ import { getMetaWithCompositeKey } from '~/lib/helpers/metaHelpers';
 import { getEffectiveLookupColumn } from '../utils/get-lookup-result-type';
 import { parseProp } from '~/lib/helperFunctions';
 import rfdc from 'rfdc';
+import logger from "../../../utils/logger.js";
 
 const clone = rfdc();
 
@@ -43,6 +44,7 @@ export class LookupHelper extends AbstractColumnHelper {
         (c: ColumnType) => c.id === colOptions.fk_lookup_column_id
       ) as ColumnType | undefined;
 
+	logger.debug(`serializeValue(value=${value},params=${params}): childColumn → ${childColumn}`);
       if (!childColumn) return value;
 
       childColumn = clone(childColumn);
@@ -131,6 +133,7 @@ export class LookupHelper extends AbstractColumnHelper {
     // looked-up field's type changes).
     childColumn = getEffectiveLookupColumn(parseProp(col?.meta), childColumn);
 
+	logger.debug(`parseValue(value=${value},params=${params}): childColumn → ${childColumn}`);
     // A linked-record value arrives as a record object keyed by the related
     // table's column titles/ids — extract the display column's field before
     // recursing. A complex cell value (e.g. a Lookup of a User column, whose

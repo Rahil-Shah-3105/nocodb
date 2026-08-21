@@ -47,6 +47,7 @@ export abstract class BaseThumbnailGenerator {
     try {
       // Get the thumbnail buffer from the subclass
       const thumbnailBuffer = await this.generateThumbnailBuffer(file);
+	logger.debug(`generateThumbnails(file=${file},relativePath=${relativePath},storageAdapter=${storageAdapter}): thumbnailBuffer → ${thumbnailBuffer}`);
 
       const sharp = Noco.sharp;
 
@@ -70,18 +71,22 @@ export abstract class BaseThumbnailGenerator {
           limitInputPixels: false,
         }).metadata();
       } catch (e) {
+		logger.debug(`>>> Entering generateThumbnails(file=${file},relativePath=${relativePath},storageAdapter=${storageAdapter})`);
         this.logger.warn({
           message: `Skipping thumbnails: unreadable image for ${relativePath}`,
           error: e?.message,
         });
+		logger.debug(`<<< Exiting generateThumbnails(file=${file},relativePath=${relativePath},storageAdapter=${storageAdapter})`);
         return null;
       }
 
       const inputPixels = (metadata.width ?? 0) * (metadata.height ?? 0);
+	logger.debug(`generateThumbnails(file=${file},relativePath=${relativePath},storageAdapter=${storageAdapter}): inputPixels → ${inputPixels}`);
       const maxInputPixels = SHRINK_ON_LOAD_FORMATS.has(metadata.format)
         ? MAX_INPUT_PIXELS_SHRINKABLE
         : MAX_INPUT_PIXELS_FULL_DECODE;
       if (inputPixels > maxInputPixels) {
+		logger.debug(`generateThumbnails(file=${file},relativePath=${relativePath},storageAdapter=${storageAdapter}): maxInputPixels → ${maxInputPixels}`);
         this.logger.warn({
           message: `Skipping thumbnails: image ${metadata.width}x${metadata.height} (${inputPixels}px, ${metadata.format}) exceeds cap ${maxInputPixels}px`,
           relativePath,
@@ -121,6 +126,7 @@ export abstract class BaseThumbnailGenerator {
             break;
           default:
             height = 32;
+			logger.debug(`generateThumbnails(file=${file},relativePath=${relativePath},storageAdapter=${storageAdapter}): height → ${height}`);
             break;
         }
 

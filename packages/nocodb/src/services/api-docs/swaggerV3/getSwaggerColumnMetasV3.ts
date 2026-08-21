@@ -8,10 +8,14 @@ import type { DriverClient } from '~/utils/nc-config';
 import { Base } from '~/models';
 import SwaggerTypes from '~/db/sql-mgr/code/routers/xc-ts/SwaggerTypes';
 import Noco from '~/Noco';
+const logger = new Logger('CacheMgr');
 
 const setAsAnyType = (field: SwaggerColumn, nullable = true) => {
+logger.debug(`>>> Entering setAsAnyType(field=${field},nullable=${nullable})`);
   const result = field as any;
   result.nullable = nullable;
+logger.debug(`setAsAnyType(field=${field},nullable=${nullable}): result → ${result}`);
+logger.debug(`setAsAnyType(field=${field},nullable=${nullable}): result.nullable → ${result.nullable}`);
   result.type = undefined;
   result.anyOf = [
     { type: 'string' },
@@ -20,6 +24,7 @@ const setAsAnyType = (field: SwaggerColumn, nullable = true) => {
     { type: 'boolean' },
     { type: 'object' },
   ];
+	logger.debug(`<<< Exiting setAsAnyType(field=${field},nullable=${nullable})`);
 };
 
 // TODO: refactor and avoid duplication

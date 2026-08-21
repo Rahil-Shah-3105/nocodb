@@ -3,6 +3,7 @@ import { ColumnHelper } from '../column-helper';
 import { SeparatorType } from '../utils';
 import { ComputedTypePasteError } from '~/lib/error';
 import UITypes from '~/lib/UITypes';
+import logger from "../../../utils/logger.js";
 import {
   ColumnType,
   LinkToAnotherRecordType,
@@ -564,6 +565,7 @@ describe('LookupHelper', () => {
 
   describe('parseValue with display_type override (Lookup formatting)', () => {
     const buildParams = (childColumn: ColumnType, lookupMeta?: any) => {
+	logger.debug(`>>> Entering buildParams(childColumn=${childColumn},lookupMeta=${lookupMeta})`);
       const lookupColumn = {
         id: 'col1',
         uidt: UITypes.Lookup,
@@ -594,6 +596,7 @@ describe('LookupHelper', () => {
         columns: [childColumn],
       } as TableType;
 
+	logger.debug(`<<< Exiting buildParams(childColumn=${childColumn},lookupMeta=${lookupMeta})`);
       return {
         col: lookupColumn,
         meta,

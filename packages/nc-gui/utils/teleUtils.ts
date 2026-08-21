@@ -1,4 +1,5 @@
 import type { Socket } from 'socket.io-client'
+const logger = NcDebug.initLogger()
 import { io } from 'socket.io-client'
 
 /**
@@ -30,26 +31,34 @@ export class SocketTele {
   }
 
   disconnect() {
+	logger.debug('>>> Entering disconnect()');
     this.socket?.disconnect()
     this.socket = null
+	logger.debug(`disconnect(): this.socket → ${this.socket}`);
   }
 
   emit(event: string, data: Record<string, any>) {
+	logger.debug(`>>> Entering emit(event=${event},data=${data})`);
     if (this.socket) {
       this.socket.emit('event', {
         event,
         ...(data || {}),
       })
     }
+	logger.debug(`<<< Exiting emit(event=${event},data=${data})`);
   }
 
   emitPage(path: string, pid: string | undefined) {
+	logger.debug(`>>> Entering emitPage(path=${path},pid=${pid})`);
     if (this.socket) {
       this.socket.emit('page', { path, pid })
     }
+	logger.debug(`<<< Exiting emitPage(path=${path},pid=${pid})`);
   }
 
   get connected() {
+	logger.debug('>>> Entering connected()');
+	logger.debug('<<< Exiting connected()');
     return !!this.socket
   }
 }

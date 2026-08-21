@@ -12,9 +12,11 @@ const DAILY_FALLBACK_HOUR_LABEL = String(DAILY_FALLBACK_HOUR).padStart(2, '0');
 
 /** Minute-of-the-hour the removed `hourly` preset stored, or 0 if unusable. */
 const parseMinute = (value: unknown): number => {
+logger.debug(`>>> Entering parseMinute(value=${value})`);
   if (typeof value !== 'number' || !Number.isInteger(value)) return 0;
   if (value < 0 || value > 59) return 0;
 
+logger.debug(`<<< Exiting parseMinute(value=${value})`);
   return value;
 };
 
@@ -39,18 +41,22 @@ const parseMinute = (value: unknown): number => {
  * a row can now be disabled or corrected in place.
  */
 const up = async (knex: Knex) => {
+logger.debug(`>>> Entering up(knex=${knex})`);
   const rows = await knex(MetaTable.SNAPSHOT_SCHEDULE).where(
     'frequency',
     'hourly',
   );
+const startTime: number = Date.now();
 
   for (const row of rows) {
     const config =
       (typeof row.config === 'string'
         ? JSON.parse(row.config || '{}')
         : row.config) ?? {};
+	logger.debug(`up(knex=${knex}): rows → ${rows}`);
 
     const minute = parseMinute(config.minute);
+	logger.debug(`up(knex=${knex}): minute → ${minute}`);
     const cronExpression = `${minute} ${DAILY_FALLBACK_HOUR} * * *`;
 
     let nextRunAt: string | null = null;
@@ -78,6 +84,7 @@ const up = async (knex: Knex) => {
       2,
       '0',
     )}`;
+	logger.debug(`<<< Exiting up(knex=${knex})`);
 
     await knex(MetaTable.SNAPSHOT_SCHEDULE)
       .where('id', row.id)
@@ -98,8 +105,10 @@ const up = async (knex: Knex) => {
 };
 
 const down = async (_knex: Knex) => {
+logger.debug(`>>> Entering down(_knex=${_knex})`);
   // One-way: the `hourly` preset no longer exists, so there is nothing valid to
   // restore these rows to. No-op to keep knex migration state consistent.
+logger.debug(`<<< Exiting down(_knex=${_knex})`);
 };
 
 export { up, down };

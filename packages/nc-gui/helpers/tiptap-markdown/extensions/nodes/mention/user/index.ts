@@ -3,6 +3,7 @@ import type MarkdownIt from 'markdown-it'
 import regexp from 'markdown-it-regexp'
 import type { UserType } from 'nocodb-sdk'
 import type { MarkdownNodeSpec } from '../../../../types'
+const logger = NcDebug.initLogger()
 
 const USER_ID_REGEXP = /@\(([^)]+)\)/
 
@@ -11,6 +12,7 @@ export const parseUserMention = (
   currentUser?: Partial<UserType> | Partial<User> | null,
   isReadonly = false,
 ) => {
+logger.debug(`>>> Entering parseUserMention(users=${users},currentUser=${currentUser},isReadonly=${isReadonly})`);
   return regexp(USER_ID_REGEXP, (match) => {
     const id = match[1]?.split('|')?.[0]
     const bUser =
@@ -21,6 +23,7 @@ export const parseUserMention = (
         display_name: match[1]?.split('|')?.[2],
       } as User)
 
+	logger.debug(`<<< Exiting parseUserMention(users=${users},currentUser=${currentUser},isReadonly=${isReadonly})`);
     const processedContent = extractUserDisplayNameOrEmail(bUser)
 
     let className = 'mention'
@@ -39,11 +42,13 @@ export const parseUserMention = (
 
 export const UserMention = TipTapMention.extend<MentionOptions<any, MentionNodeAttrs>, { markdown: MarkdownNodeSpec }>({
   addOptions() {
+	logger.debug('>>> Entering addOptions()');
     return {
       ...this.parent?.(),
       users: [],
       currentUser: {},
     }
+	logger.debug('<<< Exiting addOptions()');
   },
   // Override default addAttributes to fix copy-paste corruption.
   // The default `renderHTML` sets `data-id` to the raw JS object, which the browser
@@ -51,6 +56,7 @@ export const UserMention = TipTapMention.extend<MentionOptions<any, MentionNodeA
   // permanently corrupting the mention. Explicitly JSON.stringify on render and
   // parseProp on parse to preserve the object through the HTML round-trip.
   addAttributes() {
+	logger.debug('>>> Entering addAttributes()');
     return {
       id: {
         default: null,
@@ -63,6 +69,7 @@ export const UserMention = TipTapMention.extend<MentionOptions<any, MentionNodeA
           return {
             'data-id': ncIsObject(attributes.id) ? JSON.stringify(attributes.id) : attributes.id,
           }
+		logger.debug('<<< Exiting renderHTML()');
         },
       },
       label: {
@@ -71,14 +78,18 @@ export const UserMention = TipTapMention.extend<MentionOptions<any, MentionNodeA
         renderHTML: (attributes: Record<string, any>) => {
           if (!attributes.label) return {}
 
+		logger.debug('>>> Entering renderHTML()');
           return { 'data-label': attributes.label }
         },
       },
     }
+	logger.debug('<<< Exiting addAttributes()');
   },
   renderHTML({ HTMLAttributes }) {
+	logger.debug('>>> Entering renderHTML()');
     const attributes = parseProp(HTMLAttributes['data-id'])
 
+	logger.debug(`renderHTML(): attributes → ${attributes}`);
     // Guard against corrupted mention data (e.g. id stored as "[object Object]" string).
     // parseProp returns the raw string if it can't parse JSON, so attributes may not be
     // an object. Fallback to empty string to avoid passing undefined to ProseMirror's
@@ -87,6 +98,7 @@ export const UserMention = TipTapMention.extend<MentionOptions<any, MentionNodeA
       ? extractUserDisplayNameOrEmail({ display_name: attributes.name, email: attributes.email })
       : ''
 
+	logger.debug(`renderHTML(): innerText → ${innerText}`);
     const styles =
       ncIsObject(attributes) && (attributes.isSameUser === true || attributes.isSameUser === 'true') ? 'nc-current-user' : ''
 
@@ -109,21 +121,27 @@ export const UserMention = TipTapMention.extend<MentionOptions<any, MentionNodeA
   },
   deleteTriggerWithBackspace: true,
   addStorage() {
+	logger.debug('>>> Entering addStorage()');
     return {
       markdown: {
         serialize(state: any, node: any) {
+		logger.debug(`>>> Entering serialize(state=${state},node=${node})`);
           const user = parseProp(node.attrs.id)
 
           if (user?.id) {
             state.write(`@(${user.id}|${user.email ?? ''}|${user.name ?? ''})`)
           }
+			logger.debug(`<<< Exiting serialize(state=${state},node=${node})`);
         },
         parse: {
           setup(markdownit: MarkdownIt) {
+			logger.debug(`>>> Entering setup(markdownit=${markdownit})`);
             markdownit.use(parseUserMention(this.options.users, this.options.currentUser))
+			logger.debug(`<<< Exiting setup(markdownit=${markdownit})`);
           },
         },
       },
     }
+	logger.debug('<<< Exiting addStorage()');
   },
 })

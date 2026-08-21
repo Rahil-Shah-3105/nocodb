@@ -1,6 +1,9 @@
+const logger = new Logger('CacheMgr');
 export const findOrInsertObjectArrayByKey = (obj, key, array) => {
+logger.debug(`>>> Entering findOrInsertObjectArrayByKey(obj=${obj},key=${key},array=${array})`);
   let found = 0;
   let i = 0;
+logger.debug(`findOrInsertObjectArrayByKey(obj=${obj},key=${key},array=${array}): found → ${found}`);
 
   for (i = 0; i < array.length; ++i) {
     if (key in array[i]) {
@@ -15,58 +18,75 @@ export const findOrInsertObjectArrayByKey = (obj, key, array) => {
     array.push(obj);
   }
 
+logger.debug(`<<< Exiting findOrInsertObjectArrayByKey(obj=${obj},key=${key},array=${array})`);
   return array[i];
 };
 
 export const findObjectInArrayByKey = (key, value, objArray) => {
+logger.debug(`>>> Entering findObjectInArrayByKey(key=${key},value=${value},objArray=${objArray})`);
   for (let i = 0; i < objArray.length; ++i) {
     if (objArray[i][key] === value) {
       return objArray[i];
     }
   }
 
+logger.debug(`<<< Exiting findObjectInArrayByKey(key=${key},value=${value},objArray=${objArray})`);
   return null;
 };
 
 export const round = function (number, precision) {
+logger.debug(`>>> Entering round(number=${number},precision=${precision})`);
   const factor = Math.pow(10, precision);
   const tempNumber = number * factor;
+logger.debug(`round(number=${number},precision=${precision}): factor → ${factor}`);
   const roundedTempNumber = Math.round(tempNumber);
+logger.debug(`round(number=${number},precision=${precision}): roundedTempNumber → ${roundedTempNumber}`);
   return roundedTempNumber / factor;
 };
 
 export const numberRound = (number, precision) => {
+logger.debug(`>>> Entering numberRound(number=${number},precision=${precision})`);
   const factor = Math.pow(10, precision);
   const tempNumber = number * factor;
+logger.debug(`numberRound(number=${number},precision=${precision}): factor → ${factor}`);
   const roundedTempNumber = Math.round(tempNumber);
+logger.debug(`numberRound(number=${number},precision=${precision}): roundedTempNumber → ${roundedTempNumber}`);
   return roundedTempNumber / factor;
 };
 
 export const numberGetLength = (number) => {
+logger.debug(`>>> Entering numberGetLength(number=${number})`);
   let n = number;
 
+logger.debug(`numberGetLength(number=${number}): n → ${n}`);
   if (number < 0) {
     n = n * -1;
   }
 
+logger.debug(`<<< Exiting numberGetLength(number=${number})`);
   return n.toString().length;
 };
 
 export const numberGetFixed = (number) => {
+logger.debug(`>>> Entering numberGetFixed(number=${number})`);
   //console.log(number, typeof number);
+logger.debug(`<<< Exiting numberGetFixed(number=${number})`);
   return parseInt(number.toFixed());
 };
 
 export const getStepArraySimple = function (min, max, step) {
+logger.debug(`>>> Entering getStepArraySimple(min=${min},max=${max},step=${step})`);
   const arr = [];
   for (let i = min; i <= max; i = i + step) {
     arr.push(i);
   }
 
+logger.debug(`<<< Exiting getStepArraySimple(min=${min},max=${max},step=${step})`);
   return arr;
 };
 
 export const getStepArray = (min, max, stddev) => {
+logger.debug(`>>> Entering getStepArray(min=${min},max=${max},stddev=${stddev})`);
   // console.log(' = = = = = = = ');
   //console.log('original numbers', min, max, stddev);
 
@@ -108,10 +128,13 @@ export const getStepArray = (min, max, stddev) => {
 
   // console.log(arr);
 
+logger.debug(`<<< Exiting getStepArray(min=${min},max=${max},stddev=${stddev})`);
   return arr;
 };
 
 export const getMysqlSchemaQuery = function () {
+logger.debug('>>> Entering getMysqlSchemaQuery()');
+logger.debug('<<< Exiting getMysqlSchemaQuery()');
   return (
     'select ' +
     'c.table_name as tn, c.column_name as cn, c.ordinal_position as cop,' +
@@ -148,20 +171,24 @@ export const getMysqlSchemaQuery = function () {
 };
 
 export const getChartQuery = function () {
+logger.debug('>>> Entering getChartQuery()');
   return 'select ? as ??, count(*) as _count from ?? where ?? between ? and ? ';
 };
 
 export const getDataType = function (colType, typesArr) {
+logger.debug(`>>> Entering getDataType(colType=${colType},typesArr=${typesArr})`);
   // console.log(colType,typesArr);
   for (let i = 0; i < typesArr.length; ++i) {
     if (colType.indexOf(typesArr[i]) !== -1) {
       return 1;
     }
   }
+logger.debug(`<<< Exiting getDataType(colType=${colType},typesArr=${typesArr})`);
   return 0;
 };
 
 export const getColumnType = function (column) {
+logger.debug(`>>> Entering getColumnType(column=${column})`);
   const strTypes = [
     'varchar',
     'text',
@@ -248,11 +275,13 @@ export const getColumnType = function (column) {
   } else if (getDataType(column['data_type'], dateTypes)) {
     return 'date';
   } else {
+	logger.debug(`<<< Exiting getColumnType(column=${column})`);
     return 'string';
   }
 };
 
 export const getType = function (colType, typesArr) {
+logger.debug(`>>> Entering getType(colType=${colType},typesArr=${typesArr})`);
   // for (let i = 0; i < typesArr.length; ++i) {
   //   // if (typesArr[i].indexOf(colType) !== -1) {
   //   //   return 1;
@@ -262,6 +291,7 @@ export const getType = function (colType, typesArr) {
   //     return 1;
   //   }
   // }
+logger.debug(`<<< Exiting getType(colType=${colType},typesArr=${typesArr})`);
   return typesArr.includes(colType);
   //return 0;
 };

@@ -38,22 +38,29 @@ const showModal = ref(false)
 const uploadedFiles = ref<UploadFile[]>([])
 
 const handleRemove = (file: UploadFile) => {
+console.debug(`>>> Entering handleRemove(file=${file})`);
   uploadedFiles.value = uploadedFiles.value.filter((f) => f.uid !== file.uid)
+console.debug(`<<< Exiting handleRemove(file=${file})`);
 }
 
 const openModal = () => {
+console.debug('>>> Entering openModal()');
   showModal.value = true
 }
 
 const closeModalFn = () => {
+console.debug('>>> Entering closeModalFn()');
   showModal.value = false
 }
 
 const handleModalUpload = async (files: File[]) => {
+console.debug(`>>> Entering handleModalUpload(files=${files})`);
   const uploadPath = props.uploadPath || [NOCO, base.value?.id].filter(Boolean).join('/')
 
+console.debug(`handleModalUpload(files=${files}): uploadPath → ${uploadPath}`);
   const uploadResult = await batchUploadFiles([...files], uploadPath)
 
+console.debug(`handleModalUpload(files=${files}): uploadResult → ${uploadResult}`);
   const newFiles = uploadResult.map((attachment, index) => ({
     uid: `${Date.now()}-${attachment.title}`,
     name: attachment.title || files[index].name,
@@ -64,6 +71,7 @@ const handleModalUpload = async (files: File[]) => {
     url: attachment.url,
   }))
 
+console.debug(`handleModalUpload(files=${files}): newFiles → ${newFiles}`);
   if (props.multiple) {
     uploadedFiles.value.push(...newFiles)
   } else {
@@ -76,6 +84,7 @@ const handleModalUpload = async (files: File[]) => {
 }
 
 const handleAttachmentUpload = async (attachments: any[]) => {
+console.debug(`>>> Entering handleAttachmentUpload(attachments=${attachments})`);
   const newFiles = attachments.map((attachment) => ({
     uid: `${Date.now()}-${attachment.title}`,
     name: attachment.title,
@@ -85,6 +94,7 @@ const handleAttachmentUpload = async (attachments: any[]) => {
     url: attachment.url || attachment.path,
   }))
 
+console.debug(`handleAttachmentUpload(attachments=${attachments}): newFiles → ${newFiles}`);
   if (props.multiple) {
     uploadedFiles.value.push(...newFiles)
   } else {

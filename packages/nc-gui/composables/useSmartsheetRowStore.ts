@@ -1,6 +1,7 @@
 import type { ShallowRef } from 'vue'
 import type { MaybeRef } from '@vueuse/core'
 import type { PendingLtarOp } from '~/utils/ltarDeferredOps'
+const logger = NcDebug.initLogger()
 
 const [useProvideSmartsheetRowStore, useSmartsheetRowStore] = useInjectionState(
   (row: MaybeRef<Row>, changedColumns: ShallowRef<Set<string>> = shallowRef(new Set<string>())) => {
@@ -80,8 +81,10 @@ const [useProvideSmartsheetRowStore, useSmartsheetRowStore] = useInjectionState(
 export { useProvideSmartsheetRowStore, useSmartsheetRowStore }
 
 export function useSmartsheetRowStoreOrThrow() {
+logger.debug('>>> Entering useSmartsheetRowStoreOrThrow()');
   const smartsheetRowStore = useSmartsheetRowStore()
 
+logger.debug(`useSmartsheetRowStoreOrThrow(): smartsheetRowStore → ${smartsheetRowStore}`);
   if (smartsheetRowStore == null) throw new Error('Please call `useSmartsheetRowStore` on the appropriate parent component')
 
   return smartsheetRowStore

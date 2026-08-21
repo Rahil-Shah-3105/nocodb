@@ -7,6 +7,7 @@ import type {
   SortOptions,
 } from '~/db/field-handler/field-handler.interface';
 import type { Knex } from '~/db/CustomKnex';
+const logger = new Logger('CacheMgr');
 import { Filter, Model } from '~/models';
 import {
   getAlias,
@@ -28,6 +29,8 @@ export class LtarGeneralHandler extends GenericFieldHandler {
     direction: 'asc' | 'desc',
     options: SortOptions,
   ): Promise<void> {
+	logger.debug(`>>> Entering applySort(qb=${qb},column=${column},direction=${direction},options=${options})`);
+	logger.debug(`<<< Exiting applySort(qb=${qb},column=${column},direction=${direction},options=${options})`);
     return new LookupGeneralHandler().applySort(qb, column, direction, options);
   }
 
@@ -37,6 +40,7 @@ export class LtarGeneralHandler extends GenericFieldHandler {
     column: Column,
     options: FilterOptions,
   ) {
+	logger.debug(`>>> Entering filter(knex=${knex},filter=${filter},column=${column},options=${options})`);
     const {
       context,
       alias,
@@ -49,16 +53,21 @@ export class LtarGeneralHandler extends GenericFieldHandler {
     const colOptions = (await column.getColOptions(
       context,
     )) as LinkToAnotherRecordColumn;
+	logger.debug(`filter(knex=${knex},filter=${filter},column=${column},options=${options}): isMMLike → ${isMMLike}`);
     let rootApply: ((qb: Knex.QueryBuilder) => void) | undefined = undefined;
 
     const { parentContext, childContext, mmContext } =
       await colOptions.getParentChildContext(context, column);
 
     const childColumn = await colOptions.getChildColumn(context);
+	logger.debug(`filter(knex=${knex},filter=${filter},column=${column},options=${options}): childColumn → ${childColumn}`);
     const parentColumn = await colOptions.getParentColumn(context);
+	logger.debug(`filter(knex=${knex},filter=${filter},column=${column},options=${options}): parentColumn → ${parentColumn}`);
     const childModel = await childColumn.getModel(childContext);
+	logger.debug(`filter(knex=${knex},filter=${filter},column=${column},options=${options}): childModel → ${childModel}`);
     await childModel.getColumns(childContext);
     const parentModel = await parentColumn.getModel(parentContext);
+	logger.debug(`filter(knex=${knex},filter=${filter},column=${column},options=${options}): parentModel → ${parentModel}`);
     await parentModel.getColumns(parentContext);
 
     let relationType = isMMLike ? RelationTypes.MANY_TO_MANY : colOptions.type;
@@ -170,6 +179,7 @@ export class LtarGeneralHandler extends GenericFieldHandler {
       const parentTableAlias = getAlias(aliasCount);
       const childTableAlias =
         alias || baseModelSqlv2.getTnPath(childModel.table_name);
+		logger.debug(`filter(knex=${knex},filter=${filter},column=${column},options=${options}): childTableAlias → ${childTableAlias}`);
 
       const parentBaseModel = await Model.getBaseModelSQL(parentContext, {
         model: parentModel,
@@ -274,6 +284,7 @@ export class LtarGeneralHandler extends GenericFieldHandler {
       const childTableAliasOrRef =
         alias || baseModelSqlv2.getTnPath(childModel.table_name);
       const parentTableAlias = getAlias(aliasCount);
+	logger.debug(`filter(knex=${knex},filter=${filter},column=${column},options=${options}): parentTableAlias → ${parentTableAlias}`);
       const mmTableAlias = getAlias(aliasCount);
 
       const parentBaseModel = await Model.getBaseModelSQL(parentContext, {
@@ -281,8 +292,11 @@ export class LtarGeneralHandler extends GenericFieldHandler {
         dbDriver: baseModelSqlv2.dbDriver,
       });
 
+	logger.debug(`filter(knex=${knex},filter=${filter},column=${column},options=${options}): mmTableAlias → ${mmTableAlias}`);
       const mmModel = await colOptions.getMMModel(context);
+	logger.debug(`filter(knex=${knex},filter=${filter},column=${column},options=${options}): mmModel → ${mmModel}`);
       const mmParentColumn = await colOptions.getMMParentColumn(context);
+	logger.debug(`filter(knex=${knex},filter=${filter},column=${column},options=${options}): mmParentColumn → ${mmParentColumn}`);
       const mmChildColumn = await colOptions.getMMChildColumn(context);
 
       const assocBaseModel = await Model.getBaseModelSQL(mmContext, {
@@ -290,6 +304,7 @@ export class LtarGeneralHandler extends GenericFieldHandler {
         dbDriver: baseModelSqlv2.dbDriver,
       });
 
+	logger.debug(`filter(knex=${knex},filter=${filter},column=${column},options=${options}): mmChildColumn → ${mmChildColumn}`);
       // Knex's TypeScript definitions do not correctly infer knex.raw() or knex.ref()
       // as valid column references. This causes type errors when used in query builders
       // like `whereIn()`, `where()`, and `select()`. Casting to `any` ensures proper
@@ -429,10 +444,12 @@ export class LtarGeneralHandler extends GenericFieldHandler {
         },
       };
     }
+	logger.info(`filter(knex,filter,column,options)=${knex},${filter},${column},${options}: database operation took ${Date.now() - startTime} ms`);
 
     return {
       rootApply,
       clause: (_qb) => {},
     };
+	logger.debug(`<<< Exiting filter(knex=${knex},filter=${filter},column=${column},options=${options})`);
   }
 }

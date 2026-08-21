@@ -2,6 +2,7 @@ import { UserGeneralHandler } from './user.general.handler';
 import { UserPgHandler } from './user.pg.handler';
 import { UserSqliteHandler } from './user.sqlite.handler';
 import type { Column } from '~/models';
+const logger = new Logger('CacheMgr');
 
 /**
  * Mix-in for CreatedBy / LastModifiedBy columns: same filter behavior as the
@@ -22,6 +23,8 @@ function withComputedParseUserInput<T extends new (...a: any[]) => any>(
       column: Column;
       options?: any;
     }): Promise<{ value: any }> {
+	logger.debug(`>>> Entering parseUserInput(_params=${_params})`);
+	logger.debug(`<<< Exiting parseUserInput(_params=${_params})`);
       return { value: undefined };
     }
   };

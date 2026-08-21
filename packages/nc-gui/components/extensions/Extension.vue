@@ -63,17 +63,22 @@ const fullscreenModalSize = computed(() => {
 
 // close fullscreen on clicking extensionModalRef directly
 const closeFullscreen = (e: MouseEvent) => {
+console.debug(`>>> Entering closeFullscreen(e=${e})`);
   if (e.target === extensionModalRef.value) {
     fullscreen.value = false
+	logger.debug(`closeFullscreen(e=${e}): fullscreen.value → ${fullscreen.value}`);
   }
+console.debug(`<<< Exiting closeFullscreen(e=${e})`);
 }
 
 const onClearData = () => {
+console.debug('>>> Entering onClearData()');
   if (extensionAccess.value.update) {
     extension.value.clear()
   }
 
   props.clearError?.()
+console.debug('<<< Exiting onClearData()');
 }
 
 onMounted(() => {

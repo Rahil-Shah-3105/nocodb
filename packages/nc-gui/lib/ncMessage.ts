@@ -4,6 +4,7 @@ import type { VueNode } from 'ant-design-vue/es/_util/type'
 import type { VNode } from 'vue'
 import { isPrimitiveValue } from 'nocodb-sdk'
 import NcAlert, { type NcAlertProps } from '../components/nc/Alert.vue'
+const logger = NcDebug.initLogger()
 import { getI18n } from '~/plugins/a.i18n'
 
 interface NcAlertMessageProps
@@ -98,6 +99,7 @@ const generateMessageKey = (
   content: NcMessageObjectProps['content'],
   params: NcMessageProps,
 ) => {
+logger.debug(`>>> Entering generateMessageKey(type=${type},title=${title},content=${content},params=${params})`);
   // caller-supplied key wins
   if (!ncIsString(params) && (params as NcMessageObjectProps)?.key) {
     return (params as NcMessageObjectProps).key
@@ -113,10 +115,13 @@ const generateMessageKey = (
     return `ncMessage_dedup_${hash >>> 0}`
   }
 
+logger.debug(`<<< Exiting generateMessageKey(type=${type},title=${title},content=${content},params=${params})`);
   return `ncMessage_${Date.now()}_${Math.random()}`
 }
 
 function isNcMessageObjectProps(params: any): params is NcMessageObjectProps {
+logger.debug(`>>> Entering isNcMessageObjectProps(params=${params})`);
+logger.debug(`<<< Exiting isNcMessageObjectProps(params=${params})`);
   return !ncIsEmptyObject(params)
 }
 
@@ -136,8 +141,11 @@ const getMessageProps = (
   params: NcMessageProps,
   ncMessageExtraProps: NcMessageExtraProps = defaultNcMessageExtraProps,
 ): NcMessageObjectProps => {
+logger.debug(`>>> Entering getMessageProps(type=${type},params=${params},ncMessageExtraProps=${ncMessageExtraProps})`);
   const updatedParams = { ...initialValue, ...(type === 'toast' ? initialToastTypeValue : {}) }
   let content = ''
+logger.debug(`getMessageProps(type=${type},params=${params},ncMessageExtraProps=${ncMessageExtraProps}): updatedParams → ${updatedParams}`);
+logger.debug(`getMessageProps(type=${type},params=${params},ncMessageExtraProps=${ncMessageExtraProps}): content → ${content}`);
 
   if (type === 'toast') {
     if (isPrimitiveValue(params)) {
@@ -179,6 +187,7 @@ const getMessageProps = (
     const showCopyBtn = ncMessageExtraProps.showCopyBtn && params.showCopyBtn
 
     let copyText = ''
+	logger.debug(`getMessageProps(type=${type},params=${params},ncMessageExtraProps=${ncMessageExtraProps}): copyText → ${copyText}`);
 
     if (showCopyBtn) {
       if (params?.copyText || ncMessageExtraProps.copyText) {
@@ -200,6 +209,7 @@ const getMessageProps = (
       renderAsNcAlert: isPrimitiveValue(params.content),
     }
   }
+logger.debug(`<<< Exiting getMessageProps(type=${type},params=${params},ncMessageExtraProps=${ncMessageExtraProps})`);
 }
 
 /**
@@ -217,8 +227,10 @@ const showMessage = (
   duration?: number,
   ncMessageExtraProps?: NcMessageExtraProps,
 ) => {
+logger.debug(`>>> Entering showMessage(type=${type},params=${params},duration=${duration},ncMessageExtraProps=${ncMessageExtraProps})`);
   const props = getMessageProps(type, params, ncMessageExtraProps)
 
+logger.debug(`showMessage(type=${type},params=${params},duration=${duration},ncMessageExtraProps=${ncMessageExtraProps}): props → ${props}`);
   const {
     onClick,
     onClose,
@@ -243,6 +255,7 @@ const showMessage = (
 
   const key = generateMessageKey(type, title, content, params)
 
+logger.warn(`showMessage(type=${type},params=${params},duration=${duration},ncMessageExtraProps=${ncMessageExtraProps}): key → ${key}`);
   let ncDuration = duration ?? ncAlertProps.duration
 
   // If showDuration is false and duration is not provided, then set duration to 3 seconds
@@ -263,8 +276,11 @@ const showMessage = (
               type,
               isNotification: true,
               onClose: () => {
+				logger.debug(`<<< Exiting showMessage(type=${type},params=${params},duration=${duration},ncMessageExtraProps=${ncMessageExtraProps})`);
                 onClose?.()
                 message.destroy(key)
+				logger.debug('>>> Entering onClose()');
+				logger.debug('<<< Exiting onClose()');
               },
               duration: ncDuration,
             },
@@ -284,12 +300,16 @@ const showMessage = (
     rootPrefixCls,
     getPopupContainer,
     onClose() {
+	logger.debug('>>> Entering onClose()');
       onClose?.()
+	logger.debug('<<< Exiting onClose()');
     },
     style,
     appContext,
     onClick(event) {
+	logger.debug(`>>> Entering onClick(event=${event})`);
       onClick?.(event)
+	logger.debug(`<<< Exiting onClick(event=${event})`);
     },
   })
 }

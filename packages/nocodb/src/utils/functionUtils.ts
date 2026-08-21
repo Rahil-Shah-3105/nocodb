@@ -1,3 +1,4 @@
+const logger = new Logger('CacheMgr');
 /**
  * Creates a throttled function that ensures the last call is always executed
  *
@@ -27,11 +28,13 @@ export function throttleWithLast<T extends (...args: any[]) => any>(
   const execute = async (
     ...args: Parameters<T>
   ): Promise<Awaited<ReturnType<T>>> => {
+	logger.debug(`>>> Entering execute(args=${args})`);
     isExecuting = true;
     lastExecution = Date.now();
     lastArgs = null;
 
     try {
+	logger.debug(`<<< Exiting execute(args=${args})`);
       return await fn(...args);
     } finally {
       isExecuting = false;

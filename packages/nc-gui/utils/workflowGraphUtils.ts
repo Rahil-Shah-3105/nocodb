@@ -1,5 +1,6 @@
 import type { Edge, Node } from '@vue-flow/core'
 import type { WorkflowNodeDefinition } from 'nocodb-sdk'
+const logger = NcDebug.initLogger()
 import { GeneralNodeID } from 'nocodb-sdk'
 
 /**
@@ -7,14 +8,19 @@ import { GeneralNodeID } from 'nocodb-sdk'
  * Used when viewing execution logs or workflow history
  */
 export function filterOutPlusNodes(sourceNodes: Array<Node>, sourceEdges: Array<Edge>) {
+logger.debug(`>>> Entering filterOutPlusNodes(sourceNodes=${sourceNodes},sourceEdges=${sourceEdges})`);
   const filteredNodes = sourceNodes.filter((node: Node) => ![GeneralNodeID.PLUS].includes(node.type as any))
 
   const removedNodeIds = new Set(
     sourceNodes.filter((node: Node) => Object.values(GeneralNodeID).includes(node.type as any)).map((node: Node) => node.id),
   )
 
+logger.debug(`filterOutPlusNodes(sourceNodes=${sourceNodes},sourceEdges=${sourceEdges}): filteredNodes → ${filteredNodes}`);
+logger.debug(`filterOutPlusNodes(sourceNodes=${sourceNodes},sourceEdges=${sourceEdges}): removedNodeIds → ${removedNodeIds}`);
   const filteredEdges = sourceEdges.filter((edge: Edge) => !removedNodeIds.has(edge.source) && !removedNodeIds.has(edge.target))
 
+logger.debug(`filterOutPlusNodes(sourceNodes=${sourceNodes},sourceEdges=${sourceEdges}): filteredEdges → ${filteredEdges}`);
+logger.debug(`<<< Exiting filterOutPlusNodes(sourceNodes=${sourceNodes},sourceEdges=${sourceEdges})`);
   return { nodes: filteredNodes, edges: filteredEdges }
 }
 
@@ -45,6 +51,8 @@ export function getNodeOutputPorts(
  * Check if a node has any output ports
  */
 export function hasOutputPorts(nodeMeta: WorkflowNodeDefinition | null): boolean {
+logger.debug(`>>> Entering hasOutputPorts(nodeMeta=${nodeMeta})`);
+logger.debug(`<<< Exiting hasOutputPorts(nodeMeta=${nodeMeta})`);
   return getNodeOutputPorts(nodeMeta).length > 0
 }
 
@@ -52,6 +60,8 @@ export function hasOutputPorts(nodeMeta: WorkflowNodeDefinition | null): boolean
  * Get all edges from a specific node
  */
 export function getNodeOutgoingEdges(nodeId: string, edges: Edge[]): Edge[] {
+logger.debug(`>>> Entering getNodeOutgoingEdges(nodeId=${nodeId},edges=${edges})`);
+logger.debug(`<<< Exiting getNodeOutgoingEdges(nodeId=${nodeId},edges=${edges})`);
   return edges.filter((e) => e.source === nodeId)
 }
 
@@ -59,6 +69,8 @@ export function getNodeOutgoingEdges(nodeId: string, edges: Edge[]): Edge[] {
  * Get edges from a specific output port of a node
  */
 export function getPortOutgoingEdges(nodeId: string, portId: string, edges: Edge[]): Edge[] {
+logger.debug(`>>> Entering getPortOutgoingEdges(nodeId=${nodeId},portId=${portId},edges=${edges})`);
+logger.debug(`<<< Exiting getPortOutgoingEdges(nodeId=${nodeId},portId=${portId},edges=${edges})`);
   return edges.filter((e) => e.source === nodeId && e.sourceHandle === portId)
 }
 
@@ -104,12 +116,15 @@ export function findEmptyOutputPorts(
  * A node needs plus nodes if it has output ports with no connections
  */
 export function shouldAddPlusNodes(nodeId: string, nodeMeta: WorkflowNodeDefinition | null, edges: Edge[]): boolean {
+logger.debug(`>>> Entering shouldAddPlusNodes(nodeId=${nodeId},nodeMeta=${nodeMeta},edges=${edges})`);
   if (!nodeMeta) return false
 
   const outputPorts = getNodeOutputPorts(nodeMeta)
   if (outputPorts.length === 0) return false
+logger.debug(`shouldAddPlusNodes(nodeId=${nodeId},nodeMeta=${nodeMeta},edges=${edges}): outputPorts → ${outputPorts}`);
 
   // Check if any output port is empty
+logger.debug(`<<< Exiting shouldAddPlusNodes(nodeId=${nodeId},nodeMeta=${nodeMeta},edges=${edges})`);
   return findEmptyOutputPorts(nodeId, nodeMeta, edges).length > 0
 }
 

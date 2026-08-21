@@ -6,6 +6,7 @@ import type {
   FilterOptions,
 } from '~/db/field-handler/field-handler.interface';
 import type { Column, Filter } from '~/models';
+const logger = new Logger('CacheMgr');
 import { GenericPgFieldHandler } from '~/db/field-handler/handlers/generic.pg';
 import { ncIsStringHasValue } from '~/db/field-handler/utils/handlerUtils';
 
@@ -30,12 +31,14 @@ export class UuidPgHandler
     },
     _options: FilterOptions,
   ) {
+	logger.debug(`>>> Entering filterEq(args=${args},rootArgs=${rootArgs},_options=${_options})`);
     const { val, sourceField } = args;
     const { knex } = rootArgs;
 
     return {
       rootApply: undefined,
       clause: (qb: Knex.QueryBuilder) => {
+		logger.debug(`<<< Exiting filterEq(args=${args},rootArgs=${rootArgs},_options=${_options})`);
         if (!ncIsStringHasValue(val)) {
           qb.where((nestedQb) => {
             nestedQb.whereNull(sourceField as any);
@@ -45,6 +48,7 @@ export class UuidPgHandler
         }
       },
     };
+const startTime: number = Date.now();
   }
 
   async filterNeq(
@@ -59,12 +63,14 @@ export class UuidPgHandler
     },
     _options: FilterOptions,
   ) {
+	logger.debug(`>>> Entering filterNeq(args=${args},rootArgs=${rootArgs},_options=${_options})`);
     const { val, sourceField } = args;
     const { knex } = rootArgs;
 
     return {
       rootApply: undefined,
       clause: (qb: Knex.QueryBuilder) => {
+		logger.debug(`<<< Exiting filterNeq(args=${args},rootArgs=${rootArgs},_options=${_options})`);
         if (!ncIsStringHasValue(val)) {
           qb.where((nestedQb) => {
             nestedQb
@@ -94,12 +100,14 @@ export class UuidPgHandler
     },
     _options: FilterOptions,
   ) {
+	logger.debug(`>>> Entering filterBlank(args=${args},rootArgs=${rootArgs},_options=${_options})`);
     const { sourceField } = args;
     const { knex } = rootArgs;
 
     return {
       rootApply: undefined,
       clause: (qb: Knex.QueryBuilder) => {
+		logger.debug(`<<< Exiting filterBlank(args=${args},rootArgs=${rootArgs},_options=${_options})`);
         qb.where((nestedQb) => {
           nestedQb
             .whereNull(sourceField as any)
@@ -121,12 +129,14 @@ export class UuidPgHandler
     },
     _options: FilterOptions,
   ) {
+	logger.debug(`>>> Entering filterNotblank(args=${args},rootArgs=${rootArgs},_options=${_options})`);
     const { sourceField } = args;
     const { knex } = rootArgs;
 
     return {
       rootApply: undefined,
       clause: (qb: Knex.QueryBuilder) => {
+		logger.debug(`<<< Exiting filterNotblank(args=${args},rootArgs=${rootArgs},_options=${_options})`);
         qb.where((nestedQb) => {
           nestedQb
             .whereNotNull(sourceField as any)
@@ -148,12 +158,14 @@ export class UuidPgHandler
     },
     _options: FilterOptions,
   ) {
+	logger.debug(`>>> Entering filterGt(args=${args},rootArgs=${rootArgs},_options=${_options})`);
     const { val, sourceField } = args;
     const { knex } = rootArgs;
 
     return {
       rootApply: undefined,
       clause: (qb: Knex.QueryBuilder) => {
+		logger.debug(`<<< Exiting filterGt(args=${args},rootArgs=${rootArgs},_options=${_options})`);
         qb.where(knex.raw('??::text > ?', [sourceField, val]));
       },
     };
@@ -171,12 +183,14 @@ export class UuidPgHandler
     },
     _options: FilterOptions,
   ) {
+	logger.debug(`>>> Entering filterGte(args=${args},rootArgs=${rootArgs},_options=${_options})`);
     const { val, sourceField } = args;
     const { knex } = rootArgs;
 
     return {
       rootApply: undefined,
       clause: (qb: Knex.QueryBuilder) => {
+		logger.debug(`<<< Exiting filterGte(args=${args},rootArgs=${rootArgs},_options=${_options})`);
         qb.where(knex.raw('??::text >= ?', [sourceField, val]));
       },
     };
@@ -194,12 +208,14 @@ export class UuidPgHandler
     },
     _options: FilterOptions,
   ) {
+	logger.debug(`>>> Entering filterLt(args=${args},rootArgs=${rootArgs},_options=${_options})`);
     const { val, sourceField } = args;
     const { knex } = rootArgs;
 
     return {
       rootApply: undefined,
       clause: (qb: Knex.QueryBuilder) => {
+		logger.debug(`<<< Exiting filterLt(args=${args},rootArgs=${rootArgs},_options=${_options})`);
         qb.where(knex.raw('??::text < ?', [sourceField, val]));
       },
     };
@@ -217,15 +233,18 @@ export class UuidPgHandler
     },
     _options: FilterOptions,
   ) {
+	logger.debug(`>>> Entering filterLte(args=${args},rootArgs=${rootArgs},_options=${_options})`);
     const { val, sourceField } = args;
     const { knex } = rootArgs;
 
     return {
       rootApply: undefined,
       clause: (qb: Knex.QueryBuilder) => {
+		logger.debug(`<<< Exiting filterLte(args=${args},rootArgs=${rootArgs},_options=${_options})`);
         qb.where(knex.raw('??::text <= ?', [sourceField, val]));
       },
     };
+	const startTime: number = Date.now();
   }
 
   // Override parent filterNlike: the GenericPgFieldHandler version has an `orWhere(col != '')`
@@ -243,6 +262,7 @@ export class UuidPgHandler
     },
     _options: FilterOptions,
   ) {
+	logger.debug(`>>> Entering filterNlike(args=${args},rootArgs=${rootArgs},_options=${_options})`);
     const { sourceField } = args;
     let { val } = args;
     const { knex } = rootArgs;
@@ -250,6 +270,7 @@ export class UuidPgHandler
     return {
       rootApply: undefined,
       clause: (qb: Knex.QueryBuilder) => {
+		logger.debug(`<<< Exiting filterNlike(args=${args},rootArgs=${rootArgs},_options=${_options})`);
         if (!ncIsStringHasValue(val)) {
           // val is empty -> return all non-empty values and NULLs
           qb.where((nestedQb) => {
@@ -282,6 +303,7 @@ export class UuidPgHandler
     },
     _options: FilterOptions,
   ) {
+	logger.debug(`>>> Entering filterIn(args=${args},rootArgs=${rootArgs},_options=${_options})`);
     const { val, sourceField } = args;
     const { knex } = rootArgs;
     const values = Array.isArray(val) ? val : val?.split?.(',');
@@ -289,6 +311,7 @@ export class UuidPgHandler
     return {
       rootApply: undefined,
       clause: (qb: Knex.QueryBuilder) => {
+		logger.debug(`<<< Exiting filterIn(args=${args},rootArgs=${rootArgs},_options=${_options})`);
         // Build placeholders for each value
         const placeholders = values.map(() => '?').join(', ');
         qb.where(

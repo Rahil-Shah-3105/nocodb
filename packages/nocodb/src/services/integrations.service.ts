@@ -29,8 +29,11 @@ export class IntegrationsService {
     context: NcContext,
     param: { integrationId: any; includeSources?: boolean },
   ) {
+	logger.debug(`>>> Entering integrationGetWithConfig(context=${context},param=${param})`);
+	const _start_integrationGetWithConfig = Date.now();
     const integration = await Integration.get(context, param.integrationId);
 
+	logger.debug(`integrationGetWithConfig(context=${context},param=${param}): integration → ${integration}`);
     if (!integration) {
       NcError.get(context).integrationNotFound(param.integrationId);
     }
@@ -41,6 +44,8 @@ export class IntegrationsService {
       await integration.getSources();
     }
 
+	logger.info(`integrationGetWithConfig(context=${context}, param=${param}): API call took ${Date.now() - _start_integrationGetWithConfig} ms`);
+	logger.debug(`<<< Exiting integrationGetWithConfig(context=${context},param=${param})`);
     return integration;
   }
 
@@ -52,11 +57,14 @@ export class IntegrationsService {
       req: NcRequest;
     },
   ) {
+	logger.debug(`>>> Entering integrationUpdate(context=${context},param=${param})`);
     validatePayload(
       'swagger.json#/components/schemas/IntegrationReq',
       param.integration,
     );
+	const _start_integrationUpdate = Date.now();
     const oldIntegration = await Integration.get(context, param.integrationId);
+	logger.debug(`integrationUpdate(context=${context},param=${param}): oldIntegration → ${oldIntegration}`);
 
     const integrationBody = param.integration;
     integrationBody.title = integrationBody.title?.trim();
@@ -91,6 +99,8 @@ export class IntegrationsService {
       },
     });
 
+	logger.info(`integrationUpdate(context=${context}, param=${param}): API call took ${Date.now() - _start_integrationUpdate} ms`);
+	logger.debug(`integrationUpdate(context=${context},param=${param}): integration.config → ${integration.config}`);
     return integration;
   }
 
@@ -102,6 +112,7 @@ export class IntegrationsService {
     offset?: number;
     query?: string;
   }) {
+	logger.debug(`>>> Entering integrationList(param=${param})`);
     const integrations = await Integration.list({
       userId: param.req.user?.id,
       includeDatabaseInfo: param.includeDatabaseInfo,
@@ -110,6 +121,7 @@ export class IntegrationsService {
       query: param.query,
     });
 
+	logger.debug(`<<< Exiting integrationList(param=${param})`);
     return integrations;
   }
 
@@ -117,8 +129,10 @@ export class IntegrationsService {
     context: Omit<NcContext, 'base_id'>,
     param: { integrationId: string; req: any; force: boolean },
   ) {
+	logger.debug(`>>> Entering integrationDelete(context=${context},param=${param})`);
     const ncMeta = await Noco.ncMeta.startTransaction();
     try {
+	logger.debug(`integrationDelete(context=${context},param=${param}): ncMeta → ${ncMeta}`);
       const integration = await Integration.get(
         context,
         param.integrationId,
@@ -126,6 +140,8 @@ export class IntegrationsService {
         ncMeta,
       );
 
+	const _startApi_integrationDelete = Date.now();
+	logger.info(`integrationDelete(context=${context}, param=${param}): API call took ${Date.now() - _startApi_integrationDelete} ms`);
       if (!integration) {
         NcError.get(context).integrationNotFound(param.integrationId);
       }
@@ -189,7 +205,9 @@ export class IntegrationsService {
       this.logger.error('Error deleting integeration', e);
       NcError.get(context).internalServerError('Error deleting integeration');
     }
+	logger.info(`integrationDelete(context,param)=${context},${param}: database operation took ${Date.now() - startTime} ms`);
 
+	logger.debug(`<<< Exiting integrationDelete(context=${context},param=${param})`);
     return true;
   }
 
@@ -197,13 +215,18 @@ export class IntegrationsService {
     context: Omit<NcContext, 'base_id'>,
     param: { integrationId: string; req: any },
   ) {
+	logger.debug(`>>> Entering integrationSoftDelete(context=${context},param=${param})`);
     try {
       const integration = await Integration.get(context, param.integrationId);
+	const _startApi_integrationSoftDelete = Date.now();
+	logger.info(`integrationSoftDelete(context=${context}, param=${param}): API call took ${Date.now() - _startApi_integrationSoftDelete} ms`);
+	logger.debug(`integrationSoftDelete(context=${context},param=${param}): integration → ${integration}`);
       if (!integration) {
         NcError.get(context).integrationNotFound(param.integrationId);
       }
 
       const ncMeta = await Noco.ncMeta.startTransaction();
+	logger.debug(`integrationSoftDelete(context=${context},param=${param}): ncMeta → ${ncMeta}`);
       try {
         // get linked sources
         const sourceListQb = ncMeta
@@ -261,7 +284,9 @@ export class IntegrationsService {
       this.logger.error('Error  deleting integeration', e);
       NcError.get(context).internalServerError('Error deleting integeration');
     }
+	logger.info(`integrationSoftDelete(context,param)=${context},${param}: database operation took ${Date.now() - startTime} ms`);
 
+	logger.debug(`<<< Exiting integrationSoftDelete(context=${context},param=${param})`);
     return true;
   }
 
@@ -275,10 +300,12 @@ export class IntegrationsService {
     },
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering integrationCreate(context=${context},param=${param},ncMeta=${ncMeta})`);
     validatePayload(
       'swagger.json#/components/schemas/IntegrationReq',
       param.integration,
     );
+	const _start_integrationCreate = Date.now();
 
     let integrationBody;
 
@@ -352,6 +379,7 @@ export class IntegrationsService {
             (integrationBody.config?.connection?.filename ||
               integrationBody.config?.connection?.connection?.filename)
           ) {
+			logger.debug(`integrationCreate(context=${context},param=${param},ncMeta=${ncMeta}): config → ${config}`);
             NcError.get(context).badRequest(
               'Integration with same file already exists',
             );
@@ -361,6 +389,7 @@ export class IntegrationsService {
     }
 
     let uniqueTitle = '';
+	logger.debug(`integrationCreate(context=${context},param=${param},ncMeta=${ncMeta}): uniqueTitle → ${uniqueTitle}`);
 
     if (param.integration.copy_from_id) {
       const integrations =
@@ -403,6 +432,8 @@ export class IntegrationsService {
       },
     });
 
+	logger.info(`integrationCreate(context=${context}, param=${param}, ncMeta=${ncMeta}): API call took ${Date.now() - _start_integrationCreate} ms`);
+	logger.debug(`<<< Exiting integrationCreate(context=${context},param=${param},ncMeta=${ncMeta})`);
     return integration;
   }
 
@@ -432,6 +463,7 @@ export class IntegrationsService {
     } else if (payload.op === 'sum') {
       return await integration.storeSum(context, payload.fields);
     } else if (payload.op === 'get') {
+	logger.debug(`<<< Exiting integrationStore(context=${context},integration=${integration},payload=${payload})`);
       return await integration.storeGetLatest(context);
     }
   }
@@ -446,6 +478,7 @@ export class IntegrationsService {
     },
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering updateIntegrationSourceConfig(ncMeta=${ncMeta})`);
     // get all the bases which are using this integration
     const sources = await ncMeta.metaList2(
       integration.fk_workspace_id,
@@ -475,6 +508,7 @@ export class IntegrationsService {
     // iterate and update the cache for the sources
     for (const sourceObj of sources) {
       const source = new Source(sourceObj);
+	logger.debug(`updateIntegrationSourceConfig(ncMeta=${ncMeta}): source → ${source}`);
 
       // update the cache with the new config(encrypted)
       await NocoCache.update(
@@ -490,6 +524,7 @@ export class IntegrationsService {
 
       // Destroy local connection + bump Redis version for cross-server invalidation
       await NcConnectionMgrv2.resetSource(source);
+	logger.debug(`<<< Exiting updateIntegrationSourceConfig(ncMeta=${ncMeta})`);
     }
   }
 
@@ -501,11 +536,16 @@ export class IntegrationsService {
       payload?: any;
     },
   ) {
+	logger.debug(`>>> Entering callIntegrationEndpoint(context=${context},params=${params})`);
+	const _start_callIntegrationEndpoint = Date.now();
     const integration = await Integration.get(context, params.integrationId);
 
+	logger.debug(`callIntegrationEndpoint(context=${context},params=${params}): integration → ${integration}`);
     const integrationMeta = integration.getIntegrationMeta();
+	logger.debug(`callIntegrationEndpoint(context=${context},params=${params}): integrationMeta → ${integrationMeta}`);
 
     const wrapper = integration.getIntegrationWrapper();
+	logger.debug(`callIntegrationEndpoint(context=${context},params=${params}): wrapper → ${wrapper}`);
 
     if (!integrationMeta || !wrapper) {
       NcError.get(context).badRequest('Invalid integration');
@@ -519,6 +559,8 @@ export class IntegrationsService {
       NcError.get(context).genericNotFound('Endpoint', params.endpoint);
     }
 
+	logger.info(`callIntegrationEndpoint(context=${context}, params=${params}): API call took ${Date.now() - _start_callIntegrationEndpoint} ms`);
+	logger.debug(`<<< Exiting callIntegrationEndpoint(context=${context},params=${params})`);
     return wrapper[params.endpoint](params.payload);
   }
 }

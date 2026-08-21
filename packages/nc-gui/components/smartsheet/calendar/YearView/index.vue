@@ -21,15 +21,18 @@ const sharedCalendarCache = reactive({
 
   // Clear all caches
   clearAllCaches() {
+	console.debug('>>> Entering clearAllCaches()');
     this.dateComparisonCache.clear()
     this.monthComparisonCache.clear()
     this.activeDateCache.clear()
     this.datesCache.clear()
     // Don't clear activeDatesByMonth as it's our primary optimization
+	console.debug('<<< Exiting clearAllCaches()');
   },
 
   // Group active dates by month for more efficient lookup
   groupActiveDatesByMonth(dates: Array<dayjs.Dayjs>) {
+	console.debug(`>>> Entering groupActiveDatesByMonth(dates=${dates})`);
     this.activeDatesByMonth.clear()
 
     dates.forEach((date) => {
@@ -38,25 +41,32 @@ const sharedCalendarCache = reactive({
       const monthKey = date.format('YYYY-MM')
       const dateKey = date.format('YYYY-MM-DD')
 
+	console.debug(`groupActiveDatesByMonth(dates=${dates}): monthKey → ${monthKey}`);
+	console.debug(`groupActiveDatesByMonth(dates=${dates}): dateKey → ${dateKey}`);
       if (!this.activeDatesByMonth.has(monthKey)) {
         this.activeDatesByMonth.set(monthKey, new Set())
       }
 
       this.activeDatesByMonth.get(monthKey)!.add(dateKey)
     })
+	console.debug(`<<< Exiting groupActiveDatesByMonth(dates=${dates})`);
   },
 
   // Check if a date is active using the month-based grouping
   isActiveDateInMonth(date: dayjs.Dayjs): boolean {
+	console.debug(`>>> Entering isActiveDateInMonth(date=${date})`);
     if (!date) return false
 
     const monthKey = date.format('YYYY-MM')
     const dateKey = date.format('YYYY-MM-DD')
 
+	console.debug(`isActiveDateInMonth(date=${date}): monthKey → ${monthKey}`);
+	console.debug(`isActiveDateInMonth(date=${date}): dateKey → ${dateKey}`);
     // If we don't have any dates for this month, return false immediately
     if (!this.activeDatesByMonth.has(monthKey)) return false
 
     // Check if the specific date exists in the month's set
+	console.debug(`<<< Exiting isActiveDateInMonth(date=${date})`);
     return this.activeDatesByMonth.get(monthKey)!.has(dateKey)
   },
 })
@@ -82,6 +92,7 @@ const size = ref<'small' | 'medium'>('small')
 const cols = ref(4)
 
 const handleResize = () => {
+console.debug('>>> Entering handleResize()');
   // On a phone two months don't fit side-by-side and the right column clips at the edge —
   // stack to a single month column instead.
   if (isMobileMode.value) {
@@ -105,24 +116,32 @@ const handleResize = () => {
     size.value = 'medium'
     cols.value = 1
   }
+console.debug('<<< Exiting handleResize()');
 }
 
 const changeView = (date: dayjs.Dayjs) => {
+console.debug(`>>> Entering changeView(date=${date})`);
   // Clear computation caches when changing view to ensure fresh data
   sharedCalendarCache.clearAllCaches()
   selectedDate.value = date
+logger.debug(`changeView(date=${date}): selectedDate.value → ${selectedDate.value}`);
   activeCalendarView.value = 'day'
+logger.debug(`changeView(date=${date}): activeCalendarView.value → ${activeCalendarView.value}`);
 }
 
 const onDateSelect = (date: dayjs.Dayjs) => {
+console.debug(`>>> Entering onDateSelect(date=${date})`);
   selectedDate.value = date
 
+logger.debug(`onDateSelect(date=${date}): selectedDate.value → ${selectedDate.value}`);
   // On desktop keep the old behaviour: a single click only moves the selection.
   // On mobile, single-tap opens the record sidebar filtered to that day's records.
   if (!isMobileMode.value) return
 
   sideBarFilterOption.value = 'selectedDate'
+logger.debug(`onDateSelect(date=${date}): sideBarFilterOption.value → ${sideBarFilterOption.value}`);
   showSideMenu.value = true
+logger.debug(`onDateSelect(date=${date}): showSideMenu.value → ${showSideMenu.value}`);
 }
 
 // Update the active dates grouping when activeDates change

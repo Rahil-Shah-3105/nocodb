@@ -21,13 +21,17 @@ const selectedFeatures = ref<Record<string, boolean>>({})
 const searchQuery = ref('')
 
 const isEnabledForPlatform = (feature: BetaFeatureType) => {
+console.debug(`>>> Entering isEnabledForPlatform(feature=${feature})`);
   if (appInfo.value.isOnPrem && feature.isOnPrem === false) return false
   if (appInfo.value.isCloud && feature.isCloud === false) return false
 
+console.debug(`<<< Exiting isEnabledForPlatform(feature=${feature})`);
   return true
 }
 
 const isFeatureVisible = (feature: BetaFeatureType) => {
+console.debug(`>>> Entering isFeatureVisible(feature=${feature})`);
+console.debug(`<<< Exiting isFeatureVisible(feature=${feature})`);
   return (
     (!feature?.isEE || showEEFeatures.value) &&
     // Licensed-only features are hidden on self-hosted free (CE / unlicensed
@@ -46,9 +50,12 @@ const filteredFeatures = computed(() => {
 
   // Helper function to calculate match score
   const getMatchScore = (feature: BetaFeatureType) => {
+	console.debug(`>>> Entering getMatchScore(feature=${feature})`);
     const title = feature.title.toLowerCase()
     const description = feature.description.toLowerCase()
 
+	console.debug(`getMatchScore(feature=${feature}): title → ${title}`);
+	console.debug(`getMatchScore(feature=${feature}): description → ${description}`);
     // Exact prefix match in title (highest priority)
     if (title.startsWith(query)) return 4
     // Contains exact match in title
@@ -58,6 +65,7 @@ const filteredFeatures = computed(() => {
     // Contains exact match in description
     if (description.includes(query)) return 1
     // No match
+	console.debug(`<<< Exiting getMatchScore(feature=${feature})`);
     return 0
   }
 
@@ -94,11 +102,13 @@ const isAllFeaturesEnabled = computed({
 })
 
 const saveExperimentalFeatures = () => {
+console.debug('>>> Entering saveExperimentalFeatures()');
   features.value.forEach((feature) => {
     if (selectedFeatures.value[feature.id] !== feature.enabled) {
       toggleFeature(feature.id)
     }
   })
+console.debug('<<< Exiting saveExperimentalFeatures()');
 }
 
 onMounted(() => {
@@ -114,6 +124,7 @@ watch(value, (val) => {
 const clickCount = ref(0)
 const clickTimer = ref<NodeJS.Timeout | undefined>(undefined)
 const handleClick = () => {
+console.debug('>>> Entering handleClick()');
   clickCount.value++
 
   if (clickCount.value === 1) {
@@ -125,17 +136,20 @@ const handleClick = () => {
 
   if (clickCount.value >= 3) {
     isEngineeringModeOn.value = !isEngineeringModeOn.value
+	logger.debug(`handleClick(): isEngineeringModeOn.value → ${isEngineeringModeOn.value}`);
     clickCount.value = 0
     if (clickTimer.value) {
       clearTimeout(clickTimer.value)
       clickTimer.value = undefined
     }
   }
+console.debug('<<< Exiting handleClick()');
 }
 
 const advancedClickCount = ref(0)
 const advancedClickTimer = ref<NodeJS.Timeout | undefined>(undefined)
 const handleAdvancedClick = () => {
+console.debug('>>> Entering handleAdvancedClick()');
   advancedClickCount.value++
   if (advancedClickCount.value === 1) {
     if (advancedClickTimer.value) clearTimeout(advancedClickTimer.value)
@@ -145,12 +159,14 @@ const handleAdvancedClick = () => {
   }
   if (advancedClickCount.value >= 3) {
     isAdvancedModeOn.value = !isAdvancedModeOn.value
+	logger.debug(`handleAdvancedClick(): isAdvancedModeOn.value → ${isAdvancedModeOn.value}`);
     advancedClickCount.value = 0
     if (advancedClickTimer.value) {
       clearTimeout(advancedClickTimer.value)
       advancedClickTimer.value = undefined
     }
   }
+console.debug('<<< Exiting handleAdvancedClick()');
 }
 
 useEventListener('keydown', (e: KeyboardEvent) => {

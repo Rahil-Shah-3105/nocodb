@@ -14,8 +14,10 @@ const { $e } = useNuxtApp()
 const { getColorByIndex } = useColors(true)
 
 const openProject = async (base: BaseType) => {
+console.debug(`>>> Entering openProject(base=${base})`);
   await navigateTo(`/nc/${base.id}`)
   $e('a:base:open', { count: bases.length })
+console.debug(`<<< Exiting openProject(base=${base})`);
 }
 
 const formatTitle = (title?: string) =>

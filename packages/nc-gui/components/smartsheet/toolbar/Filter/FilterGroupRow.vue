@@ -87,6 +87,7 @@ const isAllowFilterEnableToggle = false
 
 // #region event handling
 const onFilterChange = (event: FilterGroupChangeEvent) => {
+console.debug(`>>> Entering onFilterChange(event=${event})`);
   switch (event.type) {
     case 'add': {
       event.filter.fk_parent_id = vModel.value.id
@@ -111,14 +112,18 @@ const onFilterChange = (event: FilterGroupChangeEvent) => {
       break
     }
   }
+console.debug(`<<< Exiting onFilterChange(event=${event})`);
 }
 const onFilterRowChange = (event: FilterRowChangeEvent) => {
+console.debug(`>>> Entering onFilterRowChange(event=${event})`);
   emits('change', {
     ...event,
     index: props.index,
   })
+console.debug(`<<< Exiting onFilterRowChange(event=${event})`);
 }
 const onLogicalOpChange = (logical_op: string) => {
+console.debug(`>>> Entering onLogicalOpChange(logical_op=${logical_op})`);
   const prevValue = vModel.value.logical_op
   if (props.handler?.rowChange) {
     props.handler?.rowChange({
@@ -138,19 +143,24 @@ const onLogicalOpChange = (logical_op: string) => {
       index: props.index,
     })
   }
+console.debug(`<<< Exiting onLogicalOpChange(logical_op=${logical_op})`);
 }
 const onDelete = () => {
+console.debug('>>> Entering onDelete()');
   emits('delete', {
     filter: { ...vModel.value },
     index: props.index,
   })
+console.debug('<<< Exiting onDelete()');
 }
 
 const onCopy = () => {
+console.debug('>>> Entering onCopy()');
   emits('copy', {
     filter: { ...vModel.value },
     index: props.index,
   })
+console.debug('<<< Exiting onCopy()');
 }
 
 const isFilterEnabled = computed(() => vModel.value.enabled !== false)
@@ -158,8 +168,10 @@ const isFilterEnabled = computed(() => vModel.value.enabled !== false)
 const effectiveEnabled = computed(() => props.parentEnabled !== false && isFilterEnabled.value)
 
 const onEnabledChange = (val: boolean | Event) => {
+console.debug(`>>> Entering onEnabledChange(val=${val})`);
   const newValue = typeof val === 'boolean' ? val : (val?.target as HTMLInputElement)?.checked
   const prevValue = vModel.value.enabled
+console.debug(`onEnabledChange(val=${val}): newValue → ${newValue}`);
   vModel.value.enabled = newValue
 
   if (props.handler?.rowChange) {
@@ -179,14 +191,17 @@ const onEnabledChange = (val: boolean | Event) => {
       index: props.index,
     })
   }
+	console.debug(`<<< Exiting onEnabledChange(val=${val})`);
 }
 
 const onToggleFilterChange = (val: boolean | Event) => {
+console.debug(`>>> Entering onToggleFilterChange(val=${val})`);
   if (blockToggleFilter.value) {
     showUpgradeToUseToggleFilter({ triggerSource: 'toolbar-toggle-filter' })
     return
   }
   onEnabledChange(val)
+console.debug(`<<< Exiting onToggleFilterChange(val=${val})`);
 }
 // #endregion
 </script>

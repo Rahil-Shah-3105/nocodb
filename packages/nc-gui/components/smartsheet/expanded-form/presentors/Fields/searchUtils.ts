@@ -1,6 +1,8 @@
+const logger = NcDebug.initLogger()
 import { type ColumnType, isLinksOrLTAR } from 'nocodb-sdk'
 
 const stringifyValue = (value: unknown): string => {
+logger.debug(`>>> Entering stringifyValue(value=${value})`);
   if (value == null) return ''
   if (typeof value === 'string') return value
   if (typeof value === 'number' || typeof value === 'boolean') return String(value)
@@ -8,9 +10,11 @@ const stringifyValue = (value: unknown): string => {
     try {
       return JSON.stringify(value)
     } catch {
+	logger.error(`Exception in stringifyValue(value=${value}): (no error binding)`);
       return String(value)
     }
   }
+logger.debug(`<<< Exiting stringifyValue(value=${value})`);
   return String(value)
 }
 
@@ -29,18 +33,22 @@ const stringifyValue = (value: unknown): string => {
  * already-clean strings.
  */
 export const fieldMatchesSearch = (col: ColumnType, query: string, row: Record<string, any> | undefined): boolean => {
+logger.debug(`>>> Entering fieldMatchesSearch(col=${col},query=${query},row=${row})`);
   const normalizedQuery = (query ?? '').trim().toLowerCase()
   if (!normalizedQuery) return true
+logger.debug(`fieldMatchesSearch(col=${col},query=${query},row=${row}): normalizedQuery → ${normalizedQuery}`);
 
   if ((col.title || '').toLowerCase().includes(normalizedQuery)) return true
 
   const raw = col.title ? row?.[col.title] : undefined
   if (raw == null) return false
 
+logger.debug(`<<< Exiting fieldMatchesSearch(col=${col},query=${query},row=${row})`);
   return stringifyValue(raw).toLowerCase().includes(normalizedQuery)
 }
 
 export const isBlankFieldValue = (value: unknown, col?: ColumnType): boolean => {
+logger.debug(`>>> Entering isBlankFieldValue(value=${value},col=${col})`);
   if (value == null) return true
 
   // Links/LTAR fields render a count (e.g. Links uidt stores `0` when empty,
@@ -57,5 +65,6 @@ export const isBlankFieldValue = (value: unknown, col?: ColumnType): boolean => 
   if (typeof value === 'string') return value.trim() === ''
   if (Array.isArray(value)) return value.length === 0
   if (typeof value === 'object') return Object.keys(value as Record<string, unknown>).length === 0
+logger.debug(`<<< Exiting isBlankFieldValue(value=${value},col=${col})`);
   return false
 }

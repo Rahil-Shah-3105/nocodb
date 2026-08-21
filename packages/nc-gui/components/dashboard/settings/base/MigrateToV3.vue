@@ -18,6 +18,7 @@ const isLoading = ref(false)
 const isModalVisible = ref(false)
 
 const migrateToV3 = async () => {
+console.debug('>>> Entering migrateToV3()');
   if (!baseId.value) return
 
   isLoading.value = true
@@ -37,10 +38,12 @@ const migrateToV3 = async () => {
 
     await navigateTo(`/${route.params.typeOrId}/${baseId.value}/settings/settings?tab=baseType`)
   } catch (e: any) {
+	console.error('Exception in migrateToV3():', (e as Error).message, e);
     message.error(await extractSdkResponseErrorMsg(e))
   } finally {
     isLoading.value = false
   }
+console.debug('<<< Exiting migrateToV3()');
 }
 </script>
 

@@ -1,3 +1,4 @@
+import logger from "../utils/logger.js";
 export enum SnapshotScheduleFrequency {
   DAILY = 'daily',
   WEEKLY = 'weekly',
@@ -117,8 +118,11 @@ export function buildSnapshotScheduleCron(
   config: SnapshotScheduleConfig = {}
 ): string | null {
   const parseTime = (time?: string) => {
+	logger.debug(`>>> Entering parseTime(time=${time})`);
     const match = time?.match(TIME_RE);
     if (!match) return null;
+	logger.debug(`parseTime(time=${time}): match → ${match}`);
+	logger.debug(`<<< Exiting parseTime(time=${time})`);
     return { hour: +match[1], minute: +match[2] };
   };
 

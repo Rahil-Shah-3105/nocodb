@@ -1,19 +1,24 @@
+const logger = NcDebug.initLogger()
 import { Modal } from 'ant-design-vue'
 import { getI18n } from '../plugins/a.i18n'
 
 export const useCopy = (showDialogIfFailed = false) => {
+logger.debug(`>>> Entering useCopy(showDialogIfFailed=${showDialogIfFailed})`);
   const { t } = getI18n().global
 
   /** fallback for copy if clipboard api is not supported */
   const copyFallback = async (text: string, retryCount = 0): Promise<boolean> => {
+	logger.debug(`>>> Entering copyFallback(text=${text},retryCount=${retryCount})`);
     try {
       const textAreaEl = document.createElement('textarea')
       textAreaEl.value = text
+	logger.debug(`copyFallback(text=${text},retryCount=${retryCount}): textAreaEl → ${textAreaEl}`);
       document.body.appendChild(textAreaEl)
       textAreaEl.select()
       const result = document.execCommand('copy')
       document.body.removeChild(textAreaEl)
       if (!result && retryCount < 3) {
+	logger.debug(`copyFallback(text=${text},retryCount=${retryCount}): textAreaEl.value → ${textAreaEl.value}`);
         // retry if copy failed
         return new Promise((resolve, reject) =>
           setTimeout(
@@ -26,7 +31,9 @@ export const useCopy = (showDialogIfFailed = false) => {
         )
       }
 
+	logger.error(`Exception in useCopy(showDialogIfFailed=${showDialogIfFailed}): ${(reject as Error).message}`, reject);
       if (!result) {
+		logger.error(`Exception in copyFallback(text=${text},retryCount=${retryCount}): ${(reject as Error).message}`, reject);
         throw new Error('failed')
       }
       return result
@@ -39,6 +46,7 @@ export const useCopy = (showDialogIfFailed = false) => {
         class: 'nc-copy-failed-modal',
         width: '550px',
       })
+	logger.debug(`<<< Exiting copyFallback(text=${text},retryCount=${retryCount})`);
       return false
     }
   }
@@ -46,6 +54,7 @@ export const useCopy = (showDialogIfFailed = false) => {
   const { copy: _copy, isSupported } = useClipboard()
 
   const copy = async (text: string) => {
+	logger.debug(`>>> Entering copy(text=${text})`);
     try {
       if (isSupported.value) {
         await _copy(text)
@@ -53,6 +62,7 @@ export const useCopy = (showDialogIfFailed = false) => {
       }
     } catch {}
 
+	logger.error(`Exception in copy(text=${text}): (no error binding)`);
     return copyFallback(text)
   }
 
@@ -62,22 +72,29 @@ export const useCopy = (showDialogIfFailed = false) => {
    * when the ClipboardItem API is unavailable, or when the rich write fails.
    */
   const copyMimes = async (content: Record<string, string>) => {
+	logger.debug(`>>> Entering copyMimes(content=${content})`);
     const types = Object.keys(content).filter((type) => content[type] !== undefined && content[type] !== null)
 
+	logger.debug(`copyMimes(content=${content}): types → ${types}`);
     const hasRichType = types.some((type) => type !== 'text/plain')
 
+	logger.debug(`copyMimes(content=${content}): hasRichType → ${hasRichType}`);
     if (hasRichType && typeof ClipboardItem !== 'undefined' && navigator?.clipboard?.write) {
       try {
         const blobs = Object.fromEntries(types.map((type) => [type, new Blob([content[type]], { type })]))
         await navigator.clipboard.write([new ClipboardItem(blobs)])
+		logger.debug(`copyMimes(content=${content}): blobs → ${blobs}`);
         return true
       } catch {
         // fall through to plain-text copy
       }
     }
 
+	logger.error(`Exception in copyMimes(content=${content}): (no error binding)`);
+	logger.debug(`<<< Exiting copyMimes(content=${content})`);
     return copy(content['text/plain'] ?? '')
   }
 
+logger.debug(`<<< Exiting useCopy(showDialogIfFailed=${showDialogIfFailed})`);
   return { copy, copyMimes }
 }

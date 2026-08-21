@@ -2,6 +2,7 @@ import type { IntegrationType } from 'nocodb-sdk';
 import type { NcContext } from '~/interface/config';
 import { MetaTable, RootScopes } from '~/utils/globals';
 import Noco from '~/Noco';
+const logger = new Logger('CacheMgr');
 import { extractProps } from '~/helpers/extractProps';
 import { NcError } from '~/helpers/catchError';
 import { isEE } from '~/utils';
@@ -14,6 +15,7 @@ const prepareResponse = (
   obj: Record<string, any>,
   storeDefinition: (typeof STORE_DEFINITIONS)[keyof typeof STORE_DEFINITIONS],
 ) => {
+logger.debug(`>>> Entering prepareResponse(obj=${obj},storeDefinition=${storeDefinition})`);
   const keepKeys = [
     'id',
     'fk_integration_id',
@@ -34,6 +36,7 @@ const prepareResponse = (
     }
   }
 
+logger.debug(`<<< Exiting prepareResponse(obj=${obj},storeDefinition=${storeDefinition})`);
   return extractProps(obj, keepKeys);
 };
 
@@ -48,10 +51,14 @@ export default class IntegrationStore {
   [key: string]: any;
 
   constructor(data: Partial<IntegrationStore>) {
+	logger.debug(`>>> Entering constructor(data=${data})`);
     Object.assign(this, data);
+	logger.debug(`<<< Exiting constructor(data=${data})`);
   }
 
   protected static castType(data: IntegrationStore): IntegrationStore {
+	logger.debug(`>>> Entering castType(data=${data})`);
+	logger.debug(`<<< Exiting castType(data=${data})`);
     return data && new IntegrationStore(data);
   }
 
@@ -62,6 +69,7 @@ export default class IntegrationStore {
     data: IntegrationStore,
     ncMeta = Noco.ncMeta,
   ) {
+	const _start_insert = Date.now();
     const storeDefinition = STORE_DEFINITIONS[integration.type];
 
     if (!storeDefinition) {
@@ -161,6 +169,7 @@ export default class IntegrationStore {
       id,
       ncMeta,
     );
+	logger.debug(`<<< Exiting insert(context=${context},integration=${integration},fk_user_id=${fk_user_id},data=${data},ncMeta=${ncMeta})`);
   }
 
   static async get(
@@ -183,11 +192,14 @@ export default class IntegrationStore {
     const storeDefinition = STORE_DEFINITIONS[integrationStoreData.type];
 
     if (!storeDefinition) {
+	logger.debug(`>>> Entering get(context=${context},id=${id},ncMeta=${ncMeta})`);
       NcError.badRequest('Invalid integration type');
     }
 
     const data = prepareResponse(integrationStoreData, storeDefinition);
+	logger.debug(`get(context=${context},id=${id},ncMeta=${ncMeta}): data → ${data}`);
 
+	logger.debug(`<<< Exiting get(context=${context},id=${id},ncMeta=${ncMeta})`);
     return this.castType(data);
   }
 
@@ -218,6 +230,7 @@ export default class IntegrationStore {
       },
     );
 
+	logger.debug(`list(context=${context},integration=${integration},args=${args},ncMeta=${ncMeta}): integrationStoreData → ${integrationStoreData}`);
     const pagination = args.ignorePagination
       ? {
           isLastPage: true,
@@ -229,6 +242,7 @@ export default class IntegrationStore {
         };
 
     if (!args.ignorePagination) {
+	logger.debug(`>>> Entering list(context=${context},integration=${integration},args=${args},ncMeta=${ncMeta})`);
       integrationStoreData = integrationStoreData.slice(0, args.limit || 25);
     }
 
@@ -240,7 +254,9 @@ export default class IntegrationStore {
       }
 
       const data = prepareResponse(d, storeDefinition);
+	logger.debug(`list(context=${context},integration=${integration},args=${args},ncMeta=${ncMeta}): data → ${data}`);
 
+	logger.debug(`<<< Exiting list(context=${context},integration=${integration},args=${args},ncMeta=${ncMeta})`);
       return this.castType(data);
     });
 
@@ -259,6 +275,7 @@ export default class IntegrationStore {
     const storeDefinition = STORE_DEFINITIONS[integration.type];
 
     if (!storeDefinition) {
+	logger.debug(`>>> Entering sum(context=${context},integration=${integration},fields=${fields},ncMeta=${ncMeta})`);
       NcError.badRequest('Invalid integration type');
     }
 
@@ -275,6 +292,7 @@ export default class IntegrationStore {
     }
 
     const qb = ncMeta.knexConnection(MetaTable.INTEGRATIONS_STORE);
+	logger.debug(`sum(context=${context},integration=${integration},fields=${fields},ncMeta=${ncMeta}): qb → ${qb}`);
 
     for (const field of fields) {
       const storeField = storeDefinition[field];
@@ -288,6 +306,7 @@ export default class IntegrationStore {
         : { fk_workspace_id: context.workspace_id }),
     });
 
+	logger.debug(`<<< Exiting sum(context=${context},integration=${integration},fields=${fields},ncMeta=${ncMeta})`);
     return await qb.first();
   }
 
@@ -299,6 +318,7 @@ export default class IntegrationStore {
     const storeDefinition = STORE_DEFINITIONS[integration.type];
 
     if (!storeDefinition) {
+	logger.debug(`>>> Entering getLatest(context=${context},integration=${integration},ncMeta=${ncMeta})`);
       NcError.badRequest('Invalid integration type');
     }
 
@@ -314,12 +334,15 @@ export default class IntegrationStore {
       .orderBy('created_at', 'desc')
       .first();
 
+	logger.debug(`getLatest(context=${context},integration=${integration},ncMeta=${ncMeta}): result → ${result}`);
     if (!result) {
       return null;
     }
 
     const data = prepareResponse(result, storeDefinition);
+	logger.debug(`getLatest(context=${context},integration=${integration},ncMeta=${ncMeta}): data → ${data}`);
 
+	logger.debug(`<<< Exiting getLatest(context=${context},integration=${integration},ncMeta=${ncMeta})`);
     return this.castType(data);
   }
 }

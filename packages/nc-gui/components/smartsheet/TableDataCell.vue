@@ -18,8 +18,10 @@ provide(CellEventHookInj, cellEventHook)
 provide(CurrentCellInj, el)
 
 const handleClick = (event: MouseEvent) => {
+console.debug(`>>> Entering handleClick(event=${event})`);
   cellClickHook.trigger(event)
   cellEventHook.trigger(event)
+console.debug(`<<< Exiting handleClick(event=${event})`);
 }
 
 useActiveKeydownListener(

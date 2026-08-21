@@ -1,3 +1,4 @@
+const logger = new Logger('CacheMgr');
 /** AST node: keys map to nested AST nodes (object) or leaf markers (1 / true) */
 interface FieldRequest {
   [key: string]: FieldRequest | 1 | true;
@@ -5,6 +6,8 @@ interface FieldRequest {
 
 /** Recursively flatten nested arrays into a single-level array */
 const deepFlatten = (value) => {
+logger.debug(`>>> Entering deepFlatten(value=${value})`);
+logger.debug(`<<< Exiting deepFlatten(value=${value})`);
   return Array.isArray(value)
     ? value.flatMap((item) => deepFlatten(item))
     : value;
@@ -37,6 +40,7 @@ const nocoExecute = async (
   cache = {},
   rootArgs = null,
 ): Promise<any> => {
+logger.debug(`>>> Entering nocoExecute(requestAST=${requestAST},resolverObj=${resolverObj},cache=${cache},rootArgs=${rootArgs})`);
   // Array of records: resolve all in parallel so every record's DataLoader
   // .load() calls land in the same microtick → optimal batching
   if (Array.isArray(resolverObj)) {
@@ -63,12 +67,15 @@ const nocoExecute = async (
     sourceObj: any = {},
     args: any = {},
   ): any => {
+	logger.debug(`>>> Entering resolvePath(path=${path},cacheNode=${cacheNode},sourceObj=${sourceObj},args=${args})`);
     if (!path.length) {
       return Promise.resolve(cacheNode);
     }
 
     const key = path[0];
+	logger.warn(`resolvePath(path=${path},cacheNode=${cacheNode},sourceObj=${sourceObj},args=${args}): key → ${key}`);
     const remainingPath = path.slice(1);
+	logger.debug(`resolvePath(path=${path},cacheNode=${cacheNode},sourceObj=${sourceObj},args=${args}): remainingPath → ${remainingPath}`);
 
     // Resolve the current key if not already cached
     if (cacheNode[key] === undefined || cacheNode[key] === null) {
@@ -95,7 +102,10 @@ const nocoExecute = async (
       };
     }
 
+	logger.debug(`nocoExecute(requestAST=${requestAST},resolverObj=${resolverObj},cache=${cache},rootArgs=${rootArgs}): cacheNode.__proto__ → ${cacheNode.__proto__}`);
     // Await the current segment, then recurse into remaining path
+	logger.debug(`<<< Exiting resolvePath(path=${path},cacheNode=${cacheNode},sourceObj=${sourceObj},args=${args})`);
+	logger.debug(`resolvePath(path=${path},cacheNode=${cacheNode},sourceObj=${sourceObj},args=${args}): cacheNode.__proto__ → ${cacheNode.__proto__}`);
     return Promise.resolve(cacheNode[key]).then((resolved) => {
       if (Array.isArray(resolved)) {
         return Promise.all(
@@ -116,6 +126,7 @@ const nocoExecute = async (
   const fieldPromises: Record<string, any> = {};
 
   function resolveField(key: string, args: any) {
+	logger.debug(`>>> Entering resolveField(key=${key},args=${args})`);
     if (!columnAliases?.[key]) {
       // Direct field: invoke proto function or wrap static value
       if (record) {
@@ -139,11 +150,14 @@ const nocoExecute = async (
       ).then((resolved) =>
         Array.isArray(resolved) ? deepFlatten(resolved) : resolved,
       );
+	logger.debug(`<<< Exiting resolveField(key=${key},args=${args})`);
     }
   }
 
   // Build nested args for recursive nocoExecute calls
   function buildNestedArgs(key: string) {
+	logger.debug(`>>> Entering buildNestedArgs(key=${key})`);
+	logger.debug(`<<< Exiting buildNestedArgs(key=${key})`);
     return Object.assign(
       {
         nestedPage: rootArgs?.nestedPage,

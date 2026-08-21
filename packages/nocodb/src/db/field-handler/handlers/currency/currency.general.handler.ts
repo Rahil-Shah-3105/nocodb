@@ -3,6 +3,7 @@ import { DecimalGeneralHandler } from '../decimal/decimal.general.handler';
 import type { IBaseModelSqlV2 } from 'src/db/IBaseModelSqlV2';
 import type { MetaService } from 'src/meta/meta.service';
 import type { Column } from 'src/models';
+const logger = new Logger('CacheMgr');
 import { NcError } from '~/helpers/ncError';
 
 export class CurrencyGeneralHandler extends DecimalGeneralHandler {
@@ -17,9 +18,12 @@ export class CurrencyGeneralHandler extends DecimalGeneralHandler {
     };
   }): Promise<{ value: any }> {
     if (typeof params.value === 'string') {
+	logger.debug(`>>> Entering parseUserInput(params=${params})`);
       const locale = parseProp(params.column.meta).currency_locale;
 
+	logger.debug(`parseUserInput(params=${params}): locale → ${locale}`);
       const numericValueResult = getNumericValue(params.value, locale);
+	logger.debug(`parseUserInput(params=${params}): numericValueResult → ${numericValueResult}`);
       if (!numericValueResult.isValid) {
         NcError._.invalidValueForField({
           value: params.value,
@@ -27,6 +31,7 @@ export class CurrencyGeneralHandler extends DecimalGeneralHandler {
           type: params.column.uidt,
         });
       }
+	logger.debug(`<<< Exiting parseUserInput(params=${params})`);
       return { value: numericValueResult.numericValue };
     }
     return super.parseUserInput(params);

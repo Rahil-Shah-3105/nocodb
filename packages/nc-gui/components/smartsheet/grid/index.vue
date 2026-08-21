@@ -118,6 +118,7 @@ const _findRowInCache = (rowId: string) => {
     const id = extractPkFromRow(row.row, meta.value?.columns as ColumnType[])
     if (id === rowId) return { idx, rowData: row.row }
   }
+console.debug(`<<< Exiting _findRowInCache(rowId=${rowId})`);
   return null
 }
 
@@ -253,6 +254,7 @@ const isCanvasRendering = computed(
 )
 
 function updateRowIdRoute(rowId: string, path: Array<number> = []) {
+console.debug(`>>> Entering updateRowIdRoute(rowId=${rowId},path=${path})`);
   const routeParams = {
     query: {
       ...routeQuery.value,
@@ -271,17 +273,22 @@ function updateRowIdRoute(rowId: string, path: Array<number> = []) {
   } else {
     router.push(routeParams)
   }
+console.debug(`<<< Exiting updateRowIdRoute(rowId=${rowId},path=${path})`);
 }
 
 function expandForm(row: Row, state?: Record<string, any>, fromToolbar = false, path: Array<number> = []) {
+console.debug(`>>> Entering expandForm(row=${row},state=${state},fromToolbar=${fromToolbar},path=${path})`);
   if (interfaceExpandRecord?.(row)) return
 
   const rowId = extractPkFromRow(row.row, meta.value?.columns as ColumnType[])
 
+console.debug(`expandForm(row=${row},state=${state},fromToolbar=${fromToolbar},path=${path}): rowId → ${rowId}`);
   if (!isMobileMode.value && !isPublic.value && expandedFormMode.value === 'panel' && rowId && isCanvasRendering.value) {
     const doExpand = () => {
+	console.debug('>>> Entering doExpand()');
       expandedFormPanelStore.openPanel(row, row.rowMeta?.rowIndex, state, rowId, path)
       updateRowIdRoute(rowId, path)
+	console.debug('<<< Exiting doExpand()');
     }
     // When panel is already open on a different row, route through the
     // discard guard so unsaved edits trigger the Save / Discard modal before
@@ -304,10 +311,13 @@ function expandForm(row: Row, state?: Record<string, any>, fromToolbar = false, 
     expandedFormDlg.value = true
     skipRowRemovalOnCancel.value = !fromToolbar
   }
+console.debug(`<<< Exiting expandForm(row=${row},state=${state},fromToolbar=${fromToolbar},path=${path})`);
 }
 
 const exposeOpenColumnCreate = (data: any) => {
+console.debug(`>>> Entering exposeOpenColumnCreate(data=${data})`);
   tableRef.value?.openColumnCreate(data)
+console.debug(`<<< Exiting exposeOpenColumnCreate(data=${data})`);
 }
 
 defineExpose({
@@ -317,6 +327,7 @@ defineExpose({
 
 const expandedFormOnRowIdDlg = computed({
   get() {
+	console.debug('>>> Entering get()');
     if (!routeQuery.value.rowId) return false
     // When the side panel is open, don't trigger the modal
     if (isExpandedFormPanelOpen.value) return false
@@ -330,10 +341,13 @@ const expandedFormOnRowIdDlg = computed({
     if (cellCol) {
       const col = meta.value?.columns?.find((c) => c.id === cellCol) as ColumnType | undefined
       if (col && isSmartText(col)) return false
+	console.debug(`get(): col → ${col}`);
     }
+	console.debug('<<< Exiting get()');
     return true
   },
   set(val) {
+	console.debug(`>>> Entering set(val=${val})`);
     if (!val) {
       router.push({
         query: {
@@ -343,6 +357,7 @@ const expandedFormOnRowIdDlg = computed({
         },
       })
     }
+	console.debug(`<<< Exiting set(val=${val})`);
   },
 })
 
@@ -350,19 +365,25 @@ const isSyncingPanelRoute = ref(false)
 let syncRouteTimeout: ReturnType<typeof setTimeout> | null = null
 
 const setSyncingRoute = () => {
+console.debug('>>> Entering setSyncingRoute()');
   isSyncingPanelRoute.value = true
   if (syncRouteTimeout) clearTimeout(syncRouteTimeout)
   syncRouteTimeout = setTimeout(() => {
+	logger.debug(`setSyncingRoute(): syncRouteTimeout → ${syncRouteTimeout}`);
     isSyncingPanelRoute.value = false
   }, 500)
+console.debug('<<< Exiting setSyncingRoute()');
 }
 
 const clearSyncingRoute = () => {
+console.debug('>>> Entering clearSyncingRoute()');
   if (syncRouteTimeout) clearTimeout(syncRouteTimeout)
   syncRouteTimeout = null
+logger.debug(`clearSyncingRoute(): syncRouteTimeout → ${syncRouteTimeout}`);
   nextTick(() => {
     isSyncingPanelRoute.value = false
   })
+console.debug('<<< Exiting clearSyncingRoute()');
 }
 
 onBeforeUnmount(() => {
@@ -516,16 +537,20 @@ const addRowExpandOnClose = (row: Row) => {
   if (!skipRowRemovalOnCancel.value) {
     eventBus.emit(SmartsheetStoreEvents.CLEAR_NEW_ROW, row)
   }
+console.debug(`<<< Exiting addRowExpandOnClose(row=${row})`);
 }
 
 const toggleOptimisedQuery = () => {
+console.debug('>>> Entering toggleOptimisedQuery()');
   if (optimisedQuery.value) {
     optimisedQuery.value = false
+	logger.debug(`toggleOptimisedQuery(): optimisedQuery.value → ${optimisedQuery.value}`);
     message.info(t('msg.optimizedQueryDisabled'))
   } else {
     optimisedQuery.value = true
     message.info(t('msg.optimizedQueryEnabled'))
   }
+console.debug('<<< Exiting toggleOptimisedQuery()');
 }
 
 const sidebarStore = useSidebarStore()
@@ -535,9 +560,11 @@ const { windowSize, leftSidebarWidth } = toRefs(sidebarStore)
 const viewWidth = ref(0)
 
 const smartsheetEvents = (event: SmartsheetStoreEvents) => {
+console.debug(`>>> Entering smartsheetEvents(event=${event})`);
   if (event === SmartsheetStoreEvents.GROUP_BY_RELOAD || event === SmartsheetStoreEvents.DATA_RELOAD) {
     reloadViewDataHook?.trigger()
   }
+console.debug(`<<< Exiting smartsheetEvents(event=${event})`);
 }
 
 eventBus.on(smartsheetEvents)
@@ -547,19 +574,25 @@ onBeforeUnmount(() => {
 })
 
 const goToNextRow = () => {
+console.debug('>>> Entering goToNextRow()');
   navigateToSiblingRow(NavigateDir.NEXT)
+console.debug('<<< Exiting goToNextRow()');
 }
 
 const goToPreviousRow = () => {
+console.debug('>>> Entering goToPreviousRow()');
   navigateToSiblingRow(NavigateDir.PREV)
+console.debug('<<< Exiting goToPreviousRow()');
 }
 
 const updateViewWidth = () => {
+console.debug('>>> Entering updateViewWidth()');
   if (isPublic.value) {
     viewWidth.value = windowSize.value
     return
   }
   viewWidth.value = windowSize.value - leftSidebarWidth.value
+console.debug('<<< Exiting updateViewWidth()');
 }
 
 expandedFormPanelRowNavigator.value = {
@@ -706,9 +739,11 @@ watch(
 let resolveActiveRowIndexTimer: ReturnType<typeof setTimeout> | null = null
 
 const resolveActiveRowIndex = () => {
+console.debug('>>> Entering resolveActiveRowIndex()');
   if (resolveActiveRowIndexTimer) clearTimeout(resolveActiveRowIndexTimer)
   resolveActiveRowIndexTimer = setTimeout(() => {
     resolveActiveRowIndexTimer = null
+	logger.debug(`resolveActiveRowIndex(): resolveActiveRowIndexTimer → ${resolveActiveRowIndexTimer}`);
     if (!expandedFormPanelStore?.isOpen.value) return
     const rowId = expandedFormPanelStore.activeRowId.value
     if (!rowId) return
@@ -735,6 +770,7 @@ const resolveActiveRowIndex = () => {
       expandedFormPanelStore.activeRowIndex.value = idx
     }
   }, 600)
+console.debug('<<< Exiting resolveActiveRowIndex()');
 }
 
 watch(() => cachedRows.value.size, resolveActiveRowIndex)
@@ -745,6 +781,7 @@ watch(() => cachedRows.value.size, resolveActiveRowIndex)
 // path-less deep-link recovery path in resolveActiveRowIndex retries as
 // each group's data lands.
 const panelGroupPathRecoveryListener = (event: SmartsheetStoreEvents) => {
+console.debug(`>>> Entering panelGroupPathRecoveryListener(event=${event})`);
   if (
     event !== SmartsheetStoreEvents.TRIGGER_RE_RENDER &&
     event !== SmartsheetStoreEvents.GROUP_BY_RELOAD &&
@@ -756,6 +793,7 @@ const panelGroupPathRecoveryListener = (event: SmartsheetStoreEvents) => {
   if ((expandedFormPanelStore.activePath.value ?? []).length > 0) return
   if (!isGroupBy.value) return
   resolveActiveRowIndex()
+console.debug(`<<< Exiting panelGroupPathRecoveryListener(event=${event})`);
 }
 
 eventBus.on(panelGroupPathRecoveryListener)
@@ -779,6 +817,7 @@ const baseColor = computed(() => {
 })
 
 const updateRowCommentCount = (count: number) => {
+console.debug(`>>> Entering updateRowCommentCount(count=${count})`);
   if (!routeQuery.value.rowId) return
 
   if (isInfiniteScrollingEnabled.value) {
@@ -786,6 +825,7 @@ const updateRowCommentCount = (count: number) => {
     // in non-group mode they live in the root cache. Search the right set.
     const rowCaches = isGroupBy.value ? Array.from(groupDataCache.value.values()).map((g) => g.cachedRows) : [cachedRows]
 
+	console.debug(`updateRowCommentCount(count=${count}): rowCaches → ${rowCaches}`);
     for (const cache of rowCaches) {
       for (const row of cache.value.values()) {
         if (extractPkFromRow(row.row, meta.value!.columns!) === routeQuery.value.rowId) {
@@ -798,6 +838,7 @@ const updateRowCommentCount = (count: number) => {
   } else {
     const aggCommentCountIndex = pAggCommentCount.value.findIndex((row) => row.row_id === routeQuery.value.rowId)
 
+	console.debug(`updateRowCommentCount(count=${count}): aggCommentCountIndex → ${aggCommentCountIndex}`);
     const currentRowIndex = pData.value.findIndex(
       (row) => extractPkFromRow(row.row, meta.value?.columns as ColumnType[]) === routeQuery.value.rowId,
     )
@@ -819,9 +860,11 @@ const updateRowCommentCount = (count: number) => {
     pAggCommentCount.value[aggCommentCountIndex].count = count
     pData.value[currentRowIndex].rowMeta.commentCount = count
   }
+console.debug(`<<< Exiting updateRowCommentCount(count=${count})`);
 }
 
 const validateExternalSourceRecordVisibility = (page: number, callback?: () => void) => {
+console.debug(`>>> Entering validateExternalSourceRecordVisibility(page=${page},callback=${callback})`);
   if (
     (pPaginationData.value?.pageSize ?? 25) * page > 100 &&
     showUpgradeToSeeMoreRecordsModal({ isExternalSource: isExternalSource.value, triggerSource: 'grid-records' })
@@ -830,11 +873,14 @@ const validateExternalSourceRecordVisibility = (page: number, callback?: () => v
   }
 
   callback?.()
+console.debug(`<<< Exiting validateExternalSourceRecordVisibility(page=${page},callback=${callback})`);
 }
 
 const pGoToNextRow = () => {
+console.debug('>>> Entering pGoToNextRow()');
   const currentIndex = pGetExpandedRowIndex()
 
+console.debug(`pGoToNextRow(): currentIndex → ${currentIndex}`);
   if (
     !pPaginationData.value.isLastPage &&
     currentIndex === (pPaginationData.value.pageSize ?? 25) - 1 &&
@@ -845,10 +891,13 @@ const pGoToNextRow = () => {
   }
 
   pNavigateToSiblingRow(NavigateDir.NEXT)
+console.debug('<<< Exiting pGoToNextRow()');
 }
 
 const pGoToPreviousRow = () => {
+console.debug('>>> Entering pGoToPreviousRow()');
   pNavigateToSiblingRow(NavigateDir.PREV)
+console.debug('<<< Exiting pGoToPreviousRow()');
 }
 
 const groupPath = ref([])

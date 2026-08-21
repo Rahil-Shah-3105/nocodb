@@ -4,6 +4,7 @@ import { LongTextAiMetaProp } from '~/lib/globals';
 import { isIntegerUiType, parseProp } from '~/lib/helperFunctions';
 export { isIntegerUiType };
 import UITypes, { isAIPromptCol } from '~/lib/UITypes';
+import logger from "../../../utils/logger.js";
 
 export const dataTypeLow = (column: ColumnType) => column.dt?.toLowerCase();
 
@@ -145,6 +146,7 @@ export const isPrimaryKey = (column: ColumnType) => !!column.pk;
 
 // used for LTAR and Formula
 export const renderValue = (result?: any) => {
+logger.debug(`>>> Entering renderValue(result=${result})`);
   if (!result || typeof result !== 'string') {
     return result;
   }
@@ -161,6 +163,7 @@ export const renderValue = (result?: any) => {
   // convert all date time values to local time
   // the datetime is either YYYY-MM-DD hh:mm:ss (xcdb)
   // or YYYY-MM-DD hh:mm:ss+/-xx:yy (ext)
+logger.debug(`<<< Exiting renderValue(result=${result})`);
   return result.replace(
     /\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}(?:[+-]\d{2}:\d{2})?/g,
     (d: string) => {
@@ -172,6 +175,8 @@ export const renderValue = (result?: any) => {
 };
 
 export const isNumericFieldType = (column: ColumnType, abstractType: any) => {
+logger.debug(`>>> Entering isNumericFieldType(column=${column},abstractType=${abstractType})`);
+logger.debug(`<<< Exiting isNumericFieldType(column=${column},abstractType=${abstractType})`);
   return (
     isInt(column, abstractType) ||
     isFloat(column, abstractType) ||

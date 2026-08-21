@@ -7,6 +7,7 @@ import { MetaTable } from '~/utils/globals';
 import NcConnectionMgrv2 from '~/utils/common/NcConnectionMgrv2';
 import SimpleLRUCache from '~/utils/cache';
 import Noco from '~/Noco';
+const logger = new Logger('CacheMgr');
 
 const PARALLEL_LIMIT = +process.env.NC_ORDER_MIGRATION_PARALLEL_LIMIT || 10;
 
@@ -19,7 +20,9 @@ const renameTableSql = {
 };
 
 const replaceQuestionMarkWithPlaceholderPg = (tableName: string) => {
+logger.debug(`>>> Entering replaceQuestionMarkWithPlaceholderPg(tableName=${tableName})`);
   let index = 0;
+logger.debug(`<<< Exiting replaceQuestionMarkWithPlaceholderPg(tableName=${tableName})`);
   return tableName.split('?').reduce((tn, token) => {
     if (index > 0) {
       token = '$' + index.toString() + token;
@@ -58,16 +61,21 @@ export class RecoverDisconnectedTableNames {
   };
 
   logExecutionTime(message: string, hrTime) {
+	logger.debug(`>>> Entering logExecutionTime(message=${message},hrTime=${hrTime})`);
     const [seconds, nanoseconds] = process.hrtime(hrTime);
 
     // reset hrTime
     hrTime = process.hrtime();
 
+	logger.debug(`logExecutionTime(message=${message},hrTime=${hrTime}): hrTime → ${hrTime}`);
     const elapsedSeconds = seconds + nanoseconds / 1e9;
     this.log(`${message} in ${elapsedSeconds}s`);
+	logger.debug(`<<< Exiting logExecutionTime(message=${message},hrTime=${hrTime})`);
   }
 
   getModelsToBeProcessedQueryBuilder(ncMeta: MetaService) {
+	logger.debug(`>>> Entering getModelsToBeProcessedQueryBuilder(ncMeta=${ncMeta})`);
+	logger.debug(`<<< Exiting getModelsToBeProcessedQueryBuilder(ncMeta=${ncMeta})`);
     return ncMeta
       .knexConnection(MetaTable.MODELS)
       .join(
@@ -89,6 +97,7 @@ export class RecoverDisconnectedTableNames {
   }
 
   async job() {
+	logger.debug('>>> Entering job()');
     const ncMeta = Noco.ncMeta;
 
     try {
@@ -100,6 +109,7 @@ export class RecoverDisconnectedTableNames {
           .count('*', { as: 'count' })
           .first()
       )?.count;
+	logger.debug(`job(): totalHrTime → ${totalHrTime}`);
 
       this.log(`Total models to be processed: ${numberOfModelsToBeProcessed}`);
 
@@ -120,6 +130,7 @@ export class RecoverDisconnectedTableNames {
           .orderBy(`${MetaTable.MODELS}.id`, 'asc')
           .limit(PARALLEL_LIMIT * 2);
         const modelsToProcess = await modelToProcessQb;
+		logger.debug(`job(): modelToProcessQb → ${modelToProcessQb}`);
         if (!modelsToProcess?.length) break;
         for (const model of modelsToProcess) {
           this.processingModels.push({
@@ -144,6 +155,7 @@ export class RecoverDisconnectedTableNames {
       return true;
     } catch (error) {
       this.log('Migration failed:');
+	logger.debug('<<< Exiting job()');
       return false;
     }
   }
@@ -158,6 +170,8 @@ export class RecoverDisconnectedTableNames {
     },
     ncMeta: MetaService,
   ) {
+	logger.debug(`>>> Entering processModel(modelData=${modelData},ncMeta=${ncMeta})`);
+	const _start_processModel = Date.now();
     try {
       const context = {
         base_id: modelData.base_id,
@@ -167,6 +181,7 @@ export class RecoverDisconnectedTableNames {
         Source.get(context, modelData.source_id),
       );
       if (!(source as Source).isMeta()) {
+		logger.debug(`processModel(modelData=${modelData},ncMeta=${ncMeta}): source → ${source}`);
         this.log(`Model ${modelData.id}:`, 'is not meta, skipping');
         return;
       }
@@ -179,11 +194,15 @@ export class RecoverDisconnectedTableNames {
         dbDriver,
       });
       let tableName = baseModel.getTnPath(model.table_name);
+	logger.info(`processModel(modelData=${modelData}, ncMeta=${ncMeta}): API call took ${Date.now() - _start_processModel} ms`);
+	logger.debug(`processModel(modelData=${modelData},ncMeta=${ncMeta}): model → ${model}`);
+	logger.debug(`processModel(modelData=${modelData},ncMeta=${ncMeta}): tableName → ${tableName}`);
       if (['pg', 'postgres'].includes(source.type)) {
         tableName = replaceQuestionMarkWithPlaceholderPg(tableName);
       }
       // replacing table name must not use tn name (without schema)
       let replacingTableName = model.table_name;
+	logger.debug(`processModel(modelData=${modelData},ncMeta=${ncMeta}): replacingTableName → ${replacingTableName}`);
       if (['pg', 'postgres'].includes(source.type)) {
         for (let i = 1; i <= 15; i++) {
           replacingTableName = replacingTableName.replaceAll(
@@ -226,6 +245,7 @@ export class RecoverDisconnectedTableNames {
       this.processedModelsCount++;
     } catch (error) {
       this.log(`Error processing model ${modelData.id}:`, error.message);
+	logger.debug(`<<< Exiting processModel(modelData=${modelData},ncMeta=${ncMeta})`);
       throw error;
     }
   }

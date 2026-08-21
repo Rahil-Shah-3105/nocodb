@@ -77,8 +77,10 @@ const focus: VNodeRef = (el) =>
   !isExpandedFormOpen.value && !isEditColumn.value && !isForm.value && (el as HTMLInputElement)?.focus()
 
 function onKeyDown(e: any) {
+console.debug(`>>> Entering onKeyDown(e=${e})`);
   const cmdOrCtrl = isMac() ? e.metaKey : e.ctrlKey
   if (cmdOrCtrl && !e.altKey) {
+	console.debug(`onKeyDown(e=${e}): cmdOrCtrl → ${cmdOrCtrl}`);
     switch (e.keyCode) {
       case 90: {
         e.stopPropagation()
@@ -103,14 +105,18 @@ function onKeyDown(e: any) {
     e.target?.setSelectionRange(0, 0)
     e.target.type = 'number'
   }
+console.debug(`<<< Exiting onKeyDown(e=${e})`);
 }
 
 const onPaste = (e: ClipboardEvent) => {
+console.debug(`>>> Entering onPaste(e=${e})`);
   const value = e.clipboardData?.getData('text/plain')
   if (!value) return
+console.debug(`onPaste(e=${e}): value → ${value}`);
 
   const storedData = getCurrentCopiedCellClipboardData(value)
   if (storedData) {
+	console.debug(`onPaste(e=${e}): storedData → ${storedData}`);
     const clipboardItem = storedData.dbCellValueArr?.[0]?.[0]
     if (clipboardItem !== undefined && clipboardItem !== null && !isNaN(Number(clipboardItem))) {
       e.preventDefault()
@@ -118,6 +124,7 @@ const onPaste = (e: ClipboardEvent) => {
       vModel.value = parseInt(String(clipboardItem), 10)
     }
   }
+console.debug(`<<< Exiting onPaste(e=${e})`);
   // Fall through to browser native paste for external clipboard
 }
 </script>

@@ -3,6 +3,7 @@ import { AppEvents } from 'nocodb-sdk';
 import type { VisibilityRuleReqType } from 'nocodb-sdk';
 import type { NcContext, NcRequest } from '~/interface/config';
 import type { UIAclEvent } from '~/services/app-hooks/interfaces';
+const logger = new Logger('CacheMgr');
 import { AppHooksService } from '~/services/app-hooks/app-hooks.service';
 import { validatePayload } from '~/helpers';
 import { NcError } from '~/helpers/catchError';
@@ -21,6 +22,8 @@ export class ModelVisibilitiesService {
       req: NcRequest;
     },
   ) {
+	logger.debug(`>>> Entering xcVisibilityMetaSetAll(context=${context},param=${param})`);
+	const _start_xcVisibilityMetaSetAll = Date.now();
     await assertNotSandbox(context);
 
     validatePayload(
@@ -29,6 +32,7 @@ export class ModelVisibilitiesService {
     );
 
     const base = await Base.getWithInfo(context, param.baseId);
+	logger.debug(`xcVisibilityMetaSetAll(context=${context},param=${param}): base → ${base}`);
 
     if (!base) {
       NcError.baseNotFound(param.baseId);
@@ -37,6 +41,7 @@ export class ModelVisibilitiesService {
     for (const d of param.visibilityRule) {
       for (const role of Object.keys(d.disabled)) {
         const view = await View.get(context, d.id);
+		logger.debug(`xcVisibilityMetaSetAll(context=${context},param=${param}): view → ${view}`);
 
         if (view.base_id !== param.baseId) {
           NcError.badRequest('View does not belong to the base');
@@ -47,6 +52,7 @@ export class ModelVisibilitiesService {
           fk_view_id: d.id,
         });
         if (dataInDb) {
+		logger.debug(`xcVisibilityMetaSetAll(context=${context},param=${param}): dataInDb → ${dataInDb}`);
           if (d.disabled[role]) {
             if (!dataInDb.disabled) {
               await ModelRoleVisibility.update(context, d.id, role, {
@@ -76,6 +82,8 @@ export class ModelVisibilitiesService {
       }
     }
 
+	logger.info(`xcVisibilityMetaSetAll(context=${context}, param=${param}): API call took ${Date.now() - _start_xcVisibilityMetaSetAll} ms`);
+	logger.debug(`<<< Exiting xcVisibilityMetaSetAll(context=${context},param=${param})`);
     return true;
   }
 
@@ -87,6 +95,7 @@ export class ModelVisibilitiesService {
       models?: Model[];
     },
   ) {
+	logger.debug(`>>> Entering xcVisibilityMetaGet(context=${context},param=${param})`);
     const { includeM2M = true, baseId, models: _models } = param ?? {};
 
     // todo: move to
@@ -100,6 +109,7 @@ export class ModelVisibilitiesService {
     ];
 
     const defaultDisabled = roles.reduce((o, r) => ({ ...o, [r]: false }), {});
+	logger.debug(`xcVisibilityMetaGet(context=${context},param=${param}): defaultDisabled → ${defaultDisabled}`);
 
     let models =
       _models ||
@@ -114,6 +124,7 @@ export class ModelVisibilitiesService {
       const obj = await _obj;
 
       const views = await model.getViews(context);
+	logger.debug(`xcVisibilityMetaGet(context=${context},param=${param}): views → ${views}`);
       for (const view of views) {
         obj[view.id] = {
           ptn: model.table_name,
@@ -127,16 +138,19 @@ export class ModelVisibilitiesService {
         };
       }
 
+	logger.debug(`xcVisibilityMetaGet(context=${context},param=${param}): result → ${result}`);
       return obj;
     }, Promise.resolve({}));
 
     const disabledList = await ModelRoleVisibility.list(context, baseId);
+	logger.debug(`xcVisibilityMetaGet(context=${context},param=${param}): disabledList → ${disabledList}`);
 
     for (const d of disabledList) {
       if (result[d.fk_view_id])
         result[d.fk_view_id].disabled[d.role] = !!d.disabled;
     }
 
+	logger.debug(`<<< Exiting xcVisibilityMetaGet(context=${context},param=${param})`);
     return Object.values(result);
   }
 }

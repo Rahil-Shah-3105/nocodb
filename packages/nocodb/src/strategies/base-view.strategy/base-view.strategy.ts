@@ -3,6 +3,7 @@ import { PassportStrategy } from '@nestjs/passport';
 import { Strategy } from 'passport-custom';
 import { extractRolesObj } from 'nocodb-sdk';
 import type { NcRequest } from '~/interface/config';
+const logger = new Logger('CacheMgr');
 import { Base } from '~/models';
 
 @Injectable()

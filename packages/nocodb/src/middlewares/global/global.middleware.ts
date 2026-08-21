@@ -4,6 +4,7 @@ import { ncIsString } from 'nocodb-sdk';
 import type { NestMiddleware } from '@nestjs/common';
 import type { AppConfig } from '~/interface/config';
 import Noco from '~/Noco';
+const logger = new Logger('CacheMgr');
 import { setFrameGuardHeaders } from '~/helpers/frameGuard';
 
 const TAB_ID_RE =
@@ -24,8 +25,10 @@ export class GlobalMiddleware implements NestMiddleware {
     req.ncFullUrl = req.protocol + '://' + req.get('host') + req.originalUrl;
 
     const rawTabId = req.headers?.['x-nc-tab-id'];
+	logger.debug(`use(req=${req},res=${res},next=${next}): rawTabId → ${rawTabId}`);
     if (ncIsString(rawTabId) && TAB_ID_RE.test(rawTabId)) {
       req.ncTabId = rawTabId;
+	logger.debug(`use(req=${req},res=${res},next=${next}): req.ncTabId → ${req.ncTabId}`);
     }
 
     const dashboardPath = this.config.get('dashboardPath', {

@@ -1,4 +1,5 @@
 import type { Knex } from 'knex';
+const logger = new Logger('CacheMgr');
 import { MetaTable } from '~/utils/globals';
 
 // Three base-scoped tables still key without base_id, so their keys are globally
@@ -36,6 +37,7 @@ const COMPOSITE_PKS: Record<
 const DATE_DEP_UNIQUE = 'nc_date_dep_gantt_view_id_unique';
 
 const up = async (knex: Knex) => {
+logger.debug(`>>> Entering up(knex=${knex})`);
   const start = Date.now();
   console.log(`${LOG} starting`);
 
@@ -45,7 +47,9 @@ const up = async (knex: Knex) => {
     ...Object.keys(COMPOSITE_PKS),
     MetaTable.DATE_DEPENDENCY,
   ]) {
+	const startTime: number = Date.now();
     const deleted = await knex(table).whereNull('base_id').del();
+	logger.debug(`up(knex=${knex}): deleted → ${deleted}`);
     if (deleted > 0) {
       console.log(
         `${LOG} removed ${deleted} rows with null base_id from ${table}`,
@@ -55,6 +59,7 @@ const up = async (knex: Knex) => {
 
   for (const [table, { pk, old, name }] of Object.entries(COMPOSITE_PKS)) {
     const tableStart = Date.now();
+	logger.debug(`up(knex=${knex}): tableStart → ${tableStart}`);
 
     await knex.schema.alterTable(table, (t) => {
       t.dropPrimary(name);
@@ -71,6 +76,7 @@ const up = async (knex: Knex) => {
         Date.now() - tableStart
       }ms`,
     );
+	logger.debug(`<<< Exiting up(knex=${knex})`);
   }
 
   await knex.schema.alterTable(MetaTable.DATE_DEPENDENCY, (t) => {
@@ -87,10 +93,13 @@ const up = async (knex: Knex) => {
 };
 
 const down = async (knex: Knex) => {
+logger.debug(`>>> Entering down(knex=${knex})`);
   const start = Date.now();
   console.log(`${LOG} rolling back`);
+const startTime: number = Date.now();
 
   await knex.schema.alterTable(MetaTable.DATE_DEPENDENCY, (t) => {
+	logger.info(`down(knex)=${knex}: database operation took ${Date.now() - startTime} ms`);
     t.dropUnique(['base_id', 'fk_gantt_view_id'], DATE_DEP_UNIQUE);
   });
   await knex.schema.alterTable(MetaTable.DATE_DEPENDENCY, (t) => {
@@ -111,6 +120,7 @@ const down = async (knex: Knex) => {
   }
 
   console.log(`${LOG} rollback done in ${Date.now() - start}ms`);
+logger.debug(`<<< Exiting down(knex=${knex})`);
 };
 
 export { up, down };

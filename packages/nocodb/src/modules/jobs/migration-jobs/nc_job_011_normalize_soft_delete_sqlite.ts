@@ -9,6 +9,7 @@ import SimpleLRUCache from '~/utils/cache';
 import Noco from '~/Noco';
 import Upgrader from '~/Upgrader';
 import ProjectMgrv2 from '~/db/sql-mgr/v2/ProjectMgrv2';
+const logger = new Logger('CacheMgr');
 import { Altered } from '~/services/columns.service';
 
 const PARALLEL_LIMIT =
@@ -57,6 +58,8 @@ export class NormalizeSoftDeleteSqliteMigration {
   };
 
   getModelsToBeProcessedQueryBuilder(ncMeta: Upgrader) {
+	logger.debug(`>>> Entering getModelsToBeProcessedQueryBuilder(ncMeta=${ncMeta})`);
+	logger.debug(`<<< Exiting getModelsToBeProcessedQueryBuilder(ncMeta=${ncMeta})`);
     return ncMeta
       .knexConnection(MetaTable.MODELS)
       .join(
@@ -80,6 +83,7 @@ export class NormalizeSoftDeleteSqliteMigration {
   }
 
   async job() {
+	logger.debug('>>> Entering job()');
     // Create progress tracking table if it doesn't exist.
     if (!(await Noco.ncMeta.knexConnection.schema.hasTable(TEMP_TABLE))) {
       await Noco.ncMeta.knexConnection.schema.createTable(
@@ -103,8 +107,11 @@ export class NormalizeSoftDeleteSqliteMigration {
     this.processingModels = [{ fk_model_id: '__sentinel__', processing: true }];
     this.processedModelsCount = 0;
     this.cache.clear();
+	logger.debug(`job(): this.processingModels → ${this.processingModels}`);
 
     const ncMeta = new Upgrader();
+	logger.debug(`job(): ncMeta → ${ncMeta}`);
+	logger.debug(`job(): this.processedModelsCount → ${this.processedModelsCount}`);
 
     try {
       ncMeta.enableUpgraderMode();
@@ -179,6 +186,7 @@ export class NormalizeSoftDeleteSqliteMigration {
       return true;
     } catch (error) {
       this.log('Migration failed:', error?.message);
+	logger.debug('<<< Exiting job()');
       return false;
     } finally {
       await ncMeta.disableUpgraderMode();
@@ -195,6 +203,7 @@ export class NormalizeSoftDeleteSqliteMigration {
     },
     ncMeta: Upgrader,
   ) {
+	logger.debug(`>>> Entering processModel(modelData=${modelData},ncMeta=${ncMeta})`);
     const { id: modelId, source_id, base_id } = modelData;
     const context = { workspace_id: modelData?.fk_workspace_id, base_id };
 
@@ -202,6 +211,7 @@ export class NormalizeSoftDeleteSqliteMigration {
       Source.get(context, source_id),
     );
 
+	logger.debug(`processModel(modelData=${modelData},ncMeta=${ncMeta}): originalSource → ${originalSource}`);
     if (!originalSource?.isMeta() || originalSource.type !== 'sqlite3') {
       return;
     }
@@ -212,6 +222,10 @@ export class NormalizeSoftDeleteSqliteMigration {
       upgraderQueries: [],
     });
     source.upgraderMode = true;
+	logger.debug(`processModel(modelData=${modelData},ncMeta=${ncMeta}): source → ${source}`);
+	logger.debug(`processModel(modelData=${modelData},ncMeta=${ncMeta}): source.upgraderMode → ${source.upgraderMode}`);
+	const _startApi_processModel = Date.now();
+	logger.info(`processModel(modelData=${modelData}, ncMeta=${ncMeta}): API call took ${Date.now() - _startApi_processModel} ms`);
 
     const dbDriver: CustomKnex = await NcConnectionMgrv2.get(source);
 
@@ -243,6 +257,7 @@ export class NormalizeSoftDeleteSqliteMigration {
         try {
           c.meta = JSON.parse(c.meta);
         } catch {
+		logger.error(`Exception in processModel(modelData=${modelData},ncMeta=${ncMeta}): (no error binding)`);
           /* leave as-is */
         }
       }
@@ -250,10 +265,12 @@ export class NormalizeSoftDeleteSqliteMigration {
     });
 
     const deletedCol = model.columns.find((c) => isDeletedCol(c));
+	logger.debug(`processModel(modelData=${modelData},ncMeta=${ncMeta}): deletedCol → ${deletedCol}`);
     if (!deletedCol) return;
     if (deletedCol.cdf === '0') return;
 
     const tnPath = baseModel.getTnPath(model.table_name);
+	logger.debug(`processModel(modelData=${modelData},ncMeta=${ncMeta}): tnPath → ${tnPath}`);
 
     // Queue the DDL alter through upgrader mode. sqlMgr.sqlOpPlus →
     // SqliteClient.alterTableColumn(change=2) emits the rename / add-new /
@@ -270,11 +287,13 @@ export class NormalizeSoftDeleteSqliteMigration {
       cno: c.column_name,
     }));
 
+	logger.debug(`processModel(modelData=${modelData},ncMeta=${ncMeta}): originalColumns → ${originalColumns}`);
     const columns = model.columns.map((c) => {
       const base = { ...c, cn: c.column_name, cno: c.column_name };
       if (c.id === deletedCol.id) {
         return { ...base, cdf: '0', altered: Altered.UPDATE_COLUMN };
       }
+	logger.debug(`processModel(modelData=${modelData},ncMeta=${ncMeta}): columns → ${columns}`);
       return base;
     });
 
@@ -326,6 +345,7 @@ export class NormalizeSoftDeleteSqliteMigration {
     await ncMeta.runUpgraderQueries();
 
     this.processedModelsCount++;
+	logger.debug(`<<< Exiting processModel(modelData=${modelData},ncMeta=${ncMeta})`);
   }
 
   private async updateModelStatus(
@@ -334,6 +354,7 @@ export class NormalizeSoftDeleteSqliteMigration {
     status: boolean,
     error?: string,
   ) {
+	logger.debug(`>>> Entering updateModelStatus(ncMeta=${ncMeta},modelId=${modelId},status=${status},error=${error})`);
     await ncMeta
       .knexConnection(TEMP_TABLE)
       .insert({ fk_model_id: modelId, completed: status, error });

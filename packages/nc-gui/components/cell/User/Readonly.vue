@@ -90,6 +90,8 @@ const selectedUsersListLayout = computed(() => {
 
 // check if user is part of the base
 const isCollaborator = (userIdOrEmail) => {
+console.debug(`>>> Entering isCollaborator(userIdOrEmail=${userIdOrEmail})`);
+console.debug(`<<< Exiting isCollaborator(userIdOrEmail=${userIdOrEmail})`);
   return !idUserMap.value?.[userIdOrEmail]?.deleted
 }
 </script>

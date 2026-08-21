@@ -4,6 +4,7 @@ import type { IBaseModelSqlV2 } from '~/db/IBaseModelSqlV2';
 import type CustomKnex from '~/db/CustomKnex';
 import type { Knex } from '~/db/CustomKnex';
 import type { FilterOptions } from '~/db/field-handler/field-handler.interface';
+const logger = new Logger('CacheMgr');
 import { ComputedFieldHandler } from '~/db/field-handler/handlers/computed';
 import { NcError } from '~/helpers/catchError';
 import { dataWrapper } from '~/helpers/dbHelpers';
@@ -20,9 +21,11 @@ export class AttachmentGeneralHandler extends ComputedFieldHandler {
     _rootArgs: { knex: CustomKnex; filter: Filter; column: Column },
     _options: FilterOptions,
   ) {
+	logger.debug(`>>> Entering filterBlank(args=${args},_rootArgs=${_rootArgs},_options=${_options})`);
     return {
       rootApply: undefined,
       clause: (qb: Knex.QueryBuilder) => {
+		logger.debug(`<<< Exiting filterBlank(args=${args},_rootArgs=${_rootArgs},_options=${_options})`);
         qb.where((nestedQb) => {
           nestedQb
             .whereNull(args.sourceField as any)
@@ -41,9 +44,11 @@ export class AttachmentGeneralHandler extends ComputedFieldHandler {
     _rootArgs: { knex: CustomKnex; filter: Filter; column: Column },
     _options: FilterOptions,
   ) {
+	logger.debug(`>>> Entering filterNotblank(args=${args},_rootArgs=${_rootArgs},_options=${_options})`);
     return {
       rootApply: undefined,
       clause: (qb: Knex.QueryBuilder) => {
+		logger.debug(`<<< Exiting filterNotblank(args=${args},_rootArgs=${_rootArgs},_options=${_options})`);
         qb.whereNotNull(args.sourceField as any)
           .whereNot(args.sourceField as any, '[]')
           .whereNot(args.sourceField as any, 'null');
@@ -62,9 +67,11 @@ export class AttachmentGeneralHandler extends ComputedFieldHandler {
     rootArgs: { knex: CustomKnex; filter: Filter; column: Column },
     options: FilterOptions,
   ) {
+	logger.debug(`>>> Entering filterLike(args=${args},rootArgs=${rootArgs},options=${options})`);
     if (!args.val) {
       return this.filterBlank(args, rootArgs, options);
     }
+	logger.debug(`<<< Exiting filterLike(args=${args},rootArgs=${rootArgs},options=${options})`);
     return super.filterLike(args, rootArgs, options);
   }
 
@@ -76,9 +83,11 @@ export class AttachmentGeneralHandler extends ComputedFieldHandler {
     rootArgs: { knex: CustomKnex; filter: Filter; column: Column },
     options: FilterOptions,
   ) {
+	logger.debug(`>>> Entering filterNlike(args=${args},rootArgs=${rootArgs},options=${options})`);
     if (!args.val) {
       return this.filterNotblank(args, rootArgs, options);
     }
+	logger.debug(`<<< Exiting filterNlike(args=${args},rootArgs=${rootArgs},options=${options})`);
     return super.filterNlike(args, rootArgs, options);
   }
 
@@ -96,19 +105,25 @@ export class AttachmentGeneralHandler extends ComputedFieldHandler {
     let oldValue =
       params.oldData &&
       dataWrapper(params.oldData).getByColumnNameTitleOrId(params.column);
+	const _start_parseUserInput = Date.now();
     oldValue = oldValue || '[]';
+	logger.debug(`parseUserInput(params=${params}): oldValue → ${oldValue}`);
     let oldValueMap: Map<string, any>;
     let value = params.value;
+	logger.debug(`parseUserInput(params=${params}): value → ${value}`);
     if (!value) {
+	logger.debug(`>>> Entering parseUserInput(params=${params})`);
       return value;
     }
     const throwError = (reason?: string) => {
+	logger.debug(`>>> Entering throwError(reason=${reason})`);
       NcError.invalidValueForField({
         value: params.value,
         column: params.column.title,
         type: params.column.uidt,
         reason,
       });
+	logger.debug(`<<< Exiting throwError(reason=${reason})`);
     };
     try {
       if (typeof value === 'string') {
@@ -122,6 +137,7 @@ export class AttachmentGeneralHandler extends ComputedFieldHandler {
         throwError('Invalid format for attachment field');
       }
     } catch (e) {
+	logger.error(`Exception in parseUserInput(params=${params}): ${(e as Error).message}`, e);
       // do not throw error, but set it as empty array
       value = [];
     }
@@ -140,6 +156,7 @@ export class AttachmentGeneralHandler extends ComputedFieldHandler {
     for (const attachment of value ?? []) {
       if (attachment.id) {
         const oldAttachmentRow = oldValueMap.get(attachment.id);
+		logger.debug(`parseUserInput(params=${params}): oldAttachmentRow → ${oldAttachmentRow}`);
         if (!oldAttachmentRow) {
           throwError(`Attachment id ${attachment.id} not exists on old data`);
         }
@@ -150,6 +167,7 @@ export class AttachmentGeneralHandler extends ComputedFieldHandler {
           throwError('New attachment must include a url');
         }
         attachment.id = 'temp_' + tempIndex++;
+		logger.debug(`parseUserInput(params=${params}): attachment.id → ${attachment.id}`);
       }
     }
     const { removed } = arrDetailedDiff(
@@ -165,6 +183,7 @@ export class AttachmentGeneralHandler extends ComputedFieldHandler {
       params.column,
     );
 
+	logger.info(`parseUserInput(params=${params}): API call took ${Date.now() - _start_parseUserInput} ms`);
     return {
       value: value.map((attr) => {
         return attr.id.startsWith('temp_')

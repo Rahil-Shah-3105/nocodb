@@ -57,6 +57,7 @@ const advancedOptionsExpansionPanel = ref<string[]>([])
 const isLoading = ref<boolean>(false)
 
 const defaultFormState = (client = ClientType.MYSQL) => {
+console.debug(`>>> Entering defaultFormState(client=${client})`);
   return {
     title: '',
     dataSource: { ...getDefaultConnectionConfig(client) },
@@ -69,6 +70,7 @@ const defaultFormState = (client = ClientType.MYSQL) => {
     is_schema_readonly: true,
     is_data_readonly: false,
   }
+console.debug(`<<< Exiting defaultFormState(client=${client})`);
 }
 
 const formState = ref<ProjectCreateForm>(defaultFormState())
@@ -78,10 +80,12 @@ const easterEgg = ref(false)
 const easterEggCount = ref(0)
 
 const onEasterEgg = () => {
+console.debug('>>> Entering onEasterEgg()');
   easterEggCount.value += 1
   if (easterEggCount.value >= 2) {
     easterEgg.value = true
   }
+console.debug('<<< Exiting onEasterEgg()');
 }
 
 const selectedIntegration = computed(() => {
@@ -96,10 +100,12 @@ const selectedIntegrationSchema = computed(() => {
 })
 
 const getDataSourceValue = (field: 'database' | 'schema') => {
+console.debug(`>>> Entering getDataSourceValue(field=${field})`);
   if (field === 'database') {
     return selectedIntegrationDb.value
   }
   if (field === 'schema') {
+console.debug(`<<< Exiting getDataSourceValue(field=${field})`);
     return selectedIntegrationSchema.value
   }
 }
@@ -149,12 +155,15 @@ const validators = computed(() => {
 const { validate, validateInfos, clearValidate } = useForm(formState.value, validators)
 
 const onClientChange = () => {
+console.debug('>>> Entering onClientChange()');
   formState.value.dataSource = { ...getDefaultConnectionConfig(formState.value.dataSource.client) }
+console.debug('<<< Exiting onClientChange()');
 }
 
 const inflectionTypes = ['camelize', 'none']
 
 function getConnectionConfig() {
+console.debug('>>> Entering getConnectionConfig()');
   const extraParameters = Object.fromEntries(
     new Map(formState.value.extraParameters.filter((object) => object.key?.trim()).map((object) => [object.key, object.value])),
   )
@@ -166,19 +175,24 @@ function getConnectionConfig() {
 
   connection.ssl = validateAndExtractSSLProp(connection, formState.value.sslUse, formState.value.dataSource.client)
 
+console.debug('<<< Exiting getConnectionConfig()');
   return connection
 }
 
 const focusInvalidInput = () => {
+console.debug('>>> Entering focusInvalidInput()');
   form.value?.$el.querySelector('.ant-form-item-explain-error')?.parentNode?.parentNode?.querySelector('input')?.focus()
+console.debug('<<< Exiting focusInvalidInput()');
 }
 
 const { $poller } = useNuxtApp()
 
 const createSource = async () => {
+console.debug('>>> Entering createSource()');
   try {
     await validate()
   } catch (e) {
+	console.error('Exception in createSource():', (e as Error).message, e);
     focusInvalidInput()
     return
   }
@@ -190,8 +204,10 @@ const createSource = async () => {
 
     const connection = getConnectionConfig()
 
+	console.debug(`createSource(): connection → ${connection}`);
     const config = { ...formState.value.dataSource, connection }
 
+	console.debug(`createSource(): config → ${config}`);
     // if integration is selected and database/schema is empty, set it to `undefined` to use default from integration
     if (selectedIntegration.value) {
       if (config.connection?.database === '') {
@@ -199,6 +215,7 @@ const createSource = async () => {
       }
       if (config.searchPath?.[0] === '') {
         config.searchPath = undefined
+		logger.debug(`createSource(): config.searchPath → ${config.searchPath}`);
       }
     }
 
@@ -255,14 +272,17 @@ const createSource = async () => {
   } finally {
     refreshCommandPalette()
   }
+console.debug('<<< Exiting createSource()');
 }
 
 const testConnectionError = ref()
 
 const testConnection = async () => {
+console.debug('>>> Entering testConnection()');
   try {
     await validate()
   } catch (e) {
+	console.error('Exception in testConnection():', (e as Error).message, e);
     focusInvalidInput()
     return
   }
@@ -277,6 +297,7 @@ const testConnection = async () => {
     } else {
       const connection = getConnectionConfig()
 
+	console.debug(`testConnection(): connection → ${connection}`);
       connection.database = getTestDatabaseName(formState.value.dataSource)!
 
       let searchPath = formState.value.dataSource.searchPath
@@ -297,6 +318,7 @@ const testConnection = async () => {
 
       const result = await api.utils.testConnection(testConnectionConfig)
 
+	console.debug(`testConnection(): result → ${result}`);
       if (result.code === 0) {
         testSuccess.value = true
       } else {
@@ -311,6 +333,7 @@ const testConnection = async () => {
   }
 
   testingConnection.value = false
+console.debug('<<< Exiting testConnection()');
 }
 
 // reset test status on config change
@@ -366,6 +389,7 @@ const allowDataWrite = computed({
   },
 })
 const changeIntegration = (triggerTestConnection = false) => {
+console.debug(`>>> Entering changeIntegration(triggerTestConnection=${triggerTestConnection})`);
   if (formState.value.fk_integration_id && selectedIntegration.value) {
     formState.value.dataSource = {
       client: selectedIntegration.value.sub_type,
@@ -389,13 +413,17 @@ const changeIntegration = (triggerTestConnection = false) => {
       testConnection()
     }, 300)
   }
+console.debug(`<<< Exiting changeIntegration(triggerTestConnection=${triggerTestConnection})`);
 }
 
 const handleAddNewConnection = () => {
+console.debug('>>> Entering handleAddNewConnection()');
   pageMode.value = IntegrationsPageMode.LIST
+logger.debug(`handleAddNewConnection(): pageMode.value → ${pageMode.value}`);
 }
 
 const eventBusHandler = (event: IntegrationStoreEvents, payload: any) => {
+console.debug(`>>> Entering eventBusHandler(event=${event},payload=${payload})`);
   if (event === IntegrationStoreEvents.INTEGRATION_ADD && payload?.id) {
     formState.value.fk_integration_id = payload.id
     until(() => selectedIntegration.value?.id === payload.id)
@@ -404,6 +432,7 @@ const eventBusHandler = (event: IntegrationStoreEvents, payload: any) => {
         changeIntegration(true)
       })
   }
+console.debug(`<<< Exiting eventBusHandler(event=${event},payload=${payload})`);
 }
 
 eventBus.on(eventBusHandler)
@@ -413,12 +442,15 @@ onBeforeUnmount(() => {
 })
 
 const handleUpdateAdvancedOptionsExpansionPanel = (open: boolean) => {
+console.debug(`>>> Entering handleUpdateAdvancedOptionsExpansionPanel(open=${open})`);
   if (open) {
     advancedOptionsExpansionPanel.value = ['1']
+	logger.debug(`handleUpdateAdvancedOptionsExpansionPanel(open=${open}): advancedOptionsExpansionPanel.value → ${advancedOptionsExpansionPanel.value}`);
     handleAutoScroll(true, 'nc-source-advanced-options')
   } else {
     advancedOptionsExpansionPanel.value = []
   }
+console.debug(`<<< Exiting handleUpdateAdvancedOptionsExpansionPanel(open=${open})`);
 }
 
 let timer: any
@@ -444,6 +476,7 @@ const filterIntegrationCategory = (c: IntegrationCategoryItemType) => [Integrati
 const filterIntegration = (i: IntegrationItemType) => i.sub_type !== SyncDataType.NOCODB && i.isAvailable
 
 const isIntgrationDisabled = (integration: IntegrationType = {}) => {
+console.debug(`>>> Entering isIntgrationDisabled(integration=${integration})`);
   switch (integration.sub_type) {
     case ClientType.SQLITE:
       return {
@@ -457,6 +490,7 @@ const isIntgrationDisabled = (integration: IntegrationType = {}) => {
         msg: '',
       }
   }
+console.debug(`<<< Exiting isIntgrationDisabled(integration=${integration})`);
 }
 </script>
 

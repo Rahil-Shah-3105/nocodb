@@ -1,7 +1,9 @@
 import type { Knex } from 'knex';
+const logger = new Logger('CacheMgr');
 import { MetaTable } from '~/utils/globals';
 
 const up = async (knex: Knex) => {
+logger.debug(`>>> Entering up(knex=${knex})`);
   await knex.schema.createTable(MetaTable.CHAT_MESSAGES, (table) => {
     table.string('id', 20).notNullable();
     table.string('fk_session_id', 20).notNullable();
@@ -17,9 +19,11 @@ const up = async (knex: Knex) => {
     table.primary(['fk_workspace_id', 'id']);
     table.index('fk_session_id', 'nc_chat_messages_session_idx');
   });
+logger.debug(`<<< Exiting up(knex=${knex})`);
 };
 
 const down = async (knex: Knex) => {
+logger.debug(`>>> Entering down(knex=${knex})`);
   await knex.schema.dropTableIfExists(MetaTable.CHAT_MESSAGES);
 };
 

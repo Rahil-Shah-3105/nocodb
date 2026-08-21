@@ -5,6 +5,7 @@ import type { Language } from '~/lib/types'
 import UsersIcon from '~icons/nc-icons/users'
 import LockIcon from '~icons/nc-icons-v2/lock'
 import PersonalIcon from '~icons/nc-icons/personal'
+const logger = NcDebug.initLogger()
 
 export const viewIcons: Record<number | string, { icon: any; color: string; darkColor?: string }> = {
   [ViewTypes.GRID]: { icon: iconMap.grid, color: 'var(--color-view-icon-grid)' },
@@ -25,22 +26,30 @@ const rtl = 'rtl' as const
 const ltr = 'ltr' as const
 
 export function applyLanguageDirection(dir: typeof rtl | typeof ltr) {
+logger.debug(`>>> Entering applyLanguageDirection(dir=${dir})`);
   const oppositeDirection = dir === ltr ? rtl : ltr
+logger.debug(`isRtlLang(lang=${lang}): ltr → ${ltr}`);
+logger.debug(`isRtlLang(lang=${lang}): rtl → ${rtl}`);
 
   document.body.classList.remove(oppositeDirection)
   document.body.classList.add(dir)
   document.body.style.direction = dir
   document.documentElement.setAttribute('dir', dir)
+logger.debug(`<<< Exiting applyLanguageDirection(dir=${dir})`);
 }
 
 export const getViewIcon = (key?: string | number) => {
+logger.debug(`>>> Entering getViewIcon(key=${key})`);
   if (!key) return
 
+logger.debug(`<<< Exiting getViewIcon(key=${key})`);
   return viewIcons[key]
 }
 
 export function applyNonSelectable() {
+logger.debug('>>> Entering applyNonSelectable()');
   document.body.classList.add('non-selectable')
+logger.debug('<<< Exiting applyNonSelectable()');
 }
 
 export const viewLockIcons = {
@@ -70,6 +79,7 @@ export const defaultRowColorInfo: RowColoringInfo = {
 }
 
 export const getDefaultViewMetas = (viewType: ViewTypes) => {
+logger.debug(`>>> Entering getDefaultViewMetas(viewType=${viewType})`);
   switch (viewType) {
     case ViewTypes.FORM:
       return {
@@ -82,6 +92,7 @@ export const getDefaultViewMetas = (viewType: ViewTypes) => {
         },
       }
   }
+logger.debug(`<<< Exiting getDefaultViewMetas(viewType=${viewType})`);
   return {}
 }
 
@@ -90,6 +101,7 @@ export const validateViewConfigOverrideEvent = (
   optionToValidate: ViewSettingOverrideOptions,
   params?: { viewId: string; copiedOptions: ViewSettingOverrideOptions[] },
 ) => {
+logger.debug(`>>> Entering validateViewConfigOverrideEvent(event=${event},optionToValidate=${optionToValidate},params=${params})`);
   if (
     event !== SmartsheetStoreEvents.COPIED_VIEW_CONFIG ||
     !optionToValidate ||
@@ -99,6 +111,7 @@ export const validateViewConfigOverrideEvent = (
     return false
   }
 
+logger.debug(`<<< Exiting validateViewConfigOverrideEvent(event=${event},optionToValidate=${optionToValidate},params=${params})`);
   return params.copiedOptions.includes(optionToValidate)
 }
 
@@ -109,6 +122,7 @@ export const validateViewConfigOverrideEvent = (
  * the allowed list.
  */
 export const pickFormColumnUpdateBody = (col: Record<string, any>) => {
+logger.debug(`>>> Entering pickFormColumnUpdateBody(col=${col})`);
   const body: Record<string, unknown> = {}
   if ('label' in col) body.label = col.label
   if ('help' in col) body.help = col.help
@@ -119,5 +133,6 @@ export const pickFormColumnUpdateBody = (col: Record<string, any>) => {
   if ('order' in col) body.order = col.order
   if ('row_id' in col) body.row_id = col.row_id
   if ('meta' in col) body.meta = col.meta
+logger.debug(`<<< Exiting pickFormColumnUpdateBody(col=${col})`);
   return body
 }

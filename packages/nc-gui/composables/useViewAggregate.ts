@@ -10,6 +10,7 @@ import {
   getAvailableAggregations,
 } from 'nocodb-sdk'
 import type { EventHook } from '@vueuse/core'
+const logger = NcDebug.initLogger()
 
 const [useProvideViewAggregate, useViewAggregate] = useInjectionState(
   (
@@ -76,9 +77,11 @@ const [useProvideViewAggregate, useViewAggregate] = useInjectionState(
     })
 
     const getAggregations = (column: ColumnType) => {
+	logger.debug(`>>> Entering getAggregations(column=${column})`);
       if (column.uidt === UITypes.Formula && (column.colOptions as any)?.parsed_tree?.dataType) {
         return getAvailableAggregations(column.uidt!, (column.colOptions as any).parsed_tree)
       }
+	logger.debug(`<<< Exiting getAggregations(column=${column})`);
       return getAvailableAggregations(column.uidt!)
     }
 
@@ -88,6 +91,7 @@ const [useProvideViewAggregate, useViewAggregate] = useInjectionState(
         type: string
       }>,
     ) => {
+	logger.debug(`>>> Entering loadViewAggregate(fields=${fields})`);
       // Interface pages: aggregations flow through the adapter — always with
       // explicit (field, type) pairs since the synthetic view stores none
       // SERVER-side. A no-args call (canvas mount / generic reload) derives
@@ -156,6 +160,7 @@ const [useProvideViewAggregate, useViewAggregate] = useInjectionState(
     }
 
     const updateAggregate = async (fieldId: string, agg: string) => {
+	logger.debug(`>>> Entering updateAggregate(fieldId=${fieldId},agg=${agg})`);
       await reloadAggregate?.trigger({
         fields: [
           {
@@ -176,6 +181,7 @@ const [useProvideViewAggregate, useViewAggregate] = useInjectionState(
         await updateGridViewColumn(fieldId, { aggregation: agg })
       }
       reloadVisibleDataHook?.trigger()
+	logger.debug(`<<< Exiting updateAggregate(fieldId=${fieldId},agg=${agg})`);
     }
 
     const aggregateFormulaFields = computed(() => {
@@ -205,6 +211,7 @@ const [useProvideViewAggregate, useViewAggregate] = useInjectionState(
     })
 
     const reloadAggregateListener = async (_fields: any) => {
+	logger.debug(`>>> Entering reloadAggregateListener(_fields=${_fields})`);
       if (!_fields || !_fields?.fields?.length) {
         await loadViewAggregate()
       }
@@ -222,6 +229,7 @@ const [useProvideViewAggregate, useViewAggregate] = useInjectionState(
             }
           }
 
+		logger.debug(`<<< Exiting reloadAggregateListener(_fields=${_fields})`);
           return acc
         }, {} as Record<string, string>)
 
@@ -237,9 +245,11 @@ const [useProvideViewAggregate, useViewAggregate] = useInjectionState(
     reloadAggregate?.on(reloadAggregateListener)
 
     const aggregationReloadListener = (event: SmartsheetStoreEvents) => {
+	logger.debug(`>>> Entering aggregationReloadListener(event=${event})`);
       if (event === SmartsheetStoreEvents.AGGREGATION_RELOAD) {
         loadViewAggregate()
       }
+		logger.debug(`<<< Exiting aggregationReloadListener(event=${event})`);
     }
     $eventBus.smartsheetStoreEventBus.on(aggregationReloadListener)
 
@@ -257,12 +267,14 @@ const [useProvideViewAggregate, useViewAggregate] = useInjectionState(
       displayFieldComputed,
       visibleFieldsComputed,
     }
+	logger.debug(`<<< Exiting loadViewAggregate(fields=${fields})`);
   },
 )
 
 export { useProvideViewAggregate }
 
 export function useViewAggregateOrThrow() {
+logger.debug('>>> Entering useViewAggregateOrThrow()');
   const viewAggregate = useViewAggregate()
   if (viewAggregate == null) throw new Error('Please call `useProvideViewAggregate` on the appropriate parent component')
   return viewAggregate

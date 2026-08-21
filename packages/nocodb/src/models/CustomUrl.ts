@@ -1,5 +1,6 @@
 import type { CustomUrlType } from 'nocodb-sdk';
 import Noco from '~/Noco';
+const logger = new Logger('CacheMgr');
 
 export default class CustomUrl implements CustomUrlType {
   public id?: string;
@@ -12,13 +13,17 @@ export default class CustomUrl implements CustomUrlType {
   public custom_path?: string;
 
   constructor(customUrl: Partial<CustomUrl>) {
+	logger.debug(`>>> Entering constructor(customUrl=${customUrl})`);
     Object.assign(this, customUrl);
+	logger.debug(`<<< Exiting constructor(customUrl=${customUrl})`);
   }
 
   public static async get(
     _params: Partial<Pick<CustomUrl, 'id' | 'view_id' | 'custom_path'>>,
     _ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering get(_params=${_params},_ncMeta=${_ncMeta})`);
+	logger.debug(`<<< Exiting get(_params=${_params},_ncMeta=${_ncMeta})`);
     return {} as CustomUrl;
   }
 
@@ -26,6 +31,8 @@ export default class CustomUrl implements CustomUrlType {
     _customPath: string,
     _ncMeta = Noco.ncMeta,
   ): Promise<CustomUrl | undefined> {
+	logger.debug(`>>> Entering getCustomUrlByCustomPath(_customPath=${_customPath},_ncMeta=${_ncMeta})`);
+	logger.debug(`<<< Exiting getCustomUrlByCustomPath(_customPath=${_customPath},_ncMeta=${_ncMeta})`);
     return;
   }
 
@@ -33,6 +40,8 @@ export default class CustomUrl implements CustomUrlType {
     _customUrl: Partial<CustomUrl>,
     _ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering insert(_customUrl=${_customUrl},_ncMeta=${_ncMeta})`);
+	logger.debug(`<<< Exiting insert(_customUrl=${_customUrl},_ncMeta=${_ncMeta})`);
     return {} as CustomUrl;
   }
 
@@ -45,6 +54,8 @@ export default class CustomUrl implements CustomUrlType {
     >,
     _ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering list(_params=${_params},_ncMeta=${_ncMeta})`);
+	logger.debug(`<<< Exiting list(_params=${_params},_ncMeta=${_ncMeta})`);
     return [] as CustomUrl[];
   }
 
@@ -53,6 +64,8 @@ export default class CustomUrl implements CustomUrlType {
     _customUrl: Partial<CustomUrl>,
     _ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering update(_id=${_id},_customUrl=${_customUrl},_ncMeta=${_ncMeta})`);
+	logger.debug(`<<< Exiting update(_id=${_id},_customUrl=${_customUrl},_ncMeta=${_ncMeta})`);
     return {} as CustomUrl;
   }
 
@@ -60,6 +73,8 @@ export default class CustomUrl implements CustomUrlType {
     _params: Partial<Pick<CustomUrl, 'id' | 'custom_path'>>,
     _ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering checkAvailability(_params=${_params},_ncMeta=${_ncMeta})`);
+	logger.debug(`<<< Exiting checkAvailability(_params=${_params},_ncMeta=${_ncMeta})`);
     return false;
   }
 

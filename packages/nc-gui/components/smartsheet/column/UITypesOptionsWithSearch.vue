@@ -47,10 +47,13 @@ const inputRef = ref()
 const activeFieldIndex = ref(-1)
 
 const isDisabledUIType = (type: UITypes) => {
+console.debug(`>>> Entering isDisabledUIType(type=${type})`);
+console.debug(`<<< Exiting isDisabledUIType(type=${type})`);
   return isMetaReadOnly.value && !readonlyMetaAllowedTypes.includes(type)
 }
 
 const onClick = (uidt: UITypes) => {
+console.debug(`>>> Entering onClick(uidt=${uidt})`);
   if (!uidt || isDisabledUIType(uidt)) return
 
   if (uidt === AIPrompt && showUpgradeToUseAiPromptField({ triggerSource: 'field-menu-ai-prompt' })) {
@@ -76,34 +79,44 @@ const onClick = (uidt: UITypes) => {
   }
 
   emits('selected', uidt)
+console.debug(`<<< Exiting onClick(uidt=${uidt})`);
 }
 
 const handleAutoScrollOption = () => {
+console.debug('>>> Entering handleAutoScrollOption()');
   const option = document.querySelector('.nc-column-list-option-active')
 
+console.debug(`handleAutoScrollOption(): option → ${option}`);
   if (option) {
     setTimeout(() => {
       option?.scrollIntoView({ behavior: 'smooth', block: 'center' })
     }, 50)
   }
+console.debug('<<< Exiting handleAutoScrollOption()');
 }
 
 const onArrowDown = () => {
+console.debug('>>> Entering onArrowDown()');
   activeFieldIndex.value = Math.min(activeFieldIndex.value + 1, filteredOptions.value.length - 1)
   handleAutoScrollOption()
+console.debug('<<< Exiting onArrowDown()');
 }
 
 const onArrowUp = () => {
+console.debug('>>> Entering onArrowUp()');
   activeFieldIndex.value = Math.max(activeFieldIndex.value - 1, 0)
   handleAutoScrollOption()
+console.debug('<<< Exiting onArrowUp()');
 }
 
 const handleKeydownEnter = () => {
+console.debug('>>> Entering handleKeydownEnter()');
   if (filteredOptions.value[activeFieldIndex.value]) {
     onClick(filteredOptions.value[activeFieldIndex.value].name)
   } else if (filteredOptions.value[0]) {
     onClick(filteredOptions.value[activeFieldIndex.value].name)
   }
+console.debug('<<< Exiting handleKeydownEnter()');
 }
 
 onMounted(() => {

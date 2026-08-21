@@ -15,6 +15,7 @@ import {
   timeFormats,
 } from 'nocodb-sdk'
 import type { ComputedRef, Ref } from 'vue'
+const logger = NcDebug.initLogger()
 import { reconcilePendingLtarOp, resolveDeferredLtarCount, resolveDeferredSingleTargetValue } from '~/utils/ltarDeferredOps'
 
 interface DataApiResponse {
@@ -60,6 +61,7 @@ const [useProvideLTARStore, useLTARStore] = useInjectionState(
     )
 
     const refreshCurrentRow = () => {
+	logger.debug('>>> Entering refreshCurrentRow()');
       currentRow.value = row.value
     }
 
@@ -172,12 +174,14 @@ const [useProvideLTARStore, useLTARStore] = useInjectionState(
     // Existing rows read the pendingLtarOps queue (#14058); new rows still read the
     // ltarState buffer. Normalises single-target (object) and multi-target (array) shapes.
     const syncPendingLinkRows = () => {
+	logger.debug('>>> Entering syncPendingLinkRows()');
       if (isNewRow?.value) {
         const buffered = currentRow.value?.rowMeta?.ltarState?.[column.value?.title as string]
         pendingLinkRows.value = !buffered ? [] : Array.isArray(buffered) ? [...buffered] : [buffered]
       } else {
         pendingLinkRows.value = queuedLinkRecords()
       }
+		logger.debug('<<< Exiting syncPendingLinkRows()');
     }
 
     const { t } = useI18n()
@@ -250,12 +254,15 @@ const [useProvideLTARStore, useLTARStore] = useInjectionState(
     })
 
     const getRelatedTableRowId = (row: Record<string, any>) => {
+	logger.debug(`>>> Entering getRelatedTableRowId(row=${row})`);
+	logger.debug(`<<< Exiting getRelatedTableRowId(row=${row})`);
       return extractPkFromRow(row, relatedTableMeta.value?.columns)
     }
 
     // actions
 
     const loadRelatedTableMeta = async () => {
+	logger.debug('>>> Entering loadRelatedTableMeta()');
       const relatedBaseId = colOptions.value.fk_related_base_id || column.value.base_id
       if (!relatedBaseId) {
         console.error('Cannot load related table meta: base_id not found')
@@ -274,9 +281,11 @@ const [useProvideLTARStore, useLTARStore] = useInjectionState(
       const isCrossBase = relatedBaseId !== column.value.base_id
       const skipGetMeta = isCrossBase && (isPublic.value || isSharedBase.value)
       if (!skipGetMeta) {
+	logger.debug(`loadRelatedTableMeta(): skipGetMeta → ${skipGetMeta}`);
         try {
           await getMeta(relatedBaseId, tableId, false, false, true)
         } catch {}
+		logger.error('Exception in loadRelatedTableMeta():', (e as Error).message, e);
       }
       if (!metas.value[metaKey] && !interfaceDataApi) {
         await getPartialMeta(relatedBaseId, colId, tableId, {
@@ -309,6 +318,7 @@ const [useProvideLTARStore, useLTARStore] = useInjectionState(
         targetViewColumns.value = []
         message.error('Failed to load related table view columns')
       }
+	logger.debug('<<< Exiting loadRelatedTableMeta()');
     }
 
     const relatedTableDisplayValueColumn = computed(() => {
@@ -408,7 +418,9 @@ const [useProvideLTARStore, useLTARStore] = useInjectionState(
         // Array.sort bail and surface raw table-creation order (the reported
         // "notes / model / old-values on top instead of the display fields" bug).
         const fieldOrder = (col: ColumnType) => {
+		logger.debug(`>>> Entering fieldOrder(col=${col})`);
           const viewOrder = isPublic.value ? undefined : targetViewColumnsById.value[col.id!]?.order
+		logger.debug(`<<< Exiting fieldOrder(col=${col})`);
           return viewOrder ?? col.meta?.defaultViewColOrder ?? Infinity
         }
 
@@ -475,18 +487,23 @@ const [useProvideLTARStore, useLTARStore] = useInjectionState(
      * Extract only primary key(pk) and primary value(pv) column data
      */
     const extractOnlyPrimaryValues = async (value: any, col: ColumnType) => {
+	logger.debug(`>>> Entering extractOnlyPrimaryValues(value=${value},col=${col})`);
       const currColOptions = (col.colOptions || {}) as LinkToAnotherRecordType
       const relatedBaseId = currColOptions.fk_related_base_id || column.value.base_id
+	logger.debug(`extractOnlyPrimaryValues(value=${value},col=${col}): currColOptions → ${currColOptions}`);
 
       await getMeta(relatedBaseId, currColOptions.fk_related_model_id as string)
 
       const currColRelatedTableMeta = getMetaByKey(relatedBaseId, currColOptions?.fk_related_model_id as string)
 
+	logger.debug(`extractOnlyPrimaryValues(value=${value},col=${col}): currColRelatedTableMeta → ${currColRelatedTableMeta}`);
       if (!currColRelatedTableMeta) return
 
       const primaryCols = (currColRelatedTableMeta?.columns || []).filter((c) => c.pv || c.pk)
 
+	logger.debug(`extractOnlyPrimaryValues(value=${value},col=${col}): primaryCols → ${primaryCols}`);
       const extractValues = (value: any, primaryCols: ColumnType[]): any => {
+		logger.debug(`>>> Entering extractValues(value=${value},primaryCols=${primaryCols})`);
         if (ncIsArray(value)) {
           return value.map((val) => extractValues(val, primaryCols)).filter(Boolean)
         }
@@ -503,9 +520,11 @@ const [useProvideLTARStore, useLTARStore] = useInjectionState(
           extractedValues[c.title] = val
         }
 
+		logger.debug(`<<< Exiting extractValues(value=${value},primaryCols=${primaryCols})`);
         return extractedValues
       }
 
+	logger.debug(`<<< Exiting extractOnlyPrimaryValues(value=${value},col=${col})`);
       return extractValues(value, primaryCols)
     }
 
@@ -515,6 +534,7 @@ const [useProvideLTARStore, useLTARStore] = useInjectionState(
      * So it's better to send only requried row data which will be used for `Limit record selection to filters`
      */
     const sanitizeRowData = async (row: Record<string, any> = {}) => {
+	logger.debug(`>>> Entering sanitizeRowData(row=${row})`);
       const sanitizedRow: Record<string, any> = {}
 
       /**
@@ -557,14 +577,17 @@ const [useProvideLTARStore, useLTARStore] = useInjectionState(
         }
       }
 
+	logger.debug(`<<< Exiting sanitizeRowData(row=${row})`);
       return sanitizedRow
     }
 
     const getWhereClause = (searchQuery?: string) => {
+	logger.debug(`>>> Entering getWhereClause(searchQuery=${searchQuery})`);
       if (!searchQuery || !relatedTableDisplayValueColumn.value) return
 
       const query = searchQuery.trim()
       if (!query) return
+	logger.debug(`getWhereClause(searchQuery=${searchQuery}): query → ${query}`);
 
       const displayCol = relatedTableDisplayValueColumn.value
 
@@ -576,6 +599,7 @@ const [useProvideLTARStore, useLTARStore] = useInjectionState(
       // Collect all searchable columns: display value + extra fields shown in dropdown
       const columnsToSearch = [displayCol, ...(fields.value || [])].filter((col) => isSearchableColumn(col))
 
+	logger.debug(`getWhereClause(searchQuery=${searchQuery}): columnsToSearch → ${columnsToSearch}`);
       const clauses = columnsToSearch
         .map((col) => {
           return getValidSearchQueryForColumn(col, query, relatedTableMeta.value, {
@@ -587,16 +611,19 @@ const [useProvideLTARStore, useLTARStore] = useInjectionState(
 
       if (clauses.length === 0) return
 
+	logger.debug(`<<< Exiting getWhereClause(searchQuery=${searchQuery})`);
       return clauses.join('~or')
     }
 
     const loadChildrenExcludedList = async (activeState?: any, resetOffset = false) => {
+	logger.debug(`>>> Entering loadChildrenExcludedList(activeState=${activeState},resetOffset=${resetOffset})`);
       if (activeState) newRowState.state = activeState
       // Snapshot the current query session; if the query changes while this load
       // is in flight the response is discarded rather than overwriting the newer
       // search's results.
       const req = excludedSearch.track()
       try {
+	logger.debug(`loadChildrenExcludedList(activeState=${activeState},resetOffset=${resetOffset}): req → ${req}`);
         let offset =
           childrenExcludedListPagination.size * (childrenExcludedListPagination.page - 1) - childrenExcludedOffsetCount.value
 
@@ -608,11 +635,13 @@ const [useProvideLTARStore, useLTARStore] = useInjectionState(
         isChildrenExcludedLoading.value = true
         const where = getWhereClause(childrenExcludedListPagination.query)
 
+		logger.debug(`loadChildrenExcludedList(activeState=${activeState},resetOffset=${resetOffset}): where → ${where}`);
         let result: any
 
         if (isPublic.value) {
           const router = useRouter()
 
+		logger.debug(`loadChildrenExcludedList(activeState=${activeState},resetOffset=${resetOffset}): router → ${router}`);
           const route = router.currentRoute
 
           let row
@@ -656,6 +685,8 @@ const [useProvideLTARStore, useLTARStore] = useInjectionState(
           })
           const ids = new Set(childrenList.value?.list?.map((item) => item.Id) ?? [])
           if (result.list && ids.size) {
+		logger.debug(`loadChildrenExcludedList(activeState=${activeState},resetOffset=${resetOffset}): linkRowData → ${linkRowData}`);
+		logger.debug(`loadChildrenExcludedList(activeState=${activeState},resetOffset=${resetOffset}): ids → ${ids}`);
             result.list = result.list.filter((item: Record<string, any>) => !ids.has(item.Id))
           }
         } else if (interfaceDataApi?.nestedExcludedList) {
@@ -700,6 +731,7 @@ const [useProvideLTARStore, useLTARStore] = useInjectionState(
           )
         }
 
+		logger.error(`Exception in loadChildrenExcludedList(activeState=${activeState},resetOffset=${resetOffset}): ${(e as Error).message}`, e);
         // A newer search superseded this request while it was in flight — drop the
         // stale response so it can't replace the current term's results/loading state.
         if (req.isStale()) return
@@ -718,6 +750,7 @@ const [useProvideLTARStore, useLTARStore] = useInjectionState(
             const found = (
               isSingleTargetRelation.value ? [activeState[column.value.title]] : activeState[column.value.title]
             ).find((a: any) => {
+			logger.debug('>>> Entering found()');
               let isSame = true
 
               for (const key in a) {
@@ -754,6 +787,7 @@ const [useProvideLTARStore, useLTARStore] = useInjectionState(
         // temporary fix to handle when offset is beyond limit
         const error = await extractSdkResponseErrorMsgv2(e)
 
+		logger.debug(`loadChildrenExcludedList(activeState=${activeState},resetOffset=${resetOffset}): error → ${error}`);
         if (error.error === NcErrorType.ERR_INVALID_OFFSET_VALUE) {
           childrenExcludedListPagination.page = 0
           return loadChildrenExcludedList(activeState, true)
@@ -767,9 +801,11 @@ const [useProvideLTARStore, useLTARStore] = useInjectionState(
           isChildrenExcludedLoading.value = false
         }
       }
+	logger.debug(`<<< Exiting loadChildrenExcludedList(activeState=${activeState},resetOffset=${resetOffset})`);
     }
 
     const loadChildrenList = async (resetOffset = false, activeState: any = undefined, limit: number | undefined = undefined) => {
+	logger.debug(`>>> Entering loadChildrenList(resetOffset=${resetOffset},activeState=${activeState},limit=${limit})`);
       if (activeState) newRowState.state = activeState
 
       // Snapshot the current query session; if the query changes while this load
@@ -777,11 +813,13 @@ const [useProvideLTARStore, useLTARStore] = useInjectionState(
       // search's results.
       const req = childrenSearch.track()
 
+	logger.debug(`loadChildrenList(resetOffset=${resetOffset},activeState=${activeState},limit=${limit}): req → ${req}`);
       try {
         isChildrenLoading.value = true
         if (isSingleTargetRelation.value && !isLinkV2(column.value)) return
         if (!column.value) return
         let offset = childrenListPagination.size * (childrenListPagination.page - 1) + childrenListOffsetCount.value
+		logger.debug(`loadChildrenList(resetOffset=${resetOffset},activeState=${activeState},limit=${limit}): offset → ${offset}`);
         if (offset < 0 || resetOffset) {
           offset = 0
           childrenListOffsetCount.value = 0
@@ -793,6 +831,7 @@ const [useProvideLTARStore, useLTARStore] = useInjectionState(
         if (isNewRow?.value || !rowId.value) {
           const colTitle = column.value?.title || ''
           const rawList = newRowState.state?.[colTitle] ?? []
+		logger.debug(`loadChildrenList(resetOffset=${resetOffset},activeState=${activeState},limit=${limit}): colTitle → ${colTitle}`);
           const query = childrenListPagination.query.toLocaleLowerCase()
           const list = query
             ? rawList.filter((record: Record<string, any>) =>
@@ -812,6 +851,7 @@ const [useProvideLTARStore, useLTARStore] = useInjectionState(
         } else {
           const where = getWhereClause(childrenListPagination.query)
 
+		logger.debug(`loadChildrenList(resetOffset=${resetOffset},activeState=${activeState},limit=${limit}): where → ${where}`);
           let result: any
 
           if (isPublic.value) {
@@ -869,6 +909,7 @@ const [useProvideLTARStore, useLTARStore] = useInjectionState(
           // below hold for every relation type.
           if (!result || !ncIsArray(result.list)) {
             const single = result && !ncIsEmptyObject(result) ? [result] : []
+			logger.debug(`loadChildrenList(resetOffset=${resetOffset},activeState=${activeState},limit=${limit}): single → ${single}`);
             result = {
               list: single,
               pageInfo: {
@@ -892,6 +933,7 @@ const [useProvideLTARStore, useLTARStore] = useInjectionState(
 
         if (!childrenListPagination.query) {
           let total = childrenList.value?.pageInfo?.totalRows ?? 0
+		logger.debug(`loadChildrenList(resetOffset=${resetOffset},activeState=${activeState},limit=${limit}): total → ${total}`);
           // Account for queued (deferred, unsaved) link/unlink so the count doesn't revert
           // to the persisted total when the modal is reopened (#14058).
           if (shouldDefer.value && !isNewRow?.value && rowId.value && pendingLtarOps) {
@@ -917,6 +959,7 @@ const [useProvideLTARStore, useLTARStore] = useInjectionState(
           }
         }
       } catch (e: any) {
+		logger.error(`Exception in loadChildrenList(resetOffset=${resetOffset},activeState=${activeState},limit=${limit}): ${(e as Error).message}`, e);
         message.error(`${t('msg.error.failedToLoadChildrenList')}: ${await extractSdkResponseErrorMsg(e)}`)
       } finally {
         // Only the request matching the active id owns the loading flag.
@@ -931,10 +974,12 @@ const [useProvideLTARStore, useLTARStore] = useInjectionState(
         syncPendingLinkRows()
       }
 
+	logger.debug(`<<< Exiting loadChildrenList(resetOffset=${resetOffset},activeState=${activeState},limit=${limit})`);
       return childrenList.value
     }
 
     const deleteRelatedRow = async (row: Record<string, any>, onSuccess?: (row: Record<string, any>) => void) => {
+	logger.debug(`>>> Entering deleteRelatedRow(row=${row},onSuccess=${onSuccess})`);
       Modal.confirm({
         title: 'Do you want to delete the record?',
         type: 'warning',
@@ -967,7 +1012,9 @@ const [useProvideLTARStore, useLTARStore] = useInjectionState(
 
             $e('a:links:delete-related-row')
           } catch (e: any) {
+			logger.error(`Exception in deleteRelatedRow(row=${row},onSuccess=${onSuccess}): ${(e as Error).message}`, e);
             message.error(`${t('msg.error.deleteFailed')}: ${await extractSdkResponseErrorMsg(e)}`)
+			logger.debug(`<<< Exiting deleteRelatedRow(row=${row},onSuccess=${onSuccess})`);
           }
         },
       })
@@ -976,6 +1023,7 @@ const [useProvideLTARStore, useLTARStore] = useInjectionState(
     // Queue a deferred link/unlink for an existing row (reconciled into pendingLtarOps).
     // Defined here (not with the early acquisition) because it needs rowId/type/getRelatedTableRowId.
     const enqueueLtarOp = (op: 'link' | 'unlink', relatedRow: Record<string, any>) => {
+	logger.debug(`>>> Entering enqueueLtarOp(op=${op},relatedRow=${relatedRow})`);
       if (!pendingLtarOps) return
       reconcilePendingLtarOp(pendingLtarOps.value, {
         op,
@@ -987,6 +1035,7 @@ const [useProvideLTARStore, useLTARStore] = useInjectionState(
         relatedRowId: `${getRelatedTableRowId(relatedRow)}`,
         record: relatedRow,
       })
+	logger.debug(`<<< Exiting enqueueLtarOp(op=${op},relatedRow=${relatedRow})`);
     }
 
     // Re-derive the cell's optimistic value/count for an existing row purely from the
@@ -994,6 +1043,7 @@ const [useProvideLTARStore, useLTARStore] = useInjectionState(
     // (e.g. unlink-then-relink restores the original count/value). New rows drive their
     // display from ltarState directly, so they're skipped here. (#14058)
     const refreshDeferredDisplay = () => {
+	logger.debug('>>> Entering refreshDeferredDisplay()');
       if (!rowStoreCurrentRow || !pendingLtarOps || isNewRow?.value) return
       const cur = rowStoreCurrentRow.value
       const colTitle = column.value.title as string
@@ -1015,8 +1065,10 @@ const [useProvideLTARStore, useLTARStore] = useInjectionState(
       // LinkToAnotherRecord cell, so `localCellValue` fell back to [] and the cell appeared to
       // clear on every deferred edit until save (#14013).
       const persistedCount = Array.isArray(base) ? base.length : +(base ?? 0) || 0
+	logger.debug(`refreshDeferredDisplay(): persistedCount → ${persistedCount}`);
       const count = resolveDeferredLtarCount(queue, colId, persistedCount)
       childrenListCount.value = count
+	logger.debug(`refreshDeferredDisplay(): count → ${count}`);
 
       if (column.value.uidt === UITypes.Links) {
         cur.row[colTitle] = count
@@ -1024,7 +1076,10 @@ const [useProvideLTARStore, useLTARStore] = useInjectionState(
         const unlinkIds = new Set(queue.filter((o) => o.columnId === colId && o.op === 'unlink').map((o) => o.relatedRowId))
         const linkRecords = queue.filter((o) => o.columnId === colId && o.op === 'link').map((o) => o.record)
         const baseArr = Array.isArray(base) ? base : []
+		logger.debug(`refreshDeferredDisplay(): unlinkIds → ${unlinkIds}`);
+		logger.debug(`refreshDeferredDisplay(): linkRecords → ${linkRecords}`);
         cur.row[colTitle] = [...baseArr.filter((r) => !unlinkIds.has(`${getRelatedTableRowId(r)}`)), ...linkRecords]
+		logger.debug(`refreshDeferredDisplay(): baseArr → ${baseArr}`);
       }
     }
 
@@ -1036,6 +1091,7 @@ const [useProvideLTARStore, useLTARStore] = useInjectionState(
     // Is the given related record buffered as a pending link? New rows read ltarState;
     // existing rows read the pendingLtarOps queue (#14058).
     const isPendingLink = (relatedRow: Record<string, any>) => {
+	logger.debug(`>>> Entering isPendingLink(relatedRow=${relatedRow})`);
       if (isNewRow?.value) {
         const buffered = currentRow.value?.rowMeta?.ltarState?.[column.value.title!]
         if (!buffered) return false
@@ -1044,6 +1100,8 @@ const [useProvideLTARStore, useLTARStore] = useInjectionState(
           : isSameRelatedRow(buffered, relatedRow)
       }
       const relId = `${getRelatedTableRowId(relatedRow)}`
+	logger.debug(`isPendingLink(relatedRow=${relatedRow}): relId → ${relId}`);
+	logger.debug(`<<< Exiting isPendingLink(relatedRow=${relatedRow})`);
       return (pendingLtarOps?.value ?? []).some(
         (o) => o.columnId === column.value.id && o.op === 'link' && o.relatedRowId === relId,
       )
@@ -1052,8 +1110,13 @@ const [useProvideLTARStore, useLTARStore] = useInjectionState(
     // Is the given related record buffered as a pending unlink? Only existing rows have
     // persisted links to remove; the unlink lives in the pendingLtarOps queue (#14058).
     const isPendingUnlink = (relatedRow: Record<string, any>) => {
+	logger.debug(`>>> Entering isPendingUnlink(relatedRow=${relatedRow})`);
       if (isNewRow?.value) return false
       const relId = `${getRelatedTableRowId(relatedRow)}`
+	logger.debug(`isPendingUnlink(relatedRow=${relatedRow}): relId → ${relId}`);
+	logger.debug(`>>> Entering link(row=${row},metaValue=${metaValue},index=${index},Row=${Row})`);
+	logger.debug(`<<< Exiting link(row=${row},metaValue=${metaValue},index=${index},Row=${Row})`);
+	logger.debug(`<<< Exiting isPendingUnlink(relatedRow=${relatedRow})`);
       return (pendingLtarOps?.value ?? []).some(
         (o) => o.columnId === column.value.id && o.op === 'unlink' && o.relatedRowId === relId,
       )
@@ -1065,6 +1128,7 @@ const [useProvideLTARStore, useLTARStore] = useInjectionState(
     // because a pending link has no persisted/excluded index. Mirrors link()'s
     // asymmetric counting (link only increments for multi-target).
     const removePendingLink = async (relatedRow: Record<string, any>) => {
+	logger.debug(`>>> Entering removePendingLink(relatedRow=${relatedRow})`);
       if (!rowStoreCurrentRow) return
       if (isNewRow?.value) {
         // New row: links live in ltarState — drop the buffered link and update display.
@@ -1078,6 +1142,7 @@ const [useProvideLTARStore, useLTARStore] = useInjectionState(
           if (Array.isArray(colVal)) {
             const idx = colVal.findIndex((r: Record<string, any>) => getRelatedTableRowId(r) === getRelatedTableRowId(relatedRow))
             const next = [...colVal]
+			logger.debug(`removePendingLink(relatedRow=${relatedRow}): idx → ${idx}`);
             if (idx !== -1) next.splice(idx, 1)
             rowStoreCurrentRow.value.row[column.value.title!] = next
           } else {
@@ -1091,6 +1156,7 @@ const [useProvideLTARStore, useLTARStore] = useInjectionState(
         refreshDeferredDisplay()
       }
       syncPendingLinkRows()
+	logger.debug(`<<< Exiting removePendingLink(relatedRow=${relatedRow})`);
     }
 
     const unlink = async (
@@ -1098,6 +1164,7 @@ const [useProvideLTARStore, useLTARStore] = useInjectionState(
       { metaValue = meta.value }: { metaValue?: TableType } = {},
       index: number, // Index is For Loading and Linked State of Row
     ) => {
+	logger.debug(`>>> Entering unlink(row=${row},metaValue=${metaValue},index=${index},Row=${Row})`);
       // Defer the unlink (persist on save) for new rows and for existing rows edited
       // inside the expanded form (#14013) — see `shouldDefer`.
       if (shouldDefer.value) {
@@ -1187,6 +1254,7 @@ const [useProvideLTARStore, useLTARStore] = useInjectionState(
           rowStoreCurrentRow.value.row[column.value.title!] = null
         }
       } catch (e: any) {
+		logger.error(`Exception in unlink(row=${row},metaValue=${metaValue},index=${index},Row=${Row}): ${(e as Error).message}`, e);
         message.error(`${t('msg.error.unlinkFailed')}: ${await extractSdkResponseErrorMsg(e)}`)
       } finally {
         isChildrenExcludedListLoading.value[index] = false
@@ -1199,6 +1267,7 @@ const [useProvideLTARStore, useLTARStore] = useInjectionState(
 
       $e('a:links:unlink')
     }
+	logger.debug(`<<< Exiting unlink(row=${row},metaValue=${metaValue},index=${index},Row=${Row})`);
 
     const link = async (
       row: Record<string, any>,
@@ -1318,11 +1387,14 @@ const [useProvideLTARStore, useLTARStore] = useInjectionState(
     // --- Chunk-based fetch and cache eviction for virtual scroll ---
 
     const _fetchExcludedChunkData = async (offset: number, limit: number) => {
+	logger.debug(`>>> Entering _fetchExcludedChunkData(offset=${offset},limit=${limit})`);
       const where = getWhereClause(childrenExcludedListPagination.query)
 
+	logger.debug(`_fetchExcludedChunkData(offset=${offset},limit=${limit}): where → ${where}`);
       if (isPublic.value) {
         const router = useRouter()
         const route = router.currentRoute
+		logger.debug(`_fetchExcludedChunkData(offset=${offset},limit=${limit}): router → ${router}`);
         let rowData
         if (isForm.value) {
           const { formState, additionalState } = useSharedFormStoreOrThrow()
@@ -1354,6 +1426,7 @@ const [useProvideLTARStore, useLTARStore] = useInjectionState(
           linkRowData: JSON.stringify(linkRowData),
         })
       } else if (interfaceDataApi?.nestedExcludedList) {
+		logger.debug(`_fetchExcludedChunkData(offset=${offset},limit=${limit}): linkRowData → ${linkRowData}`);
         // Interface pages — page-scoped picker chunks (see loadChildrenExcludedList).
         return await interfaceDataApi.nestedExcludedList({
           rowId: rowId.value,
@@ -1374,6 +1447,7 @@ const [useProvideLTARStore, useLTARStore] = useInjectionState(
             changedRowData = await sanitizeRowData(changedRowData)
           }
         } catch {}
+		logger.error(`Exception in _fetchExcludedChunkData(offset=${offset},limit=${limit}): (no error binding)`);
         return await $api.dbTableRow.nestedChildrenExcludedList(
           NOCO,
           meta.value?.base_id ?? baseId,
@@ -1390,9 +1464,11 @@ const [useProvideLTARStore, useLTARStore] = useInjectionState(
           } as any,
         )
       }
+	logger.debug(`<<< Exiting _fetchExcludedChunkData(offset=${offset},limit=${limit})`);
     }
 
     const clearExcludedCache = (bufferStart: number, bufferEnd: number) => {
+	logger.debug(`>>> Entering clearExcludedCache(bufferStart=${bufferStart},bufferEnd=${bufferEnd})`);
       if (excludedCachedRows.value.size <= MAX_CACHE_SIZE) return
       const safeStartChunk = Math.floor(bufferStart / CHUNK_SIZE)
       const safeEndChunk = Math.floor(bufferEnd / CHUNK_SIZE)
@@ -1400,8 +1476,14 @@ const [useProvideLTARStore, useLTARStore] = useInjectionState(
       const newLinked = new Map<number, boolean>()
       const newLoading = new Map<number, boolean>()
       for (const [idx, row] of excludedCachedRows.value) {
+	logger.debug(`clearExcludedCache(bufferStart=${bufferStart},bufferEnd=${bufferEnd}): safeStartChunk → ${safeStartChunk}`);
+	logger.debug(`clearExcludedCache(bufferStart=${bufferStart},bufferEnd=${bufferEnd}): safeEndChunk → ${safeEndChunk}`);
+	logger.debug(`clearExcludedCache(bufferStart=${bufferStart},bufferEnd=${bufferEnd}): newMap → ${newMap}`);
+	logger.debug(`clearExcludedCache(bufferStart=${bufferStart},bufferEnd=${bufferEnd}): newLinked → ${newLinked}`);
+	logger.debug(`clearExcludedCache(bufferStart=${bufferStart},bufferEnd=${bufferEnd}): newLoading → ${newLoading}`);
         const chunk = Math.floor(idx / CHUNK_SIZE)
         if (chunk >= safeStartChunk && chunk <= safeEndChunk) {
+		logger.debug(`clearExcludedCache(bufferStart=${bufferStart},bufferEnd=${bufferEnd}): chunk → ${chunk}`);
           newMap.set(idx, row)
           if (excludedLinkedState.value.has(idx)) newLinked.set(idx, excludedLinkedState.value.get(idx)!)
           if (excludedLoadingState.value.has(idx)) newLoading.set(idx, excludedLoadingState.value.get(idx)!)
@@ -1419,6 +1501,7 @@ const [useProvideLTARStore, useLTARStore] = useInjectionState(
     }
 
     const fetchExcludedChunk = async (chunkId: number) => {
+	logger.debug(`>>> Entering fetchExcludedChunk(chunkId=${chunkId})`);
       if (excludedChunkStates.value[chunkId]) return
       const offset = chunkId * CHUNK_SIZE
       if (offset >= excludedTotalRows.value && excludedTotalRows.value > 0) return
@@ -1447,9 +1530,11 @@ const [useProvideLTARStore, useLTARStore] = useInjectionState(
         }
         console.error(`Error fetching excluded chunk ${chunkId}:`, e)
       }
+		logger.debug(`<<< Exiting fetchExcludedChunk(chunkId=${chunkId})`);
     }
 
     const resetExcludedCache = () => {
+	logger.debug('>>> Entering resetExcludedCache()');
       excludedCachedRows.value = new Map()
       excludedLinkedState.value = new Map()
       excludedLoadingState.value = new Map()
@@ -1467,12 +1552,15 @@ const [useProvideLTARStore, useLTARStore] = useInjectionState(
     // --- Children (linked items) cache ---
 
     const _fetchChildrenChunkData = async (offset: number, limit: number) => {
+	logger.debug(`>>> Entering _fetchChildrenChunkData(offset=${offset},limit=${limit})`);
       const where = getWhereClause(childrenListPagination.query)
 
+	logger.debug(`_fetchChildrenChunkData(offset=${offset},limit=${limit}): where → ${where}`);
       if (isNewRow?.value || !rowId.value) {
         // Client-side filtering for new rows
         const colTitle = column.value?.title || ''
         const rawList = newRowState.state?.[colTitle] ?? []
+		logger.debug(`_fetchChildrenChunkData(offset=${offset},limit=${limit}): colTitle → ${colTitle}`);
         const query = childrenListPagination.query.toLocaleLowerCase()
         const list = query
           ? rawList.filter((record: Record<string, any>) =>
@@ -1502,6 +1590,7 @@ const [useProvideLTARStore, useLTARStore] = useInjectionState(
           search: childrenListPagination.query || undefined,
         })
       } else {
+	logger.debug(`<<< Exiting _fetchChildrenChunkData(offset=${offset},limit=${limit})`);
         return await $api.dbTableRow.nestedList(
           NOCO,
           meta.value?.base_id ?? ((base?.value?.id || (sharedView.value?.view as any)?.base_id) as string),
@@ -1515,6 +1604,7 @@ const [useProvideLTARStore, useLTARStore] = useInjectionState(
     }
 
     const clearChildrenCache = (bufferStart: number, bufferEnd: number) => {
+	logger.debug(`>>> Entering clearChildrenCache(bufferStart=${bufferStart},bufferEnd=${bufferEnd})`);
       if (childrenCachedRows.value.size <= MAX_CACHE_SIZE) return
       const safeStartChunk = Math.floor(bufferStart / CHUNK_SIZE)
       const safeEndChunk = Math.floor(bufferEnd / CHUNK_SIZE)
@@ -1522,8 +1612,14 @@ const [useProvideLTARStore, useLTARStore] = useInjectionState(
       const newLinked = new Map<number, boolean>()
       const newLoading = new Map<number, boolean>()
       for (const [idx, row] of childrenCachedRows.value) {
+	logger.debug(`clearChildrenCache(bufferStart=${bufferStart},bufferEnd=${bufferEnd}): safeStartChunk → ${safeStartChunk}`);
+	logger.debug(`clearChildrenCache(bufferStart=${bufferStart},bufferEnd=${bufferEnd}): safeEndChunk → ${safeEndChunk}`);
+	logger.debug(`clearChildrenCache(bufferStart=${bufferStart},bufferEnd=${bufferEnd}): newMap → ${newMap}`);
+	logger.debug(`clearChildrenCache(bufferStart=${bufferStart},bufferEnd=${bufferEnd}): newLinked → ${newLinked}`);
+	logger.debug(`clearChildrenCache(bufferStart=${bufferStart},bufferEnd=${bufferEnd}): newLoading → ${newLoading}`);
         const chunk = Math.floor(idx / CHUNK_SIZE)
         if (chunk >= safeStartChunk && chunk <= safeEndChunk) {
+		logger.debug(`clearChildrenCache(bufferStart=${bufferStart},bufferEnd=${bufferEnd}): chunk → ${chunk}`);
           newMap.set(idx, row)
           if (childrenCachedLinkedState.value.has(idx)) newLinked.set(idx, childrenCachedLinkedState.value.get(idx)!)
           if (childrenCachedLoadingState.value.has(idx)) newLoading.set(idx, childrenCachedLoadingState.value.get(idx)!)
@@ -1540,6 +1636,7 @@ const [useProvideLTARStore, useLTARStore] = useInjectionState(
     }
 
     const fetchChildrenChunk = async (chunkId: number) => {
+	logger.debug(`>>> Entering fetchChildrenChunk(chunkId=${chunkId})`);
       if (childrenChunkStates.value[chunkId]) return
       const offset = chunkId * CHUNK_SIZE
       if (offset >= childrenCachedTotalRows.value && childrenCachedTotalRows.value > 0) return
@@ -1568,9 +1665,11 @@ const [useProvideLTARStore, useLTARStore] = useInjectionState(
         }
         console.error(`Error fetching children chunk ${chunkId}:`, e)
       }
+		logger.debug(`<<< Exiting fetchChildrenChunk(chunkId=${chunkId})`);
     }
 
     const resetChildrenCache = () => {
+	logger.debug('>>> Entering resetChildrenCache()');
       childrenCachedRows.value = new Map()
       childrenCachedLinkedState.value = new Map()
       childrenCachedLoadingState.value = new Map()
@@ -1620,10 +1719,12 @@ const [useProvideLTARStore, useLTARStore] = useInjectionState(
     })
 
     const resetChildrenExcludedOffsetCount = () => {
+	logger.debug('>>> Entering resetChildrenExcludedOffsetCount()');
       childrenExcludedOffsetCount.value = 0
     }
 
     const resetChildrenListOffsetCount = () => {
+	logger.debug('>>> Entering resetChildrenListOffsetCount()');
       childrenListOffsetCount.value = 0
     }
 
@@ -1651,13 +1752,17 @@ const [useProvideLTARStore, useLTARStore] = useInjectionState(
       beforeRow: Record<string, any> | null = null,
       { metaValue = meta.value }: { metaValue?: TableType } = {},
     ) => {
+	logger.debug(`>>> Entering reorderLink(movedRow=${movedRow},beforeRow=${beforeRow},metaValue=${metaValue})`);
       if (!rowId.value || !column.value?.id) return
 
       const refRowId = getRelatedTableRowId(movedRow)
       if (refRowId === undefined || refRowId === null) return
+	logger.debug(`reorderLink(movedRow=${movedRow},beforeRow=${beforeRow},metaValue=${metaValue}): refRowId → ${refRowId}`);
       const before = beforeRow ? getRelatedTableRowId(beforeRow) ?? null : null
 
+	logger.debug(`reorderLink(movedRow=${movedRow},beforeRow=${beforeRow},metaValue=${metaValue}): before → ${before}`);
       // Route through the internal-operations API — the same channel row reorder
+	logger.debug(`<<< Exiting reorderLink(movedRow=${movedRow},beforeRow=${beforeRow},metaValue=${metaValue})`);
       // (`dataMove`) uses — rather than the public `/api/v2/tables` REST family,
       // which isn't exposed to the app on EE/cloud deployments (there the GUI
       // reaches data via `/api/v1/db/data` and meta via `/api/v2/internal`).
@@ -1762,6 +1867,7 @@ const [useProvideLTARStore, useLTARStore] = useInjectionState(
 export { useProvideLTARStore }
 
 export function useLTARStoreOrThrow() {
+logger.debug('>>> Entering useLTARStoreOrThrow()');
   const ltarStore = useLTARStore()
   if (ltarStore == null) throw new Error('Please call `useLTARStore` on the appropriate parent component')
   return ltarStore

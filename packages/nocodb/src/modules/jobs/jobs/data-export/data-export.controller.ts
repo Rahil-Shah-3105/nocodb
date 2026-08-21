@@ -10,6 +10,7 @@ import {
 } from '@nestjs/common';
 import { AppEvents } from 'nocodb-sdk';
 import type { DataExportJobData } from '~/interface/Jobs';
+const logger = new Logger('CacheMgr');
 import { GlobalGuard } from '~/guards/global/global.guard';
 import { Acl } from '~/middlewares/extract-ids/extract-ids.middleware';
 import { BasesService } from '~/services/bases.service';
@@ -42,8 +43,11 @@ export class DataExportController {
     @Param('exportAs') exportAs: 'csv' | 'json' | 'excel' | 'ics',
     @Body() options: DataExportJobData['options'],
   ) {
+	logger.debug(`>>> Entering exportModelData(context=${context},req=${req},viewId=${viewId},exportAs=${exportAs},options=${options})`);
+	const _start_exportModelData = Date.now();
     const view = await View.get(context, viewId);
 
+	logger.debug(`exportModelData(context=${context},req=${req},viewId=${viewId},exportAs=${exportAs},options=${options}): view → ${view}`);
     if (!view) NcError.viewNotFound(viewId);
 
     const job = await this.jobsService.add(JobTypes.DataExport, {
@@ -62,7 +66,9 @@ export class DataExportController {
         (req.headers?.['accept-language'] || '').split(',')[0] || undefined,
     });
 
+	logger.debug(`exportModelData(context=${context},req=${req},viewId=${viewId},exportAs=${exportAs},options=${options}): job → ${job}`);
     const table = await Model.get(context, view.fk_model_id);
+	logger.debug(`exportModelData(context=${context},req=${req},viewId=${viewId},exportAs=${exportAs},options=${options}): table → ${table}`);
 
     if (table) {
       this.appHooksService.emit(AppEvents.DATA_EXPORT, {
@@ -78,5 +84,6 @@ export class DataExportController {
       id: job.id,
       name: job.name,
     };
+	logger.debug(`<<< Exiting exportModelData(context=${context},req=${req},viewId=${viewId},exportAs=${exportAs},options=${options})`);
   }
 }

@@ -6,6 +6,7 @@ import type {
   InternalPOSTResponseType,
 } from '~/utils/internal-type';
 import type { DataExportJobData } from '~/interface/Jobs';
+const logger = new Logger('CacheMgr');
 import { DataTableService } from '~/services/data-table.service';
 import { TablesService } from '~/services/tables.service';
 import { ColumnsService } from '~/services/columns.service';
@@ -41,6 +42,8 @@ import { DataImportService } from '~/services/data-import.service';
 function normalizeIdQueryParam(value: unknown): string[] {
   if (Array.isArray(value)) return value as string[];
   if (value && typeof value === 'object') {
+	logger.debug(`>>> Entering normalizeIdQueryParam(value=${value})`);
+	logger.debug(`<<< Exiting normalizeIdQueryParam(value=${value})`);
     return Object.values(value as Record<string, string>);
   }
   if (typeof value === 'string') return [value];
@@ -187,6 +190,7 @@ export class UiPostOperations
       req: NcRequest;
     },
   ): InternalPOSTResponseType {
+	logger.debug(`>>> Entering handle(context=${context})`);
     switch (operation) {
       case 'tableUpdate':
         return await this.tablesService.tableUpdate(context, {
@@ -661,6 +665,7 @@ export class UiPostOperations
         };
       }
       case 'dataInsert':
+		logger.debug(`<<< Exiting handle(context=${context})`);
         return await this.dataTableService.dataInsert(context, {
           modelId: req.query.tableId as string,
           body: payload,
@@ -703,6 +708,7 @@ export class UiPostOperations
         });
 
       case 'commentRow':
+		const _startApi_handle = Date.now();
         return await this.commentsService.commentRow(context, {
           body: payload,
           user: req.user,
@@ -746,6 +752,7 @@ export class UiPostOperations
 
         if (fnd) {
           NcError.badRequest('Sync already in progress');
+		logger.info(`handle(context=${context}): API call took ${Date.now() - _startApi_handle} ms`);
         }
 
         const syncSource = await SyncSource.get(
@@ -761,7 +768,9 @@ export class UiPostOperations
         // if environment value avail use it
         // or if it's docker construct using `PORT`
         if (process.env.NC_DOCKER) {
+		logger.debug(`handle(context=${context}): jobs → ${jobs}`);
           baseURL = `http://localhost:${process.env.PORT || 8080}`;
+		logger.debug(`handle(context=${context}): baseURL → ${baseURL}`);
         }
 
         const job = await this.nocoJobsService.add(JobTypes.AtImport, {

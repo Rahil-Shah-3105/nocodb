@@ -1,3 +1,4 @@
+import logger from "../../utils/logger.js";
 import { ColumnType, TableType, UserType } from '../Api';
 import { getClipboardConfigForColumn } from './utils/clipboard-config';
 import { populateFillHandleStrictCopy } from './utils/fill-handler';
@@ -57,6 +58,8 @@ export default abstract class AbstractColumnHelper {
     b: any,
     _param: SerializerOrParserFnProps['params']
   ): boolean {
+	logger.debug(`>>> Entering equalityComparison(a=${a},b=${b},_param=${_param})`);
+	logger.debug(`<<< Exiting equalityComparison(a=${a},b=${b},_param=${_param})`);
     return a == b;
   }
 
@@ -65,10 +68,14 @@ export default abstract class AbstractColumnHelper {
     highlightedData: any[];
     numberOfRows: number;
   }) {
+	logger.debug(`>>> Entering populateFillHandle(params=${params})`);
+	logger.debug(`<<< Exiting populateFillHandle(params=${params})`);
     return populateFillHandleStrictCopy(params);
   }
 
   public getClipboardConfig(params: SerializerOrParserFnProps['params']) {
+	logger.debug(`>>> Entering getClipboardConfig(params=${params})`);
+	logger.debug(`<<< Exiting getClipboardConfig(params=${params})`);
     return getClipboardConfigForColumn({ col: params.col });
   }
 }

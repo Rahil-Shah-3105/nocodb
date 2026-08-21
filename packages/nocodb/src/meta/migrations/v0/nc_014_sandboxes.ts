@@ -1,7 +1,9 @@
 import type { Knex } from 'knex';
+const logger = new Logger('CacheMgr');
 import { MetaTable } from '~/utils/globals';
 
 const up = async (knex: Knex) => {
+logger.debug(`>>> Entering up(knex=${knex})`);
   // Create sandboxes table
   await knex.schema.createTable(MetaTable.SANDBOXES_OLD, (table) => {
     table.string('id', 20).primary();
@@ -145,6 +147,7 @@ const up = async (knex: Knex) => {
       table.timestamp('started_at');
       table.timestamp('completed_at');
 
+	logger.debug(`<<< Exiting up(knex=${knex})`);
       // Indexes for performance
       table.index(
         ['fk_workspace_id'],
@@ -173,6 +176,7 @@ const up = async (knex: Knex) => {
 };
 
 const down = async (knex: Knex) => {
+logger.debug(`>>> Entering down(knex=${knex})`);
   // Drop sandbox_deployment_logs table
   await knex.schema.dropTable(MetaTable.SANDBOX_DEPLOYMENT_LOGS_OLD);
 
@@ -200,6 +204,7 @@ const down = async (knex: Knex) => {
 
   // Drop sandboxes table
   await knex.schema.dropTable(MetaTable.SANDBOXES_OLD);
+logger.debug(`<<< Exiting down(knex=${knex})`);
 };
 
 export { up, down };

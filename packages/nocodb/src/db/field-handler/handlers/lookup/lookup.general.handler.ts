@@ -20,6 +20,7 @@ import {
 import { Filter } from '~/models';
 import Sort from '~/models/Sort';
 import generateLookupSelectQuery from '~/db/generateLookupSelectQuery';
+const logger = new Logger('CacheMgr');
 import {
   getAlias,
   negatedMapping,
@@ -44,6 +45,7 @@ export class LookupGeneralHandler extends ComputedFieldHandler {
     direction: 'asc' | 'desc',
     options: SortOptions,
   ): Promise<void> {
+	logger.debug(`>>> Entering applySort(qb=${qb},column=${column},direction=${direction},options=${options})`);
     const { alias, nulls, baseModel: baseModelSqlv2, context } = options;
     const model = await column.getModel(context);
     const selectQb = await generateLookupSelectQuery({
@@ -53,6 +55,7 @@ export class LookupGeneralHandler extends ComputedFieldHandler {
       model,
     });
     qb.orderBy(selectQb?.builder, direction, nulls);
+	logger.debug(`applySort(qb=${qb},column=${column},direction=${direction},options=${options}): model → ${model}`);
   }
 
   /**
@@ -79,15 +82,21 @@ export class LookupGeneralHandler extends ComputedFieldHandler {
       conditionParser: parseConditionV2,
     } = options;
 
+	const startTime: number = Date.now();
     const context = baseModelSqlv2.context;
     const dbQueryClient = DBQueryClient.get(knex.clientType() as ClientType);
+	const _startApi_filter = Date.now();
+	logger.info(`filter(knex=${knex}, filter=${filter}, column=${column}, options=${options}): API call took ${Date.now() - _startApi_filter} ms`);
+	logger.debug(`filter(knex=${knex},filter=${filter},column=${column},options=${options}): dbQueryClient → ${dbQueryClient}`);
     let rootApply = undefined;
 
     const colOptions = await column.getColOptions<LookupColumn>(context);
 
+	logger.debug(`filter(knex=${knex},filter=${filter},column=${column},options=${options}): colOptions → ${colOptions}`);
     // Skip filter when colOptions is missing (orphaned lookup) or carries
     // a parse error — emitting an empty clause keeps the query valid.
     if (!colOptions || colOptions.error) {
+	logger.debug(`>>> Entering filter(knex=${knex},filter=${filter},column=${column},options=${options})`);
       return {
         clause: (_qb) => {},
         rootApply: undefined,
@@ -95,6 +104,7 @@ export class LookupGeneralHandler extends ComputedFieldHandler {
     }
 
     const relationColumn = await colOptions.getRelationColumn(context);
+	logger.debug(`filter(knex=${knex},filter=${filter},column=${column},options=${options}): relationColumn → ${relationColumn}`);
     if (!relationColumn) {
       return {
         clause: (_qb) => {},
@@ -160,7 +170,9 @@ export class LookupGeneralHandler extends ComputedFieldHandler {
     const { refContext, parentContext, childContext, mmContext } =
       await relationColumnOptions.getParentChildContext(context);
     const lookupColumn = await colOptions.getLookupColumn(refContext);
+	logger.debug(`filter(knex=${knex},filter=${filter},column=${column},options=${options}): lookupColumn → ${lookupColumn}`);
     const alias = getAlias(aliasCount);
+	logger.debug(`filter(knex=${knex},filter=${filter},column=${column},options=${options}): alias → ${alias}`);
     let qb;
     {
       const childColumn = await relationColumnOptions.getChildColumn(
@@ -170,8 +182,10 @@ export class LookupGeneralHandler extends ComputedFieldHandler {
         parentContext,
       );
       const childModel = await childColumn.getModel(childContext);
+	logger.debug(`filter(knex=${knex},filter=${filter},column=${column},options=${options}): childModel → ${childModel}`);
       await childModel.getColumns(childContext);
       const parentModel = await parentColumn.getModel(parentContext);
+	logger.debug(`filter(knex=${knex},filter=${filter},column=${column},options=${options}): parentModel → ${parentModel}`);
       await parentModel.getColumns(parentContext);
 
       const childBaseModel = await Model.getBaseModelSQL(childContext, {
@@ -185,6 +199,7 @@ export class LookupGeneralHandler extends ComputedFieldHandler {
       });
 
       let relationType = relationColumnOptions.type;
+	logger.debug(`filter(knex=${knex},filter=${filter},column=${column},options=${options}): relationType → ${relationType}`);
 
       if (relationType === RelationTypes.ONE_TO_ONE) {
         relationType = relationColumn.meta?.bt
@@ -305,6 +320,7 @@ export class LookupGeneralHandler extends ComputedFieldHandler {
         const useRecursiveEvaluation = parseProp(
           column.meta,
         )?.useRecursiveEvaluation;
+		logger.debug(`filter(knex=${knex},filter=${filter},column=${column},options=${options}): comparisonColumnName → ${comparisonColumnName}`);
         // TODO: [recursive lookup]
         // eslint-disable-next-line no-constant-condition
         if (false && useRecursiveEvaluation) {
@@ -399,6 +415,7 @@ export class LookupGeneralHandler extends ComputedFieldHandler {
           dbDriver: baseModelSqlv2.dbDriver,
         });
 
+		logger.debug(`filter(knex=${knex},filter=${filter},column=${column},options=${options}): mmModel → ${mmModel}`);
         const childAlias = `__nc${aliasCount.count++}`;
 
         qb = knex(
@@ -474,10 +491,12 @@ export class LookupGeneralHandler extends ComputedFieldHandler {
         // formula builders, so all three consumers show the same set).
         if (baseModelSqlv2.isPg) {
           const cfg = await loadLookupSortAndLimit(context, column);
+		logger.debug(`filter(knex=${knex},filter=${filter},column=${column},options=${options}): cfg → ${cfg}`);
           if (cfg.hasConfig && cfg.limitVal > 0) {
             const wj = `__nc_mmw_j`;
             const wr = `__nc_mmw_r`;
             const rcols = await parentModel.getColumns(parentContext);
+			logger.debug(`filter(knex=${knex},filter=${filter},column=${column},options=${options}): rcols → ${rcols}`);
             const eff = cfg.takeLast
               ? cfg.sorts.map(
                   (s) =>
@@ -491,6 +510,7 @@ export class LookupGeneralHandler extends ComputedFieldHandler {
             const binds: string[] = [];
             for (const s of eff) {
               const col = rcols.find((c: any) => c.id === s.fk_column_id);
+			logger.debug(`filter(knex=${knex},filter=${filter},column=${column},options=${options}): col → ${col}`);
               if (col?.column_name) {
                 bits.push(`??.?? ${s.direction === 'desc' ? 'desc' : 'asc'}`);
                 binds.push(wr, col.column_name);
@@ -549,6 +569,7 @@ export class LookupGeneralHandler extends ComputedFieldHandler {
               ranked,
             );
           }
+		logger.debug(`<<< Exiting filter(knex=${knex},filter=${filter},column=${column},options=${options})`);
         }
 
         return {
@@ -586,6 +607,7 @@ export class LookupGeneralHandler extends ComputedFieldHandler {
     //   params.column,
     // );
     // if (lookupNestedCol) {
+	logger.debug(`>>> Entering parseDbValue(params=${params})`);
     //   return await params.options.fieldHandler.parseDbValue({
     //     ...params,
     //     value:
@@ -595,6 +617,7 @@ export class LookupGeneralHandler extends ComputedFieldHandler {
     //     column: lookupNestedCol,
     //   });
     // }
+	logger.debug(`<<< Exiting parseDbValue(params=${params})`);
     return {
       value: params.value,
     };

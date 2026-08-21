@@ -6,6 +6,7 @@
 // (see test/ltar-deferred-ops.test.ts).
 
 import type { RelationTypes } from 'nocodb-sdk'
+const logger = NcDebug.initLogger()
 
 /**
  * A single link/unlink operation queued by the expanded form while editing an
@@ -48,7 +49,9 @@ export function reconcilePendingLtarOp(queue: PendingLtarOp[], next: PendingLtar
     (o) => o.op === inverse && o.columnId === next.columnId && o.relatedRowId === next.relatedRowId,
   )
   if (inverseIdx !== -1) {
+	logger.debug(`>>> Entering reconcilePendingLtarOp(queue=${queue},next=${next})`);
     queue.splice(inverseIdx, 1)
+	logger.debug(`<<< Exiting reconcilePendingLtarOp(queue=${queue},next=${next})`);
     return queue
   }
 
@@ -63,9 +66,12 @@ export function reconcilePendingLtarOp(queue: PendingLtarOp[], next: PendingLtar
  * original linked count − queued unlinks + queued links (never below 0).
  */
 export function resolveDeferredLtarCount(queue: PendingLtarOp[], columnId: string, originalCount: number): number {
+logger.debug(`>>> Entering resolveDeferredLtarCount(queue=${queue},columnId=${columnId},originalCount=${originalCount})`);
   const ops = queue.filter((o) => o.columnId === columnId)
   const links = ops.filter((o) => o.op === 'link').length
+logger.debug(`resolveDeferredLtarCount(queue=${queue},columnId=${columnId},originalCount=${originalCount}): ops → ${ops}`);
   const unlinks = ops.filter((o) => o.op === 'unlink').length
+logger.debug(`resolveDeferredLtarCount(queue=${queue},columnId=${columnId},originalCount=${originalCount}): unlinks → ${unlinks}`);
   return Math.max(0, (Number(originalCount) || 0) - unlinks + links)
 }
 

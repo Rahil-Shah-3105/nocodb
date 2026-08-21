@@ -1,6 +1,7 @@
 import type { AppEvents } from 'nocodb-sdk';
 import { extractProps } from '~/helpers/extractProps';
 import Noco from '~/Noco';
+const logger = new Logger('CacheMgr');
 import { MetaTable, RootScopes } from '~/utils/globals';
 import { prepareForDb, prepareForResponse } from '~/utils/modelUtils';
 
@@ -15,13 +16,16 @@ export default class Notification {
   type?: AppEvents;
 
   constructor(notification: Partial<Notification>) {
+	logger.debug(`>>> Entering constructor(notification=${notification})`);
     Object.assign(this, notification);
+	logger.debug(`<<< Exiting constructor(notification=${notification})`);
   }
 
   public static async insert(
     notification: Partial<Notification>,
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering insert(notification=${notification},ncMeta=${ncMeta})`);
     const insertData = extractProps(notification, [
       'body',
       'type',
@@ -30,6 +34,7 @@ export default class Notification {
       'is_deleted',
     ]);
 
+	logger.debug(`<<< Exiting insert(notification=${notification},ncMeta=${ncMeta})`);
     return await ncMeta.metaInsert2(
       RootScopes.ROOT,
       RootScopes.ROOT,
@@ -45,8 +50,11 @@ export default class Notification {
     },
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering get(params=${params},ncMeta=${ncMeta})`);
     const condition = extractProps(params, ['id', 'fk_user_id']);
 
+	logger.debug(`get(params=${params},ncMeta=${ncMeta}): condition → ${condition}`);
+	logger.debug(`<<< Exiting get(params=${params},ncMeta=${ncMeta})`);
     return await ncMeta.metaGet2(
       RootScopes.ROOT,
       RootScopes.ROOT,
@@ -65,6 +73,7 @@ export default class Notification {
     },
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering list(params=${params},ncMeta=${ncMeta})`);
     const { limit = 10, offset = 0 } = params;
 
     const condition = extractProps(params, [
@@ -90,6 +99,7 @@ export default class Notification {
     for (const notification of notifications) {
       prepareForResponse(notification, 'body');
     }
+	logger.debug(`<<< Exiting list(params=${params},ncMeta=${ncMeta})`);
     return notifications;
   }
 
@@ -101,6 +111,7 @@ export default class Notification {
     },
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering count(params=${params},ncMeta=${ncMeta})`);
     const condition = extractProps(params, [
       'is_read',
       'is_deleted',
@@ -115,6 +126,7 @@ export default class Notification {
       },
     );
 
+	logger.debug(`<<< Exiting count(params=${params},ncMeta=${ncMeta})`);
     return count;
   }
 
@@ -123,6 +135,7 @@ export default class Notification {
     notification: Partial<Notification>,
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering update(id=${id},notification=${notification},ncMeta=${ncMeta})`);
     const updateData = extractProps(notification, [
       'body',
       'type',
@@ -131,6 +144,7 @@ export default class Notification {
       'is_deleted',
     ]);
 
+	logger.debug(`<<< Exiting update(id=${id},notification=${notification},ncMeta=${ncMeta})`);
     return await ncMeta.metaUpdate(
       RootScopes.ROOT,
       RootScopes.ROOT,
@@ -141,6 +155,8 @@ export default class Notification {
   }
 
   public static async markAllAsRead(fk_user_id: string, ncMeta = Noco.ncMeta) {
+	logger.debug(`>>> Entering markAllAsRead(fk_user_id=${fk_user_id},ncMeta=${ncMeta})`);
+	logger.debug(`<<< Exiting markAllAsRead(fk_user_id=${fk_user_id},ncMeta=${ncMeta})`);
     return ncMeta.metaUpdate(
       RootScopes.ROOT,
       RootScopes.ROOT,

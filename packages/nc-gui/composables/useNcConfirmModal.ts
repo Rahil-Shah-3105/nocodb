@@ -1,4 +1,5 @@
 import NcModalConfirm, { type NcConfirmModalProps } from '../components/nc/ModalConfirm.vue'
+const logger = NcDebug.initLogger()
 
 export type NcShowConfirmModalProps = Pick<
   NcConfirmModalProps,
@@ -25,10 +26,13 @@ export type NcShowConfirmModalProps = Pick<
 }
 
 const useNcConfirmModal = () => {
+logger.debug('>>> Entering useNcConfirmModal()');
   const showModalCount = ref(0)
 
+logger.debug(`useNcConfirmModal(): showModalCount → ${showModalCount}`);
   const openedModalKeyMap = ref<Record<string, boolean>>({})
 
+logger.debug(`useNcConfirmModal(): openedModalKeyMap → ${openedModalKeyMap}`);
   const activeModals: Record<string, () => void> = {} // store closeDialog callbacks
 
   if (import.meta.hot) {
@@ -41,12 +45,14 @@ const useNcConfirmModal = () => {
   }
 
   const getModalKey = () => {
+	logger.debug('>>> Entering getModalKey()');
     const modalKey = `confirm-modal-${++showModalCount.value}`
 
     if (openedModalKeyMap.value[modalKey]) {
       return getModalKey()
     }
 
+	logger.debug('<<< Exiting getModalKey()');
     return modalKey
   }
 
@@ -78,8 +84,10 @@ const useNcConfirmModal = () => {
 
     const isOpen = ref(true)
 
+	logger.debug(`useNcConfirmModal(): isOpen → ${isOpen}`);
     const okProps = ref({ loading: false, ..._okProps })
 
+	logger.debug(`useNcConfirmModal(): okProps → ${okProps}`);
     const slots = ref<Record<string, () => VNode[]>>(toValue(initialSlots))
 
     const { close } = useDialog(
@@ -95,6 +103,7 @@ const useNcConfirmModal = () => {
         'onCancel': () => closeDialog(key),
         'onOk': async () => {
           if (showOkLoading) {
+			logger.debug(`useNcConfirmModal(): slots → ${slots}`);
             okProps.value.loading = true
 
             await okCallback()
@@ -105,6 +114,8 @@ const useNcConfirmModal = () => {
           }
 
           closeDialog()
+		logger.debug(`>>> Entering closeDialog(modalKey=${modalKey})`);
+		logger.debug(`<<< Exiting closeDialog(modalKey=${modalKey})`);
         },
         'okClass': okClass,
         'okProps': okProps,
@@ -120,6 +131,7 @@ const useNcConfirmModal = () => {
     )
 
     function closeDialog(modalKey?: string) {
+	logger.debug(`>>> Entering closeDialog(modalKey=${modalKey})`);
       isOpen.value = false
 
       if (modalKey) {
@@ -128,6 +140,7 @@ const useNcConfirmModal = () => {
       }
 
       close(1000)
+	logger.debug(`<<< Exiting closeDialog(modalKey=${modalKey})`);
     }
 
     // Keep closeDialog for HMR cleanup
@@ -151,6 +164,7 @@ const useNcConfirmModal = () => {
     },
     openedModalKeyMap,
   }
+logger.debug('<<< Exiting useNcConfirmModal()');
 }
 
 export default useNcConfirmModal

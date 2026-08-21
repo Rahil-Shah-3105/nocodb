@@ -71,28 +71,34 @@ const selectedClientId = ref<string | undefined>(undefined)
 const selectedClient = ref<any>(null)
 
 const addNewClient = () => {
+console.debug('>>> Entering addNewClient()');
   modalVisible.value = true
 }
 
 const viewClientDetails = (clientId: string) => {
+console.debug(`>>> Entering viewClientDetails(clientId=${clientId})`);
   selectedClientId.value = clientId
   detailsModalVisible.value = true
 }
 
 const handleRegenerateSecret = (client: any) => {
+console.debug(`>>> Entering handleRegenerateSecret(client=${client})`);
   selectedClient.value = client
   regenerateModalVisible.value = true
 }
 
 const handleDeleteClient = (client: any) => {
+console.debug(`>>> Entering handleDeleteClient(client=${client})`);
   selectedClient.value = client
   deleteModalVisible.value = true
 }
 
 const onRegeneratedSecret = () => {
+console.debug('>>> Entering onRegeneratedSecret()');
   if (selectedClient.value?.client_id) {
     viewClientDetails(selectedClient.value.client_id)
   }
+console.debug('<<< Exiting onRegeneratedSecret()');
 }
 
 onMounted(async () => {

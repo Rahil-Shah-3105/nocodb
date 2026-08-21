@@ -872,6 +872,7 @@ import NcBuilding from '~icons/nc-icons-v2/building'
 import NcExtUrlPreviewEmptyState from '~icons/nc-icons/extension-url-preview-empty-state'
 import NcClipboardType from '~icons/nc-icons-v2/clipboard-type'
 import NcKeyboardIcon from '~icons/nc-icons-v2/keyboard'
+const logger = NcDebug.initLogger()
 
 // keep it for reference
 // todo: remove it after all icons are migrated
@@ -1963,6 +1964,7 @@ export const iconMap = {
 }
 
 export const getMdiIcon = (type: string): any => {
+logger.debug(`>>> Entering getMdiIcon(type=${type})`);
   switch (type) {
     case 'mdi-check-bold':
       return MdiCheckBold
@@ -1997,6 +1999,7 @@ export const getMdiIcon = (type: string): any => {
     case 'mdi-eye-circle-outline':
       return MdiEyeCircleOutline
     case 'mdi-account-group':
+logger.debug(`<<< Exiting getMdiIcon(type=${type})`);
       return MdiAccountGroup
   }
 }
@@ -4709,6 +4712,7 @@ export const searchableMap = {
 }
 
 export const searchIcons = (searchTerm: string) => {
+logger.debug(`>>> Entering searchIcons(searchTerm=${searchTerm})`);
   if (!searchTerm)
     return Object.entries(searchableMap).map(([iconName, iconData]) => ({
       name: iconName,
@@ -4731,6 +4735,7 @@ export const searchIcons = (searchTerm: string) => {
       icon: iconData.icon,
       keywords: iconData.keywords,
     }))
+	logger.debug(`<<< Exiting searchIcons(searchTerm=${searchTerm})`);
 }
 
 export type IconMapKey = keyof typeof iconMap
@@ -4740,5 +4745,7 @@ export type IconMapKey = keyof typeof iconMap
  * key. Returns `undefined` for unset or stale names so callers can fall back.
  */
 export function resolveIconMapKey(icon?: string): IconMapKey | undefined {
+logger.debug(`>>> Entering resolveIconMapKey(icon=${icon})`);
+logger.debug(`<<< Exiting resolveIconMapKey(icon=${icon})`);
   return icon && icon in iconMap ? (icon as IconMapKey) : undefined
 }

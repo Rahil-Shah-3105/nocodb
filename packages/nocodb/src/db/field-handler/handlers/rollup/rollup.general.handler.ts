@@ -9,6 +9,7 @@ import type {
 import type { Column, RollupColumn } from '~/models';
 import genRollupSelectv2 from '~/db/genRollupSelectv2';
 import generateLookupSelectQuery from '~/db/generateLookupSelectQuery';
+const logger = new Logger('CacheMgr');
 import { Filter } from '~/models';
 
 export class RollupGeneralHandler extends ComputedFieldHandler {
@@ -27,8 +28,10 @@ export class RollupGeneralHandler extends ComputedFieldHandler {
     const { alias, nulls, baseModel: baseModelSqlv2, context } = options;
     const knex = options.knex as CustomKnex;
     const model = await column.getModel(context);
+	logger.debug(`applySort(qb=${qb},column=${column},direction=${direction},options=${options}): model → ${model}`);
 
     if (column.uidt === UITypes.Links && isBtLikeV2Junction(column)) {
+	logger.debug(`>>> Entering applySort(qb=${qb},column=${column},direction=${direction},options=${options})`);
       const selectQb = await generateLookupSelectQuery({
         baseModelSqlv2,
         column,
@@ -48,6 +51,7 @@ export class RollupGeneralHandler extends ComputedFieldHandler {
       })
     ).builder;
     qb.orderBy(builder, direction, nulls);
+	logger.debug(`<<< Exiting applySort(qb=${qb},column=${column},direction=${direction},options=${options})`);
   }
 
   override async filter(

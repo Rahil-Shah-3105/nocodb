@@ -2,6 +2,7 @@ import type { Api } from 'nocodb-sdk'
 import { NcErrorType } from 'nocodb-sdk'
 import type { UseGlobalReturn } from '../composables/useGlobal/types'
 import type { Actions } from '~/composables/useGlobal/types'
+const logger = NcDebug.initLogger()
 
 /**
  * Safely persist to localStorage. In some embedded webviews and privacy
@@ -10,20 +11,26 @@ import type { Actions } from '~/composables/useGlobal/types'
  * continueAfterSignIn hint is non-critical — silently skip when unavailable.
  */
 function safeSetLocalStorage(key: string, value: string) {
+logger.debug(`>>> Entering safeSetLocalStorage(key=${key},value=${value})`);
   try {
     localStorage?.setItem(key, value)
   } catch {
+	logger.debug(`<<< Exiting safeSetLocalStorage(key=${key},value=${value})`);
     // storage disabled/unavailable — non-critical, ignore
   }
+logger.error(`Exception in safeSetLocalStorage(key=${key},value=${value}): (no error binding)`);
 }
 
 /** Strip continueAfterSignIn param from a path to prevent recursive nesting */
 function stripContinueParam(fullPath: string) {
+logger.debug(`>>> Entering stripContinueParam(fullPath=${fullPath})`);
   const qIndex = fullPath.indexOf('?')
   if (qIndex === -1) return fullPath
+logger.debug(`stripContinueParam(fullPath=${fullPath}): qIndex → ${qIndex}`);
   const params = new URLSearchParams(fullPath.slice(qIndex))
   params.delete('continueAfterSignIn')
   const remaining = params.toString()
+logger.debug(`stripContinueParam(fullPath=${fullPath}): remaining → ${remaining}`);
   return remaining ? `${fullPath.slice(0, qIndex)}?${remaining}` : fullPath.slice(0, qIndex)
 }
 

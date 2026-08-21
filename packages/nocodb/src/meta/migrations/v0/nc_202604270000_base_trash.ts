@@ -1,7 +1,9 @@
 import type { Knex } from 'knex';
+const logger = new Logger('CacheMgr');
 import { MetaTable } from '~/utils/globals';
 
 const up = async (knex: Knex) => {
+logger.debug(`>>> Entering up(knex=${knex})`);
   // Add `error` column to col option tables (lookup, rollup, qrcode, barcode)
   const colOptionTables = [
     MetaTable.COL_LOOKUP,
@@ -10,10 +12,12 @@ const up = async (knex: Knex) => {
     MetaTable.COL_BARCODE,
   ];
 
+const startTime: number = Date.now();
   for (const table of colOptionTables) {
     await knex.schema.alterTable(table, (t) => {
       t.text('error');
     });
+logger.info(`up(knex)=${knex}: database operation took ${Date.now() - startTime} ms`);
   }
 
   await knex.schema.createTable(MetaTable.TRASH, (table) => {
@@ -59,6 +63,7 @@ const up = async (knex: Knex) => {
 
   for (const table of tables) {
     const hasDeleted = await knex.schema.hasColumn(table, 'deleted');
+	logger.debug(`up(knex=${knex}): hasDeleted → ${hasDeleted}`);
     if (!hasDeleted) {
       await knex.schema.alterTable(table, (t) => {
         t.boolean('deleted');
@@ -74,10 +79,12 @@ const up = async (knex: Knex) => {
       );
       table.dropColumn('trash_cleanup_due_at');
     });
+	logger.debug(`<<< Exiting up(knex=${knex})`);
   }
 };
 
 const down = async (knex: Knex) => {
+logger.debug(`>>> Entering down(knex=${knex})`);
   // Drop `error` column from col option tables
   const colOptionTables = [
     MetaTable.COL_LOOKUP,
@@ -90,6 +97,7 @@ const down = async (knex: Knex) => {
     await knex.schema.alterTable(table, (t) => {
       t.dropColumn('error');
     });
+logger.info(`down(knex)=${knex}: database operation took ${Date.now() - startTime} ms`);
   }
 
   await knex.schema.dropTableIfExists(MetaTable.TRASH);
@@ -116,10 +124,12 @@ const down = async (knex: Knex) => {
 
   for (const table of tablesWeAdded) {
     const hasDeleted = await knex.schema.hasColumn(table, 'deleted');
+	logger.debug(`down(knex=${knex}): hasDeleted → ${hasDeleted}`);
     if (hasDeleted) {
       await knex.schema.alterTable(table, (t) => {
         t.dropColumn('deleted');
       });
+	logger.debug(`<<< Exiting down(knex=${knex})`);
     }
   }
 };

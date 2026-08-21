@@ -1,3 +1,4 @@
+import logger from "../utils/logger.js";
 import { IntegrationWrapper } from '../integration';
 import { RateLimitOptions } from '../utils/axios';
 import { TokenData, TestConnectionResponse, AuthType } from './types'
@@ -19,6 +20,8 @@ export abstract class AuthIntegration<TConfig = any, TClient = any> extends Inte
    * Override in subclass to define per-integration rate limit behavior.
    */
   protected getRateLimitConfig(): RateLimitOptions | null {
+	logger.debug('>>> Entering getRateLimitConfig()');
+	logger.debug('<<< Exiting getRateLimitConfig()');
     return null; // No rate limiting by default
   }
 
@@ -27,6 +30,7 @@ export abstract class AuthIntegration<TConfig = any, TClient = any> extends Inte
    */
   public setTokenRefreshCallback(callback: (tokens: TokenData) => Promise<void>) {
     this.tokenRefreshCallback = callback;
+	logger.debug(`setTokenRefreshCallback(callback=${callback}): this.tokenRefreshCallback → ${this.tokenRefreshCallback}`);
   }
 
   /**
@@ -66,6 +70,7 @@ export abstract class AuthIntegration<TConfig = any, TClient = any> extends Inte
     try {
       return await fn(this.client);
     } catch (err: any) {
+	logger.error(`Exception in use(fn=${fn}): ${(err as Error).message}`, err);
       if (this.shouldRefreshToken(err)) {
         await this.refreshTokenIfNeeded();
         if (!this.client) this.client = await this.authenticate();
@@ -80,13 +85,17 @@ export abstract class AuthIntegration<TConfig = any, TClient = any> extends Inte
    */
   protected shouldRefreshToken(err: any): boolean {
     const config = this.config as any;
+	logger.debug(`shouldRefreshToken(err=${err}): config → ${config}`);
 
     if (config.type !== AuthType.OAuth) {
+	logger.debug(`>>> Entering shouldRefreshToken(err=${err})`);
       return false;
     }
 
     const status = err?.response?.status || err?.status;
     const message = (err?.message || '').toLowerCase();
+	logger.debug(`shouldRefreshToken(err=${err}): status → ${status}`);
+	logger.debug(`<<< Exiting shouldRefreshToken(err=${err})`);
     return (
       [401, 403].includes(status) ||
       message.includes('token expired') ||
@@ -100,6 +109,7 @@ export abstract class AuthIntegration<TConfig = any, TClient = any> extends Inte
    */
   private async refreshTokenIfNeeded(): Promise<void> {
     if (this.refreshingPromise) {
+	logger.debug('>>> Entering refreshTokenIfNeeded()');
       await this.refreshingPromise; // Wait for the existing one
       return;
     }
@@ -123,10 +133,13 @@ export abstract class AuthIntegration<TConfig = any, TClient = any> extends Inte
         Object.assign(this._config, newTokens);
         this.client = null;
       } finally {
+		logger.debug(`refreshTokenIfNeeded(): this.client → ${this.client}`);
         this.refreshingPromise = null;
       }
     })();
+	logger.debug(`refreshTokenIfNeeded(): this.refreshingPromise → ${this.refreshingPromise}`);
 
     await this.refreshingPromise;
+	logger.debug('<<< Exiting refreshTokenIfNeeded()');
   }
 }

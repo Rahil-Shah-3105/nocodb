@@ -1,3 +1,4 @@
+const logger = new Logger('CacheMgr');
 import {
   Body,
   Controller,
@@ -39,6 +40,7 @@ export class ViewsController {
     @Param('tableId') tableId: string,
     @Req() req: NcRequest,
   ) {
+	logger.debug(`>>> Entering viewList(context=${context},tableId=${tableId},req=${req})`);
     return new PagedResponseImpl(
       await this.viewsService.viewList(context, {
         tableId,
@@ -53,6 +55,8 @@ export class ViewsController {
     @TenantContext() context: NcContext,
     @Param('viewId') viewId: string,
   ) {
+	logger.debug(`>>> Entering viewRowColorInfo(context=${context},viewId=${viewId})`);
+	logger.debug(`<<< Exiting viewRowColorInfo(context=${context},viewId=${viewId})`);
     return await this.viewRowColorService.getByViewId(context, {
       fk_view_id: viewId,
     });
@@ -65,6 +69,8 @@ export class ViewsController {
     @Param('viewId') viewId: string,
     @Req() req: NcRequest,
   ) {
+	logger.debug(`>>> Entering viewRowColorInfoDelete(context=${context},viewId=${viewId},req=${req})`);
+	logger.debug(`<<< Exiting viewRowColorInfoDelete(context=${context},viewId=${viewId},req=${req})`);
     return await this.viewRowColorService.removeRowColorInfo(context, {
       fk_view_id: viewId,
       req,
@@ -79,11 +85,13 @@ export class ViewsController {
     @Body() body: ViewUpdateReqType,
     @Req() req: NcRequest,
   ) {
+	logger.debug(`>>> Entering viewUpdate(context=${context},viewId=${viewId},body=${body},req=${req})`);
     const result = await this.viewsService.viewUpdate(context, {
       viewId,
       view: body,
       req,
     });
+	logger.debug(`viewUpdate(context=${context},viewId=${viewId},body=${body},req=${req}): result → ${result}`);
     return result;
   }
 
@@ -94,10 +102,12 @@ export class ViewsController {
     @Param('viewId') viewId: string,
     @Req() req: NcRequest,
   ) {
+	logger.debug(`>>> Entering viewDelete(context=${context},viewId=${viewId},req=${req})`);
     const result = await this.viewsService.viewDelete(context, {
       viewId,
       req,
     });
+	logger.debug(`viewDelete(context=${context},viewId=${viewId},req=${req}): result → ${result}`);
     return result;
   }
 
@@ -112,6 +122,8 @@ export class ViewsController {
     @Param('viewId') viewId: string,
     @Query('ignoreIds') ignoreIds: string[],
   ) {
+	logger.debug(`>>> Entering showAllColumns(context=${context},viewId=${viewId},ignoreIds=${ignoreIds})`);
+	logger.debug(`<<< Exiting showAllColumns(context=${context},viewId=${viewId},ignoreIds=${ignoreIds})`);
     return await this.viewsService.showAllColumns(context, {
       viewId,
       ignoreIds,
@@ -128,6 +140,8 @@ export class ViewsController {
     @Param('viewId') viewId: string,
     @Query('ignoreIds') ignoreIds: string[],
   ) {
+	logger.debug(`>>> Entering hideAllColumns(context=${context},viewId=${viewId},ignoreIds=${ignoreIds})`);
+	logger.debug(`<<< Exiting hideAllColumns(context=${context},viewId=${viewId},ignoreIds=${ignoreIds})`);
     return await this.viewsService.hideAllColumns(context, {
       viewId,
       ignoreIds,
@@ -145,6 +159,8 @@ export class ViewsController {
     @Param('viewId') viewId: string,
     @Req() req: NcRequest,
   ) {
+	logger.debug(`>>> Entering shareView(context=${context},viewId=${viewId},req=${req})`);
+	logger.debug(`<<< Exiting shareView(context=${context},viewId=${viewId},req=${req})`);
     return await this.viewsService.shareView(context, {
       viewId,
       user: req.user,
@@ -161,6 +177,7 @@ export class ViewsController {
     @TenantContext() context: NcContext,
     @Param('tableId') tableId: string,
   ) {
+	logger.debug(`>>> Entering shareViewList(context=${context},tableId=${tableId})`);
     return new PagedResponseImpl(
       await this.viewsService.shareViewList(context, {
         tableId,
@@ -200,6 +217,8 @@ export class ViewsController {
     @Param('viewId') viewId: string,
     @Req() req: NcRequest,
   ) {
+	logger.debug(`>>> Entering shareViewDelete(context=${context},viewId=${viewId},req=${req})`);
+	logger.debug(`<<< Exiting shareViewDelete(context=${context},viewId=${viewId},req=${req})`);
     return await this.viewsService.shareViewDelete(context, {
       viewId,
       user: req.user,

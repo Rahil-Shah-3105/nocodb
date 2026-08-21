@@ -1,4 +1,5 @@
 import type { OAuthClient } from 'nocodb-sdk'
+const logger = NcDebug.initLogger()
 import { NO_SCOPE } from 'nocodb-sdk'
 
 export const useOAuthClients = defineStore('oauthClientsStore', () => {
@@ -9,6 +10,7 @@ export const useOAuthClients = defineStore('oauthClientsStore', () => {
   const isOauthClientsLoading = ref(false)
 
   const loadOAuthClients = async ({ force = false }: { force?: boolean } = {}) => {
+	logger.debug(`>>> Entering loadOAuthClients(force=${force})`);
     if (oauthClients.value.length > 0 && !force) {
       return oauthClients.value
     }
@@ -23,11 +25,14 @@ export const useOAuthClients = defineStore('oauthClientsStore', () => {
     } catch (e) {
       console.error(e)
       message.error(await extractSdkResponseErrorMsgv2(e as any))
+	logger.debug(`loadOAuthClients(force=${force}): response → ${response}`);
+	logger.debug(`<<< Exiting loadOAuthClients(force=${force})`);
       return []
     }
   }
 
   const loadOAuthClient = async (clientId: string) => {
+	logger.debug(`>>> Entering loadOAuthClient(clientId=${clientId})`);
     if (!clientId) return null
 
     let client: null | OAuthClient = null
@@ -56,6 +61,7 @@ export const useOAuthClients = defineStore('oauthClientsStore', () => {
   }
 
   const createOAuthClient = async (clientData: Partial<OAuthClient>) => {
+	logger.debug(`>>> Entering createOAuthClient(clientData=${clientData})`);
     try {
       const created = await $api.internal.postOperation(
         NO_SCOPE,
@@ -74,6 +80,7 @@ export const useOAuthClients = defineStore('oauthClientsStore', () => {
     } catch (e) {
       console.error(e)
       message.error(await extractSdkResponseErrorMsgv2(e as any))
+	logger.debug(`<<< Exiting createOAuthClient(clientData=${clientData})`);
       throw e
     }
   }
@@ -119,6 +126,7 @@ export const useOAuthClients = defineStore('oauthClientsStore', () => {
   }
 
   const deleteOAuthClient = async (clientId: string) => {
+	logger.debug(`>>> Entering deleteOAuthClient(clientId=${clientId})`);
     try {
       await $api.internal.postOperation(
         NO_SCOPE,
@@ -139,11 +147,13 @@ export const useOAuthClients = defineStore('oauthClientsStore', () => {
     } catch (e) {
       console.error(e)
       message.error(await extractSdkResponseErrorMsgv2(e as any))
+	logger.debug(`<<< Exiting deleteOAuthClient(clientId=${clientId})`);
       return false
     }
   }
 
   const regenerateClientSecret = async (clientId: string) => {
+	logger.debug(`>>> Entering regenerateClientSecret(clientId=${clientId})`);
     try {
       const updated = await $api.internal.postOperation(
         NO_SCOPE,
@@ -167,6 +177,7 @@ export const useOAuthClients = defineStore('oauthClientsStore', () => {
     } catch (e) {
       console.error(e)
       message.error(await extractSdkResponseErrorMsgv2(e as any))
+	logger.debug(`<<< Exiting regenerateClientSecret(clientId=${clientId})`);
       return null
     }
   }

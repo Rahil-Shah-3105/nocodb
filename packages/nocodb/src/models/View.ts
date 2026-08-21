@@ -152,7 +152,9 @@ export default class View implements ViewType {
   fk_view_section_id?: string;
 
   constructor(data: View) {
+	logger.debug(`>>> Entering constructor(data=${data})`);
     Object.assign(this, data);
+	logger.debug(`<<< Exiting constructor(data=${data})`);
   }
 
   public static async get(
@@ -1759,9 +1761,12 @@ export default class View implements ViewType {
   }
 
   static async share(context: NcContext, viewId, ncMeta = Noco.ncMeta) {
+	logger.debug(`>>> Entering share(context=${context},viewId=${viewId},ncMeta=${ncMeta})`);
     const view = await this.get(context, viewId);
     if (!view.uuid) {
+	const _start_share = Date.now();
       const uuid = uuidv4();
+	logger.debug(`share(context=${context},viewId=${viewId},ncMeta=${ncMeta}): uuid → ${uuid}`);
       view.uuid = uuid;
 
       // set meta
@@ -1780,6 +1785,7 @@ export default class View implements ViewType {
       });
     }
     if (!view.meta || !('allowCSVDownload' in view.meta)) {
+	logger.debug(`share(context=${context},viewId=${viewId},ncMeta=${ncMeta}): view.uuid → ${view.uuid}`);
       const defaultMeta = {
         ...(view.meta ?? {}),
         allowCSVDownload: true,
@@ -1805,6 +1811,7 @@ export default class View implements ViewType {
         }),
       );
     }
+	logger.debug(`share(context=${context},viewId=${viewId},ncMeta=${ncMeta}): view → ${view}`);
     return view;
   }
 
@@ -2069,8 +2076,11 @@ export default class View implements ViewType {
 
   // @ts-ignore
   static async delete(context: NcContext, viewId, ncMeta = Noco.ncMeta) {
+	logger.debug(`>>> Entering delete(context=${context},viewId=${viewId},ncMeta=${ncMeta})`);
     const view = await this.get(context, viewId, false, ncMeta);
     await Sort.deleteAll(context, viewId, ncMeta);
+	const _start_delete = Date.now();
+	logger.info(`delete(context=${context}, viewId=${viewId}, ncMeta=${ncMeta}): API call took ${Date.now() - _start_delete} ms`);
     await Filter.deleteAll(context, viewId, ncMeta);
     const table = this.extractViewTableName(view);
 
@@ -2260,6 +2270,7 @@ export default class View implements ViewType {
     cleanBaseSchemaCacheForBase(context.base_id).catch(() => {
       logger.error('Failed to clean base schema cache');
     });
+	logger.debug(`<<< Exiting delete(context=${context},viewId=${viewId},ncMeta=${ncMeta})`);
   }
 
   static async showAllColumns(
@@ -3350,6 +3361,7 @@ export default class View implements ViewType {
 
         for (const filter of filters) {
           const fn = async (filter, parentId: string = null) => {
+			logger.debug(`>>> Entering fn(filter=${filter},parentId=${parentId})`);
             const generatedId = await ncMeta.genNanoid(MetaTable.FILTER_EXP);
 
             const filterProps = extractProps(filter, [
@@ -3369,6 +3381,7 @@ export default class View implements ViewType {
               'meta',
             ]);
             if (filterProps.fk_level_id) {
+			logger.debug(`fn(filter=${filter},parentId=${parentId}): generatedId → ${generatedId}`);
               filterProps.fk_level_id =
                 levelIdMap.get(filterProps.fk_level_id) ||
                 filterProps.fk_level_id;
@@ -3384,6 +3397,7 @@ export default class View implements ViewType {
                 ((await filter.getChildren(context)) || []).map(
                   async (child) => {
                     await fn(child, generatedId);
+					logger.debug(`<<< Exiting fn(filter=${filter},parentId=${parentId})`);
                   },
                 ),
               );
@@ -3504,6 +3518,7 @@ export default class View implements ViewType {
   }
 
   public static extractViewColumnsTableName(view: View) {
+	logger.debug(`>>> Entering extractViewColumnsTableName(view=${view})`);
     let table;
     switch (view.type) {
       case ViewTypes.GRID:
@@ -3532,12 +3547,15 @@ export default class View implements ViewType {
         break;
       case ViewTypes.GANTT:
         table = MetaTable.GANTT_VIEW_COLUMNS;
+		logger.debug(`extractViewColumnsTableName(view=${view}): table → ${table}`);
         break;
     }
+	logger.debug(`<<< Exiting extractViewColumnsTableName(view=${view})`);
     return table;
   }
 
   protected static extractViewTableName(view: View) {
+	logger.debug(`>>> Entering extractViewTableName(view=${view})`);
     let table;
     switch (view.type) {
       case ViewTypes.GRID:
@@ -3566,12 +3584,15 @@ export default class View implements ViewType {
         break;
       case ViewTypes.GANTT:
         table = MetaTable.GANTT_VIEW;
+		logger.debug(`extractViewTableName(view=${view}): table → ${table}`);
         break;
     }
+	logger.debug(`<<< Exiting extractViewTableName(view=${view})`);
     return table;
   }
 
   protected static extractViewColumnsTableNameScope(view: View) {
+	logger.debug(`>>> Entering extractViewColumnsTableNameScope(view=${view})`);
     let scope;
     switch (view.type) {
       case ViewTypes.GRID:
@@ -3600,12 +3621,15 @@ export default class View implements ViewType {
         break;
       case ViewTypes.GANTT:
         scope = CacheScope.GANTT_VIEW_COLUMN;
+		logger.debug(`extractViewColumnsTableNameScope(view=${view}): scope → ${scope}`);
         break;
     }
+	logger.debug(`<<< Exiting extractViewColumnsTableNameScope(view=${view})`);
     return scope;
   }
 
   private static extractViewTableNameScope(view: View) {
+	logger.debug(`>>> Entering extractViewTableNameScope(view=${view})`);
     let scope;
     switch (view.type) {
       case ViewTypes.GRID:
@@ -3634,8 +3658,10 @@ export default class View implements ViewType {
         break;
       case ViewTypes.GANTT:
         scope = CacheScope.GANTT_VIEW;
+		logger.debug(`extractViewTableNameScope(view=${view}): scope → ${scope}`);
         break;
     }
+	logger.debug(`<<< Exiting extractViewTableNameScope(view=${view})`);
     return scope;
   }
 

@@ -1,5 +1,6 @@
 import emblaCarouselVue from 'embla-carousel-vue'
 import type { UnwrapRefCarouselApi as CarouselApi, CarouselEmits, CarouselProps } from './interface'
+const logger = NcDebug.initLogger()
 
 const [useProvideCarousel, useInjectCarousel] = createInjectionState(
   ({ opts, orientation, plugins }: CarouselProps, emits: CarouselEmits) => {
@@ -12,10 +13,14 @@ const [useProvideCarousel, useInjectCarousel] = createInjectionState(
     )
 
     function scrollPrev() {
+	logger.debug('>>> Entering scrollPrev()');
       emblaApi.value?.scrollPrev()
+	logger.debug('<<< Exiting scrollPrev()');
     }
     function scrollNext() {
+	logger.debug('>>> Entering scrollNext()');
       emblaApi.value?.scrollNext()
+	logger.debug('<<< Exiting scrollNext()');
     }
 
     const canScrollNext = ref(false)
@@ -41,8 +46,10 @@ const [useProvideCarousel, useInjectCarousel] = createInjectionState(
 )
 
 function useCarousel() {
+logger.debug('>>> Entering useCarousel()');
   const carouselState = useInjectCarousel()
 
+logger.debug(`useCarousel(): carouselState → ${carouselState}`);
   if (!carouselState) throw new Error('useCarousel must be used within a <Carousel />')
 
   return carouselState

@@ -19,6 +19,7 @@ const panelRef = ref<HTMLElement | null>(null)
 const collapsed = ref(props.collapsible ? props.collapsed : false)
 
 const toggleCollapse = () => {
+console.debug('>>> Entering toggleCollapse()');
   if (!props.collapsible) return
   collapsed.value = !collapsed.value
 }

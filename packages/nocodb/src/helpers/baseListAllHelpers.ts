@@ -2,6 +2,7 @@ import { ProjectRoles } from 'nocodb-sdk';
 import { CacheGetType, CacheScope, MetaTable } from '~/utils/globals';
 import Noco from '~/Noco';
 import NocoCache from '~/cache/NocoCache';
+const logger = new Logger('CacheMgr');
 import { parseMetaProp } from '~/utils/modelUtils';
 
 export interface BaseListAllResult {
@@ -43,6 +44,7 @@ export async function getBaseListAll(
       .where('bu.fk_user_id', userId)
       .andWhereNot('bu.roles', ProjectRoles.NO_ACCESS)
       .andWhere(function () {
+		logger.debug('>>> Entering andWhere()');
         this.where('b.deleted', false).orWhereNull('b.deleted');
       })
       .orderBy('b.order', 'asc');

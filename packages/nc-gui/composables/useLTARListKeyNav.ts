@@ -1,4 +1,5 @@
 import type { Ref } from 'vue'
+const logger = NcDebug.initLogger()
 
 interface UseLTARListKeyNavOptions {
   scrollContainerRef: Ref<HTMLElement | undefined>
@@ -12,6 +13,7 @@ interface UseLTARListKeyNavOptions {
 }
 
 export function useLTARListKeyNav(options: UseLTARListKeyNavOptions) {
+logger.debug(`>>> Entering useLTARListKeyNav(options=${options})`);
   const {
     scrollContainerRef,
     filterQueryRef,
@@ -24,18 +26,24 @@ export function useLTARListKeyNav(options: UseLTARListKeyNavOptions) {
   } = options
 
   function getItems(): HTMLElement[] {
+	logger.debug('>>> Entering getItems()');
     const container = scrollContainerRef.value
     if (!container) return []
+	logger.debug('<<< Exiting getItems()');
     return Array.from(container.querySelectorAll<HTMLElement>(`[data-testid="${itemTestId}"]`))
   }
 
   function focusListItemByIndex(idx: number) {
+	logger.debug(`>>> Entering focusListItemByIndex(idx=${idx})`);
     const wrapper = getItems()[idx]
     const focusable = wrapper?.querySelector<HTMLElement>('[tabindex="0"]') ?? wrapper
+	logger.debug(`focusListItemByIndex(idx=${idx}): wrapper → ${wrapper}`);
+	logger.debug(`focusListItemByIndex(idx=${idx}): focusable → ${focusable}`);
     focusable?.focus()
   }
 
   function onWindowKeydown(e: KeyboardEvent) {
+	logger.debug(`>>> Entering onWindowKeydown(e=${e})`);
     if (e.key === 'Escape') {
       closeModal()
       return
@@ -45,12 +53,15 @@ export function useLTARListKeyNav(options: UseLTARListKeyNavOptions) {
       const target = e.target as HTMLElement | null
       const currentWrapper = target?.closest<HTMLElement>(`[data-testid="${itemTestId}"]`)
       if (!currentWrapper || !scrollContainerRef.value) return
+	logger.debug(`onWindowKeydown(e=${e}): currentWrapper → ${currentWrapper}`);
 
       e.preventDefault()
 
       const items = getItems()
       const idx = items.indexOf(currentWrapper)
       if (idx === -1) return
+	logger.debug(`onWindowKeydown(e=${e}): items → ${items}`);
+	logger.debug(`onWindowKeydown(e=${e}): idx → ${idx}`);
 
       if (e.key === 'ArrowDown') {
         if (idx < items.length - 1) focusListItemByIndex(idx + 1)
@@ -67,9 +78,12 @@ export function useLTARListKeyNav(options: UseLTARListKeyNavOptions) {
         filterQueryRef.value?.focus()
       } catch {}
     }
+	logger.error(`Exception in onWindowKeydown(e=${e}): (no error binding)`);
+	logger.debug(`<<< Exiting onWindowKeydown(e=${e})`);
   }
 
   function handleSearchKeydown(e: KeyboardEvent) {
+	logger.debug(`>>> Entering handleSearchKeydown(e=${e})`);
     if (e.key === 'Escape') {
       if (!getQuery()) onEscapeEmptyQuery()
       filterQueryRef.value?.blur()
@@ -81,6 +95,7 @@ export function useLTARListKeyNav(options: UseLTARListKeyNavOptions) {
     } else if (e.key === 'ArrowUp') {
       e.preventDefault()
     }
+	logger.debug(`<<< Exiting handleSearchKeydown(e=${e})`);
   }
 
   onMounted(() => {
@@ -91,5 +106,6 @@ export function useLTARListKeyNav(options: UseLTARListKeyNavOptions) {
     window.removeEventListener('keydown', onWindowKeydown)
   })
 
+logger.debug(`<<< Exiting useLTARListKeyNav(options=${options})`);
   return { handleSearchKeydown }
 }

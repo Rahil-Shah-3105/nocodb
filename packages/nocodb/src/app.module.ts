@@ -15,6 +15,7 @@ import { EventEmitterModule } from '~/modules/event-emitter/event-emitter.module
 import { JobsModule } from '~/modules/jobs/jobs.module';
 
 import appConfig from '~/app.config';
+const logger = new Logger('CacheMgr');
 import { ExtractIdsMiddleware } from '~/middlewares/extract-ids/extract-ids.middleware';
 import { RawBodyMiddleware } from '~/middlewares/raw-body.middleware';
 import { JsonBodyMiddleware } from '~/middlewares/json-body.middleware';
@@ -54,6 +55,7 @@ export const ceModuleConfig = {
 export class AppModule {
   // Global Middleware
   configure(consumer: MiddlewareConsumer) {
+	logger.debug(`>>> Entering configure(consumer=${consumer})`);
     // GUI — serve frontend static files + SPA fallback (GET only, non-backend paths)
     consumer
       .apply(GuiMiddleware)
@@ -74,6 +76,7 @@ export class AppModule {
 
     consumer.apply(UrlEncodeMiddleware).forRoutes('*');
 
+	logger.debug(`<<< Exiting configure(consumer=${consumer})`);
     consumer
       .apply(GlobalMiddleware)
       .forRoutes({ path: '*', method: RequestMethod.ALL });

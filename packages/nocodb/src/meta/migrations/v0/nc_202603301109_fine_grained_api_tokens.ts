@@ -1,11 +1,15 @@
 import type { Knex } from 'knex';
+const logger = new Logger('CacheMgr');
 import { MetaTable } from '~/utils/globals';
 
 const up = async (knex: Knex) => {
+logger.debug(`>>> Entering up(knex=${knex})`);
   // Add new columns to nc_api_tokens (dormant columns base_id, fk_workspace_id,
   // permissions, expiry, enabled already exist from nc_001_init)
+const startTime: number = Date.now();
   await knex.schema.alterTable(MetaTable.API_TOKENS, (table) => {
     // SHA-256 hex digest of the token (new tokens only)
+	logger.info(`up(knex)=${knex}: database operation took ${Date.now() - startTime} ms`);
     table.string('token_hash', 64).nullable();
 
     // Display prefix, e.g. "nc_pat_a1b2c3" (first 12 chars)
@@ -38,6 +42,7 @@ const up = async (knex: Knex) => {
 
     table.timestamps(true, true);
 
+	logger.debug(`<<< Exiting up(knex=${knex})`);
     table.index('fk_api_token_id', 'idx_api_token_scopes_token');
     table.index(
       ['resource_type', 'resource_id'],
@@ -51,6 +56,7 @@ const up = async (knex: Knex) => {
 };
 
 const down = async (knex: Knex) => {
+logger.debug(`>>> Entering down(knex=${knex})`);
   await knex.schema.dropTableIfExists('nc_api_token_scopes');
 
   await knex.schema.alterTable(MetaTable.API_TOKENS, (table) => {
@@ -62,6 +68,7 @@ const down = async (knex: Knex) => {
     table.dropColumn('token_prefix');
     table.dropColumn('last_used_at');
   });
+logger.debug(`<<< Exiting down(knex=${knex})`);
 };
 
 export { up, down };

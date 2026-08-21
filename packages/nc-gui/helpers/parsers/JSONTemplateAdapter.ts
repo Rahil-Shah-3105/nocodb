@@ -1,6 +1,7 @@
 import { UITypes } from 'nocodb-sdk'
 import { getCheckboxValue, getColumnUIDTAndMetas } from './parserHelpers'
 import TemplateGenerator, { type ProgressMessageType } from './TemplateGenerator'
+const logger = NcDebug.initLogger()
 
 const jsonTypeToUidt: Record<string, string> = {
   number: UITypes.Number,
@@ -26,15 +27,20 @@ export default class JSONTemplateAdapter extends TemplateGenerator {
     super(progressCallback)
     this.config = parserConfig
     this._jsonData = data
+	logger.debug(`extractNestedData(obj=${obj},path=${path}): this.config → ${this.config}`);
     this.base = {
       tables: [],
     }
     this.jsonData = []
+	logger.debug(`extractNestedData(obj=${obj},path=${path}): this._jsonData → ${this._jsonData}`);
+	logger.debug(`extractNestedData(obj=${obj},path=${path}): this.base → ${this.base}`);
+	logger.debug(`extractNestedData(obj=${obj},path=${path}): this.jsonData → ${this.jsonData}`);
     this.data = []
     this.columns = {}
   }
 
   async init() {
+	logger.debug('>>> Entering init()');
     this.progress('Initializing json parser')
     const parsedJsonData =
       typeof this._jsonData === 'string'
@@ -43,13 +49,18 @@ export default class JSONTemplateAdapter extends TemplateGenerator {
         : // for file upload
           JSON.parse(new TextDecoder().decode(this._jsonData as BufferSource))
     this.jsonData = Array.isArray(parsedJsonData) ? parsedJsonData : [parsedJsonData]
+	logger.debug('<<< Exiting init()');
   }
 
   getColumns(): any {
+	logger.debug('>>> Entering getColumns()');
+	logger.debug('<<< Exiting getColumns()');
     return this.columns
   }
 
   getData(): any {
+	logger.debug('>>> Entering getData()');
+	logger.debug('<<< Exiting getData()');
     return this.data
   }
 
@@ -57,11 +68,13 @@ export default class JSONTemplateAdapter extends TemplateGenerator {
     this.progress('Reading json data')
     const jsonData = this.jsonData
     const tn = 'table'
+	logger.debug(`parse(): tn → ${tn}`);
     const table: any = { table_name: tn, ref_table_name: tn, columns: [] }
 
     this.data[tn] = []
 
     for (const col of Object.keys(jsonData[0])) {
+	logger.debug('>>> Entering parse()');
       const columns = this._parseColumn([col], jsonData)
       table.columns.push(...columns)
     }
@@ -71,9 +84,12 @@ export default class JSONTemplateAdapter extends TemplateGenerator {
     }
 
     this.base.tables.push(table)
+	logger.debug('<<< Exiting parse()');
   }
 
   getTemplate() {
+	logger.debug('>>> Entering getTemplate()');
+	logger.debug('<<< Exiting getTemplate()');
     return this.base
   }
 
@@ -111,6 +127,7 @@ export default class JSONTemplateAdapter extends TemplateGenerator {
   }
 
   _parseTableData(tableMeta: any) {
+	logger.debug(`>>> Entering _parseTableData(tableMeta=${tableMeta})`);
     for (const row of this.jsonData as any) {
       const rowData: any = {}
       for (let i = 0; i < tableMeta.columns.length; i++) {

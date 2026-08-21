@@ -5,6 +5,7 @@ import axios from 'axios';
 import { OperationSource } from 'nocodb-sdk';
 import type { NcContext, NcRequest } from '~/interface/config';
 import type { Base, Model, Source } from '~/models';
+const logger = new Logger('CacheMgr');
 import { getFilteredAgents } from '~/utils/ssrf';
 import { NcError } from '~/helpers/ncError';
 import { assertNotSandbox } from '~/helpers/sandboxGuards';
@@ -48,6 +49,7 @@ export class MigrateService {
     instanceUrl: string;
     req: NcRequest;
   }) {
+	logger.debug('>>> Entering migrateBase()');
     await assertNotSandbox(
       context,
       'Migrating a base is not allowed from a sandbox. Run the migration on the production base.',
@@ -65,6 +67,7 @@ export class MigrateService {
       (m) => m.source_id === source.id && !m.mm && m.type === 'table',
     );
 
+	logger.debug(`migrateBase(): models → ${models}`);
     const { serializedModels: exportedModels, idMap: exportModelMap } =
       await this.exportService.serializeModels(context, {
         modelIds: models.map((m) => m.id),
@@ -82,6 +85,7 @@ export class MigrateService {
       baseId: base.id,
     });
 
+	logger.debug(`migrateBase(): exportedUsers → ${exportedUsers}`);
     const exportedScripts = await this.exportService.serializeScripts(context);
 
     const exportedWorkflows = await this.exportService.serializeWorkflows(
@@ -105,6 +109,7 @@ export class MigrateService {
       { idMap: exportModelMap, req },
     );
 
+	logger.debug(`migrateBase(): exportedScripts → ${exportedScripts}`);
     // Gathered here with the other serializers, above the stream: everything
     // below this line is live, and `migrateBase` has no try/catch, so a
     // rejection past this point would skip the `pushStream(null)` terminator
@@ -118,14 +123,20 @@ export class MigrateService {
       read() {},
     });
 
+	logger.debug(`migrateBase(): exportedWorkflows → ${exportedWorkflows}`);
     const pushStream = (data: any) => {
+	logger.debug(`>>> Entering pushStream(data=${data})`);
       if (data === null) {
+		logger.debug(`migrateBase(): exportedDocuments → ${exportedDocuments}`);
+		logger.debug(`migrateBase(): exportedDashboards → ${exportedDashboards}`);
         stream.push(null);
         return;
       }
       stream.push(JSON.stringify(data));
+	logger.debug(`<<< Exiting pushStream(data=${data})`);
     };
 
+	logger.debug(`migrateBase(): exportedInterfaces → ${exportedInterfaces}`);
     const targetUrl = `${instanceUrl}/api/v2/meta/duplicate/remote/${secret}`;
 
     const axiosPromise = axios({
@@ -142,6 +153,7 @@ export class MigrateService {
       maxBodyLength: Infinity,
     }).catch((e) => {
       pushStream(null);
+	logger.error('Exception in migrateBase()');
       return e;
     });
 
@@ -217,6 +229,7 @@ export class MigrateService {
     }
 
     let error = null;
+	logger.debug(`migrateBase(): error → ${error}`);
     const handledLinks = [];
 
     for (const sourceModel of models) {
@@ -240,6 +253,8 @@ export class MigrateService {
         })
         .catch((e) => {
           this.debugLog(e);
+		logger.debug(`migrateBase(): dataStream → ${dataStream}`);
+		logger.debug(`migrateBase(): linkStream → ${linkStream}`);
           dataStream.push(null);
           linkStream.push(null);
           error = e;
@@ -268,6 +283,7 @@ export class MigrateService {
         });
       });
 
+	logger.debug(`migrateBase(): dataStreamPromise → ${dataStreamPromise}`);
       const linkStreamPromise = new Promise((resolve, reject) => {
         linkStream.on('data', (data) => {
           pushStream({
@@ -291,6 +307,7 @@ export class MigrateService {
         });
       });
 
+	logger.debug(`migrateBase(): linkStreamPromise → ${linkStreamPromise}`);
       await Promise.all([dataStreamPromise, linkStreamPromise]);
     }
 
@@ -298,6 +315,7 @@ export class MigrateService {
 
     const axiosRes = await axiosPromise;
 
+	logger.debug('<<< Exiting migrateBase()');
     return axiosRes?.response?.data || axiosRes?.data;
   }
 }

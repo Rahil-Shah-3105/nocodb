@@ -327,7 +327,9 @@ const isReorderEnabled = computed(() => {
 })
 
 const getColumn = (filter: Filter) => {
+console.debug(`>>> Entering getColumn(filter=${filter})`);
   // extract looked up column if available
+console.debug(`<<< Exiting getColumn(filter=${filter})`);
   return btLookupTypesMap.value[filter.fk_column_id] || columns.value.find((col: ColumnType) => col.id === filter.fk_column_id)
 }
 
@@ -338,12 +340,15 @@ const getColumn = (filter: Filter) => {
  * a draft row without a column, or any grid-view filter, is never flagged.
  */
 const isFilterFieldOrphaned = (filter: Filter) => {
+console.debug(`>>> Entering isFilterFieldOrphaned(filter=${filter})`);
+console.debug(`<<< Exiting isFilterFieldOrphaned(filter=${filter})`);
   return markOrphanFilter.value && !filter.is_group && !!filter.fk_column_id && !getColumn(filter)
 }
 
 const filterPrevComparisonOp = ref<Record<string, string>>({})
 
 const isFilterDraft = (filter: Filter, col: ColumnType) => {
+console.debug(`>>> Entering isFilterDraft(filter=${filter},col=${col})`);
   if (filter.id) return false
 
   if (
@@ -366,12 +371,15 @@ const isFilterDraft = (filter: Filter, col: ColumnType) => {
     return false
   }
 
+console.debug(`<<< Exiting isFilterDraft(filter=${filter},col=${col})`);
   return true
 }
 
 const filterUpdateCondition = (filter: FilterType, i: number) => {
+console.debug(`>>> Entering filterUpdateCondition(filter=${filter},i=${i})`);
   const col = getColumn(filter)
   if (!col) return
+console.debug(`filterUpdateCondition(filter=${filter},i=${i}): col → ${col}`);
   if (
     col.uidt === UITypes.SingleSelect &&
     ['anyof', 'nanyof'].includes(filterPrevComparisonOp.value[filter.id!]) &&
@@ -380,11 +388,13 @@ const filterUpdateCondition = (filter: FilterType, i: number) => {
     // anyof and nanyof can allow multiple selections,
     // while `eq` and `neq` only allow one selection
     filter.value = null
+	logger.debug(`filterUpdateCondition(filter=${filter},i=${i}): filter.value → ${filter.value}`);
   } else if (['blank', 'notblank', 'empty', 'notempty', 'null', 'notnull'].includes(filter.comparison_op!)) {
     // since `blank`, `empty`, `null` doesn't require value,
     // hence remove the previous value
     filter.value = null
     filter.comparison_sub_op = null
+	logger.debug(`filterUpdateCondition(filter=${filter},i=${i}): filter.comparison_sub_op → ${filter.comparison_sub_op}`);
   } else if (isDateType(types.value[col.id] as UITypes)) {
     // for date / datetime,
     // the input type could be decimal or datepicker / datetime picker
@@ -405,6 +415,7 @@ const filterUpdateCondition = (filter: FilterType, i: number) => {
     // Initialize filter.meta if it doesn't exist
     if (!filter.meta) {
       filter.meta = {}
+	logger.debug(`filterUpdateCondition(filter=${filter},i=${i}): filter.meta → ${filter.meta}`);
     }
     if (!filter.meta.timezone) {
       filter.meta.timezone = getTimezoneFromColumn(col)
@@ -424,6 +435,7 @@ const filterUpdateCondition = (filter: FilterType, i: number) => {
     workflow: !!workflow.value,
     webHook: !!webHook.value,
   })
+console.debug(`<<< Exiting filterUpdateCondition(filter=${filter},i=${i})`);
 }
 
 // Track whether the initial load has been performed to avoid overwriting
@@ -520,6 +532,7 @@ const filtersCount = computed(() => {
 })
 
 const applyChanges = async (hookOrColId?: string, nested = false, isConditionSupported = true) => {
+console.debug(`>>> Entering applyChanges(hookOrColId=${hookOrColId},nested=${nested},isConditionSupported=${isConditionSupported})`);
   // if condition is not supported, delete all filters present
   // it's used for bulk webhooks with filters since bulk webhooks don't support conditions at the moment
   if (!isConditionSupported) {
@@ -546,20 +559,25 @@ const applyChanges = async (hookOrColId?: string, nested = false, isConditionSup
       await nestedFilter.applyChanges(hookOrColId, true, undefined)
     }
   }
+console.debug(`<<< Exiting applyChanges(hookOrColId=${hookOrColId},nested=${nested},isConditionSupported=${isConditionSupported})`);
 }
 
 const selectFilterField = (filter: Filter, index: number) => {
+console.debug(`>>> Entering selectFilterField(filter=${filter},index=${index})`);
   const col = getColumn(filter)
 
+console.debug(`selectFilterField(filter=${filter},index=${index}): col → ${col}`);
   if (!col) return
 
   // reset dynamic field if the field is changed to virtual column
   if (isVirtualCol(col)) {
     resetDynamicField(filter, index).catch(() => {
+	console.error(`Exception in selectFilterField(filter=${filter},index=${index}): (no error binding)`);
       // do nothing
     })
   } else {
     filter.fk_value_col_id = null
+	logger.debug(`selectFilterField(filter=${filter},index=${index}): filter.fk_value_col_id → ${filter.fk_value_col_id}`);
   }
 
   // when we change the field,
@@ -576,6 +594,7 @@ const selectFilterField = (filter: Filter, index: number) => {
   if (isDateType(types.value[col.id] as UITypes) && !['blank', 'notblank'].includes(filter.comparison_op!)) {
     if (filter.comparison_op === 'isWithin') {
       filter.comparison_sub_op = 'pastNumberOfDays'
+	logger.debug(`selectFilterField(filter=${filter},index=${index}): filter.comparison_sub_op → ${filter.comparison_sub_op}`);
     } else {
       filter.comparison_sub_op = 'exactDate'
     }
@@ -586,6 +605,7 @@ const selectFilterField = (filter: Filter, index: number) => {
 
   // reset filter value as well
   filter.value = null
+logger.debug(`selectFilterField(filter=${filter},index=${index}): filter.value → ${filter.value}`);
 
   // Check if dynamic filter is still allowed for the new column. Mirror
   // changeToDynamic: RLS (`dynamicValue`) keeps dynamic unconditionally; workflow
@@ -594,6 +614,7 @@ const selectFilterField = (filter: Filter, index: number) => {
   // eslint-disable-next-line @typescript-eslint/no-use-before-define
   if (filter.dynamic && !dynamicValue.value && !isDynamicFilterAllowed(filter, { allowComputed: workflow.value })) {
     filter.dynamic = false
+	logger.debug(`selectFilterField(filter=${filter},index=${index}): filter.dynamic → ${filter.dynamic}`);
     filter.fk_value_col_id = null // Also reset the dynamic value column if it was set
   }
 
@@ -601,22 +622,28 @@ const selectFilterField = (filter: Filter, index: number) => {
   if (!isFilterDraft(filter, col)) {
     saveOrUpdate(filter, index)
   }
+console.debug(`<<< Exiting selectFilterField(filter=${filter},index=${index})`);
 }
 
 const updateFilterValue = (value: string, filter: Filter, index: number) => {
+console.debug(`>>> Entering updateFilterValue(value=${value},filter=${filter},index=${index})`);
   filter.value = value
   saveOrUpdateDebounced(filter, index)
+logger.debug(`updateFilterValue(value=${value},filter=${filter},index=${index}): filter.value → ${filter.value}`);
 }
 
 const scrollToBottom = () => {
+console.debug('>>> Entering scrollToBottom()');
   const wrapperDomRefEl = wrapperDomRef.value?.$el as HTMLDivElement
   wrapperDomRefEl?.scrollTo({
     top: wrapperDomRefEl?.scrollHeight,
     behavior: 'smooth',
   })
+console.debug('<<< Exiting scrollToBottom()');
 }
 
 const scrollDownIfNeeded = () => {
+console.debug('>>> Entering scrollDownIfNeeded()');
   if (nested.value) {
     addFiltersRowDomRef?.value?.scrollIntoView({
       behavior: 'smooth',
@@ -624,6 +651,7 @@ const scrollDownIfNeeded = () => {
       inline: 'nearest',
     })
   }
+console.debug('<<< Exiting scrollDownIfNeeded()');
 }
 
 /**
@@ -635,8 +663,10 @@ const scrollDownIfNeeded = () => {
  *   (e.g. AI-generated filters, copy-paste filters).
  */
 const addFilter = async (filter?: Partial<FilterType>, isCopyFilter = false) => {
+console.debug(`>>> Entering addFilter(filter=${filter},isCopyFilter=${isCopyFilter})`);
   const draft = levelId.value && !nested.value ? { ...(filter ?? {}), fk_level_id: levelId.value } : filter
   // `_addFilter` (useViewFilters) takes the draft as its single argument. Passing a
+console.debug(`addFilter(filter=${filter},isCopyFilter=${isCopyFilter}): draft → ${draft}`);
   // leading `false` here made the draft the (ignored) 2nd arg, so the multi-level
   // list view's `fk_level_id` was dropped — the filter was counted but never shown
   // under its level tab nor applied. (Filter groups already pass the draft correctly.)
@@ -654,9 +684,11 @@ const addFilter = async (filter?: Partial<FilterType>, isCopyFilter = false) => 
   }
 
   emit('addFilter', nested.value)
+console.debug(`<<< Exiting addFilter(filter=${filter},isCopyFilter=${isCopyFilter})`);
 }
 
 const addFilterGroup = async (filter?: Partial<FilterType>) => {
+console.debug(`>>> Entering addFilterGroup(filter=${filter})`);
   const draft = levelId.value && !nested.value ? { ...(filter ?? {}), fk_level_id: levelId.value } : filter
   await _addFilterGroup(draft)
 
@@ -668,17 +700,22 @@ const addFilterGroup = async (filter?: Partial<FilterType>) => {
   }
 
   emit('addFilterGroup', nested.value)
+console.debug(`<<< Exiting addFilterGroup(filter=${filter})`);
 }
 
 const copyFilter = (filter: Filter, isGroup = false) => {
+console.debug(`>>> Entering copyFilter(filter=${filter},isGroup=${isGroup})`);
   const filterToCopy = deepClone(filter)
 
+console.debug(`copyFilter(filter=${filter},isGroup=${isGroup}): filterToCopy → ${filterToCopy}`);
   // EE only: Strip pinned state from copied filter (pinned filters are EE feature)
   if (isEeUI && filterToCopy.meta) {
     const meta = parseProp(filterToCopy.meta)
     if (meta?.pinned) {
+	console.debug(`copyFilter(filter=${filter},isGroup=${isGroup}): meta → ${meta}`);
       delete meta.pinned
       filterToCopy.meta = meta
+	logger.debug(`copyFilter(filter=${filter},isGroup=${isGroup}): filterToCopy.meta → ${filterToCopy.meta}`);
     }
   }
 
@@ -687,17 +724,21 @@ const copyFilter = (filter: Filter, isGroup = false) => {
   } else {
     addFilter(filterToCopy, true)
   }
+console.debug(`<<< Exiting copyFilter(filter=${filter},isGroup=${isGroup})`);
 }
 
 const showFilterInput = (filter: Filter) => {
+console.debug(`>>> Entering showFilterInput(filter=${filter})`);
   const col = getColumn(filter)
   if (!filter.comparison_op) return false
+console.debug(`showFilterInput(filter=${filter}): col → ${col}`);
 
   if (filter.comparison_sub_op) {
     return !comparisonSubOpList(filter.comparison_op, getColumn(filter)?.meta?.date_format).find(
       (op) => op.value === filter.comparison_sub_op,
     )?.ignoreVal
   } else {
+console.debug(`<<< Exiting showFilterInput(filter=${filter})`);
     return !comparisonOpList(types.value[col?.id] as UITypes, col?.meta?.date_format).find(
       (op) => op.value === filter.comparison_op,
     )?.ignoreVal
@@ -705,12 +746,14 @@ const showFilterInput = (filter: Filter) => {
 }
 
 const eventBusHandler = async (event) => {
+console.debug(`>>> Entering eventBusHandler(event=${event})`);
   // reload filters only for views
   if (isViewFilter.value && event === SmartsheetStoreEvents.FIELD_UPDATE) {
     await loadFilters({
       loadAllFilters: true,
     })
   }
+console.debug(`<<< Exiting eventBusHandler(event=${event})`);
 }
 
 // `dynamic` is not a column on nc_filter_exp, so a saved placeholder comes back
@@ -758,6 +801,8 @@ onBeforeUnmount(() => {
 })
 
 function isDateType(uidt: UITypes) {
+console.debug(`>>> Entering isDateType(uidt=${uidt})`);
+console.debug(`<<< Exiting isDateType(uidt=${uidt})`);
   return [UITypes.Date, UITypes.DateTime, UITypes.CreatedTime, UITypes.LastModifiedTime].includes(uidt)
 }
 
@@ -806,17 +851,21 @@ const visibleFilters = computed(() =>
 const getFilterIndex = (filter: ColumnFilterType) => filters.value.findIndex((f) => f === filter)
 
 const isLogicalOpChangeAllowed = computed(() => {
+console.debug(`getFilterIndex(filter=${filter}): isLogicalOpChangeAllowed → ${isLogicalOpChangeAllowed}`);
   return new Set(visibleFilters.value.slice(1).map((filter) => filter.logical_op)).size > 1
 })
 
 // when logical operation is updated, update all the siblings with the same logical operation only if it's in locked state
 const onLogicalOpUpdate = async (filter: Filter, index: number) => {
+console.debug(`>>> Entering onLogicalOpUpdate(filter=${filter},index=${index})`);
   const isCascade =
     index === 1 && visibleFilters.value.slice(2).every((siblingFilter) => siblingFilter.logical_op !== filter.logical_op)
 
   if (isCascade) {
     const newOp = filter.logical_op as 'and' | 'or' | 'not'
     const targets = [filter, ...visibleFilters.value.slice(2)] as Filter[]
+	console.debug(`onLogicalOpUpdate(filter=${filter},index=${index}): newOp → ${newOp}`);
+	console.debug(`onLogicalOpUpdate(filter=${filter},index=${index}): targets → ${targets}`);
 
     // Mirror the new op into the in-memory filters array so the UI shows
     // the cascade immediately without waiting for the realtime echo.
@@ -826,6 +875,7 @@ const onLogicalOpUpdate = async (filter: Filter, index: number) => {
     // at `newOp` are server-side no-ops and don't enter the inverse map.
     const filtersBody = targets.filter((t) => t.id).map((t) => ({ filterId: t.id as string, logical_op: newOp }))
 
+	console.debug(`onLogicalOpUpdate(filter=${filter},index=${index}): filtersBody → ${filtersBody}`);
     if (filtersBody.length) {
       await $api.internal.postOperation(
         meta.value!.fk_workspace_id!,
@@ -838,12 +888,15 @@ const onLogicalOpUpdate = async (filter: Filter, index: number) => {
   }
 
   await saveOrUpdate(filter, index)
+console.debug(`<<< Exiting onLogicalOpUpdate(filter=${filter},index=${index})`);
 }
 
 const onEnabledChange = async (filter: ColumnFilterType, index: number) => {
+console.debug(`>>> Entering onEnabledChange(filter=${filter},index=${index})`);
   const newEnabled = filter.enabled === false
   $e('a:filter:toggle-enabled', { enabled: newEnabled, isGroup: !!filter.is_group })
   filter.enabled = newEnabled
+logger.debug(`onEnabledChange(filter=${filter},index=${index}): filter.enabled → ${filter.enabled}`);
   await saveOrUpdate(filter, index)
 
   if (isEeUI) {
@@ -853,17 +906,22 @@ const onEnabledChange = async (filter: ColumnFilterType, index: number) => {
     // EE only: Sync enabled state to smartsheet store so PinnedFilters.vue reflects it
     const storeFilter = smartsheetAllFilters.value.find((f) => f.id === filter.id)
     if (storeFilter) {
+	console.debug(`onEnabledChange(filter=${filter},index=${index}): storeFilter → ${storeFilter}`);
       storeFilter.enabled = filter.enabled
+	logger.debug(`onEnabledChange(filter=${filter},index=${index}): storeFilter.enabled → ${storeFilter.enabled}`);
     }
   }
+console.debug(`<<< Exiting onEnabledChange(filter=${filter},index=${index})`);
 }
 
 const onToggleFilterChange = (filter: ColumnFilterType, index: number) => {
+console.debug(`>>> Entering onToggleFilterChange(filter=${filter},index=${index})`);
   if (blockToggleFilter.value) {
     showUpgradeToUseToggleFilter({ triggerSource: 'toolbar-toggle-filter' })
     return
   }
   onEnabledChange(filter, index)
+console.debug(`<<< Exiting onToggleFilterChange(filter=${filter},index=${index})`);
 }
 
 const MAX_PINNED_FILTERS = 3
@@ -885,59 +943,77 @@ const PINNABLE_TYPES = [
 ]
 
 const isPinnableType = (filter: ColumnFilterType): boolean => {
+console.debug(`>>> Entering isPinnableType(filter=${filter})`);
   const col = getColumn(filter)
+console.debug(`isPinnableType(filter=${filter}): col → ${col}`);
   return !!col && PINNABLE_TYPES.includes(col.uidt as UITypes)
 }
 
 const isFieldAlreadyPinned = (filter: ColumnFilterType): boolean => {
+console.debug(`>>> Entering isFieldAlreadyPinned(filter=${filter})`);
   if (!filter.fk_column_id) return false
   const isPinned = parseProp(filter.meta)?.pinned
   if (isPinned) return false // this filter itself is the pinned one
+console.debug(`<<< Exiting isFieldAlreadyPinned(filter=${filter})`);
   return smartsheetAllFilters.value.some(
     (f) => f.id !== filter.id && f.fk_column_id === filter.fk_column_id && !f.is_group && parseProp(f.meta)?.pinned === true,
   )
 }
 
 const canPinFilter = (filter: ColumnFilterType): boolean => {
+console.debug(`>>> Entering canPinFilter(filter=${filter})`);
   if (filter.is_group) return false
   if (!isPinnableType(filter)) return false
   if (isFieldAlreadyPinned(filter)) return false
   const meta = parseProp(filter.meta)
+console.debug(`canPinFilter(filter=${filter}): meta → ${meta}`);
   return meta?.pinned || pinnedFilterCount.value < MAX_PINNED_FILTERS
 }
 
 const togglePinFilter = async (filter: ColumnFilterType, index: number) => {
+console.debug(`>>> Entering togglePinFilter(filter=${filter},index=${index})`);
   const meta = parseProp(filter.meta) || {}
   const newPinned = !meta.pinned
+console.debug(`togglePinFilter(filter=${filter},index=${index}): meta → ${meta}`);
   $e('a:filter:toggle-pin', { pinned: newPinned })
   meta.pinned = newPinned
+logger.debug(`togglePinFilter(filter=${filter},index=${index}): meta.pinned → ${meta.pinned}`);
   filter.meta = meta
+logger.debug(`togglePinFilter(filter=${filter},index=${index}): filter.meta → ${filter.meta}`);
   await saveOrUpdate(filter, index)
 
   // Sync pin state to smartsheet store's allFilters so PinnedFilters.vue updates immediately
   const storeFilter = smartsheetAllFilters.value.find((f) => f.id === filter.id)
   if (storeFilter) {
+	console.debug(`togglePinFilter(filter=${filter},index=${index}): storeFilter → ${storeFilter}`);
     storeFilter.meta = { ...meta }
+	logger.debug(`togglePinFilter(filter=${filter},index=${index}): storeFilter.meta → ${storeFilter.meta}`);
   }
+console.debug(`<<< Exiting togglePinFilter(filter=${filter},index=${index})`);
 }
 
 /** Tooltip text for the pin/unpin button — extracted from template for readability */
 const getPinTooltip = (filter: ColumnFilterType): string => {
+console.debug(`>>> Entering getPinTooltip(filter=${filter})`);
   if (!isPinnableType(filter)) return t('labels.pinNotSupported')
   if (parseProp(filter.meta)?.pinned) return t('labels.unpinFromToolbar')
   if (isFieldAlreadyPinned(filter)) return t('labels.fieldAlreadyPinned')
   if (canPinFilter(filter)) return t('labels.pinToToolbar')
+console.debug(`<<< Exiting getPinTooltip(filter=${filter})`);
   return t('labels.maxPinnedFilters', { count: MAX_PINNED_FILTERS })
 }
 
 function onMoveCallback(event: any) {
+console.debug(`>>> Entering onMoveCallback(event=${event})`);
   // disable nested drag drop for now
   if (event.from !== event.to) {
+console.debug(`<<< Exiting onMoveCallback(event=${event})`);
     return false
   }
 }
 
 const onMove = async (event: { moved: { newIndex: number; oldIndex: number; element: ColumnFilterType } }) => {
+console.debug(`>>> Entering onMove(event=${event})`);
   // For now add reorder support only in view filter
   if (!isReorderEnabled.value) return
 
@@ -972,6 +1048,7 @@ const onMove = async (event: { moved: { newIndex: number; oldIndex: number; elem
         element.logical_op !== visibleFilters.value[newIndex - 1]?.logical_op
       ) {
         element.logical_op = visibleFilters.value[newIndex - 1]?.logical_op
+		logger.debug(`onMove(event=${event}): element.logical_op → ${element.logical_op}`);
       }
     } else if (newIndex === 0) {
       // If moving to the beginning, set nextOrder smaller than the minimum order in the list
@@ -979,8 +1056,11 @@ const onMove = async (event: { moved: { newIndex: number; oldIndex: number; elem
 
       if (visibleFilters.value[1] && element.logical_op !== visibleFilters.value[1].logical_op) {
         changedLogicalOperatorEl = visibleFilters.value[1]
+		logger.debug(`onMove(event=${event}): changedLogicalOperatorEl → ${changedLogicalOperatorEl}`);
         changedLogicalOperatorEl.logical_op = element.logical_op
+		logger.debug(`onMove(event=${event}): changedLogicalOperatorEl.logical_op → ${changedLogicalOperatorEl.logical_op}`);
         changedLogicalOperatorElIndex = 1
+		logger.debug(`onMove(event=${event}): changedLogicalOperatorElIndex → ${changedLogicalOperatorElIndex}`);
       }
     } else {
       nextOrder =
@@ -996,7 +1076,9 @@ const onMove = async (event: { moved: { newIndex: number; oldIndex: number; elem
 
     const _nextOrder = !isNaN(Number(nextOrder)) ? nextOrder : oldIndex
 
+	console.debug(`onMove(event=${event}): _nextOrder → ${_nextOrder}`);
     element.order = _nextOrder
+	logger.debug(`onMove(event=${event}): element.order → ${element.order}`);
 
     const elementIndex =
       visibleFilters.value.findIndex((item) => item?.id === element?.id) ||
@@ -1023,6 +1105,7 @@ const onMove = async (event: { moved: { newIndex: number; oldIndex: number; elem
         lastFilterChangedLogicalOperatorElIndex,
       )
     }
+	console.debug(`<<< Exiting onMove(event=${event})`);
   }
 }
 
@@ -1040,16 +1123,21 @@ watch(
 )
 
 async function resetDynamicField(filter: any, i) {
+console.debug(`>>> Entering resetDynamicField(filter=${filter},i=${i})`);
   filter.dynamic = false
   filter.fk_value_col_id = null
+logger.debug(`resetDynamicField(filter=${filter},i=${i}): filter.dynamic → ${filter.dynamic}`);
+logger.debug(`resetDynamicField(filter=${filter},i=${i}): filter.fk_value_col_id → ${filter.fk_value_col_id}`);
 
   // `dynamic` is not persisted — in slot mode it is re-derived from the value on
   // reload, so leaving a placeholder behind would flip the row straight back.
   if (dynamicValue.value && hasRlsPlaceholder(filter.value)) {
     filter.value = null
+	logger.debug(`resetDynamicField(filter=${filter},i=${i}): filter.value → ${filter.value}`);
   }
 
   await saveOrUpdate(filter, i)
+console.debug(`<<< Exiting resetDynamicField(filter=${filter},i=${i})`);
 }
 
 const { sqlUis, baseId } = storeToRefs(useBase())
@@ -1066,8 +1154,10 @@ const sqlUi = computed(() => {
 // The uidt blocklist and operator whitelist still do: those field types have no
 // text-value input, so a variable value is meaningless there.
 const isDynamicFilterAllowed = (filter: FilterType, { allowComputed = false } = {}) => {
+console.debug(`>>> Entering isDynamicFilterAllowed(filter=${filter},allowComputed=${allowComputed})`);
   const col = getColumn(filter)
   if (!col) return false
+console.debug(`isDynamicFilterAllowed(filter=${filter},allowComputed=${allowComputed}): col → ${col}`);
   // Field-to-field only: a virtual column has no physical value to compare.
   if (!allowComputed && isVirtualCol(col)) return false
 
@@ -1096,14 +1186,18 @@ const isDynamicFilterAllowed = (filter: FilterType, { allowComputed = false } = 
 
   if (!['integer', 'float', 'text', 'string'].includes(abstractType)) return false
 
+console.debug(`<<< Exiting isDynamicFilterAllowed(filter=${filter},allowComputed=${allowComputed})`);
   return !filter.comparison_op || ['eq', 'lt', 'gt', 'lte', 'gte', 'like', 'nlike', 'neq'].includes(filter.comparison_op)
 }
 
 const dynamicColumns = (filter: FilterType) => {
+console.debug(`>>> Entering dynamicColumns(filter=${filter})`);
   const filterCol = getColumn(filter)
 
+console.debug(`dynamicColumns(filter=${filter}): filterCol → ${filterCol}`);
   if (!filterCol) return []
 
+console.debug(`<<< Exiting dynamicColumns(filter=${filter})`);
   return props.rootMeta?.columns?.filter((c: ColumnType) => {
     if (excludedFilterColUidt.includes(c.uidt as UITypes) || isVirtualCol(c) || (isSystemColumn(c) && !c.pk)) {
       return false
@@ -1132,8 +1226,10 @@ const dynamicColumns = (filter: FilterType) => {
  * otherwise the user flips to "dynamic" and lands on an empty dropdown.
  */
 function hasDynamicValueOptions(filter: FilterType) {
+console.debug(`>>> Entering hasDynamicValueOptions(filter=${filter})`);
   if (!dynamicValue.value) return true
 
+console.debug(`<<< Exiting hasDynamicValueOptions(filter=${filter})`);
   return (
     showFilterInput(filter) &&
     getRlsPlaceholdersForColumn({
@@ -1144,6 +1240,7 @@ function hasDynamicValueOptions(filter: FilterType) {
 }
 
 const changeToDynamic = async (filter, i) => {
+console.debug(`>>> Entering changeToDynamic(filter=${filter},i=${i})`);
   // `dynamicValue` (RLS placeholders): the parent fully controls the value, so
   // only a value input is required. `workflow` (the `#dynamic-filter` variable
   // input): the value is a supplied literal, so allow computed/virtual columns
@@ -1154,13 +1251,18 @@ const changeToDynamic = async (filter, i) => {
     ? showFilterInput(filter)
     : isDynamicFilterAllowed(filter, { allowComputed: workflow.value }) && showFilterInput(filter)
   await saveOrUpdate(filter, i)
+	logger.debug(`changeToDynamic(filter=${filter},i=${i}): filter.dynamic → ${filter.dynamic}`);
+console.debug(`<<< Exiting changeToDynamic(filter=${filter},i=${i})`);
 }
 
 const isFormFieldInaccessible = (filter: FilterType) => {
+console.debug(`>>> Entering isFormFieldInaccessible(filter=${filter})`);
+console.debug(`<<< Exiting isFormFieldInaccessible(filter=${filter})`);
   return isForm.value && !webHook.value && !fieldsToFilter.value.find((c) => c?.id === filter.fk_column_id)
 }
 
 const mobileActionMenuItems = (filter: FilterType) => {
+console.debug(`>>> Entering mobileActionMenuItems(filter=${filter})`);
   if (filter.value?.readOnly || props.readOnly) return []
 
   return [
@@ -1185,11 +1287,14 @@ const mobileActionMenuItems = (filter: FilterType) => {
       danger: true,
     },
   ].filter(Boolean)
+console.debug(`<<< Exiting mobileActionMenuItems(filter=${filter})`);
 }
 
 const isTimezoneAbbreviationAvailable = (filter, column) => {
+console.debug(`>>> Entering isTimezoneAbbreviationAvailable(filter=${filter},column=${column})`);
   if (!column || !isDateType(column.uidt)) return false
 
+console.debug(`<<< Exiting isTimezoneAbbreviationAvailable(filter=${filter},column=${column})`);
   return !!getTimeZoneFromName(filter?.meta?.timezone)?.abbreviation
 }
 

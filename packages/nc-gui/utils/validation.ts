@@ -1,6 +1,7 @@
 import type { ColumnType } from 'nocodb-sdk'
 import { validateEmail, validateEntityName } from 'nocodb-sdk'
 import validator from 'validator'
+const logger = NcDebug.initLogger()
 import { getI18n } from '../plugins/a.i18n'
 import { TypeConversionError } from '../error/type-conversion.error'
 
@@ -181,6 +182,7 @@ export const layoutTitleValidator = {
 }
 
 export const baseTitleValidator = (entityName: string = 'Base name') => {
+logger.debug(`>>> Entering baseTitleValidator(entityName=${entityName})`);
   return {
     validator: (_rule: any, value: any) => {
       return new Promise((resolve, reject) => {
@@ -192,9 +194,11 @@ export const baseTitleValidator = (entityName: string = 'Base name') => {
       })
     },
   }
+logger.debug(`<<< Exiting baseTitleValidator(entityName=${entityName})`);
 }
 
 export const sourceAliasValidator = () => {
+logger.debug('>>> Entering sourceAliasValidator()');
   return {
     validator: (_rule: any, value: any) => {
       return new Promise((resolve, reject) => {
@@ -209,18 +213,22 @@ export const sourceAliasValidator = () => {
       })
     },
   }
+logger.debug('<<< Exiting sourceAliasValidator()');
 }
 
 export const fieldRequiredValidator = () => {
+logger.debug('>>> Entering fieldRequiredValidator()');
   const { t } = getI18n().global
   return {
     required: true,
     // message: `Required field`,
     message: t('msg.error.requiredField'),
   }
+logger.debug('<<< Exiting fieldRequiredValidator()');
 }
 
 export const fieldLengthValidator = () => {
+logger.debug('>>> Entering fieldLengthValidator()');
   return {
     validator: (rule: any, value: any) => {
       const { t } = getI18n().global
@@ -239,8 +247,10 @@ export const fieldLengthValidator = () => {
       })
     },
   }
+logger.debug('<<< Exiting fieldLengthValidator()');
 }
 export const reservedFieldNameValidator = () => {
+logger.debug('>>> Entering reservedFieldNameValidator()');
   return {
     validator: (rule: any, value: any) => {
       const { t } = getI18n().global
@@ -253,6 +263,7 @@ export const reservedFieldNameValidator = () => {
       })
     },
   }
+logger.debug('<<< Exiting reservedFieldNameValidator()');
 }
 
 export const importUrlValidator = {
@@ -349,18 +360,24 @@ export const urlValidator = {
 }
 
 export const validateColumnValue = (column: ColumnType, value: any) => {
+logger.debug(`>>> Entering validateColumnValue(column=${column},value=${value})`);
   if (value === undefined || value === null || value === '') return
   const metaValidate = (column.meta as any)?.validate
+logger.debug(`validateColumnValue(column=${column},value=${value}): metaValidate → ${metaValidate}`);
   const validate = (column as any).validate
+logger.debug(`validateColumnValue(column=${column},value=${value}): validate → ${validate}`);
   if (validate && metaValidate) {
     let validateObj: any
     try {
       validateObj = JSON.parse(validate)
     } catch (ex) {}
+	logger.error(`Exception in validateColumnValue(column=${column},value=${value}): ${(ex as Error).message}`, ex);
     if (validateObj.func?.[0] && validator[validateObj.func[0] as string]) {
       const validatorFunc = validator[validateObj.func[0] as any]
       const validationResult = validatorFunc(value)
       if (!validationResult) {
+	logger.debug(`validateColumnValue(column=${column},value=${value}): validationResult → ${validationResult}`);
+		logger.debug(`<<< Exiting validateColumnValue(column=${column},value=${value})`);
         throw new TypeConversionError(`Invalid value`)
       }
     }

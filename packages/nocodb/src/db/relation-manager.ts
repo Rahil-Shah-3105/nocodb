@@ -73,6 +73,8 @@ export class RelationManager {
   protected auditUpdateObj: AuditUpdateLog[] = [];
 
   getRelationContext() {
+	logger.debug('>>> Entering getRelationContext()');
+	logger.debug('<<< Exiting getRelationContext()');
     return this.relationContext;
   }
 
@@ -83,6 +85,8 @@ export class RelationManager {
   protected async getDisplayColForModel(
     model: Model,
   ): Promise<Column | undefined> {
+	logger.debug(`>>> Entering getDisplayColForModel(model=${model})`);
+	logger.debug(`<<< Exiting getDisplayColForModel(model=${model})`);
     return this.relationContext.baseModel.getLtarDisplayColumnOverride(
       this.relationContext.relationColumn,
       model,
@@ -96,12 +100,14 @@ export class RelationManager {
     relationColumn: Column<any>,
     colOptions: LinkToAnotherRecordColumn,
   ) {
+	logger.debug(`>>> Entering isRelationReversed(relationColumn=${relationColumn},colOptions=${colOptions})`);
     const isBelongsTo =
       colOptions.type === RelationTypes.BELONGS_TO || relationColumn.meta?.bt;
     const reversed =
       isLinkV2(relationColumn) ||
       isBelongsTo ||
       colOptions.type === RelationTypes.MANY_TO_MANY;
+	logger.debug(`<<< Exiting isRelationReversed(relationColumn=${relationColumn},colOptions=${colOptions})`);
     return reversed;
   }
 
@@ -113,6 +119,7 @@ export class RelationManager {
       childId: any;
     },
   ) {
+	logger.debug(`>>> Entering getRelationManager(baseModel=${baseModel},colId=${colId},id=${id})`);
     await baseModel.model.getColumns(baseModel.context);
     const column = baseModel.model.columnsById[colId];
 
@@ -127,10 +134,14 @@ export class RelationManager {
       await colOptions.getParentChildContext(baseModel.context);
 
     const childColumn = await colOptions.getChildColumn(childContext);
+	logger.debug(`getRelationManager(baseModel=${baseModel},colId=${colId},id=${id}): childColumn → ${childColumn}`);
     const parentColumn = await colOptions.getParentColumn(parentContext);
+	logger.debug(`getRelationManager(baseModel=${baseModel},colId=${colId},id=${id}): parentColumn → ${parentColumn}`);
 
     const parentTable = await parentColumn.getModel(parentContext);
+	logger.debug(`getRelationManager(baseModel=${baseModel},colId=${colId},id=${id}): parentTable → ${parentTable}`);
     const childTable = await childColumn.getModel(childContext);
+	logger.debug(`getRelationManager(baseModel=${baseModel},colId=${colId},id=${id}): childTable → ${childTable}`);
 
     await childTable.getColumns(childContext);
     await parentTable.getColumns(parentContext);
@@ -166,9 +177,11 @@ export class RelationManager {
       refContext,
       mmContext,
     });
+	logger.debug(`<<< Exiting getRelationManager(baseModel=${baseModel},colId=${colId},id=${id})`);
   }
 
   async getHmOrOoChildRow() {
+	logger.debug('>>> Entering getHmOrOoChildRow()');
     const {
       childBaseModel: baseModel,
       childTn,
@@ -176,6 +189,7 @@ export class RelationManager {
       childTable,
       childId,
     } = this.relationContext;
+	logger.debug('<<< Exiting getHmOrOoChildRow()');
     return await baseModel.execAndParse(
       baseModel
         .dbDriver(childTn)
@@ -198,6 +212,7 @@ export class RelationManager {
    * F4 fix: select only primary keys instead of all columns.
    */
   async getLinkV2RelatedRowPks() {
+	logger.debug('>>> Entering getLinkV2RelatedRowPks()');
     const {
       childTable,
       childBaseModel,
@@ -213,7 +228,9 @@ export class RelationManager {
     } = this.relationContext;
 
     const vChildCol = await relationColOptions.getMMChildColumn(mmContext);
+	logger.debug(`getLinkV2RelatedRowPks(): vChildCol → ${vChildCol}`);
     const vParentCol = await relationColOptions.getMMParentColumn(mmContext);
+	logger.debug(`getLinkV2RelatedRowPks(): vParentCol → ${vParentCol}`);
     const vTable = await relationColOptions.getMMModel(mmContext);
 
     const assocBaseModel = await Model.getBaseModelSQL(mmContext, {
@@ -221,13 +238,16 @@ export class RelationManager {
       dbDriver: childBaseModel.dbDriver,
     });
 
+	logger.debug(`getLinkV2RelatedRowPks(): vTable → ${vTable}`);
     const vTn = assocBaseModel.getTnPath(vTable);
+	logger.debug(`getLinkV2RelatedRowPks(): vTn → ${vTn}`);
 
     // Select only PK columns instead of parentTn.*
     const pkColumns = parentTable.primaryKeys.map(
       (pk) => `${parentTn}.${pk.column_name}`,
     );
 
+	logger.debug('<<< Exiting getLinkV2RelatedRowPks()');
     return await parentBaseModel.execAndParse(
       parentBaseModel
         .dbDriver(parentTn)
@@ -250,6 +270,7 @@ export class RelationManager {
   }
 
   async getHmOrOoChildLinkedWithParent() {
+	logger.debug('>>> Entering getHmOrOoChildLinkedWithParent()');
     const {
       childBaseModel: baseModel,
       childTn,
@@ -271,11 +292,15 @@ export class RelationManager {
       ),
     });
 
+	logger.debug(`getHmOrOoChildLinkedWithParent(): qb → ${qb}`);
     // Exclude soft-deleted rows — they should not block new OO links.
     const softDeleteCol = childTable.columns?.find((c) => isDeletedCol(c));
+	logger.debug(`getHmOrOoChildLinkedWithParent(): softDeleteCol → ${softDeleteCol}`);
     if (softDeleteCol) {
       const notDeletedValue = deletedColValue(baseModel, false);
+	logger.debug(`getHmOrOoChildLinkedWithParent(): notDeletedValue → ${notDeletedValue}`);
       qb.where(function () {
+		logger.debug('>>> Entering where()');
         this.whereNull(softDeleteCol.column_name).orWhere(
           softDeleteCol.column_name,
           notDeletedValue,
@@ -283,6 +308,7 @@ export class RelationManager {
       });
     }
 
+	logger.debug('<<< Exiting getHmOrOoChildLinkedWithParent()');
     return await baseModel.execAndParse(qb, null, { raw: true, first: true });
   }
 
@@ -291,6 +317,7 @@ export class RelationManager {
    * F5 fix: resolve once, reuse across operations instead of per-row.
    */
   private async resolveJunctionMeta() {
+	logger.debug('>>> Entering resolveJunctionMeta()');
     const {
       relationColOptions: colOptions,
       baseModel,
@@ -298,7 +325,9 @@ export class RelationManager {
     } = this.relationContext;
 
     const vChildCol = await colOptions.getMMChildColumn(mmContext);
+	logger.debug(`resolveJunctionMeta(): vChildCol → ${vChildCol}`);
     const vParentCol = await colOptions.getMMParentColumn(mmContext);
+	logger.debug(`resolveJunctionMeta(): vParentCol → ${vParentCol}`);
     const vTable = await colOptions.getMMModel(mmContext);
 
     const assocBaseModel = await Model.getBaseModelSQL(mmContext, {
@@ -306,8 +335,11 @@ export class RelationManager {
       dbDriver: baseModel.dbDriver,
     });
 
+	logger.debug(`resolveJunctionMeta(): vTable → ${vTable}`);
     const vTn = assocBaseModel.getTnPath(vTable);
+	logger.debug(`resolveJunctionMeta(): vTn → ${vTn}`);
 
+	logger.debug('<<< Exiting resolveJunctionMeta()');
     return { vChildCol, vParentCol, vTable, assocBaseModel, vTn };
   }
 
@@ -341,11 +373,14 @@ export class RelationManager {
     const { runner, vTn, vChildCol, vParentCol } = params;
 
     const childOrderCol = await colOptions.getMMChildOrderColumn(mmContext);
+	logger.debug(`computeJunctionAppendOrder(params=${params}): childOrderCol → ${childOrderCol}`);
     const parentOrderCol = await colOptions.getMMParentOrderColumn(mmContext);
+	logger.debug(`computeJunctionAppendOrder(params=${params}): parentOrderCol → ${parentOrderCol}`);
     const out: Record<string, number> = {};
     if (!childOrderCol && !parentOrderCol) return out;
 
     if (childOrderCol) {
+	logger.debug(`>>> Entering computeJunctionAppendOrder(params=${params})`);
       const childValSub = runner(childTn)
         .select(childColumn.column_name)
         .where(_wherePk(childTable.primaryKeys, childId))
@@ -355,6 +390,7 @@ export class RelationManager {
         .where(vChildCol.column_name, childValSub)
         .first();
       out[childOrderCol.column_name] = (Number(res?.m ?? 0) || 0) + 1;
+	logger.debug(`computeJunctionAppendOrder(params=${params}): childValSub → ${childValSub}`);
     }
     if (parentOrderCol) {
       const parentValSub = runner(parentTn)
@@ -367,6 +403,7 @@ export class RelationManager {
         .first();
       out[parentOrderCol.column_name] = (Number(res?.m ?? 0) || 0) + 1;
     }
+	logger.debug(`<<< Exiting computeJunctionAppendOrder(params=${params})`);
     return out;
   }
 
@@ -411,15 +448,20 @@ export class RelationManager {
       .select(vChildCol.column_name, vParentCol.column_name)
       .where(filterColName, filterSubquery);
     const existingRows = execQb ? await execQb(selectQb) : await selectQb;
+	logger.debug(`batchDeleteJunctionRows(trx=${trx},params=${params}): selectQb → ${selectQb}`);
+	logger.debug(`batchDeleteJunctionRows(trx=${trx},params=${params}): existingRows → ${existingRows}`);
 
     if (existingRows.length === 0) {
+	logger.debug(`>>> Entering batchDeleteJunctionRows(trx=${trx},params=${params})`);
       return [];
     }
 
     // 2. DELETE — skip rows where the other side is soft-deleted so that the
     //    junction entry is preserved for restore conflict detection.
     const deleteQb = trx(vTn).where(filterColName, filterSubquery);
+	logger.debug(`batchDeleteJunctionRows(trx=${trx},params=${params}): deleteQb → ${deleteQb}`);
     const softDeleteCol = otherSideTable?.columns?.find((c) => isDeletedCol(c));
+	logger.debug(`batchDeleteJunctionRows(trx=${trx},params=${params}): softDeleteCol → ${softDeleteCol}`);
     if (softDeleteCol && otherSideColName && otherSideTn) {
       deleteQb.whereNotExists(
         trx(otherSideTn)
@@ -439,6 +481,7 @@ export class RelationManager {
     }
     // Return only the rows that were actually deleted (not preserved for soft-deleted other side)
     if (softDeleteCol && otherSideColName) {
+	logger.debug(`<<< Exiting batchDeleteJunctionRows(trx=${trx},params=${params})`);
       const deletedRowsQb = trx(vTn)
         .select(vChildCol.column_name, vParentCol.column_name)
         .where(filterColName, filterSubquery);
@@ -461,6 +504,7 @@ export class RelationManager {
           childFk: row[vChildCol.column_name],
           parentFk: row[vParentCol.column_name],
         }));
+		logger.debug(`<<< Exiting execQb(qb=${qb},opts=${opts})`);
     }
 
     return existingRows.map((row) => ({
@@ -560,6 +604,7 @@ export class RelationManager {
     req: any;
     refTableLinkColumnId: string;
   }) {
+	logger.debug(`>>> Entering enforceV2CardinalityAndInsert(params=${params})`);
     const {
       relationColOptions: colOptions,
       baseModel,
@@ -618,6 +663,7 @@ export class RelationManager {
           otherSideTn: parentTn,
         });
 
+		logger.debug(`enforceV2CardinalityAndInsert(params=${params}): childFkSubquery → ${childFkSubquery}`);
         for (const pair of moRemovedPairs) {
           allAffectedParentIds.push(pair.parentFk);
         }
@@ -650,6 +696,7 @@ export class RelationManager {
           execQb: isExternal ? execQb : undefined,
         });
 
+		logger.debug(`enforceV2CardinalityAndInsert(params=${params}): parentFkSubquery → ${parentFkSubquery}`);
         for (const pair of omRemovedPairs) {
           allAffectedChildIds.push(pair.childFk);
         }
@@ -669,6 +716,7 @@ export class RelationManager {
           .where(_wherePk(parentTable.primaryKeys, parentId))
           .first();
 
+		logger.debug(`enforceV2CardinalityAndInsert(params=${params}): parentPK → ${parentPK}`);
         const childPK = trx(childTn)
           .select(childColumn.column_name)
           .where(_wherePk(childTable.primaryKeys, childId))
@@ -679,6 +727,7 @@ export class RelationManager {
           [vTn, vParentCol.column_name, vChildCol.column_name],
         );
         if (isExternal) {
+		logger.debug(`enforceV2CardinalityAndInsert(params=${params}): childPK → ${childPK}`);
           await execQb(insertQb);
         } else {
           await insertQb;
@@ -702,6 +751,7 @@ export class RelationManager {
           ...orderVals,
         };
         const insertQb = trx(vTn).insert(insertObj);
+		logger.debug(`enforceV2CardinalityAndInsert(params=${params}): insertQb → ${insertQb}`);
         if (isExternal) {
           await execQb(insertQb);
         } else {
@@ -711,6 +761,7 @@ export class RelationManager {
 
       if (!isExternal) await trx.commit();
     } catch (e) {
+	logger.error(`Exception in enforceV2CardinalityAndInsert(params=${params}): ${(e as Error).message}`, e);
       if (!isExternal) await trx.rollback();
       throw e;
     }
@@ -762,6 +813,7 @@ export class RelationManager {
 
     await parentBaseModel.broadcastLinkUpdates(allParentRowIds);
     await childBaseModel.broadcastLinkUpdates(allChildRowIds);
+	logger.debug(`<<< Exiting enforceV2CardinalityAndInsert(params=${params})`);
   }
 
   async addChild(params: {
@@ -769,6 +821,7 @@ export class RelationManager {
     prevData?: Record<string, any>;
     req: any;
   }) {
+	logger.debug(`>>> Entering addChild(params=${params})`);
     const {
       relationColOptions: colOptions,
       baseModel,
@@ -800,6 +853,7 @@ export class RelationManager {
     )?.id;
 
     const isMMLike = isMMOrMMLike(this.relationContext.relationColumn);
+	logger.debug(`addChild(params=${params}): isMMLike → ${isMMLike}`);
 
     const { onlyUpdateAuditLogs, req } = params;
     if (onlyUpdateAuditLogs && colOptions.type !== RelationTypes.BELONGS_TO) {
@@ -1017,6 +1071,7 @@ export class RelationManager {
             ? linkedHmRowObj[childColumn.column_name]
             : null;
           if (oldParentRowId) {
+			logger.debug(`addChild(params=${params}): linkedHmRowObj → ${linkedHmRowObj}`);
             await webhookHandler.addAffectedParentId(oldParentRowId);
             const [parentDisplayColumn, childDisplayColumn] = await Promise.all(
               [
@@ -1183,6 +1238,7 @@ export class RelationManager {
             ? linkedOoRowObj[childColumn.column_name]
             : null;
           if (oldRowId) {
+			logger.debug(`addChild(params=${params}): linkedOoRowObj → ${linkedOoRowObj}`);
             await webhookHandler.addAffectedParentId(oldRowId);
             const [childDisplayColumn, parentDisplayColumn] = await Promise.all(
               [
@@ -1252,7 +1308,9 @@ export class RelationManager {
               isDeletedCol(c),
             );
             if (softDeleteCol) {
+			logger.debug(`addChild(params=${params}): softDeleteCol → ${softDeleteCol}`);
               const notDeletedValue = deletedColValue(baseModel, false);
+			logger.debug(`addChild(params=${params}): notDeletedValue → ${notDeletedValue}`);
               unlinkQb.where(function () {
                 this.whereNull(softDeleteCol.column_name).orWhere(
                   softDeleteCol.column_name,
@@ -1325,6 +1383,7 @@ export class RelationManager {
   }
 
   async removeChild(params: { req: any }) {
+	logger.debug(`>>> Entering removeChild(params=${params})`);
     const {
       relationColumn,
       relationColOptions: colOptions,
@@ -1425,6 +1484,7 @@ export class RelationManager {
         }
         break;
       case RelationTypes.HAS_MANY:
+		logger.debug(`removeChild(params=${params}): relationType → ${relationType}`);
         {
           await childBaseModel.execAndParse(
             baseModel
@@ -1550,6 +1610,7 @@ export class RelationManager {
     }
 
     await webhookHandler.finishUpdate();
+	logger.debug(`<<< Exiting removeChild(params=${params})`);
   }
 
   async handleOnlyUpdateAudit(params: {
@@ -1557,6 +1618,7 @@ export class RelationManager {
     prevData?: Record<string, any>;
     req: any;
   }) {
+	logger.debug(`>>> Entering handleOnlyUpdateAudit(params=${params})`);
     const {
       relationColumn: column,
       relationColOptions: colOptions,
@@ -1606,6 +1668,7 @@ export class RelationManager {
       await baseModel.readOnlyPrimariesByPkFromModel(dvProps);
 
     if (oldChildRowId) {
+	logger.debug(`<<< Exiting handleOnlyUpdateAudit(params=${params})`);
       this.auditUpdateObj.push({
         rowId: parentId,
         refRowId: oldChildRowId as string,
@@ -1629,6 +1692,7 @@ export class RelationManager {
   }
 
   async getAuditUpdateObj(req: any) {
+	logger.debug(`>>> Entering getAuditUpdateObj(req=${req})`);
     const { childTable, parentTable, relationColumn, baseModel } =
       this.relationContext;
 
@@ -1650,6 +1714,7 @@ export class RelationManager {
       ? pairedCol || relationColumn
       : relationColumn;
 
+	logger.debug(`<<< Exiting getAuditUpdateObj(req=${req})`);
     return this.auditUpdateObj.map((log) => {
       const column =
         log.direction === 'parent_child' ? parentLinkCol : childLinkCol;

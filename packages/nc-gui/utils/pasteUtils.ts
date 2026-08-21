@@ -1,5 +1,6 @@
 import { ColumnHelper, UITypes, handleTZ, parseProp, renderValue } from 'nocodb-sdk'
 import type { ColumnType, TableType } from 'nocodb-sdk'
+const logger = NcDebug.initLogger()
 
 /**
  * When a Formula cell's rendered result is a single top-level URL token (the whole cell is one
@@ -19,6 +20,7 @@ export const formatFormulaUrlForClipboard = (
   rawValue: any,
   opts: { isPg: (sourceId: string) => boolean },
 ): { html?: string; plain: string } | null => {
+logger.debug(`>>> Entering formatFormulaUrlForClipboard(col=${col},rawValue=${rawValue},opts=${opts})`);
   // Only string-type formula cells render as links — a `display_type` override renders as a real cell.
   if (col.uidt !== UITypes.Formula) return null
   if (parseProp(col.meta)?.display_type) return null
@@ -27,13 +29,16 @@ export const formatFormulaUrlForClipboard = (
   // Render exactly like the cell does (see virtual-cell/Formula.vue).
   const result = col.source_id && opts.isPg(col.source_id) ? renderValue(handleTZ(rawValue)) : renderValue(rawValue)
 
+logger.debug(`formatFormulaUrlForClipboard(col=${col},rawValue=${rawValue},opts=${opts}): result → ${result}`);
   const linkHtml = replaceUrlsWithLink(result)
   if (!linkHtml || typeof linkHtml !== 'string') return null
+logger.debug(`formatFormulaUrlForClipboard(col=${col},rawValue=${rawValue},opts=${opts}): linkHtml → ${linkHtml}`);
 
   // A single non-empty segment after link substitution means the whole cell renders as one unit:
   // either one clickable link, or — when the url is invalid — plain text.
   const segments = getFormulaTextSegments(linkHtml).filter((seg) => seg.text?.trim())
   if (segments.length !== 1) return null
+logger.debug(`formatFormulaUrlForClipboard(col=${col},rawValue=${rawValue},opts=${opts}): segments → ${segments}`);
   const segment = segments[0]
 
   // Invalid url: the cell shows the label (or the raw url text when there's no label) as plain text,
@@ -44,12 +49,15 @@ export const formatFormulaUrlForClipboard = (
 
   const url = segment.url
   const label = segment.text ?? ''
+logger.debug(`formatFormulaUrlForClipboard(col=${col},rawValue=${rawValue},opts=${opts}): label → ${label}`);
 
   // Anchor built via DOM so the href attribute and text content are escaped for free.
   const anchor = document.createElement('a')
   anchor.textContent = label
+logger.debug(`formatFormulaUrlForClipboard(col=${col},rawValue=${rawValue},opts=${opts}): anchor → ${anchor}`);
   anchor.setAttribute('href', url)
 
+logger.debug(`formatFormulaUrlForClipboard(col=${col},rawValue=${rawValue},opts=${opts}): anchor.textContent → ${anchor.textContent}`);
   let plain: string
   if (!label || label === url) {
     // Bare URL — avoid a redundant `[url](url)`.
@@ -57,9 +65,12 @@ export const formatFormulaUrlForClipboard = (
   } else {
     const safeLabel = label.replace(/([\\[\]])/g, '\\$1')
     const safeUrl = /[\s()]/.test(url) ? `<${url}>` : url
+	logger.debug(`formatFormulaUrlForClipboard(col=${col},rawValue=${rawValue},opts=${opts}): safeLabel → ${safeLabel}`);
+	logger.debug(`formatFormulaUrlForClipboard(col=${col},rawValue=${rawValue},opts=${opts}): safeUrl → ${safeUrl}`);
     plain = `[${safeLabel}](${safeUrl})`
   }
 
+logger.debug(`<<< Exiting formatFormulaUrlForClipboard(col=${col},rawValue=${rawValue},opts=${opts})`);
   return { html: anchor.outerHTML, plain }
 }
 
@@ -113,6 +124,7 @@ export const valueToCopy = (
   result.rowId = extractPkFromRow(rowObj.row, (meta?.columns as ColumnType[]) ?? []) ?? ''
 
   if (!option?.skipClipboardColumn) {
+	logger.debug('>>> Entering textToCopy()');
     result.clipboardColumn = ColumnHelper.getClipboardConfig({
       col: columnObj,
     }).column

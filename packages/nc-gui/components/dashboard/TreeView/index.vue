@@ -44,43 +44,52 @@ const { refreshCommandPalette } = useCommandPalette()
 const contextMenuTarget = reactive<{ type?: 'base' | 'source' | 'table' | 'main' | 'layout'; value?: any }>({})
 
 const setMenuContext = (type: 'base' | 'source' | 'table' | 'main' | 'layout', value?: any) => {
+console.debug(`>>> Entering setMenuContext(type=${type},value=${value})`);
   contextMenuTarget.type = type
   contextMenuTarget.value = value
 }
 
 function openViewDescriptionDialog(view: ViewType) {
+console.debug(`>>> Entering openViewDescriptionDialog(view=${view})`);
   if (!view || !view.id) return
 
   $e('c:view:description')
 
   const isOpen = ref(true)
 
+console.debug(`openViewDescriptionDialog(view=${view}): isOpen → ${isOpen}`);
   const { close } = useDialog(resolveComponent('DlgViewDescriptionUpdate'), {
     'modelValue': isOpen,
     'view': view,
     'onUpdate:modelValue': closeDialog,
   })
 
+console.debug(`<<< Exiting openViewDescriptionDialog(view=${view})`);
   function closeDialog() {
+	console.debug('>>> Entering closeDialog()');
     isOpen.value = false
 
     close(1000)
+	console.debug('<<< Exiting closeDialog()');
   }
 }
 
 function openTableDescriptionDialog(table: TableType) {
+console.debug(`>>> Entering openTableDescriptionDialog(table=${table})`);
   if (!table || !table.id) return
 
   $e('c:table:description')
 
   const isOpen = ref(true)
 
+console.debug(`openTableDescriptionDialog(table=${table}): isOpen → ${isOpen}`);
   const { close } = useDialog(resolveComponent('DlgTableDescriptionUpdate'), {
     'modelValue': isOpen,
     'tableMeta': table,
     'onUpdate:modelValue': closeDialog,
   })
 
+console.debug(`<<< Exiting openTableDescriptionDialog(table=${table})`);
   function closeDialog() {
     isOpen.value = false
 
@@ -156,12 +165,14 @@ async function handleTableRename(
 }
 
 function openTableCreateDialog(sourceId?: string, baseId?: string) {
+console.debug(`>>> Entering openTableCreateDialog(sourceId=${sourceId},baseId=${baseId})`);
   if (!sourceId && !(baseId || basesList.value[0].id)) return
 
   $e('c:table:create:navdraw')
 
   const isOpen = ref(true)
 
+console.debug(`openTableCreateDialog(sourceId=${sourceId},baseId=${baseId}): isOpen → ${isOpen}`);
   const { close } = useDialog(resolveComponent('DlgTableCreate'), {
     'modelValue': isOpen,
     'sourceId': sourceId,
@@ -169,6 +180,7 @@ function openTableCreateDialog(sourceId?: string, baseId?: string) {
     'onUpdate:modelValue': closeDialog,
   })
 
+console.debug(`<<< Exiting openTableCreateDialog(sourceId=${sourceId},baseId=${baseId})`);
   function closeDialog() {
     isOpen.value = false
 
@@ -177,10 +189,12 @@ function openTableCreateDialog(sourceId?: string, baseId?: string) {
 }
 
 const duplicateTable = async (table: TableType) => {
+console.debug(`>>> Entering duplicateTable(table=${table})`);
   if (!table || !table.id || !table.base_id) return
 
   const isOpen = ref(true)
 
+console.debug(`duplicateTable(table=${table}): isOpen → ${isOpen}`);
   $e('c:table:duplicate')
 
   const { close } = useDialog(resolveComponent('DlgTableDuplicate'), {
@@ -189,6 +203,7 @@ const duplicateTable = async (table: TableType) => {
     'onUpdate:modelValue': closeDialog,
   })
 
+console.debug(`<<< Exiting duplicateTable(table=${table})`);
   function closeDialog() {
     isOpen.value = false
 
@@ -253,9 +268,11 @@ useEventListener(document, 'keydown', async (e: KeyboardEvent) => {
 })
 
 const handleContext = (e: MouseEvent) => {
+console.debug(`>>> Entering handleContext(e=${e})`);
   if (!document.querySelector('.source-context, .table-context')?.contains(e.target as Node)) {
     setMenuContext('main')
   }
+console.debug(`<<< Exiting handleContext(e=${e})`);
 }
 
 provide(TreeViewInj, {
@@ -271,14 +288,18 @@ provide(TreeViewInj, {
 useEventListener(document, 'contextmenu', handleContext, true)
 
 const scrollTableNode = () => {
+console.debug('>>> Entering scrollTableNode()');
   const activeTableDom = document.querySelector(`.nc-treeview [data-table-id="${_activeTable.value?.id}"]`)
   if (!activeTableDom) return
+console.debug(`scrollTableNode(): activeTableDom → ${activeTableDom}`);
 
   // Scroll to the table node
   activeTableDom?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+console.debug('<<< Exiting scrollTableNode()');
 }
 
 const onMove = async (_event: { moved: { newIndex: number; oldIndex: number; element: NcProject } }) => {
+console.debug(`>>> Entering onMove(_event=${_event})`);
   const {
     moved: { newIndex = 0, oldIndex = 0, element },
   } = _event
@@ -303,11 +324,13 @@ const onMove = async (_event: { moved: { newIndex: number; oldIndex: number; ele
 
   const _nextOrder = !isNaN(Number(nextOrder)) ? nextOrder : oldIndex
 
+console.debug(`onMove(_event=${_event}): _nextOrder → ${_nextOrder}`);
   await updateProject(element.id, {
     order: _nextOrder,
   })
 
   $e('a:base:reorder')
+console.debug(`<<< Exiting onMove(_event=${_event})`);
 }
 
 watch(

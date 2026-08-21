@@ -9,6 +9,7 @@ import type { VerifyCallback } from 'passport-google-oauth20';
 import type { FactoryProvider } from '@nestjs/common/interfaces/modules/provider.interface';
 import type { NcRequest } from '~/interface/config';
 import Noco from '~/Noco';
+const logger = new Logger('CacheMgr');
 import { UsersService } from '~/services/users/users.service';
 import { BaseUser, Plugin, User } from '~/models';
 import { sanitiseUserObj } from '~/utils';
@@ -23,6 +24,7 @@ export class GoogleStrategy extends PassportStrategy(Strategy, 'google') {
     private appHooksService: AppHooksService,
   ) {
     super(clientConfig);
+	logger.debug(`>>> Entering constructor(clientConfig=${clientConfig},usersService=${usersService},appHooksService=${appHooksService})`);
   }
 
   async validate(
@@ -54,12 +56,14 @@ export class GoogleStrategy extends PassportStrategy(Strategy, 'google') {
           BaseUser.get(req.context, req.ncBaseId, user.id)
             .then(async (baseUser) => {
               user.roles = baseUser?.roles || user.roles;
+			logger.debug(`PassportStrategy(Strategy=${Strategy}): user.roles → ${user.roles}`);
               // + (user.roles ? `,${user.roles}` : '');
 
               done(null, sanitiseUserObj(user));
             })
             .catch((e) => done(e));
         } else {
+		logger.error(`Exception in PassportStrategy(Strategy=${Strategy}): ${(err as Error).message}`, err);
           return done(null, sanitiseUserObj(user));
         }
         // if user not found create new user if allowed
@@ -82,30 +86,38 @@ export class GoogleStrategy extends PassportStrategy(Strategy, 'google') {
         reason: err?.message || 'Authentication failed',
         req,
       });
+	logger.debug(`<<< Exiting PassportStrategy(Strategy=${Strategy})`);
       return done(err);
     }
   }
 
   authorizationParams(options: any) {
+	logger.debug(`>>> Entering authorizationParams(options=${options})`);
     const params = super.authorizationParams(options) as Record<string, any>;
 
     if (options.state) {
       params.state = options.state;
+	logger.debug(`authorizationParams(options=${options}): params.state → ${params.state}`);
     }
 
     if (options.login_hint) {
       params.login_hint = options.login_hint;
+	logger.debug(`authorizationParams(options=${options}): params.login_hint → ${params.login_hint}`);
     }
 
+	logger.debug(`<<< Exiting authorizationParams(options=${options})`);
     return params;
   }
 
   async authenticate(req: Request, options?: any): Promise<void> {
     const googlePlugin = await Plugin.getPluginByTitle('Google');
+	logger.debug(`authenticate(req=${req},options=${options}): googlePlugin → ${googlePlugin}`);
 
     if (googlePlugin && googlePlugin.input) {
+	logger.debug(`>>> Entering authenticate(req=${req},options=${options})`);
       const settings = JSON.parse(googlePlugin.input);
       process.env.NC_GOOGLE_CLIENT_ID = settings.client_id;
+	logger.debug(`authenticate(req=${req},options=${options}): settings → ${settings}`);
       process.env.NC_GOOGLE_CLIENT_SECRET = settings.client_secret;
     }
 

@@ -35,13 +35,17 @@ const isMasterManagedApp = computed(() => {
 })
 
 const updateIconColor = (color: string) => {
+console.debug(`>>> Entering updateIconColor(color=${color})`);
   const tcolor = tinycolor(color)
   if (tcolor.isValid()) {
+	console.debug(`updateIconColor(color=${color}): tcolor → ${tcolor}`);
     colorRef.value = color
   }
+console.debug(`<<< Exiting updateIconColor(color=${color})`);
 }
 
 const onClick = (e: Event) => {
+console.debug(`>>> Entering onClick(e=${e})`);
   if (readonly.value || isMasterManagedApp.value) return
 
   e.stopPropagation()

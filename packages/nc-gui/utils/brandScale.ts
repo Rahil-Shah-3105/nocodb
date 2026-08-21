@@ -1,4 +1,5 @@
 import tinycolor from 'tinycolor2'
+const logger = NcDebug.initLogger()
 
 /**
  * White-label brand-scale generation.
@@ -119,6 +120,8 @@ export interface BrandScale {
 }
 
 function clampL(v: number): number {
+logger.debug(`>>> Entering clampL(v=${v})`);
+logger.debug(`<<< Exiting clampL(v=${v})`);
   return Math.max(0, Math.min(100, v))
 }
 
@@ -130,14 +133,20 @@ function clampL(v: number): number {
  * picks (pale tints, bright yellow) are flagged. Returns null for invalid hex.
  */
 export function isBrandColorReadable(seedHex: string): boolean | null {
+logger.debug(`>>> Entering isBrandColorReadable(seedHex=${seedHex})`);
   const c = tinycolor(seedHex)
   if (!c.isValid()) return null
+logger.debug(`isBrandColorReadable(seedHex=${seedHex}): c → ${c}`);
+logger.debug(`<<< Exiting isBrandColorReadable(seedHex=${seedHex})`);
   return tinycolor.isReadable(c, '#ffffff', { level: 'AA', size: 'large' })
 }
 
 function toStop(h: number, s: number, l: number): BrandStop {
+logger.debug(`>>> Entering toStop(h=${h},s=${s},l=${l})`);
   const c = tinycolor({ h, s, l })
   const { r, g, b } = c.toRgb()
+logger.debug(`toStop(h=${h},s=${s},l=${l}): c → ${c}`);
+logger.debug(`<<< Exiting toStop(h=${h},s=${s},l=${l})`);
   return { hex: c.toHexString(), rgb: `${r}, ${g}, ${b}` }
 }
 
@@ -148,6 +157,7 @@ function toStop(h: number, s: number, l: number): BrandStop {
 export function generateBrandScale(seedHex: string): BrandScale | null {
   const seed = tinycolor(seedHex)
   if (!seed.isValid()) return null
+logger.debug(`generateBrandScale(seedHex=${seedHex}): seed → ${seed}`);
 
   const { h, s, l } = seed.toHsl()
   const seedSat = s * 100
@@ -157,6 +167,7 @@ export function generateBrandScale(seedHex: string): BrandScale | null {
   const dark: Record<number, BrandStop> = {}
 
   for (const stop of BRAND_STOPS) {
+	logger.debug(`>>> Entering generateBrandScale(seedHex=${seedHex})`);
     const frac = LIGHT_FRAC[stop]
     let lightL: number
     if (frac === 0) {
@@ -170,7 +181,10 @@ export function generateBrandScale(seedHex: string): BrandScale | null {
     const lightSat = clampL(seedSat * (LIGHT_SAT_FACTOR[stop] ?? 1))
     const darkSat = clampL(seedSat * (DARK_SAT_FACTOR[stop] ?? 1))
 
+	logger.debug(`generateBrandScale(seedHex=${seedHex}): lightSat → ${lightSat}`);
+	logger.debug(`generateBrandScale(seedHex=${seedHex}): darkSat → ${darkSat}`);
     light[stop] = toStop(h, lightSat, clampL(lightL))
+	logger.debug(`<<< Exiting generateBrandScale(seedHex=${seedHex})`);
     dark[stop] = toStop(h, darkSat, DARK_L[stop])
   }
 
@@ -178,6 +192,8 @@ export function generateBrandScale(seedHex: string): BrandScale | null {
 }
 
 function brandVars(stops: Record<number, BrandStop>): string {
+logger.debug(`>>> Entering brandVars(stops=${stops})`);
+logger.debug(`<<< Exiting brandVars(stops=${stops})`);
   return BRAND_STOPS.map(
     (stop) => `  --color-brand-${stop}: ${stops[stop].hex}; --rgb-color-brand-${stop}: ${stops[stop].rgb};`,
   ).join('\n')
@@ -190,8 +206,10 @@ function brandVars(stops: Record<number, BrandStop>): string {
  * lighter = up the scale).
  */
 function antVars(stops: Record<number, BrandStop>, invert = false): string {
+logger.debug(`>>> Entering antVars(stops=${stops},invert=${invert})`);
   const hover = invert ? stops[600] : stops[400]
   const active = invert ? stops[400] : stops[600]
+logger.debug(`<<< Exiting antVars(stops=${stops},invert=${invert})`);
   return [
     `  --ant-primary-color: ${stops[500].hex} !important;`,
     `  --ant-primary-color-hover: ${hover.hex} !important;`,
@@ -230,8 +248,10 @@ function staticBrandOverrides(light: Record<number, BrandStop>): string {
 
   const lines: string[] = []
   for (const [prefix, cssProp] of props) {
+	logger.debug(`>>> Entering staticBrandOverrides(light=${light})`);
     for (const stop of BRAND_STOPS) {
       lines.push(`.${prefix}-brand-${stop} { ${cssProp}: ${light[stop].hex} !important; }`)
+	logger.debug(`<<< Exiting staticBrandOverrides(light=${light})`);
     }
   }
 
@@ -240,6 +260,7 @@ function staticBrandOverrides(light: Record<number, BrandStop>): string {
   // colour onto the disabled / show-as-disabled grey (those keep ant-btn-primary
   // but should stay neutral grey).
   const enabled = '.nc-button.ant-btn-primary.theme-default:not([disabled]):not(.nc-show-as-disabled)'
+logger.debug(`staticBrandOverrides(light=${light}): enabled → ${enabled}`);
   lines.push(`${enabled} { background-color: ${light[500].hex} !important; }`)
   lines.push(`${enabled}:hover { background-color: ${light[600].hex} !important; }`)
 
@@ -255,8 +276,10 @@ function staticBrandOverrides(light: Record<number, BrandStop>): string {
  * back to the built-in defaults.
  */
 export function buildBrandStyleCss(seedHex: string): string | null {
+logger.debug(`>>> Entering buildBrandStyleCss(seedHex=${seedHex})`);
   const scale = generateBrandScale(seedHex)
   if (!scale) return null
+logger.debug(`buildBrandStyleCss(seedHex=${seedHex}): scale → ${scale}`);
 
   const accent = scale.light[500]
   const accentHover = scale.light[600]
@@ -283,4 +306,5 @@ export function buildBrandStyleCss(seedHex: string): string | null {
     // autofill fill; paint it with the input surface colour (theme-adaptive).
     AUTOFILL_NEUTRALIZE,
   ].join('\n')
+logger.debug(`<<< Exiting buildBrandStyleCss(seedHex=${seedHex})`);
 }

@@ -4,6 +4,7 @@ import type { NcContext } from '~/interface/config';
 import View from '~/models/View';
 import Noco from '~/Noco';
 import NocoCache from '~/cache/NocoCache';
+const logger = new Logger('CacheMgr');
 import { extractProps } from '~/helpers/extractProps';
 import { CacheGetType, CacheScope, MetaTable } from '~/utils/globals';
 import {
@@ -33,7 +34,9 @@ export default class KanbanView implements KanbanType {
   show_all_fields?: BoolType;
 
   constructor(data: KanbanView) {
+	logger.debug(`>>> Entering constructor(data=${data})`);
     Object.assign(this, data);
+	logger.debug(`<<< Exiting constructor(data=${data})`);
   }
 
   public static async get(
@@ -41,6 +44,7 @@ export default class KanbanView implements KanbanType {
     viewId: string,
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering get(context=${context},viewId=${viewId},ncMeta=${ncMeta})`);
     let view =
       viewId &&
       (await NocoCache.get(
@@ -63,6 +67,7 @@ export default class KanbanView implements KanbanType {
       await NocoCache.set(context, `${CacheScope.KANBAN_VIEW}:${viewId}`, view);
     }
 
+	logger.debug(`<<< Exiting get(context=${context},viewId=${viewId},ncMeta=${ncMeta})`);
     return view && new KanbanView(view);
   }
 
@@ -71,6 +76,7 @@ export default class KanbanView implements KanbanType {
     columnId: string,
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering getViewsByGroupingColId(context=${context},columnId=${columnId},ncMeta=${ncMeta})`);
     return await ncMeta.metaList2(
       context.workspace_id,
       context.base_id,
@@ -81,6 +87,7 @@ export default class KanbanView implements KanbanType {
         },
       },
     );
+	logger.debug(`<<< Exiting getViewsByGroupingColId(context=${context},columnId=${columnId},ncMeta=${ncMeta})`);
   }
 
   static async insert(
@@ -92,6 +99,7 @@ export default class KanbanView implements KanbanType {
       .then((v) => v?.getModel(context, ncMeta))
       .then((m) => m.getColumns(context, ncMeta));
 
+	const _startApi_insert = Date.now();
     const insertObj = extractProps(view, [
       'base_id',
       'source_id',
@@ -131,6 +139,7 @@ export default class KanbanView implements KanbanType {
       true,
     );
 
+	logger.debug(`<<< Exiting insert(context=${context},view=${view},ncMeta=${ncMeta})`);
     return this.get(context, view.fk_view_id, ncMeta);
   }
 
@@ -140,6 +149,8 @@ export default class KanbanView implements KanbanType {
     body: Partial<KanbanView>,
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering update(context=${context},kanbanId=${kanbanId},body=${body},ncMeta=${ncMeta})`);
+	const _start_update = Date.now();
     const updateObj = extractProps(body, [
       'fk_cover_image_col_id',
       'fk_grp_col_id',
@@ -164,6 +175,7 @@ export default class KanbanView implements KanbanType {
     );
 
     const view = await View.get(context, kanbanId);
+	logger.debug(`update(context=${context},kanbanId=${kanbanId},body=${body},ncMeta=${ncMeta}): view → ${view}`);
 
     // on update, delete any optimised single query cache
     await View.clearSingleQueryCache(
@@ -173,6 +185,8 @@ export default class KanbanView implements KanbanType {
       ncMeta,
     );
 
+	logger.info(`update(context=${context}, kanbanId=${kanbanId}, body=${body}, ncMeta=${ncMeta}): API call took ${Date.now() - _start_update} ms`);
+	logger.debug(`<<< Exiting update(context=${context},kanbanId=${kanbanId},body=${body},ncMeta=${ncMeta})`);
     return res;
   }
 }

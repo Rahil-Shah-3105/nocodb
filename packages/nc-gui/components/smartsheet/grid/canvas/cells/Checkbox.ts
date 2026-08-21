@@ -1,3 +1,4 @@
+const logger = NcDebug.initLogger()
 import { isBoxHovered, renderTag } from '../utils/canvas'
 export const CheckboxCellRenderer: CellRenderer = {
   render: (
@@ -117,6 +118,7 @@ export const CheckboxCellRenderer: CellRenderer = {
     return false
   },
   async handleClick(ctx) {
+	logger.debug(`>>> Entering handleClick(ctx=${ctx})`);
     const { row, column, updateOrSaveRow, getCellPosition, mousePosition, selected, readonly, formula } = ctx
     if (column.readonly || readonly || formula || !column?.isCellEditable || column.isSyncedColumn) return false
 
@@ -125,6 +127,7 @@ export const CheckboxCellRenderer: CellRenderer = {
       try {
         await updateOrSaveRow(row, column.title, undefined, undefined, undefined, ctx.path)
       } catch (e: any) {
+		logger.error(`Exception in handleClick(ctx=${ctx}): ${(e as Error).message}`, e);
         message.error(await extractSdkResponseErrorMsg(e))
       }
       return true
@@ -132,7 +135,9 @@ export const CheckboxCellRenderer: CellRenderer = {
 
     const bounds = getCellPosition(column, row.rowMeta.rowIndex!)
 
+	logger.debug(`handleClick(ctx=${ctx}): bounds → ${bounds}`);
     bounds.height = rowHeightInPx[1]!
+	logger.debug(`handleClick(ctx=${ctx}): bounds.height → ${bounds.height}`);
 
     const checkboxBounds = {
       x: bounds.x + bounds.width / 2 - 7,
@@ -151,6 +156,7 @@ export const CheckboxCellRenderer: CellRenderer = {
       return true
     }
 
+	logger.debug(`<<< Exiting handleClick(ctx=${ctx})`);
     return false
   },
 }

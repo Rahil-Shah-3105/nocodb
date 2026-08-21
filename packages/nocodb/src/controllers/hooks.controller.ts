@@ -13,6 +13,7 @@ import {
 } from '@nestjs/common';
 import { HookReqType, HookTestReqType } from 'nocodb-sdk';
 import type { HookType } from 'nocodb-sdk';
+const logger = new Logger('CacheMgr');
 import { NcError } from '~/helpers/ncError';
 import { GlobalGuard } from '~/guards/global/global.guard';
 import { PagedResponseImpl } from '~/helpers/PagedResponse';
@@ -36,6 +37,8 @@ export class HooksController {
     @TenantContext() context: NcContext,
     @Param('tableId') tableId: string,
   ) {
+	logger.debug(`>>> Entering hookList(context=${context},tableId=${tableId})`);
+	logger.debug(`<<< Exiting hookList(context=${context},tableId=${tableId})`);
     return new PagedResponseImpl(
       await this.hooksService.hookList(context, { tableId }),
     );
@@ -53,11 +56,13 @@ export class HooksController {
     @Body() body: HookReqType,
     @Req() req: NcRequest,
   ) {
+	logger.debug(`>>> Entering hookCreate(context=${context},tableId=${tableId},body=${body},req=${req})`);
     const hook = await this.hooksService.hookCreate(context, {
       hook: body,
       tableId,
       req,
     });
+	logger.debug(`hookCreate(context=${context},tableId=${tableId},body=${body},req=${req}): hook → ${hook}`);
     return hook;
   }
 
@@ -68,6 +73,8 @@ export class HooksController {
     @Param('hookId') hookId: string,
     @Req() req: NcRequest,
   ) {
+	logger.debug(`>>> Entering hookDelete(context=${context},hookId=${hookId},req=${req})`);
+	logger.debug(`<<< Exiting hookDelete(context=${context},hookId=${hookId},req=${req})`);
     return await this.hooksService.hookDelete(context, { hookId, req });
   }
 
@@ -79,6 +86,8 @@ export class HooksController {
     @Body() body: HookReqType,
     @Req() req: NcRequest,
   ) {
+	logger.debug(`>>> Entering hookUpdate(context=${context},hookId=${hookId},body=${body},req=${req})`);
+	logger.debug(`<<< Exiting hookUpdate(context=${context},hookId=${hookId},body=${body},req=${req})`);
     return await this.hooksService.hookUpdate(context, {
       hookId,
       hook: body,
@@ -97,6 +106,7 @@ export class HooksController {
     @Body() body: HookTestReqType,
     @Req() req: NcRequest,
   ) {
+	logger.debug(`>>> Entering hookTest(context=${context},body=${body},req=${req})`);
     try {
       await this.hooksService.hookTest(context, {
         hookTest: {
@@ -109,6 +119,7 @@ export class HooksController {
         tableId: req.params.tableId,
         req,
       });
+	logger.debug(`<<< Exiting hookTest(context=${context},body=${body},req=${req})`);
       return { msg: 'The hook has been tested successfully' };
     } catch (e) {
       console.error(e);
@@ -129,6 +140,8 @@ export class HooksController {
     @Param('version') version: HookType['version'],
     @Query('includeUser') includeUser: string,
   ) {
+	logger.debug(`>>> Entering tableSampleData(context=${context},tableId=${tableId},event=${event},operation=${operation},version=${version},includeUser=${includeUser})`);
+	logger.debug(`<<< Exiting tableSampleData(context=${context},tableId=${tableId},event=${event},operation=${operation},version=${version},includeUser=${includeUser})`);
     return await this.hooksService.tableSampleData(context, {
       tableId,
       event,
@@ -148,6 +161,7 @@ export class HooksController {
     @Param('hookId') hookId: string,
     @Req() req: NcRequest,
   ) {
+	logger.debug(`>>> Entering hookLogList(context=${context},hookId=${hookId},req=${req})`);
     return new PagedResponseImpl(
       await this.hooksService.hookLogList(context, {
         query: req.query,
@@ -170,6 +184,8 @@ export class HooksController {
     @Param('rowId') rowId: string,
     @Req() req: NcRequest,
   ) {
+	logger.debug(`>>> Entering hookTrigger(context=${context},hookId=${hookId},rowId=${rowId},req=${req})`);
+	logger.debug(`<<< Exiting hookTrigger(context=${context},hookId=${hookId},rowId=${rowId},req=${req})`);
     return await this.hooksService.hookTrigger(context, {
       hookId,
       req,

@@ -1,24 +1,31 @@
 import { IntegrationsType, ProjectRoles } from 'nocodb-sdk';
 import { customAlphabet } from 'nanoid';
 import type { Knex } from 'knex';
+const logger = new Logger('CacheMgr');
 import { MetaTable } from '~/utils/globals';
 
 const log = (message: string) => {
+logger.debug(`>>> Entering log(message=${message})`);
   console.log(`nc_055_integration: ${message}`);
+logger.debug(`<<< Exiting log(message=${message})`);
 };
 
 let hrTime = process.hrtime();
 
 const logExecutionTime = (message: string) => {
+logger.debug(`>>> Entering logExecutionTime(message=${message})`);
   const [seconds, nanoseconds] = process.hrtime(hrTime);
   const elapsedSeconds = seconds + nanoseconds / 1e9;
   log(`${message} in ${elapsedSeconds}s`);
+logger.debug(`<<< Exiting logExecutionTime(message=${message})`);
 };
 
 const up = async (knex: Knex) => {
+logger.debug(`>>> Entering up(knex=${knex})`);
   const nanoidv2 = customAlphabet('1234567890abcdefghijklmnopqrstuvwxyz', 14);
 
   if (!(await knex.schema.hasTable(MetaTable.INTEGRATIONS))) {
+	logger.debug(`up(knex=${knex}): nanoidv2 → ${nanoidv2}`);
     await knex.schema.createTable(MetaTable.INTEGRATIONS, (table) => {
       table.string('id', 20).primary();
       table.string('title', 128);
@@ -70,11 +77,13 @@ const up = async (knex: Knex) => {
       );
     });
 
+logger.debug(`up(knex=${knex}): sources → ${sources}`);
   logExecutionTime('Fetched external sources');
 
   hrTime = process.hrtime();
   for (const source of sources) {
     const integrationId = `int${nanoidv2()}`;
+	logger.debug(`up(knex=${knex}): integrationId → ${integrationId}`);
 
     const integration = {
       title: source.alias,
@@ -94,14 +103,17 @@ const up = async (knex: Knex) => {
   }
 
   logExecutionTime('Migrated external sources');
+logger.debug(`<<< Exiting up(knex=${knex})`);
 };
 
 const down = async (knex: Knex) => {
+logger.debug(`>>> Entering down(knex=${knex})`);
   await knex.schema.dropTable(MetaTable.INTEGRATIONS);
 
   await knex.schema.alterTable(MetaTable.SOURCES_OLD, (table) => {
     table.dropColumn('fk_integration_id');
   });
+logger.debug(`<<< Exiting down(knex=${knex})`);
 };
 
 export { up, down };

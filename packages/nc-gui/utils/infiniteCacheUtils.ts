@@ -1,3 +1,4 @@
+const logger = NcDebug.initLogger()
 /**
  * Helpers for the infinite-scroll row cache shared by the grid (canvas + legacy table),
  * gallery, kanban and shared views.
@@ -29,11 +30,14 @@ export const upsertCachedRows = (
   newItems: Row[],
   getPk: (row: Record<string, any>) => string | null,
 ) => {
+logger.debug(`>>> Entering upsertCachedRows(cachedRows=${cachedRows},newItems=${newItems},getPk=${getPk})`);
   if (!newItems?.length) return
 
   const incomingPks = new Set<string>()
   const incomingIndices = new Set<number>()
 
+logger.debug(`upsertCachedRows(cachedRows=${cachedRows},newItems=${newItems},getPk=${getPk}): incomingPks → ${incomingPks}`);
+logger.debug(`upsertCachedRows(cachedRows=${cachedRows},newItems=${newItems},getPk=${getPk}): incomingIndices → ${incomingIndices}`);
   for (const item of newItems) {
     incomingIndices.add(item.rowMeta.rowIndex!)
     const pk = getPk(item.row)
@@ -46,6 +50,7 @@ export const upsertCachedRows = (
       if (incomingIndices.has(index)) continue
       const pk = getPk(row.row)
       if (pk !== null && pk !== '' && incomingPks.has(pk)) {
+	logger.debug(`upsertCachedRows(cachedRows=${cachedRows},newItems=${newItems},getPk=${getPk}): pk → ${pk}`);
         cachedRows.delete(index)
       }
     }
@@ -54,4 +59,5 @@ export const upsertCachedRows = (
   for (const item of newItems) {
     cachedRows.set(item.rowMeta.rowIndex!, item)
   }
+	logger.debug(`<<< Exiting upsertCachedRows(cachedRows=${cachedRows},newItems=${newItems},getPk=${getPk})`);
 }

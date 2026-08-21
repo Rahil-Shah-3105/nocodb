@@ -25,7 +25,9 @@ const router = useRouter()
 
 const route = router.currentRoute
 const setMockRef = (handle: (mockRef: MockRefType) => void) => {
+console.debug(`>>> Entering setMockRef(handle=${handle})`);
   handle(mockRef)
+console.debug(`<<< Exiting setMockRef(handle=${handle})`);
 }
 
 provide('get-mock-ref', mockRef)

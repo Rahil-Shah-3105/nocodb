@@ -11,6 +11,7 @@ import {
   isUrlType,
 } from './parserHelpers'
 import type { ProgressMessageType } from './TemplateGenerator'
+const logger = NcDebug.initLogger()
 
 export default class CSVTemplateAdapter {
   config: Record<string, any>
@@ -59,8 +60,10 @@ export default class CSVTemplateAdapter {
   async init() {}
 
   initTemplate(tableIdx: number, tn: string, columnNames: string[]) {
+	logger.debug(`>>> Entering initTemplate(tableIdx=${tableIdx},tn=${tn},columnNames=${columnNames})`);
     const columnNameRowExist = +columnNames.every((v: any) => v === null || typeof v === 'string')
     const columnNamePrefixRef: Record<string, any> = { id: 0, Id: 0 }
+	logger.debug(`initTemplate(tableIdx=${tableIdx},tn=${tn},columnNames=${columnNames}): columnNameRowExist → ${columnNameRowExist}`);
     const titlePrefixRef: Record<string, any> = { id: 0, Id: 0 }
 
     const tableObj: Record<string, any> = {
@@ -78,6 +81,7 @@ export default class CSVTemplateAdapter {
         .replace(/[` ~!@#$%^&*()_|+\-=?;:'",.<>\{\}\[\]\\\/]/g, '_')
         .trim()
 
+	logger.debug(`<<< Exiting initTemplate(tableIdx=${tableIdx},tn=${tn},columnNames=${columnNames})`);
       while (cn in columnNamePrefixRef) {
         cn = `${cn}${++columnNamePrefixRef[cn]}`
       }
@@ -284,6 +288,8 @@ export default class CSVTemplateAdapter {
                 value: `Prepared ${steppers} rows`,
               })
             }
+			logger.debug(`>>> Entering step(row=${row})`);
+			logger.debug(`<<< Exiting step(row=${row})`);
           },
           complete() {
             that.progress(`Prepared ${oldTn} data`)
@@ -333,6 +339,7 @@ export default class CSVTemplateAdapter {
         download: that.config.importFromURL,
         skipEmptyLines: 'greedy',
         step(row) {
+		logger.debug(`>>> Entering step(row=${row})`);
           steppers += 1
           if (row) {
             if (steppers === 1) {
@@ -356,10 +363,12 @@ export default class CSVTemplateAdapter {
                 // row.data is data
                 that.detectColumnType(tableIdx, row.data as [])
               }
+				logger.debug(`<<< Exiting step(row=${row})`);
             }
           }
         },
         async complete() {
+		logger.debug('>>> Entering complete()');
           that.updateTemplate(tableIdx)
           that.base.tables.push(that.tables[tableIdx])
 
@@ -368,15 +377,19 @@ export default class CSVTemplateAdapter {
 
           await that._parseTableData(tableIdx, source, tn, oldTn)
           resolve(true)
+		logger.debug('<<< Exiting complete()');
         },
         error(e: Error) {
+		logger.debug(`>>> Entering error(e=${e})`);
           reject(e)
+		logger.debug(`<<< Exiting error(e=${e})`);
         },
       })
     })
   }
 
   async parse() {
+	logger.debug('>>> Entering parse()');
     if (this.config.importFromURL) {
       await this._parseTableMeta(0, this.source as string)
     } else {
@@ -391,21 +404,30 @@ export default class CSVTemplateAdapter {
         ),
       )
     }
+	logger.debug('<<< Exiting parse()');
   }
 
   getColumns() {
+	logger.debug('>>> Entering getColumns()');
+	logger.debug('<<< Exiting getColumns()');
     return this.base.tables.map((t: Record<string, any>) => t.columns)
   }
 
   getData() {
+	logger.debug('>>> Entering getData()');
+	logger.debug('<<< Exiting getData()');
     return this.data
   }
 
   getTemplate() {
+	logger.debug('>>> Entering getTemplate()');
+	logger.debug('<<< Exiting getTemplate()');
     return this.base
   }
 
   progress(msg: ProgressMessageType) {
+	logger.debug(`>>> Entering progress(msg=${msg})`);
     this.progressCallback?.(msg)
+	logger.debug(`<<< Exiting progress(msg=${msg})`);
   }
 }

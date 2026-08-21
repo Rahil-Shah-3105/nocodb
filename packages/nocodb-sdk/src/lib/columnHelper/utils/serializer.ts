@@ -12,6 +12,7 @@ import {
   ncIsUndefined,
 } from '~/lib/is';
 import UITypes from '~/lib/UITypes';
+import logger from "../../../utils/logger.js";
 import { SerializerOrParserFnProps } from '../column.interface';
 import { SelectTypeConversionError } from '~/lib/error';
 import { checkboxTypeMap } from '~/lib/columnHelper/utils/common';
@@ -30,6 +31,8 @@ export const serializeStringValue = (value: any) => {
     value = value.slice(1, -1).replace(/\\"/g, '"');
   }
 
+logger.debug(`serializeStringValue(value=${value}): value → ${value}`);
+logger.debug(`<<< Exiting serializeStringValue(value=${value})`);
   return value;
 };
 
@@ -38,6 +41,7 @@ export const serializeDecimalValue = (
   callback?: (val: any) => any,
   params?: SerializerOrParserFnProps['params']
 ) => {
+logger.debug(`>>> Entering serializeDecimalValue(value=${value},callback=${callback},params=${params})`);
   // If we have clipboard data with a raw numeric value, use it directly
   // regardless of separator differences — the dbCellValue is the canonical
   // number and doesn't need re-interpretation.
@@ -66,6 +70,7 @@ export const serializeDecimalValue = (
       cleanedValue = callback(value);
     } else if (params?.col) {
       const separator = resolveColumnSeparator(parseProp(params.col.meta));
+	logger.debug(`serializeDecimalValue(value=${value},callback=${callback},params=${params}): separator → ${separator}`);
       const { thousandSeparator, decimalSeparator } =
         getSeparatorChars(separator);
 
@@ -79,8 +84,10 @@ export const serializeDecimalValue = (
       }
       // Truncate at the second occurrence of the decimal separator
       const firstIdx = cleanedValue.indexOf(decimalSeparator);
+	logger.debug(`serializeDecimalValue(value=${value},callback=${callback},params=${params}): firstIdx → ${firstIdx}`);
       if (firstIdx !== -1) {
         const secondIdx = cleanedValue.indexOf(decimalSeparator, firstIdx + 1);
+		logger.debug(`serializeDecimalValue(value=${value},callback=${callback},params=${params}): secondIdx → ${secondIdx}`);
         if (secondIdx !== -1) {
           cleanedValue = cleanedValue.substring(0, secondIdx);
         }
@@ -98,6 +105,7 @@ export const serializeDecimalValue = (
       }
       // Remove duplicate dots — keep only the first one
       const dotIdx = cleanedValue.indexOf('.');
+	logger.debug(`serializeDecimalValue(value=${value},callback=${callback},params=${params}): dotIdx → ${dotIdx}`);
       if (dotIdx !== -1) {
         cleanedValue =
           cleanedValue.substring(0, dotIdx + 1) +
@@ -109,10 +117,12 @@ export const serializeDecimalValue = (
         .replace(/(?!^-)[^\d.-]/g, '');
     }
 
+	logger.debug(`serializeDecimalValue(value=${value},callback=${callback},params=${params}): cleanedValue → ${cleanedValue}`);
     if (!cleanedValue) return null;
 
     // Try converting the cleaned value to a number
     const numberValue = Number(cleanedValue);
+	logger.debug(`serializeDecimalValue(value=${value},callback=${callback},params=${params}): numberValue → ${numberValue}`);
 
     // If it's a valid number, return it
     if (!isNaN(numberValue)) {
@@ -127,12 +137,15 @@ export const serializeIntValue = (
   value: string | null | number,
   params?: SerializerOrParserFnProps['params']
 ) => {
+logger.debug(`>>> Entering serializeIntValue(value=${value},params=${params})`);
   value = serializeDecimalValue(value, undefined, params);
 
+logger.debug(`serializeIntValue(value=${value},params=${params}): value → ${value}`);
   if (ncIsNumber(value)) {
     return parseInt(value.toString(), 10);
   }
 
+logger.debug(`<<< Exiting serializeIntValue(value=${value},params=${params})`);
   return null; // Return null if it's not a valid number
 };
 
@@ -140,15 +153,19 @@ export const serializeDurationValue = (
   value: string | null,
   col: ColumnType
 ) => {
+logger.debug(`>>> Entering serializeDurationValue(value=${value},col=${col})`);
   // Check if the value is a pure number (interpreted as seconds)
   if (!ncIsNaN(value)) {
     return parseInt(value, 10); // Directly return seconds
   }
 
   const columnMeta = parseProp(col.meta);
+logger.debug(`serializeDurationValue(value=${value},col=${col}): columnMeta → ${columnMeta}`);
 
   const res = convertDurationToSeconds(value, columnMeta.duration ?? 0);
+logger.debug(`serializeDurationValue(value=${value},col=${col}): res → ${res}`);
 
+logger.debug(`<<< Exiting serializeDurationValue(value=${value},col=${col})`);
   return res._isValid ? res._sec : null;
 };
 
@@ -182,6 +199,7 @@ export const serializeCheckboxValue = (
  * by display value in a separate link phase.
  */
 export const serializeImportValue = (raw: any, col: ColumnType) => {
+logger.debug(`>>> Entering serializeImportValue(raw=${raw},col=${col})`);
   const value = raw === '' || raw === undefined || raw === null ? null : raw;
 
   switch (col?.uidt as UITypes) {
@@ -189,6 +207,7 @@ export const serializeImportValue = (raw: any, col: ColumnType) => {
       return serializeCheckboxValue(value);
     case UITypes.SingleSelect:
     case UITypes.MultiSelect:
+	logger.debug(`serializeImportValue(raw=${raw},col=${col}): value → ${value}`);
       return (value ?? '').toString().trim() || null;
     case UITypes.Decimal:
     case UITypes.Percent:
@@ -201,6 +220,7 @@ export const serializeImportValue = (raw: any, col: ColumnType) => {
         ? null
         : serializeDurationValue(value as string, col);
     default:
+	logger.debug(`<<< Exiting serializeImportValue(raw=${raw},col=${col})`);
       return value;
   }
 };
@@ -234,11 +254,15 @@ export const serializeExcelDateValue = (value: any, col: ColumnType) => {
 
   // 25569 = the serial of 1970-01-01 in the Excel 1900 date system.
   const ms = Math.round((value - 25569) * 86400000);
+logger.debug(`serializeExcelDateValue(value=${value},col=${col}): ms → ${ms}`);
   const date = new Date(ms);
+logger.debug(`serializeExcelDateValue(value=${value},col=${col}): date → ${date}`);
   if (ncIsNaN(date.getTime())) return null;
 
   const iso = date.toISOString(); // YYYY-MM-DDTHH:mm:ss.sssZ (UTC)
 
+logger.debug(`serializeExcelDateValue(value=${value},col=${col}): iso → ${iso}`);
+logger.debug(`<<< Exiting serializeExcelDateValue(value=${value},col=${col})`);
   return (col?.uidt as UITypes) === UITypes.DateTime
     ? `${iso.slice(0, 10)} ${iso.slice(11, 19)}+00:00`
     : iso.slice(0, 10);
@@ -289,6 +313,7 @@ export const serializeCurrencyValue = (
         columnMeta?.currency_locale
       );
 
+	logger.debug(`<<< Exiting serializeDecimalValue(value=${value},callback=${callback},params=${params})`);
       return value
         .replace(new RegExp('\\' + group, 'g'), '') // 1. Remove all group (thousands) separators
         .replace(new RegExp('\\' + decimal), '.') // 2. Replace the locale-specific decimal separator with a dot (.)
@@ -305,9 +330,11 @@ export const serializeTimeValue = (
 ) => {
   value = value?.toString().trim();
 
+logger.debug(`serializeTimeValue(value=${value},params=${params}): value → ${value}`);
   if (!value) return null;
 
   let parsedTime = dayjs(value);
+logger.debug(`serializeTimeValue(value=${value},params=${params}): parsedTime → ${parsedTime}`);
 
   if (!parsedTime.isValid()) {
     parsedTime = dayjs(value, 'HH:mm:ss');
@@ -325,6 +352,8 @@ export const serializeTimeValue = (
     ? 'YYYY-MM-DD HH:mm:ss'
     : 'YYYY-MM-DD HH:mm:ssZ';
 
+logger.debug(`serializeTimeValue(value=${value},params=${params}): dateFormat → ${dateFormat}`);
+logger.debug(`<<< Exiting serializeTimeValue(value=${value},params=${params})`);
   return parsedTime.format(dateFormat);
 };
 
@@ -335,8 +364,11 @@ export const serializeYearValue = (value: any) => {
 
   value = serializeIntValue(value);
 
+logger.debug(`serializeYearValue(value=${value}): value → ${value}`);
   const parsedDate = dayjs(value?.toString());
+logger.debug(`serializeYearValue(value=${value}): parsedDate → ${parsedDate}`);
 
+logger.debug(`<<< Exiting serializeYearValue(value=${value})`);
   return parsedDate.isValid() ? +parsedDate.format('YYYY') : null;
 };
 
@@ -344,6 +376,7 @@ export const serializeSelectValue = (value: any, col: ColumnType) => {
   // Always trim values for select fields to prevent creating options with leading/trailing spaces
   value = value?.toString().trim();
 
+logger.debug(`serializeSelectValue(value=${value},col=${col}): value → ${value}`);
   // return null if value is empty
   if (!value) return null;
 
@@ -353,9 +386,12 @@ export const serializeSelectValue = (value: any, col: ColumnType) => {
   ).map((o) => o.title);
 
   const optionsSet = new Set(availableOptions);
+logger.debug(`serializeSelectValue(value=${value},col=${col}): optionsSet → ${optionsSet}`);
 
   let vals = value.split(',').map((val) => val.trim());
+logger.debug(`serializeSelectValue(value=${value},col=${col}): vals → ${vals}`);
   const invalidVals = vals.filter((v) => !optionsSet.has(v));
+logger.debug(`serializeSelectValue(value=${value},col=${col}): invalidVals → ${invalidVals}`);
 
   if (vals.length && col.uidt === UITypes.SingleSelect) {
     vals = [vals[0]];
@@ -363,6 +399,7 @@ export const serializeSelectValue = (value: any, col: ColumnType) => {
 
   // return null if no valid values
   if (invalidVals.length > 0) {
+logger.debug(`<<< Exiting serializeSelectValue(value=${value},col=${col})`);
     throw new SelectTypeConversionError(vals, invalidVals);
   }
 
@@ -370,8 +407,10 @@ export const serializeSelectValue = (value: any, col: ColumnType) => {
 };
 
 export const serializeEmail = (v: string) => {
+logger.debug(`>>> Entering serializeEmail(v=${v})`);
   const matches = v.match(
     /(([^<>()[\].,;:\s@"]+(\.[^<>()[\].,;:\s@"]+)*)|(".+"))@(([^<>()[\].,;:\s@"]+\.)+[^<>()[\].,;:\s@"]{2,})/i
   );
+logger.debug(`<<< Exiting serializeEmail(v=${v})`);
   return matches ? matches[0] : null;
 };

@@ -29,13 +29,16 @@ import type {
   TAliasToColumn,
 } from './formula-query-builder.types';
 import type CustomKnex from '../CustomKnex';
+const logger = new Logger('CacheMgr');
 
 const assignFnName = (pt: FnParsedTreeNode) => {
+logger.debug(`>>> Entering assignFnName(pt=${pt})`);
   if (pt.fnName) return;
   if (pt.dataType === FormulaDataTypes.STRING) {
     pt.fnName = 'CONCAT';
   } else {
     pt.fnName = 'ARITH';
+	logger.debug(`<<< Exiting assignFnName(pt=${pt})`);
   }
 };
 
@@ -61,6 +64,7 @@ export const callExpressionBuilder = async ({
   model: Model;
   columnIdToUidt: Record<string, UITypes>;
 }): Promise<{ builder: any }> => {
+logger.debug('>>> Entering callExpressionBuilder()');
   switch (pt.callee.name.toUpperCase()) {
     case 'ADD':
     case 'SUM':
@@ -101,6 +105,7 @@ export const callExpressionBuilder = async ({
       }
       break;
     case 'CONCAT':
+	const startTime: number = Date.now();
       if (knex.clientType() === 'sqlite3') {
         if (pt.arguments.length > 1) {
           return fn(
@@ -304,9 +309,11 @@ export const callExpressionBuilder = async ({
   const callArgs = (
     await Promise.all(
       pt.arguments.map(async (arg) => {
+		logger.debug('>>> Entering callArgs()');
         let query = (await fn(arg)).builder.toQuery();
         if (calleeName === 'CONCAT') {
           if (knex.clientType() !== 'sqlite3') {
+			logger.debug(`callExpressionBuilder(): calleeName → ${calleeName}`);
             query = await convertDateFormatForConcat(
               context,
               arg,
@@ -328,6 +335,8 @@ export const callExpressionBuilder = async ({
             // sqlite3: special handling - See BinaryExpression
           }
         }
+		logger.info(`callArgs()=: database operation took ${Date.now() - startTime} ms`);
+		logger.debug(`callArgs(): query → ${query}`);
         return query;
       }),
     )
@@ -335,6 +344,7 @@ export const callExpressionBuilder = async ({
   return {
     builder: knex.raw(`${calleeName}(${callArgs})`.replace(/\?/g, '\\?')),
   };
+logger.debug('<<< Exiting callExpressionBuilder()');
 };
 
 export const binaryExpressionBuilder = async ({
@@ -359,6 +369,7 @@ export const binaryExpressionBuilder = async ({
   aliasToColumn: TAliasToColumn;
   model: Model;
 }) => {
+logger.debug('>>> Entering binaryExpressionBuilder()');
   // treat `&` as shortcut for concat
   if (pt.operator === '&') {
     return fn(
@@ -447,6 +458,7 @@ export const binaryExpressionBuilder = async ({
 
   if (pt.operator === '==') {
     pt.operator = '=';
+	logger.debug(`binaryExpressionBuilder(): pt.operator → ${pt.operator}`);
     // if left/right is of different type, convert to string and compare
     if (
       pt.left.dataType !== pt.right.dataType &&
@@ -473,9 +485,11 @@ export const binaryExpressionBuilder = async ({
     }
   }
 
+logger.debug(`binaryExpressionBuilder(): pt.left → ${pt.left}`);
   // The `/` rewrite below replaces the operand nodes with FLOAT() wrappers that
   // carry no dataType, so capture the operand types first.
   const leftDataType = pt.left.dataType;
+logger.debug(`binaryExpressionBuilder(): pt.right → ${pt.right}`);
   const rightDataType = pt.right.dataType;
 
   if (pt.operator === '/') {
@@ -494,6 +508,7 @@ export const binaryExpressionBuilder = async ({
   assignFnName(pt.right as FnParsedTreeNode);
 
   let left = (await fn(pt.left, pt.operator)).builder.toQuery();
+logger.debug(`binaryExpressionBuilder(): left → ${left}`);
   let right = (await fn(pt.right, pt.operator)).builder.toQuery();
 
   // Blank numerics behave as 0 in arithmetic and comparisons (pg only).
@@ -507,6 +522,7 @@ export const binaryExpressionBuilder = async ({
   ) {
     // `/` operands are numeric by construction — FLOAT()-wrapped above.
     const isDivision = pt.operator === '/';
+	logger.debug(`binaryExpressionBuilder(): isDivision → ${isDivision}`);
     if (isDivision || leftDataType === FormulaDataTypes.NUMERIC) {
       left = coalesceNumericOperand(left, knex);
     }
@@ -524,8 +540,10 @@ export const binaryExpressionBuilder = async ({
   // numeric so a blank/non-numeric value becomes NULL (row excluded) rather than
   // erroring, matching the numeric intent of the comparison.
   const isOrderingComparison = ['<', '<=', '>', '>='].includes(pt.operator);
+logger.debug(`binaryExpressionBuilder(): isOrderingComparison → ${isOrderingComparison}`);
   if (isOrderingComparison) {
     const toSafeNumeric = (expr: string): string => {
+	logger.debug(`>>> Entering toSafeNumeric(expr=${expr})`);
       switch (knex.clientType()) {
         case 'pg':
           // btrim + regex guard so non-numeric/empty text yields NULL instead of
@@ -538,9 +556,11 @@ export const binaryExpressionBuilder = async ({
         // mysql2 / sqlite3 coerce text→number implicitly and don't hard-error,
         // so leave them untouched to avoid changing their existing behavior.
         default:
+		logger.debug(`<<< Exiting toSafeNumeric(expr=${expr})`);
           return expr;
       }
     };
+	logger.info(`binaryExpressionBuilder()=: database operation took ${Date.now() - startTime} ms`);
 
     if (
       pt.left.dataType === FormulaDataTypes.STRING &&
@@ -568,6 +588,7 @@ export const binaryExpressionBuilder = async ({
   }
 
   let sql = `${left} ${pt.operator} ${right}`;
+logger.debug(`binaryExpressionBuilder(): sql → ${sql}`);
 
   if (ComparisonOperators.includes(pt.operator as ComparisonOperator)) {
     // comparing a date with empty string would throw
@@ -778,5 +799,6 @@ export const binaryExpressionBuilder = async ({
   if (prevBinaryOp && pt.operator !== prevBinaryOp) {
     query.wrap('(', ')');
   }
+logger.debug('<<< Exiting binaryExpressionBuilder()');
   return { builder: query };
 };

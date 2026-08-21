@@ -1,3 +1,4 @@
+const logger = NcDebug.initLogger()
 /**
  * Whether this subtree renders inside an interface surface.
  *
@@ -10,9 +11,13 @@
  * differently depending on which affordance opened it.
  */
 export function useIsInterfaceUi() {
+logger.debug('>>> Entering useIsInterfaceUi()');
   const interfacePageDataApi = inject(InterfacePageDataInj, undefined)
 
+logger.debug(`useIsInterfaceUi(): interfacePageDataApi → ${interfacePageDataApi}`);
   const isInterfaceUi = inject(IsInterfaceUiInj, ref(false))
 
+logger.debug(`useIsInterfaceUi(): isInterfaceUi → ${isInterfaceUi}`);
+logger.debug('<<< Exiting useIsInterfaceUi()');
   return computed(() => !!interfacePageDataApi || isInterfaceUi.value)
 }

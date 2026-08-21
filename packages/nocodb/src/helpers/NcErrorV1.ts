@@ -7,6 +7,7 @@ import {
 import type { ZodError } from 'zod';
 import type { ErrorObject } from 'ajv';
 import type { NcErrorArgs } from 'nocodb-sdk';
+const logger = new Logger('CacheMgr');
 import { defaultLimitConfig } from '~/helpers/extractLimitAndOffset';
 import { generateReadablePermissionErr } from '~/utils/acl';
 
@@ -18,7 +19,9 @@ export class AjvError extends NcBaseError {
     humanReadableError?: boolean;
   }) {
     super(param.message);
+	logger.debug(`>>> Entering constructor(param=${param})`);
     this.errors = param.errors;
+	logger.debug(`constructor(param=${param}): this.errors → ${this.errors}`);
     this.humanReadableError = param.humanReadableError || false;
   }
 
@@ -93,6 +96,7 @@ export class NcErrorV1 extends NcErrorBase {
       }
     } else {
       const idsArr = Object.values(id);
+	logger.debug(`recordNotFound(id=${id},args=${args}): idsArr → ${idsArr}`);
       if (idsArr.length > 1) {
         formatedId = idsArr
           .map((idVal) => idVal?.toString?.().replaceAll('_', '\\_'))
@@ -119,23 +123,33 @@ export class NcErrorV1 extends NcErrorBase {
   }
 
   zodError(param: { message: string; errors: ZodError | ZodError[] }): never {
+	logger.debug(`>>> Entering zodError(param=${param})`);
+	logger.debug(`<<< Exiting zodError(param=${param})`);
     throw new NcZodError(param);
   }
 
   override invalidRequestBody(message: string): never {
+	logger.debug(`>>> Entering invalidRequestBody(message=${message})`);
     // backward compatibility for v1 and v2 apis
+	logger.debug(`<<< Exiting invalidRequestBody(message=${message})`);
     return this.badRequest(message);
   }
 
   sourceDataReadOnly(name: string): never {
+	logger.debug(`>>> Entering sourceDataReadOnly(name=${name})`);
+	logger.debug(`<<< Exiting sourceDataReadOnly(name=${name})`);
     return this.forbidden(`Source '${name}' is read-only`);
   }
 
   sourceMetaReadOnly(name: string): never {
+	logger.debug(`>>> Entering sourceMetaReadOnly(name=${name})`);
+	logger.debug(`<<< Exiting sourceMetaReadOnly(name=${name})`);
     return this.forbidden(`Source '${name}' schema is read-only`);
   }
 
   schemaLocked(message?: string): never {
+	logger.debug(`>>> Entering schemaLocked(message=${message})`);
+	logger.debug(`<<< Exiting schemaLocked(message=${message})`);
     return this.forbidden(
       message || 'Schema modifications are not allowed on managed apps',
     );

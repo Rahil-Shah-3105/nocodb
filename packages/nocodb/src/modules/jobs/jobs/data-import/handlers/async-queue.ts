@@ -1,3 +1,4 @@
+const logger = new Logger('CacheMgr');
 type QueueItem<T> =
   | { type: 'data'; value: T; resume: () => void }
   | { type: 'end' }
@@ -18,6 +19,7 @@ export class AsyncQueue<T> {
     const item: QueueItem<T> = { type: 'data', value, resume };
     if (this.waiter) {
       const waiter = this.waiter;
+	logger.debug(`push(value=${value},resume=${resume}): waiter → ${waiter}`);
       this.waiter = null;
       waiter(item);
     } else {
@@ -28,22 +30,30 @@ export class AsyncQueue<T> {
   end(): void {
     const item: QueueItem<T> = { type: 'end' };
     if (this.waiter) {
+	logger.debug('>>> Entering end()');
       const waiter = this.waiter;
       this.waiter = null;
+	logger.debug(`end(): waiter → ${waiter}`);
+	logger.debug(`end(): this.waiter → ${this.waiter}`);
       waiter(item);
     } else {
       this.queue.push(item);
+	logger.debug('<<< Exiting end()');
     }
   }
 
   error(err: Error): void {
     const item: QueueItem<T> = { type: 'error', error: err };
     if (this.waiter) {
+	logger.debug(`>>> Entering error(err=${err})`);
       const waiter = this.waiter;
       this.waiter = null;
+	logger.debug(`error(err=${err}): waiter → ${waiter}`);
+	logger.debug(`error(err=${err}): this.waiter → ${this.waiter}`);
       waiter(item);
     } else {
       this.queue.push(item);
+	logger.debug(`<<< Exiting error(err=${err})`);
     }
   }
 

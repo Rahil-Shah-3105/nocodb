@@ -1,3 +1,4 @@
+const logger = new Logger('CacheMgr');
 import {
   Body,
   Controller,
@@ -29,6 +30,8 @@ export class DatasController {
     @Req() req: NcRequest,
     @Param('viewId') viewId: string,
   ) {
+	logger.debug(`>>> Entering dataList(context=${context},req=${req},viewId=${viewId})`);
+	logger.debug(`<<< Exiting dataList(context=${context},req=${req},viewId=${viewId})`);
     return await this.datasService.dataListByViewId(context, {
       viewId: viewId,
       query: req.query,
@@ -49,6 +52,8 @@ export class DatasController {
     @Param('colId') colId: string,
     @Param('rowId') rowId: string,
   ) {
+	logger.debug(`>>> Entering mmList(context=${context},req=${req},viewId=${viewId},colId=${colId},rowId=${rowId})`);
+	logger.debug(`<<< Exiting mmList(context=${context},req=${req},viewId=${viewId},colId=${colId},rowId=${rowId})`);
     return await this.datasService.mmList(context, {
       viewId: viewId,
       colId: colId,
@@ -70,6 +75,8 @@ export class DatasController {
     @Param('colId') colId: string,
     @Param('rowId') rowId: string,
   ) {
+	logger.debug(`>>> Entering mmExcludedList(context=${context},req=${req},viewId=${viewId},colId=${colId},rowId=${rowId})`);
+	logger.debug(`<<< Exiting mmExcludedList(context=${context},req=${req},viewId=${viewId},colId=${colId},rowId=${rowId})`);
     return await this.datasService.mmExcludedList(context, {
       viewId: viewId,
       colId: colId,
@@ -87,6 +94,8 @@ export class DatasController {
     @Param('colId') colId: string,
     @Param('rowId') rowId: string,
   ) {
+	logger.debug(`>>> Entering ooExcludedList(context=${context},req=${req},viewId=${viewId},colId=${colId},rowId=${rowId})`);
+	logger.debug(`<<< Exiting ooExcludedList(context=${context},req=${req},viewId=${viewId},colId=${colId},rowId=${rowId})`);
     return await this.datasService.ooExcludedList(context, {
       viewId: viewId,
       colId: colId,
@@ -104,6 +113,7 @@ export class DatasController {
     @Param('colId') colId: string,
     @Param('rowId') rowId: string,
   ) {
+	logger.debug(`>>> Entering hmExcludedList(context=${context},req=${req},viewId=${viewId},colId=${colId},rowId=${rowId})`);
     await this.datasService.hmExcludedList(context, {
       viewId: viewId,
       colId: colId,
@@ -121,6 +131,8 @@ export class DatasController {
     @Param('colId') colId: string,
     @Param('rowId') rowId: string,
   ) {
+	logger.debug(`>>> Entering btExcludedList(context=${context},req=${req},viewId=${viewId},colId=${colId},rowId=${rowId})`);
+	logger.debug(`<<< Exiting btExcludedList(context=${context},req=${req},viewId=${viewId},colId=${colId},rowId=${rowId})`);
     return await this.datasService.btExcludedList(context, {
       viewId: viewId,
       colId: colId,
@@ -138,6 +150,8 @@ export class DatasController {
     @Param('colId') colId: string,
     @Param('rowId') rowId: string,
   ) {
+	logger.debug(`>>> Entering hmList(context=${context},req=${req},viewId=${viewId},colId=${colId},rowId=${rowId})`);
+	logger.debug(`<<< Exiting hmList(context=${context},req=${req},viewId=${viewId},colId=${colId},rowId=${rowId})`);
     return await this.datasService.hmList(context, {
       viewId: viewId,
       colId: colId,
@@ -154,6 +168,8 @@ export class DatasController {
     @Param('viewId') viewId: string,
     @Param('rowId') rowId: string,
   ) {
+	logger.debug(`>>> Entering dataRead(context=${context},req=${req},viewId=${viewId},rowId=${rowId})`);
+	logger.debug(`<<< Exiting dataRead(context=${context},req=${req},viewId=${viewId},rowId=${rowId})`);
     return await this.datasService.dataReadByViewId(context, {
       viewId,
       rowId,
@@ -170,6 +186,8 @@ export class DatasController {
     @Param('viewId') viewId: string,
     @Body() body: any,
   ) {
+	logger.debug(`>>> Entering dataInsert(context=${context},req=${req},viewId=${viewId},body=${body})`);
+	logger.debug(`<<< Exiting dataInsert(context=${context},req=${req},viewId=${viewId},body=${body})`);
     return await this.datasService.dataInsertByViewId(context, {
       viewId: viewId,
       body: body,
@@ -186,6 +204,8 @@ export class DatasController {
     @Param('rowId') rowId: string,
     @Body() body: any,
   ) {
+	logger.debug(`>>> Entering dataUpdate(context=${context},req=${req},viewId=${viewId},rowId=${rowId},body=${body})`);
+	logger.debug(`<<< Exiting dataUpdate(context=${context},req=${req},viewId=${viewId},rowId=${rowId},body=${body})`);
     return await this.datasService.dataUpdateByViewId(context, {
       viewId: viewId,
       rowId: rowId,
@@ -202,6 +222,8 @@ export class DatasController {
     @Param('viewId') viewId: string,
     @Param('rowId') rowId: string,
   ) {
+	logger.debug(`>>> Entering dataDelete(context=${context},req=${req},viewId=${viewId},rowId=${rowId})`);
+	logger.debug(`<<< Exiting dataDelete(context=${context},req=${req},viewId=${viewId},rowId=${rowId})`);
     return await this.datasService.dataDeleteByViewId(context, {
       viewId: viewId,
       rowId: rowId,
@@ -220,6 +242,7 @@ export class DatasController {
     @Param('colId') colId: string,
     @Param('childId') childId: string,
   ) {
+	logger.debug(`>>> Entering relationDataDelete(context=${context},req=${req},viewId=${viewId},rowId=${rowId},relationType=${relationType},colId=${colId},childId=${childId})`);
     await this.datasService.relationDataDelete(context, {
       viewId: viewId,
       colId: colId,
@@ -228,6 +251,7 @@ export class DatasController {
       cookie: req,
     });
 
+	logger.debug(`<<< Exiting relationDataDelete(context=${context},req=${req},viewId=${viewId},rowId=${rowId},relationType=${relationType},colId=${colId},childId=${childId})`);
     return { msg: 'The relation data has been deleted successfully' };
   }
 
@@ -243,6 +267,7 @@ export class DatasController {
     @Param('colId') colId: string,
     @Param('childId') childId: string,
   ) {
+	logger.debug(`>>> Entering relationDataAdd(context=${context},req=${req},viewId=${viewId},rowId=${rowId},relationType=${relationType},colId=${colId},childId=${childId})`);
     await this.datasService.relationDataAdd(context, {
       viewId: viewId,
       colId: colId,
@@ -251,6 +276,7 @@ export class DatasController {
       cookie: req,
     });
 
+	logger.debug(`<<< Exiting relationDataAdd(context=${context},req=${req},viewId=${viewId},rowId=${rowId},relationType=${relationType},colId=${colId},childId=${childId})`);
     return { msg: 'The relation data has been created successfully' };
   }
 }

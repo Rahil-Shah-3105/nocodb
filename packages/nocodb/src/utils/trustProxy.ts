@@ -1,3 +1,4 @@
+const logger = new Logger('CacheMgr');
 /**
  * Resolve the Express `trust proxy` setting from `NC_TRUST_PROXY`.
  *
@@ -12,12 +13,15 @@
  *     `10.0.0.0/8`, or a comma-separated subnet/keyword list)
  */
 export function getTrustProxyConfig(): boolean | number | string {
+logger.debug('>>> Entering getTrustProxyConfig()');
   const raw = process.env.NC_TRUST_PROXY;
 
   if (raw === undefined || raw.trim() === '') return false;
 
   const value = raw.trim();
+logger.debug(`getTrustProxyConfig(): value → ${value}`);
   const lower = value.toLowerCase();
+logger.debug(`getTrustProxyConfig(): lower → ${lower}`);
 
   if (lower === 'true') return true;
   if (lower === 'false') return false;
@@ -26,5 +30,6 @@ export function getTrustProxyConfig(): boolean | number | string {
   if (/^\d+$/.test(value)) return Number(value);
 
   // Subnet / keyword list — Express compiles it via proxy-addr.
+logger.debug('<<< Exiting getTrustProxyConfig()');
   return value;
 }

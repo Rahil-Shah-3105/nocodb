@@ -9,6 +9,7 @@ import type {
 import { Hook } from '~/models';
 import { MetaTable } from '~/utils/globals';
 import Noco from '~/Noco';
+const logger = new Logger('CacheMgr');
 
 /**
  * Webhook trigger-field junction cleanup. Webhooks that fired on a specific
@@ -26,7 +27,9 @@ export class ColumnDeleteHookTriggerDependencyHandler
     param: MetaDependencyEventRequest,
     ncMeta = Noco.ncMeta,
   ): Promise<AffectedDependencyResult | undefined> {
+	logger.debug(`>>> Entering getAffectedDependency(context=${context},param=${param},ncMeta=${ncMeta})`);
     const id = param.oldEntity?.id;
+	logger.debug(`getAffectedDependency(context=${context},param=${param},ncMeta=${ncMeta}): id → ${id}`);
     if (!id) return undefined;
 
     const rows = await ncMeta.metaList2(
@@ -35,6 +38,7 @@ export class ColumnDeleteHookTriggerDependencyHandler
       MetaTable.HOOK_TRIGGER_FIELDS,
       { condition: { fk_column_id: id }, limit: 1 },
     );
+	logger.debug(`<<< Exiting getAffectedDependency(context=${context},param=${param},ncMeta=${ncMeta})`);
     return rows.length ? {} : undefined;
   }
 
@@ -46,6 +50,7 @@ export class ColumnDeleteHookTriggerDependencyHandler
     ncMeta = Noco.ncMeta,
   ): Promise<void> {
     const id = param.oldEntity?.id;
+	logger.debug(`handle(context=${context},param=${param},ncMeta=${ncMeta}): id → ${id}`);
     if (!id) return;
     await Hook.deleteTriggersByColumnId(context, id, ncMeta);
   }

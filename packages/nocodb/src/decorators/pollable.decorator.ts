@@ -24,15 +24,19 @@ const logger = new Logger('Pollable');
  */
 export function Pollable(): MethodDecorator {
   const injectNocoJobsService = Inject(NocoJobsService);
+logger.debug(`Pollable(): injectNocoJobsService → ${injectNocoJobsService}`);
+logger.debug('>>> Entering Pollable()');
 
   return (target, key, descriptor: PropertyDescriptor) => {
     injectNocoJobsService(target, '_nocoJobsService');
+	logger.debug('<<< Exiting Pollable()');
 
     const service = target.constructor.name;
     const method = key.toString();
     const originalMethod = descriptor.value;
 
     const wrappedFn = async function (...args: any[]) {
+	logger.debug(`>>> Entering wrappedFn(args=${args})`);
       const nocoJobsService: NocoJobsService = this._nocoJobsService;
 
       if (!nocoJobsService) {
@@ -43,6 +47,7 @@ export function Pollable(): MethodDecorator {
       }
 
       const serializedArgs = serializeWorkerArgs(args, method, service);
+	logger.debug(`wrappedFn(args=${args}): serializedArgs → ${serializedArgs}`);
 
       const jobId = `job${nanoidv2()}`;
 
@@ -52,6 +57,8 @@ export function Pollable(): MethodDecorator {
         { jobId },
       );
 
+	logger.debug(`wrappedFn(args=${args}): jobId → ${jobId}`);
+	logger.debug(`<<< Exiting wrappedFn(args=${args})`);
       return { id: job.id };
     };
 
@@ -60,6 +67,7 @@ export function Pollable(): MethodDecorator {
 
     descriptor.value = wrappedFn;
 
+	logger.debug(`Pollable(): descriptor.value → ${descriptor.value}`);
     return descriptor;
   };
 }

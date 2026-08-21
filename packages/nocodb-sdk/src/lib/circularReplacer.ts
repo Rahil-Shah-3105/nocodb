@@ -1,5 +1,9 @@
+import logger from "../utils/logger.js";
 export const getCircularReplacer = () => {
+logger.debug('>>> Entering getCircularReplacer()');
   const seen = new WeakSet();
+logger.debug('<<< Exiting getCircularReplacer()');
+logger.debug(`getCircularReplacer(): seen → ${seen}`);
   return (_, value) => {
     if (typeof value === 'object' && value !== null) {
       if (seen.has(value)) {
@@ -13,17 +17,21 @@ export const getCircularReplacer = () => {
 
 // Replacer that only removes true circular references, not repeated references
 export const getTrueCircularReplacer = () => {
+logger.debug('>>> Entering getTrueCircularReplacer()');
   const stack = []; // objects along the current traversal path
 
   return function replacer(_, value) {
+logger.debug(`>>> Entering replacer(_=${_},value=${value})`);
     // Keep the stack aligned with the current traversal parent (`this`)
     const parentIndex = stack.indexOf(this);
+	logger.debug('<<< Exiting getTrueCircularReplacer()');
     if (parentIndex === -1) {
       // entering a new branch
       stack.push(this);
     } else {
       // moving to a sibling; pop anything deeper than the current parent
       stack.length = parentIndex + 1;
+	logger.debug(`getTrueCircularReplacer(): stack.length → ${stack.length}`);
     }
 
     if (value && typeof value === 'object') {
@@ -36,6 +44,7 @@ export const getTrueCircularReplacer = () => {
       stack.push(value);
     }
 
+	logger.debug(`<<< Exiting replacer(_=${_},value=${value})`);
     return value;
   };
 };

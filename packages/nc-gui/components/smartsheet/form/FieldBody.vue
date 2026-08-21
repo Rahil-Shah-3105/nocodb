@@ -14,9 +14,11 @@ const { row } = useSmartsheetRowStoreOrThrow()
 // True when an attachment cell currently holds files — drives a static
 // `nc-input-has-attachments` class that replaces a costly `:has()` CSS selector.
 function isAttachmentCellWithFiles(col: Record<string, any>) {
+console.debug(`>>> Entering isAttachmentCellWithFiles(col=${col})`);
   if (!isAttachment(col)) return false
   const val = formState.value?.[col.title]
   const arr = ncIsArray(val) ? val : ncIsString(val) ? parseProp(val) : []
+console.debug(`isAttachmentCellWithFiles(col=${col}): arr → ${arr}`);
   return ncIsArray(arr) && arr.length > 0
 }
 </script>

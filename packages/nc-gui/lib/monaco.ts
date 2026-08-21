@@ -3,10 +3,12 @@ import getCrossOriginWorkerURL from 'crossoriginworker'
 import EditorWorker from 'monaco-editor/esm/vs/editor/editor.worker?worker&url'
 import JsonWorker from 'monaco-editor/esm/vs/language/json/json.worker?worker&url'
 import TypeScriptWorker from 'monaco-editor/esm/vs/language/typescript/ts.worker?worker&url'
+const logger = NcDebug.initLogger()
 
 let initialized = false
 
 export const initializeMonaco = async () => {
+logger.debug('>>> Entering initializeMonaco()');
   if (initialized) {
     return
   }
@@ -48,6 +50,7 @@ export const initializeMonaco = async () => {
    **/
   self.MonacoEnvironment = window.MonacoEnvironment = {
     async getWorker(_: any, label: string) {
+	logger.debug(`>>> Entering getWorker(_=${_},label=${label})`);
       switch (label) {
         case 'typescript':
         case 'javascript': {
@@ -60,8 +63,10 @@ export const initializeMonaco = async () => {
           return editorWorker
         }
       }
+	logger.debug(`<<< Exiting getWorker(_=${_},label=${label})`);
     },
   }
 
   initialized = true
+logger.debug('<<< Exiting initializeMonaco()');
 }

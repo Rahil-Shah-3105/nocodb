@@ -17,6 +17,7 @@ import type {
 } from '~/models';
 import type { IBaseModelSqlV2 } from '~/db/IBaseModelSqlV2';
 import type { Logger } from '@nestjs/common';
+const logger = new Logger('CacheMgr');
 import { Column, View } from '~/models';
 import {
   checkColumnRequired,
@@ -29,6 +30,7 @@ import { NC_MAX_TEXT_LENGTH } from '~/constants';
 import { FORMULA_DRY_RUN_SKIPPED_MESSAGE } from '~/db/formulav2/formulaQueryBuilderv2';
 
 export const selectObject = (baseModel: IBaseModelSqlV2, logger: Logger) => {
+logger.debug(`>>> Entering selectObject(baseModel=${baseModel},logger=${logger})`);
   return async ({
     qb,
     columns: _columns,
@@ -54,6 +56,7 @@ export const selectObject = (baseModel: IBaseModelSqlV2, logger: Logger) => {
     linksAsLtar?: boolean;
     fk_display_value_column_id?: string | null;
   }): Promise<void> => {
+	logger.debug(`<<< Exiting selectObject(baseModel=${baseModel},logger=${logger})`);
     // keep a common object for all columns to share across all columns
     const aliasToColumnBuilder = {};
     let viewOrTableColumns: Column[] | { fk_column_id?: string }[];
@@ -67,6 +70,8 @@ export const selectObject = (baseModel: IBaseModelSqlV2, logger: Logger) => {
         _columns || (await baseModel.model.getColumns(baseModel.context));
     } else {
       view = await View.get(baseModel.context, viewId);
+	const _start_selectObject = Date.now();
+	logger.info(`selectObject(baseModel=${baseModel}, logger=${logger}): API call took ${Date.now() - _start_selectObject} ms`);
       const viewColumns =
         viewId && (await View.getColumns(baseModel.context, viewId));
       fields = Array.isArray(_fields) ? _fields : _fields?.split(',');
@@ -289,6 +294,7 @@ export const selectObject = (baseModel: IBaseModelSqlV2, logger: Logger) => {
                   [column.column_name]: selectQb.builder,
                 });
               } catch {
+				logger.error(`Exception in selectObject(baseModel=${baseModel},logger=${logger}): ${(e as Error).message}`, e);
                 continue;
               }
               break;

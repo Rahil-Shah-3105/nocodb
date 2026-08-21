@@ -4,6 +4,7 @@ import GridViewColumn from '~/models/GridViewColumn';
 import View from '~/models/View';
 import Noco from '~/Noco';
 import NocoCache from '~/cache/NocoCache';
+const logger = new Logger('CacheMgr');
 import { extractProps } from '~/helpers/extractProps';
 import { CacheGetType, CacheScope, MetaTable } from '~/utils/globals';
 import { prepareForDb, prepareForResponse } from '~/utils/modelUtils';
@@ -18,10 +19,14 @@ export default class GridView implements GridType {
   columns?: GridViewColumn[];
 
   constructor(data: GridView) {
+	logger.debug(`>>> Entering constructor(data=${data})`);
     Object.assign(this, data);
+	logger.debug(`<<< Exiting constructor(data=${data})`);
   }
 
   async getColumns(context: NcContext): Promise<GridViewColumn[]> {
+	logger.debug(`>>> Entering getColumns(context=${context})`);
+	logger.debug(`<<< Exiting getColumns(context=${context})`);
     return (this.columns = await GridViewColumn.list(context, this.fk_view_id));
   }
 
@@ -30,6 +35,7 @@ export default class GridView implements GridType {
     viewId: string,
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering get(context=${context},viewId=${viewId},ncMeta=${ncMeta})`);
     let view =
       viewId &&
       (await NocoCache.get(
@@ -49,6 +55,7 @@ export default class GridView implements GridType {
       await NocoCache.set(context, `${CacheScope.GRID_VIEW}:${viewId}`, view);
     }
 
+	logger.debug(`<<< Exiting get(context=${context},viewId=${viewId},ncMeta=${ncMeta})`);
     return view && new GridView(view);
   }
 
@@ -57,6 +64,7 @@ export default class GridView implements GridType {
     view: Partial<GridView>,
     ncMeta = Noco.ncMeta,
   ) {
+	const _start_insert = Date.now();
     const insertObj = extractProps(view, [
       'fk_view_id',
       'base_id',
@@ -84,6 +92,7 @@ export default class GridView implements GridType {
       true,
     );
 
+	logger.debug(`<<< Exiting insert(context=${context},view=${view},ncMeta=${ncMeta})`);
     return this.get(context, view.fk_view_id, ncMeta);
   }
 
@@ -92,7 +101,10 @@ export default class GridView implements GridType {
     id: string,
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering getWithInfo(context=${context},id=${id},ncMeta=${ncMeta})`);
+	const _start_getWithInfo = Date.now();
     const view = await this.get(context, id, ncMeta);
+	logger.debug(`getWithInfo(context=${context},id=${id},ncMeta=${ncMeta}): view → ${view}`);
     return view;
   }
 
@@ -102,8 +114,10 @@ export default class GridView implements GridType {
     body: Partial<GridView>,
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering update(context=${context},viewId=${viewId},body=${body},ncMeta=${ncMeta})`);
     const updateObj = extractProps(body, ['row_height', 'meta']);
 
+	logger.debug(`update(context=${context},viewId=${viewId},body=${body},ncMeta=${ncMeta}): updateObj → ${updateObj}`);
     // update meta
     const res = await ncMeta.metaUpdate(
       context.workspace_id,
@@ -121,6 +135,7 @@ export default class GridView implements GridType {
       prepareForResponse(updateObj),
     );
 
+	logger.debug(`<<< Exiting update(context=${context},viewId=${viewId},body=${body},ncMeta=${ncMeta})`);
     return res;
   }
 }

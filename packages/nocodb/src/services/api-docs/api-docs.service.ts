@@ -6,6 +6,7 @@ import type { NcRequest } from 'nocodb-sdk';
 import type { NcContext } from '~/interface/config';
 import type { Source } from '~/models';
 import type { SourcesMap } from '~/services/api-docs/types';
+const logger = new Logger('CacheMgr');
 import { NcError } from '~/helpers/catchError';
 import { Base, Model } from '~/models';
 import { hasTableVisibilityAccess } from '~/helpers/tableHelpers';
@@ -16,11 +17,15 @@ export class ApiDocsService {
     context: NcContext,
     param: { baseId: string; siteUrl: string; req: NcRequest },
   ) {
+	logger.debug(`>>> Entering swaggerJson(context=${context},param=${param})`);
+	const _start_swaggerJson = Date.now();
     const base = await Base.get(context, param.baseId);
 
+	logger.debug(`swaggerJson(context=${context},param=${param}): base → ${base}`);
     if (!base) NcError.baseNotFound(param.baseId);
 
     const models = await this.extractVisibleModels(context, param);
+	logger.debug(`swaggerJson(context=${context},param=${param}): models → ${models}`);
     // Fetch sources once for the entire base to avoid repeated queries
     const sources = await base.getSources(false);
     const sourcesMap: SourcesMap = new Map<string, Source>(
@@ -32,6 +37,7 @@ export class ApiDocsService {
       models,
     });
 
+	logger.debug(`swaggerJson(context=${context},param=${param}): sources → ${sources}`);
     swagger.servers = [
       {
         url: param.siteUrl,
@@ -46,7 +52,10 @@ export class ApiDocsService {
         },
       },
     ] as any;
+	logger.debug(`swaggerJson(context=${context},param=${param}): swagger.servers → ${swagger.servers}`);
+	logger.info(`swaggerJson(context=${context}, param=${param}): API call took ${Date.now() - _start_swaggerJson} ms`);
 
+	logger.debug(`<<< Exiting swaggerJson(context=${context},param=${param})`);
     return swagger;
   }
 
@@ -54,6 +63,7 @@ export class ApiDocsService {
     context: NcContext,
     param: { baseId: string; siteUrl: string; req: NcRequest },
   ) {
+	logger.debug(`>>> Entering extractVisibleModels(context=${context},param=${param})`);
     const allModels = await Model.list(context, {
       base_id: param.baseId,
       source_id: null,
@@ -70,6 +80,7 @@ export class ApiDocsService {
         }
       }),
     );
+	logger.debug(`<<< Exiting extractVisibleModels(context=${context},param=${param})`);
     return models;
   }
 
@@ -77,11 +88,15 @@ export class ApiDocsService {
     context: NcContext,
     param: { baseId: string; siteUrl: string; req: NcRequest },
   ) {
+	logger.debug(`>>> Entering swaggerJsonV2(context=${context},param=${param})`);
+	const _start_swaggerJsonV2 = Date.now();
     const base = await Base.get(context, param.baseId);
 
+	logger.debug(`swaggerJsonV2(context=${context},param=${param}): base → ${base}`);
     if (!base) NcError.baseNotFound(param.baseId);
 
     const models = await this.extractVisibleModels(context, param);
+	logger.debug(`swaggerJsonV2(context=${context},param=${param}): models → ${models}`);
     // Fetch sources once for the entire base to avoid repeated queries
     const sources = await base.getSources(false);
     const sourcesMap: SourcesMap = new Map<string, Source>(
@@ -93,6 +108,7 @@ export class ApiDocsService {
       models,
     });
 
+	logger.debug(`swaggerJsonV2(context=${context},param=${param}): sources → ${sources}`);
     swagger.servers = [
       {
         url: param.siteUrl,
@@ -107,7 +123,10 @@ export class ApiDocsService {
         },
       },
     ] as any;
+	logger.debug(`swaggerJsonV2(context=${context},param=${param}): swagger.servers → ${swagger.servers}`);
+	logger.info(`swaggerJsonV2(context=${context}, param=${param}): API call took ${Date.now() - _start_swaggerJsonV2} ms`);
 
+	logger.debug(`<<< Exiting swaggerJsonV2(context=${context},param=${param})`);
     return swagger;
   }
 
@@ -115,11 +134,15 @@ export class ApiDocsService {
     context: NcContext,
     param: { baseId: string; siteUrl: string; req: NcRequest },
   ) {
+	logger.debug(`>>> Entering swaggerJsonV3(context=${context},param=${param})`);
+	const _start_swaggerJsonV3 = Date.now();
     const base = await Base.get(context, param.baseId);
 
+	logger.debug(`swaggerJsonV3(context=${context},param=${param}): base → ${base}`);
     if (!base) NcError.baseNotFound(param.baseId);
 
     const models = await this.extractVisibleModels(context, param);
+	logger.debug(`swaggerJsonV3(context=${context},param=${param}): models → ${models}`);
 
     // Fetch sources once for the entire base to avoid repeated queries
     const sources = await base.getSources(false);
@@ -132,6 +155,7 @@ export class ApiDocsService {
       models,
     });
 
+	logger.debug(`swaggerJsonV3(context=${context},param=${param}): sources → ${sources}`);
     swagger.servers = [
       {
         url: param.siteUrl,
@@ -146,7 +170,10 @@ export class ApiDocsService {
         },
       },
     ] as any;
+	logger.debug(`swaggerJsonV3(context=${context},param=${param}): swagger.servers → ${swagger.servers}`);
+	logger.info(`swaggerJsonV3(context=${context}, param=${param}): API call took ${Date.now() - _start_swaggerJsonV3} ms`);
 
+	logger.debug(`<<< Exiting swaggerJsonV3(context=${context},param=${param})`);
     return swagger;
   }
 }

@@ -1,3 +1,4 @@
+const logger = NcDebug.initLogger()
 import { defaultOffscreen2DContext, isBoxHovered, renderMultiLineText, renderTagLabel } from '../utils/canvas'
 
 export const UrlCellRenderer: CellRenderer = {
@@ -76,6 +77,7 @@ export const UrlCellRenderer: CellRenderer = {
     }
   },
   async handleHover({ column, row, getCellPosition, value, mousePosition, selected, t }) {
+	logger.debug(`>>> Entering handleHover(column=${column},row=${row},getCellPosition=${getCellPosition},value=${value},mousePosition=${mousePosition},selected=${selected},t=${t})`);
     const { x, y, width, height } = getCellPosition(column, row.rowMeta.rowIndex!)
 
     const { tryShowTooltip, hideTooltip } = useTooltipStore()
@@ -85,8 +87,10 @@ export const UrlCellRenderer: CellRenderer = {
 
     const text = addMissingUrlSchma(value?.toString() ?? '')
 
+	logger.debug(`handleHover(column=${column},row=${row},getCellPosition=${getCellPosition},value=${value},mousePosition=${mousePosition},selected=${selected},t=${t}): text → ${text}`);
     const isValid = text && isValidURL(text)
     if (isValid || !text?.length) return
+	logger.debug(`handleHover(column=${column},row=${row},getCellPosition=${getCellPosition},value=${value},mousePosition=${mousePosition},selected=${selected},t=${t}): isValid → ${isValid}`);
 
     const pv = column.pv
     const ctx = defaultOffscreen2DContext
@@ -105,8 +109,10 @@ export const UrlCellRenderer: CellRenderer = {
       render: false,
     })
     const validate = parseProp(column.columnObj.meta).validate
+	logger.debug(`handleHover(column=${column},row=${row},getCellPosition=${getCellPosition},value=${value},mousePosition=${mousePosition},selected=${selected},t=${t}): validate → ${validate}`);
 
     if (validate) {
+	logger.debug(`<<< Exiting handleHover(column=${column},row=${row},getCellPosition=${getCellPosition},value=${value},mousePosition=${mousePosition},selected=${selected},t=${t})`);
       const box = { x: iconX, y: y + (yOffset - y) / 2, width: iconSize, height: iconSize }
 
       tryShowTooltip({
@@ -129,6 +135,7 @@ export const UrlCellRenderer: CellRenderer = {
     return false
   },
   async handleClick({ value, row, column, selected, isDoubleClick, getCellPosition, mousePosition }) {
+	logger.debug(`>>> Entering handleClick(value=${value},row=${row},column=${column},selected=${selected},isDoubleClick=${isDoubleClick},getCellPosition=${getCellPosition},mousePosition=${mousePosition})`);
     if (!selected && !isDoubleClick) return false
 
     const { x, y, width, height } = getCellPosition(column, row.rowMeta.rowIndex!)
@@ -136,8 +143,10 @@ export const UrlCellRenderer: CellRenderer = {
 
     const text = addMissingUrlSchma(value?.toString() ?? '')
 
+	logger.debug(`handleClick(value=${value},row=${row},column=${column},selected=${selected},isDoubleClick=${isDoubleClick},getCellPosition=${getCellPosition},mousePosition=${mousePosition}): text → ${text}`);
     const isValid = text && isValidURL(text)
     if (!isValid) return false
+	logger.debug(`handleClick(value=${value},row=${row},column=${column},selected=${selected},isDoubleClick=${isDoubleClick},getCellPosition=${getCellPosition},mousePosition=${mousePosition}): isValid → ${isValid}`);
 
     const pv = column.pv
     const ctx = defaultOffscreen2DContext
@@ -156,6 +165,7 @@ export const UrlCellRenderer: CellRenderer = {
       confirmPageLeavingRedirect(text, '_blank')
       return true
     }
+	logger.debug(`<<< Exiting handleClick(value=${value},row=${row},column=${column},selected=${selected},isDoubleClick=${isDoubleClick},getCellPosition=${getCellPosition},mousePosition=${mousePosition})`);
     return false
   },
 }

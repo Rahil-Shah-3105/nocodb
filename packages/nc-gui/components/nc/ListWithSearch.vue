@@ -50,13 +50,16 @@ const { t } = useI18n()
 const wrapperRef = ref()
 
 const handleAutoScrollOption = () => {
+console.debug('>>> Entering handleAutoScrollOption()');
   const option = document.querySelector('.nc-unified-list-option-active')
 
+console.debug(`handleAutoScrollOption(): option → ${option}`);
   if (option) {
     setTimeout(() => {
       option?.scrollIntoView({ behavior: 'smooth', block: 'center' })
     }, 50)
   }
+console.debug('<<< Exiting handleAutoScrollOption()');
 }
 
 const filteredOptions = computed(
@@ -66,27 +69,35 @@ const filteredOptions = computed(
 )
 
 const onArrowDown = () => {
+console.debug('>>> Entering onArrowDown()');
   activeOptionIndex.value = Math.min(activeOptionIndex.value + 1, filteredOptions.value.length - 1)
   handleAutoScrollOption()
+console.debug('<<< Exiting onArrowDown()');
 }
 
 const onArrowUp = () => {
+console.debug('>>> Entering onArrowUp()');
   activeOptionIndex.value = Math.max(activeOptionIndex.value - 1, 0)
   handleAutoScrollOption()
+console.debug('<<< Exiting onArrowUp()');
 }
 
 const onClick = (column: T) => {
+console.debug(`>>> Entering onClick(column=${column})`);
   if (!column) return
 
   emits('selected', column)
+console.debug(`<<< Exiting onClick(column=${column})`);
 }
 
 const handleKeydownEnter = () => {
+console.debug('>>> Entering handleKeydownEnter()');
   if (filteredOptions.value[activeOptionIndex.value]) {
     onClick(filteredOptions.value[activeOptionIndex.value])
   } else if (filteredOptions.value[0]) {
     onClick(filteredOptions.value[activeOptionIndex.value])
   }
+console.debug('<<< Exiting handleKeydownEnter()');
 }
 
 onMounted(() => {

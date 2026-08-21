@@ -1,4 +1,5 @@
 import type { CommandHandler, OperationContract } from './types';
+const logger = new Logger('CacheMgr');
 
 // CE no-op stub. EE overrides with the real Map-backed singleton.
 // `OperationContract<any>` (not the default `OperationContract<ZodTypeAny>`)
@@ -9,6 +10,8 @@ class _OperationRegistryNoop {
   register<C extends OperationContract<any>>(_c: C, _h: CommandHandler<C>) {}
   freeze() {}
   resolve(_name: string, _version: number) {
+	logger.debug(`>>> Entering resolve(_name=${_name},_version=${_version})`);
+	logger.debug(`<<< Exiting resolve(_name=${_name},_version=${_version})`);
     return undefined;
   }
   describe(): Array<{
@@ -22,6 +25,8 @@ class _OperationRegistryNoop {
     return [];
   }
   contract(_name: string, _version: number) {
+	logger.debug(`>>> Entering contract(_name=${_name},_version=${_version})`);
+	logger.debug(`<<< Exiting contract(_name=${_name},_version=${_version})`);
     return undefined;
   }
 }

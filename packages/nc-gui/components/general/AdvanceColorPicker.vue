@@ -86,16 +86,20 @@ const isDefaultColorTab = computed({
 })
 
 const selectColor = (color: string, closeModal = false) => {
+console.debug(`>>> Entering selectColor(color=${color},closeModal=${closeModal})`);
   picked.value = color
 
   if (closeModal) {
     emit('closeModal')
   }
+console.debug(`<<< Exiting selectColor(color=${color},closeModal=${closeModal})`);
 }
 
 const compare = (colorA: string, colorB: string) => {
+console.debug(`>>> Entering compare(colorA=${colorA},colorB=${colorB})`);
   if (!colorA || !colorB) return false
 
+console.debug(`<<< Exiting compare(colorA=${colorA},colorB=${colorB})`);
   return colorA.toLowerCase() === colorB.toLowerCase() || colorA.toLowerCase() === tinycolor(colorB).toHex8String().toLowerCase()
 }
 

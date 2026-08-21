@@ -1,5 +1,6 @@
 import type { ComputedRef, Ref } from 'vue'
 import type { ColumnType, MapType, PaginatedType, TableType, ViewType } from 'nocodb-sdk'
+const logger = NcDebug.initLogger()
 
 const formatData = (list: Record<string, any>[] = []) =>
   list.map(
@@ -56,6 +57,7 @@ const [useProvideMapViewStore, useMapViewStore] = useInjectionState(
     }))
 
     async function syncCount() {
+	logger.debug('>>> Entering syncCount()');
       const { count } = await $api.dbViewRow.count(
         NOCO,
         meta.value?.base_id ?? (base?.value?.title as string),
@@ -63,9 +65,11 @@ const [useProvideMapViewStore, useMapViewStore] = useInjectionState(
         viewMeta?.value?.id as string,
       )
       paginationData.value.totalRows = count
+	logger.debug('<<< Exiting syncCount()');
     }
 
     async function loadMapMeta() {
+	logger.debug('>>> Entering loadMapMeta()');
       if (!viewMeta?.value?.id || !meta?.value?.columns) return
       mapMetaData.value = isPublic.value
         ? (sharedView.value?.view as MapType)
@@ -76,9 +80,11 @@ const [useProvideMapViewStore, useMapViewStore] = useInjectionState(
 
       geoDataFieldColumn.value =
         (meta.value.columns as ColumnType[]).filter((f) => f.id === mapMetaData.value.fk_geo_data_col_id)[0] || {}
+		logger.debug('<<< Exiting loadMapMeta()');
     }
 
     async function loadMapData() {
+	logger.debug('>>> Entering loadMapData()');
       if ((!base?.value?.id || !meta.value?.id || !viewMeta.value?.id) && !isPublic?.value) return
 
       const res = !isPublic.value
@@ -90,9 +96,11 @@ const [useProvideMapViewStore, useMapViewStore] = useInjectionState(
         : await fetchSharedViewData({ sortsArr: sorts.value, filtersArr: nestedFilters.value })
 
       formattedData.value = formatData(res?.list)
+	logger.debug('<<< Exiting loadMapData()');
     }
 
     async function updateMapMeta(updateObj: Partial<MapType>) {
+	logger.debug(`>>> Entering updateMapMeta(updateObj=${updateObj})`);
       if (!viewMeta?.value?.id || !isUIAllowed('dataEdit', { skipSourceCheck: true })) return
       await $api.internal.postOperation(
         viewMeta.value.fk_workspace_id!,
@@ -103,6 +111,7 @@ const [useProvideMapViewStore, useMapViewStore] = useInjectionState(
         },
         updateObj,
       )
+	logger.debug(`<<< Exiting updateMapMeta(updateObj=${updateObj})`);
     }
 
     const { getMeta } = useMetas()
@@ -179,12 +188,14 @@ const [useProvideMapViewStore, useMapViewStore] = useInjectionState(
     }
 
     function addEmptyRow(addAfter = formattedData.value.length) {
+	logger.debug(`>>> Entering addEmptyRow(addAfter=${addAfter})`);
       formattedData.value.splice(addAfter, 0, {
         row: {},
         oldRow: {},
         rowMeta: { new: true },
       })
 
+	logger.debug(`<<< Exiting addEmptyRow(addAfter=${addAfter})`);
       return formattedData.value[addAfter]
     }
 
@@ -206,8 +217,10 @@ const [useProvideMapViewStore, useMapViewStore] = useInjectionState(
 export { useProvideMapViewStore }
 
 export function useMapViewStoreOrThrow() {
+logger.debug('>>> Entering useMapViewStoreOrThrow()');
   const mapViewStore = useMapViewStore()
 
+logger.debug(`useMapViewStoreOrThrow(): mapViewStore → ${mapViewStore}`);
   if (mapViewStore == null) throw new Error('Please call `useProvideMapViewStore` on the appropriate parent component')
 
   return mapViewStore

@@ -19,8 +19,10 @@ const form = reactive({
 const formValidator = ref()
 
 async function resetPassword() {
+console.debug('>>> Entering resetPassword()');
   if (form.newPassword !== form.password) {
     error.value = 'password does not match'
+	logger.debug(`resetPassword(): error.value → ${error.value}`);
     return
   }
   const { error: mesg, valid } = validatePassword(form.password)
@@ -38,12 +40,16 @@ async function resetPassword() {
     })
     navigateTo('/signin')
   } catch (e: any) {
+	console.error('Exception in resetPassword():', (e as Error).message, e);
     message.error(await extractSdkResponseErrorMsg(e))
   }
+console.debug('<<< Exiting resetPassword()');
 }
 
 function resetError() {
+console.debug('>>> Entering resetError()');
   if (error.value) error.value = null
+console.debug('<<< Exiting resetError()');
 }
 </script>
 

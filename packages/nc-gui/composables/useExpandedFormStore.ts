@@ -21,6 +21,7 @@ import {
 } from 'nocodb-sdk'
 import type { Ref } from 'vue'
 import dayjs from 'dayjs'
+const logger = NcDebug.initLogger()
 import { dataEventSubscriptionKey } from '~/utils/realtimeUtils'
 
 interface AuditTypeExtended extends AuditType {
@@ -123,8 +124,10 @@ const [useProvideExpandedFormStore, useExpandedFormStore] = useInjectionState(
     })
 
     const getIsAllowedEditField = (fieldId: string) => {
+	logger.debug(`>>> Entering getIsAllowedEditField(fieldId=${fieldId})`);
       if (!isEeUI) return true
 
+	logger.debug(`<<< Exiting getIsAllowedEditField(fieldId=${fieldId})`);
       return fieldId && isAllowed(PermissionEntity.FIELD, fieldId, PermissionKey.RECORD_FIELD_EDIT)
     }
 
@@ -144,6 +147,8 @@ const [useProvideExpandedFormStore, useExpandedFormStore] = useInjectionState(
     const { fieldsMap, isLocalMode, showSystemFields, hasViewFieldDataEditPermission } = useViewColumnsOrThrow()
 
     const isHiddenColumnInNewRecord = (col: ColumnType) => {
+	logger.debug(`>>> Entering isHiddenColumnInNewRecord(col=${col})`);
+	logger.debug(`<<< Exiting isHiddenColumnInNewRecord(col=${col})`);
       return isReadOnlyColumn(col) || isAIPromptCol(col)
     }
 
@@ -242,6 +247,8 @@ const [useProvideExpandedFormStore, useExpandedFormStore] = useInjectionState(
     })
 
     const auditToCursor = (audit: any) => {
+	logger.debug(`>>> Entering auditToCursor(audit=${audit})`);
+	logger.debug(`<<< Exiting auditToCursor(audit=${audit})`);
       return `${audit.id}|${audit.created_at}`
     }
 
@@ -253,6 +260,7 @@ const [useProvideExpandedFormStore, useExpandedFormStore] = useInjectionState(
     const hasMoreAudits = ref(false)
 
     const loadAudits = async (_rowId?: string, showLoading = true) => {
+	logger.debug(`>>> Entering loadAudits(_rowId=${_rowId},showLoading=${showLoading})`);
       // No audit in public/shared bases — the backend 403s recordAuditList
       // there, and the audit tab + discussion entries are hidden accordingly.
       if (!isAuditEnabled.value) return
@@ -261,6 +269,7 @@ const [useProvideExpandedFormStore, useExpandedFormStore] = useInjectionState(
 
       const rowId = _rowId ?? extractPkFromRow(row.value.row, meta.value.columns as ColumnType[])
 
+	logger.debug(`loadAudits(_rowId=${_rowId},showLoading=${showLoading}): rowId → ${rowId}`);
       if (!rowId || !meta.value.base_id) return
 
       try {
@@ -281,6 +290,7 @@ const [useProvideExpandedFormStore, useExpandedFormStore] = useInjectionState(
               },
             )
 
+		logger.debug(`loadAudits(_rowId=${_rowId},showLoading=${showLoading}): response → ${response}`);
         const lastRecord = response.list?.[response.list.length - 1]
 
         if (lastRecord) {
@@ -295,6 +305,7 @@ const [useProvideExpandedFormStore, useExpandedFormStore] = useInjectionState(
           ...res.map((audit) => {
             const user =
               baseUsers.value.find((u) => u.id === audit.fk_user_id || u.email === audit.user) ??
+			logger.debug(`loadAudits(_rowId=${_rowId},showLoading=${showLoading}): res → ${res}`);
               findServiceUser(audit.fk_user_id) ??
               findServiceUser(audit.user)
             return {
@@ -310,6 +321,7 @@ const [useProvideExpandedFormStore, useExpandedFormStore] = useInjectionState(
         console.error(e)
         const errorInfo = await extractSdkResponseErrorMsgv2(e)
 
+		logger.debug(`loadAudits(_rowId=${_rowId},showLoading=${showLoading}): errorInfo → ${errorInfo}`);
         if (isPaymentEnabled.value && errorInfo.error === NcErrorType.ERR_PLAN_LIMIT_EXCEEDED) {
           const details = errorInfo.details as PlanLimitExceededDetailsType
 
@@ -328,11 +340,13 @@ const [useProvideExpandedFormStore, useExpandedFormStore] = useInjectionState(
         }
       } finally {
         isAuditLoading.value = false
+		logger.debug(`<<< Exiting loadAudits(_rowId=${_rowId},showLoading=${showLoading})`);
       }
     }
 
     function formatDurationFromDays(days: number): string {
       if (days === Infinity) {
+		logger.debug(`>>> Entering formatDurationFromDays(days=${days})`);
         return '3+ years'
       }
 
@@ -340,24 +354,30 @@ const [useProvideExpandedFormStore, useExpandedFormStore] = useInjectionState(
         return `${days} day${days === 1 ? '' : 's'}`
       } else if (days < 30) {
         const weeks = Math.floor(days / 7)
+		logger.debug(`formatDurationFromDays(days=${days}): weeks → ${weeks}`);
         return `${weeks} week${weeks === 1 ? '' : 's'}`
       } else if (days < 365) {
         const months = Math.floor(days / 30)
+		logger.debug(`formatDurationFromDays(days=${days}): months → ${months}`);
         return `${months} month${months === 1 ? '' : 's'}`
       } else {
         const years = Math.floor(days / 365)
+		logger.debug(`formatDurationFromDays(days=${days}): years → ${years}`);
         return years > 3 ? `${years}+ years` : `${years} year${years === 1 ? '' : 's'}`
       }
     }
 
     const loadMoreAudits = async () => {
+	logger.debug('>>> Entering loadMoreAudits()');
       if (!hasMoreAudits.value) {
         return
       }
       await loadAudits()
+	logger.debug('<<< Exiting loadMoreAudits()');
     }
 
     const resetAuditPages = async () => {
+	logger.debug('>>> Entering resetAuditPages()');
       currentAuditCursor.value = ''
       audits.value = []
       hasMoreAudits.value = false
@@ -365,6 +385,8 @@ const [useProvideExpandedFormStore, useExpandedFormStore] = useInjectionState(
     }
 
     const isYou = (email: string) => {
+	logger.debug(`>>> Entering isYou(email=${email})`);
+	logger.debug(`<<< Exiting isYou(email=${email})`);
       return $state.user?.value?.email === email
     }
 
@@ -373,6 +395,7 @@ const [useProvideExpandedFormStore, useExpandedFormStore] = useInjectionState(
     // Drained one-by-one so a mid-way failure leaves the rest queued (and the record dirty) for
     // retry, while already-applied ops are not re-sent.
     const applyPendingLtarOps = async () => {
+	logger.debug('>>> Entering applyPendingLtarOps()');
       const queue = rowStore.pendingLtarOps
       while (queue.value.length) {
         const op = queue.value[0]
@@ -399,6 +422,7 @@ const [useProvideExpandedFormStore, useExpandedFormStore] = useInjectionState(
         }
         queue.value.shift()
       }
+		logger.debug('<<< Exiting applyPendingLtarOps()');
     }
 
     const save = async (
@@ -410,6 +434,7 @@ const [useProvideExpandedFormStore, useExpandedFormStore] = useInjectionState(
         kanbanClbk?: (row: Row, isNewRow: boolean) => void
       } = {},
     ) => {
+	logger.debug(`>>> Entering save(ltarState=${ltarState})`);
       if (!meta.value.id) return
 
       let data
@@ -466,6 +491,7 @@ const [useProvideExpandedFormStore, useExpandedFormStore] = useInjectionState(
       } else {
         const updateOrInsertObj = [...changedColumns.value].reduce((obj, col) => {
           obj[col] = row.value.row[col]
+		logger.debug(`save(ltarState=${ltarState}): updateOrInsertObj → ${updateOrInsertObj}`);
           return obj
         }, {} as Record<string, any>)
 
@@ -476,6 +502,7 @@ const [useProvideExpandedFormStore, useExpandedFormStore] = useInjectionState(
         if (Object.keys(updateOrInsertObj).length || hasLtarChanges) {
           const id = extractPkFromRow(row.value.row, meta.value.columns as ColumnType[])
 
+		logger.debug(`save(ltarState=${ltarState}): id → ${id}`);
           if (!id) {
             return message.info(t('msg.info.updateNotAllowedWithoutPK'))
           }
@@ -516,6 +543,7 @@ const [useProvideExpandedFormStore, useExpandedFormStore] = useInjectionState(
 
       changedColumns.value = new Set()
       $e('a:row-expand:add')
+	logger.debug(`<<< Exiting save(ltarState=${ltarState})`);
       return data
     }
 
@@ -524,12 +552,16 @@ const [useProvideExpandedFormStore, useExpandedFormStore] = useInjectionState(
      * Centralised here so all callers stay in sync if the wording or i18n keys change.
      */
     const formatSaveError = async (e: any, isNewRow = rowStore.isNew.value) => {
+	logger.debug(`>>> Entering formatSaveError(e=${e},isNewRow=${isNewRow})`);
       const detail = await extractSdkResponseErrorMsg(e)
+	logger.debug(`formatSaveError(e=${e},isNewRow=${isNewRow}): detail → ${detail}`);
       return isNewRow ? `Add row failed: ${detail}` : `${t('msg.error.rowUpdateFailed')}: ${detail}`
     }
 
     const clearColumns = () => {
+	logger.debug('>>> Entering clearColumns()');
       changedColumns.value = new Set()
+	logger.debug('<<< Exiting clearColumns()');
     }
 
     const loadRow = async (rowId?: string, onlyVirtual = false, onlyNewColumns = false) => {
@@ -607,6 +639,7 @@ const [useProvideExpandedFormStore, useExpandedFormStore] = useInjectionState(
       } catch (e: any) {
         message.error(`${t('msg.error.errorLoadingRecord')}`)
       }
+	logger.debug(`<<< Exiting loadRow(rowId=${rowId},onlyVirtual=${onlyVirtual},onlyNewColumns=${onlyNewColumns})`);
     }
 
     const deleteRowById = async (rowId?: string) => {
@@ -631,6 +664,7 @@ const [useProvideExpandedFormStore, useExpandedFormStore] = useInjectionState(
       } catch (e: any) {
         message.error(`${t('msg.error.deleteFailed')}: ${await extractSdkResponseErrorMsg(e)}`)
       }
+	logger.debug(`<<< Exiting deleteRowById(rowId=${rowId})`);
     }
 
     const processedAudits = computed(() => {
@@ -707,6 +741,7 @@ const [useProvideExpandedFormStore, useExpandedFormStore] = useInjectionState(
             )
           }
         }
+		logger.debug(`<<< Exiting applyLinkAuditValue(detail=${detail},refRowId=${refRowId},value=${value},type=${type})`);
       }
 
       try {
@@ -944,9 +979,11 @@ const [useProvideExpandedFormStore, useExpandedFormStore] = useInjectionState(
     )
 
     const unsubscribeActiveChannels = (): void => {
+	logger.debug('>>> Entering unsubscribeActiveChannels()');
       ;[activeDataListener.value, activeCommentListener.value].filter(Boolean).forEach((channel) => {
         $ncSocket.offMessage(channel!)
       })
+	logger.debug('<<< Exiting unsubscribeActiveChannels()');
     }
 
     onBeforeUnmount(() => {
@@ -1005,8 +1042,10 @@ const [useProvideExpandedFormStore, useExpandedFormStore] = useInjectionState(
 export { useProvideExpandedFormStore, useExpandedFormStore }
 
 export function useExpandedFormStoreOrThrow() {
+logger.debug('>>> Entering useExpandedFormStoreOrThrow()');
   const expandedFormStore = useExpandedFormStore()
 
+logger.debug(`useExpandedFormStoreOrThrow(): expandedFormStore → ${expandedFormStore}`);
   if (expandedFormStore == null) throw new Error('Please call `useExpandedFormStore` on the appropriate parent component')
 
   return expandedFormStore

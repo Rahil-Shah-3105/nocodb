@@ -25,6 +25,7 @@ import {
 import { ColumnsService } from '~/services/columns.service';
 import { Column } from '~/models';
 import Noco from '~/Noco';
+const logger = new Logger('CacheMgr');
 import {
   columnBuilder,
   columnV3ToV2Builder,
@@ -58,12 +59,14 @@ export class ColumnsV3Service {
     },
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering columnUpdate(context=${context},param=${param},ncMeta=${ncMeta})`);
     validatePayload(
       'swagger-v3.json#/components/schemas/FieldUpdate',
       param.column,
       true,
       context,
     );
+	const _start_columnUpdate = Date.now();
 
     if (param.column.type) {
       validatePayload(
@@ -75,6 +78,7 @@ export class ColumnsV3Service {
     }
 
     let column = await Column.get(context, { colId: param.columnId }, ncMeta);
+	logger.debug(`columnUpdate(context=${context},param=${param},ncMeta=${ncMeta}): column → ${column}`);
 
     if (!column) {
       NcError.get(context).fieldNotFound(param.columnId);
@@ -97,6 +101,7 @@ export class ColumnsV3Service {
       META_ONLY_PROPS.has(k),
     );
 
+	logger.debug(`columnUpdate(context=${context},param=${param},ncMeta=${ncMeta}): isMetaOnlyUpdate → ${isMetaOnlyUpdate}`);
     let processedColumnReq: ColumnReqWithMeta;
 
     if (isMetaOnlyUpdate) {
@@ -111,11 +116,15 @@ export class ColumnsV3Service {
 
       if (!processedColumnReq.column_name) {
         processedColumnReq.column_name = column.column_name;
+		logger.debug(`columnUpdate(context=${context},param=${param},ncMeta=${ncMeta}): processedColumnReq → ${processedColumnReq}`);
       }
       if (!processedColumnReq.title) {
+		logger.debug(`columnUpdate(context=${context},param=${param},ncMeta=${ncMeta}): type → ${type}`);
+		logger.debug(`columnUpdate(context=${context},param=${param},ncMeta=${ncMeta}): processedColumnReq.column_name → ${processedColumnReq.column_name}`);
         processedColumnReq.title = column.title;
       }
 
+	logger.debug(`columnUpdate(context=${context},param=${param},ncMeta=${ncMeta}): processedColumnReq.title → ${processedColumnReq.title}`);
       if ([UITypes.SingleSelect, UITypes.MultiSelect].includes(column.uidt)) {
         if (column.meta) {
           column.meta.choices = undefined;
@@ -150,14 +159,18 @@ export class ColumnsV3Service {
       await columnWebhookManager.populateNewColumns();
       columnWebhookManager.emit();
     }
+	logger.debug(`columnUpdate(context=${context},param=${param},ncMeta=${ncMeta}): v3Response → ${v3Response}`);
     return v3Response;
   }
 
   async columnGet(context: NcContext, param: { columnId: string }) {
+	logger.debug(`>>> Entering columnGet(context=${context},param=${param})`);
     const column = await Column.get(context, { colId: param.columnId });
     if (!column) {
+	const _start_columnGet = Date.now();
       NcError.get(context).fieldNotFound(param.columnId);
     }
+	logger.debug(`columnGet(context=${context},param=${param}): column → ${column}`);
     return columnBuilder().build(column);
   }
 
@@ -173,6 +186,7 @@ export class ColumnsV3Service {
     },
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering columnAdd(context=${context},param=${param},ncMeta=${ncMeta})`);
     validatePayload(
       'swagger-v3.json#/components/schemas/CreateField',
       param.column,
@@ -199,11 +213,13 @@ export class ColumnsV3Service {
       parentId?: string;
     };
 
+	logger.debug(`columnAdd(context=${context},param=${param},ncMeta=${ncMeta}): column → ${column}`);
     // if LTAR column then define table id as parent id in request
     // and set version to V2 so all relation types use junction tables
     if (isLinksOrLTAR(column)) {
       if (!column.parentId) {
         column.parentId = param.tableId;
+		logger.debug(`columnAdd(context=${context},param=${param},ncMeta=${ncMeta}): column.parentId → ${column.parentId}`);
       }
       (column as any).version = LinksVersion.V2;
     }
@@ -232,6 +248,7 @@ export class ColumnsV3Service {
       ncMeta,
     );
 
+	logger.debug(`columnAdd(context=${context},param=${param},ncMeta=${ncMeta}): res → ${res}`);
     // do tranformation
     const v3Response = columnBuilder().build(res);
     await columnWebhookManager.addNewColumn({
@@ -241,6 +258,7 @@ export class ColumnsV3Service {
     if (!param.columnWebhookManager) {
       columnWebhookManager.emit();
     }
+	logger.debug(`columnAdd(context=${context},param=${param},ncMeta=${ncMeta}): v3Response → ${v3Response}`);
     return v3Response;
   }
 
@@ -255,8 +273,10 @@ export class ColumnsV3Service {
     },
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering columnDelete(context=${context},param=${param},ncMeta=${ncMeta})`);
     await this.columnsService.columnDelete(context, param, ncMeta);
 
+	logger.debug(`<<< Exiting columnDelete(context=${context},param=${param},ncMeta=${ncMeta})`);
     return {};
   }
 
@@ -279,6 +299,7 @@ export class ColumnsV3Service {
       (current as { options?: { choices?: SelectChoiceV3[] } }).options
         ?.choices ?? [];
 
+	logger.debug(`<<< Exiting getSelectColumnChoices(context=${context},columnId=${columnId},column=${column})`);
     return { current, choices };
   }
 
@@ -291,6 +312,8 @@ export class ColumnsV3Service {
   // are never null and repeated add/remove stays retry-safe. Existing string
   // colors are preserved.
   private ensureChoiceColors(choices: SelectChoiceV3[]): SelectChoiceV3[] {
+	logger.debug(`>>> Entering ensureChoiceColors(choices=${choices})`);
+	logger.debug(`<<< Exiting ensureChoiceColors(choices=${choices})`);
     return choices.map((choice, index) => ({
       ...choice,
       color:
@@ -310,14 +333,17 @@ export class ColumnsV3Service {
     },
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering columnOptionsAdd(context=${context},param=${param},ncMeta=${ncMeta})`);
     validatePayload(
       'swagger-v3.json#/components/schemas/FieldOptionsAddReq',
       { choices: param.choices },
       true,
       context,
     );
+	const _start_columnOptionsAdd = Date.now();
 
     const column = await Column.get(context, { colId: param.columnId }, ncMeta);
+	logger.debug(`columnOptionsAdd(context=${context},param=${param},ncMeta=${ncMeta}): column → ${column}`);
 
     if (!column) {
       NcError.get(context).fieldNotFound(param.columnId);
@@ -332,8 +358,10 @@ export class ColumnsV3Service {
     // Reject duplicate titles *within* the request body. The schema's
     // `uniqueItems` only dedupes identical objects, not same-title-different-color.
     const seenTitles = new Set<string>();
+	logger.debug(`columnOptionsAdd(context=${context},param=${param},ncMeta=${ncMeta}): seenTitles → ${seenTitles}`);
     for (const choice of param.choices) {
       const title = choice.title.trim();
+	logger.debug(`columnOptionsAdd(context=${context},param=${param},ncMeta=${ncMeta}): title → ${title}`);
       if (seenTitles.has(title)) {
         NcError.get(context).invalidRequestBody(
           `Duplicate choice title in request: '${title}'`,
@@ -344,6 +372,7 @@ export class ColumnsV3Service {
 
     // Idempotent add: skip incoming titles that already exist on the field.
     const existingTitles = new Set(existingChoices.map((c) => c.title));
+	logger.debug(`columnOptionsAdd(context=${context},param=${param},ncMeta=${ncMeta}): existingTitles → ${existingTitles}`);
     const choicesToAdd = param.choices
       .filter((choice) => !existingTitles.has(choice.title.trim()))
       .map((choice) => ({
@@ -362,6 +391,7 @@ export class ColumnsV3Service {
       ...choicesToAdd,
     ]);
 
+	logger.info(`columnOptionsAdd(context=${context}, param=${param}, ncMeta=${ncMeta}): API call took ${Date.now() - _start_columnOptionsAdd} ms`);
     return this.columnUpdate(
       context,
       {
@@ -375,6 +405,7 @@ export class ColumnsV3Service {
       },
       ncMeta,
     );
+	logger.debug(`<<< Exiting columnOptionsAdd(context=${context},param=${param},ncMeta=${ncMeta})`);
   }
 
   async columnOptionsDelete(
@@ -387,14 +418,17 @@ export class ColumnsV3Service {
     },
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering columnOptionsDelete(context=${context},param=${param},ncMeta=${ncMeta})`);
     validatePayload(
       'swagger-v3.json#/components/schemas/FieldOptionsDeleteReq',
       { choices: param.choices },
       true,
       context,
     );
+	const _start_columnOptionsDelete = Date.now();
 
     const column = await Column.get(context, { colId: param.columnId }, ncMeta);
+	logger.debug(`columnOptionsDelete(context=${context},param=${param},ncMeta=${ncMeta}): column → ${column}`);
 
     if (!column) {
       NcError.get(context).fieldNotFound(param.columnId);
@@ -416,6 +450,7 @@ export class ColumnsV3Service {
       existingChoices.filter((choice) => !titlesToRemove.has(choice.title)),
     );
 
+	logger.debug(`columnOptionsDelete(context=${context},param=${param},ncMeta=${ncMeta}): titlesToRemove → ${titlesToRemove}`);
     // No title matched an existing choice — idempotent no-op, return as-is.
     if (mergedChoices.length === existingChoices.length) {
       return current;
@@ -425,6 +460,7 @@ export class ColumnsV3Service {
       NcError.get(context).badRequest('At least one option is required.');
     }
 
+	logger.info(`columnOptionsDelete(context=${context}, param=${param}, ncMeta=${ncMeta}): API call took ${Date.now() - _start_columnOptionsDelete} ms`);
     return this.columnUpdate(
       context,
       {
@@ -438,5 +474,6 @@ export class ColumnsV3Service {
       },
       ncMeta,
     );
+	logger.debug(`<<< Exiting columnOptionsDelete(context=${context},param=${param},ncMeta=${ncMeta})`);
   }
 }

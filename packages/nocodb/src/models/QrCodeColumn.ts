@@ -1,6 +1,7 @@
 import type { NcContext } from '~/interface/config';
 import Noco from '~/Noco';
 import NocoCache from '~/cache/NocoCache';
+const logger = new Logger('CacheMgr');
 import { extractProps } from '~/helpers/extractProps';
 import { CacheGetType, CacheScope, MetaTable } from '~/utils/globals';
 import { Column } from '~/models';
@@ -14,7 +15,9 @@ export default class QrCodeColumn {
   error: string;
 
   constructor(data: Partial<QrCodeColumn>) {
+	logger.debug(`>>> Entering constructor(data=${data})`);
     Object.assign(this, data);
+	logger.debug(`<<< Exiting constructor(data=${data})`);
   }
 
   public static async insert(
@@ -22,6 +25,8 @@ export default class QrCodeColumn {
     qrCode: Partial<QrCodeColumn>,
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering insert(context=${context},qrCode=${qrCode},ncMeta=${ncMeta})`);
+	const _start_insert = Date.now();
     const insertObj = extractProps(qrCode, [
       'fk_column_id',
       'fk_qr_value_column_id',
@@ -47,6 +52,8 @@ export default class QrCodeColumn {
       insertObj,
     );
 
+	logger.info(`insert(context=${context}, qrCode=${qrCode}, ncMeta=${ncMeta}): API call took ${Date.now() - _start_insert} ms`);
+	logger.debug(`<<< Exiting insert(context=${context},qrCode=${qrCode},ncMeta=${ncMeta})`);
     return this.read(context, qrCode.fk_column_id, ncMeta);
   }
   public static async read(
@@ -54,6 +61,7 @@ export default class QrCodeColumn {
     columnId: string,
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering read(context=${context},columnId=${columnId},ncMeta=${ncMeta})`);
     let column =
       columnId &&
       (await NocoCache.get(
@@ -75,12 +83,15 @@ export default class QrCodeColumn {
       );
     }
 
+	logger.debug(`<<< Exiting read(context=${context},columnId=${columnId},ncMeta=${ncMeta})`);
     return column ? new QrCodeColumn(column) : null;
   }
 
   id: string;
 
   async getValueColumn(context: NcContext) {
+	logger.debug(`>>> Entering getValueColumn(context=${context})`);
+	logger.debug(`<<< Exiting getValueColumn(context=${context})`);
     return Column.get(context, {
       colId: this.fk_qr_value_column_id,
     });
@@ -92,11 +103,13 @@ export default class QrCodeColumn {
     data: Partial<QrCodeColumn>,
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering update(context=${context},columnId=${columnId},data=${data},ncMeta=${ncMeta})`);
     const updateObj = extractProps(data, [
       'fk_column_id',
       'fk_qr_value_column_id',
       'error',
     ]);
+	logger.debug(`<<< Exiting update(context=${context},columnId=${columnId},data=${data},ncMeta=${ncMeta})`);
 
     await ncMeta.metaUpdate(
       context.workspace_id,

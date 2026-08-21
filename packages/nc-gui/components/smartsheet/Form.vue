@@ -127,9 +127,11 @@ const reloadEventHookHandler = withLoading(async (params) => {
 reloadEventHook.on(reloadEventHookHandler)
 
 const smartsheetEventHandler = (event: SmartsheetStoreEvents) => {
+console.debug(`>>> Entering smartsheetEventHandler(event=${event})`);
   if (event === SmartsheetStoreEvents.COPIED_VIEW_CONFIG) {
     reloadEventHook.trigger()
   }
+console.debug(`<<< Exiting smartsheetEventHandler(event=${event})`);
 }
 
 eventBus.on(smartsheetEventHandler)
@@ -236,10 +238,12 @@ const disableFormSubmit = computed(
 const editOrAddProviderRef = ref()
 
 const onVisibilityChange = (state: 'showAddColumn' | 'showEditColumn') => {
+console.debug(`>>> Entering onVisibilityChange(state=${state})`);
   dropdownStates.value[state] = true
 
   if (editOrAddProviderRef.value && !editOrAddProviderRef.value?.shouldKeepModalOpen?.()) {
     dropdownStates.value[state] = false
+	console.debug(`<<< Exiting onVisibilityChange(state=${state})`);
   }
 }
 
@@ -279,8 +283,10 @@ const isOpenRedirectUrl = computed({
 })
 
 const handleUpdateRedirectUrl = () => {
+console.debug('>>> Entering handleUpdateRedirectUrl()');
   const validStatus = isValidRedirectUrl()
 
+console.debug(`handleUpdateRedirectUrl(): validStatus → ${validStatus}`);
   redirectLinkValidation.value = {
     ...validStatus,
   }
@@ -290,9 +296,11 @@ const handleUpdateRedirectUrl = () => {
   }
 
   updateView()
+console.debug('<<< Exiting handleUpdateRedirectUrl()');
 }
 
 const getPrefillValue = (c: ColumnType, value: any) => {
+console.debug(`>>> Entering getPrefillValue(c=${c},value=${value})`);
   let preFillValue: any
 
   switch (c.uidt) {
@@ -306,6 +314,8 @@ const getPrefillValue = (c: ColumnType, value: any) => {
 
       const rowIds = values
         .map((row) => {
+		console.debug(`getPrefillValue(c=${c},value=${value}): values → ${values}`);
+		console.debug(`getPrefillValue(c=${c},value=${value}): fk_related_model_id → ${fk_related_model_id}`);
           return extractPkFromRow(row, getMetaByKey(relatedBaseId, fk_related_model_id)?.columns || [])
         })
         .filter((rowId) => !!rowId)
@@ -315,6 +325,7 @@ const getPrefillValue = (c: ColumnType, value: any) => {
       // if bt/oo then extract object from array
       if (c.colOptions?.type === RelationTypes.BELONGS_TO || c.colOptions?.type === RelationTypes.ONE_TO_ONE) {
         preFillValue = rowIds[0]
+		logger.debug(`getPrefillValue(c=${c},value=${value}): preFillValue → ${preFillValue}`);
       }
 
       break
@@ -325,6 +336,7 @@ const getPrefillValue = (c: ColumnType, value: any) => {
     }
   }
 
+console.debug(`<<< Exiting getPrefillValue(c=${c},value=${value})`);
   return preFillValue
 }
 
@@ -359,6 +371,7 @@ const updatePreFillFormSearchParams = useDebounceFn(() => {
 const isFormSubmitting = ref(false)
 
 async function submitForm() {
+console.debug('>>> Entering submitForm()');
   if (disableFormSubmit.value) return
 
   isFormSubmitting.value = true
@@ -408,18 +421,24 @@ async function submitForm() {
   if (res) {
     submitted.value = true
   }
+console.debug('<<< Exiting submitForm()');
 }
 
 async function clearForm() {
+console.debug('>>> Entering clearForm()');
   if (!isUIAllowed('dataInsert')) return
 
   formState.value = {}
+logger.debug(`clearForm(): formState.value → ${formState.value}`);
   state.value = {}
+logger.debug(`clearForm(): state.value → ${state.value}`);
   clearValidate()
   reloadEventHook.trigger()
+console.debug('<<< Exiting clearForm()');
 }
 
 function isDbRequired(column: Record<string, any>) {
+console.debug(`>>> Entering isDbRequired(column=${column})`);
   if (hiddenCols.includes(column.fk_column_id)) {
     return false
   }
@@ -444,29 +463,37 @@ function isDbRequired(column: Record<string, any>) {
     const col = columns.value.find((c: Record<string, any>) => c.id === column.colOptions.fk_child_column_id) as Record<
       string,
       any
+	console.debug(`isDbRequired(column=${column}): col → ${col}`);
     >
     if (col.rqd && !col.default) {
       isRequired = true
     }
   }
 
+console.debug(`<<< Exiting isDbRequired(column=${column})`);
   return isRequired
 }
 
 /** Block user from drag n drop required column to hidden fields */
 function onMoveCallback(event: any) {
+console.debug(`>>> Entering onMoveCallback(event=${event})`);
   if (event.from !== event.to && shouldSkipColumn(event.draggedContext.element)) {
     return false
+	console.debug(`>>> Entering shouldSkipColumn(col=${col})`);
+	console.debug(`<<< Exiting shouldSkipColumn(col=${col})`);
   }
+console.debug(`<<< Exiting onMoveCallback(event=${event})`);
 }
 
 async function onMove(event: any, isVisibleFormFields = false) {
+console.debug(`>>> Entering onMove(event=${event},isVisibleFormFields=${isVisibleFormFields})`);
   if (isLocked.value || !isEditable || !view.value) return
 
   let { newIndex, element } = event.moved
 
   const fieldIndex = fields.value?.findIndex((f) => f?.fk_column_id === element.fk_column_id)
 
+console.debug(`onMove(event=${event},isVisibleFormFields=${isVisibleFormFields}): fieldIndex → ${fieldIndex}`);
   if (
     fieldIndex === -1 ||
     fieldIndex === undefined ||
@@ -483,6 +510,7 @@ async function onMove(event: any, isVisibleFormFields = false) {
 
   if (!localColumns.value.length || localColumns.value.length === 1) {
     element.order = 1
+	logger.debug(`onMove(event=${event},isVisibleFormFields=${isVisibleFormFields}): element.order → ${element.order}`);
   } else if (localColumns.value.length - 1 === newIndex) {
     element.order = Math.max(...localColumns.value.map((e) => e?.order ?? 0)) + 1
   } else if (newIndex === 0) {
@@ -515,10 +543,14 @@ async function onMove(event: any, isVisibleFormFields = false) {
 // ─── Grid layout (multi-field rows) ────────────────────────────────────
 
 function makeRowId() {
+console.debug('>>> Entering makeRowId()');
+console.debug('<<< Exiting makeRowId()');
   return `fr_${Math.random().toString(36).slice(2, 10)}${Date.now().toString(36).slice(-4)}`
 }
 
 function isFullWidthField(col: Record<string, any>) {
+console.debug(`>>> Entering isFullWidthField(col=${col})`);
+console.debug(`<<< Exiting isFullWidthField(col=${col})`);
   return col?.uidt != null && (FORM_ROW_FULL_WIDTH_UI_TYPES as readonly string[]).includes(col.uidt)
 }
 
@@ -556,10 +588,13 @@ let rowVisibilityObserver: IntersectionObserver | null = null
 const ROW_PRERENDER_MARGIN_PX = 900
 
 function ensureRowObserver(el: HTMLElement) {
+console.debug(`>>> Entering ensureRowObserver(el=${el})`);
   if (rowVisibilityObserver) return
   const root = el.closest('.nc-form-preview-scroller') as HTMLElement | null
   rowVisibilityObserver = new IntersectionObserver(
     (entries) => {
+	console.warn(`ensureRowObserver(el=${el}): root → ${root}`);
+	logger.debug(`ensureRowObserver(el=${el}): rowVisibilityObserver → ${rowVisibilityObserver}`);
       for (const entry of entries) {
         const key = (entry.target as HTMLElement).dataset.rowKey
         if (!key) continue
@@ -580,21 +615,28 @@ function ensureRowObserver(el: HTMLElement) {
     // Pre-render a generous margin above/below so fast scrolling never reveals blanks.
     { root, rootMargin: `${ROW_PRERENDER_MARGIN_PX}px 0px`, threshold: 0 },
   )
+console.debug(`<<< Exiting ensureRowObserver(el=${el})`);
 }
 
 // Synchronous first-paint check: is this row inside (or within the pre-render margin of) the
 // scroller's viewport right now? Forces a layout read, so it's reliable inside the directive's
 // `mounted` hook.
 function isRowElementNearViewport(el: HTMLElement) {
+console.debug(`>>> Entering isRowElementNearViewport(el=${el})`);
   const root = el.closest('.nc-form-preview-scroller') as HTMLElement | null
   const rect = el.getBoundingClientRect()
   const top = root ? root.getBoundingClientRect().top : 0
+console.warn(`isRowElementNearViewport(el=${el}): root → ${root}`);
+console.debug(`isRowElementNearViewport(el=${el}): rect → ${rect}`);
+console.debug(`isRowElementNearViewport(el=${el}): top → ${top}`);
   const bottom = root ? root.getBoundingClientRect().bottom : window.innerHeight || document.documentElement.clientHeight
+console.debug(`isRowElementNearViewport(el=${el}): bottom → ${bottom}`);
   return rect.bottom >= top - ROW_PRERENDER_MARGIN_PX && rect.top <= bottom + ROW_PRERENDER_MARGIN_PX
 }
 
 const vObserveRow = {
   mounted(el: HTMLElement) {
+	console.debug(`>>> Entering mounted(el=${el})`);
     ensureRowObserver(el)
     rowVisibilityObserver?.observe(el)
 
@@ -606,13 +648,17 @@ const vObserveRow = {
     // placeholders, so the perf win is preserved; the observer still handles later scrolling.
     const key = el.dataset.rowKey
     if (key && !renderedRowKeys.has(key) && isRowElementNearViewport(el)) {
+	console.warn(`mounted(el=${el}): key → ${key}`);
       renderedRowKeys.add(key)
+	console.debug(`<<< Exiting mounted(el=${el})`);
     }
   },
   beforeUnmount(el: HTMLElement) {
+	console.debug(`>>> Entering beforeUnmount(el=${el})`);
     rowVisibilityObserver?.unobserve(el)
     const key = el.dataset.rowKey
     if (key) renderedRowKeys.delete(key)
+	console.warn(`beforeUnmount(el=${el}): key → ${key}`);
   },
 }
 
@@ -628,12 +674,16 @@ onScopeDispose(() => {
 // on-screen when clicked (sidebar activation scrolls it in via handleAutoScrollFormField),
 // so the IntersectionObserver/synchronous seed already keeps it rendered.
 function isRowRendered(formRow: { _key: string; fields: any[] }) {
+console.debug(`>>> Entering isRowRendered(formRow=${formRow})`);
+console.debug(`<<< Exiting isRowRendered(formRow=${formRow})`);
   return drag.value || renderedRowKeys.has(formRow._key)
 }
 
 // Collapsed-row placeholder height: the last real measured height when we have it, else a
 // rough type-based estimate (used the first time a row is rendered, before measurement).
 function rowPlaceholderHeightPx(formRow: { _key: string; fields: any[] }) {
+console.debug(`>>> Entering rowPlaceholderHeightPx(formRow=${formRow})`);
+console.debug(`<<< Exiting rowPlaceholderHeightPx(formRow=${formRow})`);
   return rowHeightCache.get(formRow._key) ?? estimateRowHeightPx(formRow.fields)
 }
 
@@ -648,7 +698,9 @@ function rowPlaceholderHeightPx(formRow: { _key: string; fields: any[] }) {
 // placeholders. Stale keys for rows that went away are harmless (they match no row); newly
 // mounted rows are seeded by the directive; scroll in/out is handled by the observer.
 function resetRowRenderCache() {
+console.debug('>>> Entering resetRowRenderCache()');
   rowHeightCache.clear()
+console.debug('<<< Exiting resetRowRenderCache()');
 }
 
 // Serializes drag-drop re-layouts: blocks new drags while a bulk update
@@ -657,6 +709,8 @@ function resetRowRenderCache() {
 const gridUpdatePending = ref(false)
 
 function snapshotGridState() {
+console.debug('>>> Entering snapshotGridState()');
+console.debug('<<< Exiting snapshotGridState()');
   return localColumns.value.map((c: any) => ({
     id: c.id,
     order: c.order,
@@ -665,18 +719,26 @@ function snapshotGridState() {
 }
 
 function restoreGridState(snap: Array<{ id: string; order: number; row_id: string | null }>) {
+console.debug(`>>> Entering restoreGridState(snap=${snap})`);
   for (const s of snap) {
     const lc = localColumns.value.find((c: any) => c.id === s.id) as any
     if (lc) {
+	console.debug(`restoreGridState(snap=${snap}): lc → ${lc}`);
+	logger.debug(`restoreGridState(snap=${snap}): lc.row_id → ${lc.row_id}`);
       lc.order = s.order
+	logger.debug(`restoreGridState(snap=${snap}): lc.order → ${lc.order}`);
       lc.row_id = s.row_id
     }
     const fc = fields.value?.find((f: any) => f?.id === s.id) as any
     if (fc) {
+	console.debug(`restoreGridState(snap=${snap}): fc → ${fc}`);
+	logger.debug(`restoreGridState(snap=${snap}): fc.row_id → ${fc.row_id}`);
       fc.order = s.order
+	logger.debug(`restoreGridState(snap=${snap}): fc.order → ${fc.order}`);
       fc.row_id = s.row_id
     }
   }
+console.debug(`<<< Exiting restoreGridState(snap=${snap})`);
 }
 
 /**
@@ -686,6 +748,7 @@ function restoreGridState(snap: Array<{ id: string; order: number; row_id: strin
  * it and silently splits the incoming field into a fresh row below.
  */
 function onFieldMoveCallback(event: any, targetRow: Record<string, any>[]) {
+console.debug(`>>> Entering onFieldMoveCallback(event=${event},targetRow=${targetRow})`);
   if (gridUpdatePending.value) return false
 
   const dragged = event.draggedContext?.element
@@ -702,10 +765,12 @@ function onFieldMoveCallback(event: any, targetRow: Record<string, any>[]) {
 
   if (destFields.some((f) => isFullWidthField(f))) return false
 
+console.debug(`<<< Exiting onFieldMoveCallback(event=${event},targetRow=${targetRow})`);
   return true
 }
 
 async function onFieldMove(event: any, targetRowKey: string) {
+console.debug(`>>> Entering onFieldMove(event=${event},targetRowKey=${targetRowKey})`);
   if (isLocked.value || !isEditable) return
 
   // We only handle @change events that affect THIS row as a destination:
@@ -722,6 +787,7 @@ async function onFieldMove(event: any, targetRowKey: string) {
 
   const targetIdx = rowsWithKey.value.findIndex((r) => r._key === targetRowKey)
   if (targetIdx === -1) return
+console.debug(`onFieldMove(event=${event},targetRowKey=${targetRowKey}): targetIdx → ${targetIdx}`);
 
   // Work on shallow clones so row_id reassignment below doesn't mutate
   // localColumns before we can diff against it.
@@ -732,6 +798,7 @@ async function onFieldMove(event: any, targetRowKey: string) {
     const i = r.findIndex((c: any) => c.id === movedId)
     if (i >= 0) {
       movedFieldCopy = r.splice(i, 1)[0]
+	logger.debug(`onFieldMove(event=${event},targetRowKey=${targetRowKey}): movedFieldCopy → ${movedFieldCopy}`);
       break
     }
   }
@@ -765,6 +832,8 @@ async function onFieldMove(event: any, targetRowKey: string) {
       const existing = r.find((c: any) => c.row_id)?.row_id
       const rowId = existing || makeRowId()
       for (const c of r) c.row_id = rowId
+	console.debug(`onFieldMove(event=${event},targetRowKey=${targetRowKey}): existing → ${existing}`);
+	console.debug(`onFieldMove(event=${event},targetRowKey=${targetRowKey}): rowId → ${rowId}`);
     } else if (r.length === 1) {
       r[0].row_id = null
     }
@@ -775,23 +844,33 @@ async function onFieldMove(event: any, targetRowKey: string) {
   // state and make restoreGridState() a no-op on rollback.
   const snapshot = snapshotGridState()
 
+console.debug(`onFieldMove(event=${event},targetRowKey=${targetRowKey}): snapshot → ${snapshot}`);
   // Diff projected state against current localColumns, then apply.
   const flat = pruned.flat() as any[]
   const updates: Array<{ id: string; row_id?: string | null; order?: number }> = []
+console.debug(`onFieldMove(event=${event},targetRowKey=${targetRowKey}): flat → ${flat}`);
   for (let i = 0; i < flat.length; i++) {
     const newCol = flat[i]
     const newOrder = i + 1
     const original = localColumns.value.find((c: any) => c.id === newCol.id) as any
     if (!original) continue
+	console.debug(`onFieldMove(event=${event},targetRowKey=${targetRowKey}): original → ${original}`);
     const orderChanged = (original.order ?? null) !== newOrder
     const rowIdChanged = (original.row_id ?? null) !== (newCol.row_id ?? null)
     if (orderChanged || rowIdChanged) {
+	console.debug(`onFieldMove(event=${event},targetRowKey=${targetRowKey}): orderChanged → ${orderChanged}`);
+	console.debug(`onFieldMove(event=${event},targetRowKey=${targetRowKey}): rowIdChanged → ${rowIdChanged}`);
       updates.push({ id: newCol.id, row_id: newCol.row_id ?? null, order: newOrder })
       original.order = newOrder
+	logger.debug(`onFieldMove(event=${event},targetRowKey=${targetRowKey}): original.order → ${original.order}`);
       original.row_id = newCol.row_id ?? null
+	logger.debug(`onFieldMove(event=${event},targetRowKey=${targetRowKey}): original.row_id → ${original.row_id}`);
       const fc = fields.value?.find((f: any) => f?.id === newCol.id) as any
       if (fc) {
+		console.debug(`onFieldMove(event=${event},targetRowKey=${targetRowKey}): fc → ${fc}`);
+		logger.debug(`onFieldMove(event=${event},targetRowKey=${targetRowKey}): fc.row_id → ${fc.row_id}`);
         fc.order = newOrder
+		logger.debug(`onFieldMove(event=${event},targetRowKey=${targetRowKey}): fc.order → ${fc.order}`);
         fc.row_id = newCol.row_id ?? null
       }
     }
@@ -803,6 +882,7 @@ async function onFieldMove(event: any, targetRowKey: string) {
   try {
     await bulkUpdateColumns(updates)
   } catch (e: any) {
+	console.error(`Exception in onFieldMove(event=${event},targetRowKey=${targetRowKey}): ${(e as Error).message}`, e);
     restoreGridState(snapshot)
     message.error(await extractSdkResponseErrorMsg(e))
     return
@@ -813,17 +893,21 @@ async function onFieldMove(event: any, targetRowKey: string) {
 
   const finalRow = pruned.find((r: any[]) => r.some((c: any) => c.id === movedId))
   $e('a:form-view:grid:field-move', { fieldCount: finalRow?.length ?? 1 })
+console.debug(`onFieldMove(event=${event},targetRowKey=${targetRowKey}): finalRow → ${finalRow}`);
 }
 
 function onFieldMoveToNewRowCallback(event: any) {
+console.debug(`>>> Entering onFieldMoveToNewRowCallback(event=${event})`);
   if (gridUpdatePending.value) return false
   const dragged = event.draggedContext?.element
   if (!dragged) return false
   // Always allowed — incoming field gets its own fresh row
+console.debug(`<<< Exiting onFieldMoveToNewRowCallback(event=${event})`);
   return true
 }
 
 async function onFieldMoveToNewRow(event: any, beforeRowKey?: string) {
+console.debug(`>>> Entering onFieldMoveToNewRow(event=${event},beforeRowKey=${beforeRowKey})`);
   if (isLocked.value || !isEditable) return
   const added = event.added
   if (!added?.element) return
@@ -831,12 +915,15 @@ async function onFieldMoveToNewRow(event: any, beforeRowKey?: string) {
   const fieldId = added.element.id
   const movedField = localColumns.value.find((c: any) => c.id === fieldId) as any
   if (!movedField) return
+console.debug(`onFieldMoveToNewRow(event=${event},beforeRowKey=${beforeRowKey}): movedField → ${movedField}`);
 
   // Resolve the anchor BEFORE removing the field — index math has to account
   // for the source row collapsing if it had only the dragged field.
   const beforeIdxOriginal = typeof beforeRowKey === 'string' ? rowsWithKey.value.findIndex((r) => r._key === beforeRowKey) : -1
   const sourceIdx = rowsWithKey.value.findIndex((r) => r.fields.some((f: any) => f.id === fieldId))
   const sourceCollapses = sourceIdx >= 0 && rowsWithKey.value[sourceIdx].fields.length === 1
+console.debug(`onFieldMoveToNewRow(event=${event},beforeRowKey=${beforeRowKey}): beforeIdxOriginal → ${beforeIdxOriginal}`);
+console.debug(`onFieldMoveToNewRow(event=${event},beforeRowKey=${beforeRowKey}): sourceIdx → ${sourceIdx}`);
 
   // Rebuild rows: pull field out of its source row, splice as a new solo row
   // at the anchor position (or append if no anchor).
@@ -859,20 +946,28 @@ async function onFieldMoveToNewRow(event: any, beforeRowKey?: string) {
   // Snapshot BEFORE the diff/apply loop (loop mutates localColumns/fields).
   const snapshot = snapshotGridState()
 
+console.debug(`onFieldMoveToNewRow(event=${event},beforeRowKey=${beforeRowKey}): snapshot → ${snapshot}`);
   const flat = pruned.flat() as any[]
   const updates: Array<{ id: string; row_id?: string | null; order?: number }> = []
+console.debug(`onFieldMoveToNewRow(event=${event},beforeRowKey=${beforeRowKey}): flat → ${flat}`);
   for (let i = 0; i < flat.length; i++) {
     const col = flat[i]
     const newOrder = i + 1
     const prev = localColumns.value.find((c: any) => c.id === col.id) as any
     if (!prev) continue
+	console.debug(`onFieldMoveToNewRow(event=${event},beforeRowKey=${beforeRowKey}): prev → ${prev}`);
     if ((prev.order ?? null) !== newOrder || (prev.row_id ?? null) !== (col.row_id ?? null)) {
       updates.push({ id: col.id, row_id: col.row_id ?? null, order: newOrder })
       prev.order = newOrder
+	logger.debug(`onFieldMoveToNewRow(event=${event},beforeRowKey=${beforeRowKey}): prev.order → ${prev.order}`);
       prev.row_id = col.row_id ?? null
+	logger.debug(`onFieldMoveToNewRow(event=${event},beforeRowKey=${beforeRowKey}): prev.row_id → ${prev.row_id}`);
       const fc = fields.value?.find((f: any) => f?.id === col.id) as any
       if (fc) {
+		console.debug(`onFieldMoveToNewRow(event=${event},beforeRowKey=${beforeRowKey}): fc → ${fc}`);
+		logger.debug(`onFieldMoveToNewRow(event=${event},beforeRowKey=${beforeRowKey}): fc.row_id → ${fc.row_id}`);
         fc.order = newOrder
+		logger.debug(`onFieldMoveToNewRow(event=${event},beforeRowKey=${beforeRowKey}): fc.order → ${fc.order}`);
         fc.row_id = col.row_id ?? null
       }
     }
@@ -884,6 +979,7 @@ async function onFieldMoveToNewRow(event: any, beforeRowKey?: string) {
   try {
     await bulkUpdateColumns(updates)
   } catch (e: any) {
+	console.error(`Exception in onFieldMoveToNewRow(event=${event},beforeRowKey=${beforeRowKey}): ${(e as Error).message}`, e);
     restoreGridState(snapshot)
     message.error(await extractSdkResponseErrorMsg(e))
     return
@@ -895,6 +991,7 @@ async function onFieldMoveToNewRow(event: any, beforeRowKey?: string) {
 }
 
 async function showOrHideColumn(column: Record<string, any>, show: boolean, isFormSettings = false) {
+console.debug(`>>> Entering showOrHideColumn(column=${column},show=${show},isFormSettings=${isFormSettings})`);
   if (isLocked.value || !isEditable || !view.value) return
 
   if (shouldSkipColumn(column)) {
@@ -904,8 +1001,10 @@ async function showOrHideColumn(column: Record<string, any>, show: boolean, isFo
   }
   const fieldIndex = fields.value?.findIndex((f) => f?.fk_column_id === column.fk_column_id)
 
+console.debug(`showOrHideColumn(column=${column},show=${show},isFormSettings=${isFormSettings}): fieldIndex → ${fieldIndex}`);
   if (fieldIndex !== -1 && fieldIndex !== undefined && fields.value?.[fieldIndex]) {
     column.show = show
+	logger.debug(`showOrHideColumn(column=${column},show=${show},isFormSettings=${isFormSettings}): column.show → ${column.show}`);
     await $api.internal.postOperation(
       view.value!.fk_workspace_id!,
       view.value!.base_id!,
@@ -925,10 +1024,12 @@ async function showOrHideColumn(column: Record<string, any>, show: boolean, isFo
   }
   if (!show && !isFormSettings && activeRow.value) {
     activeRow.value = ''
+	logger.debug(`showOrHideColumn(column=${column},show=${show},isFormSettings=${isFormSettings}): activeRow.value → ${activeRow.value}`);
   }
 }
 
 function shouldSkipColumn(col: Record<string, any>) {
+console.debug(`>>> Entering shouldSkipColumn(col=${col})`);
   return (
     isDbRequired(col) || !!col.required || (!!col.rqd && !col.cdf) || col.uidt === UITypes.QrCode || col.uidt === UITypes.Barcode
   )
@@ -957,6 +1058,7 @@ async function handleAddOrRemoveAllColumns<T>(value: T) {
 }
 
 function setFormData() {
+console.debug('>>> Entering setFormData()');
   const col = formColumnData?.value || []
   systemFieldsIds.value = getSystemColumns(col).map((c) => c.fk_column_id)
 
@@ -974,16 +1076,20 @@ function setFormData() {
       ...(parseProp(formViewData.value?.meta) ?? {}),
     },
   }
+logger.debug(`setFormData(): formViewData.value → ${formViewData.value}`);
 
   localColumns.value = col
     .filter((f) => !isFormViewHiddenCol(f) && !systemFieldsIds.value.includes(f.fk_column_id))
     .sort((a, b) => a.order - b.order)
     .map((c) => ({ ...c, required: !!c.required }))
 
+	logger.debug(`setFormData(): localColumns.value → ${localColumns.value}`);
   checkFieldVisibility()
+console.debug('<<< Exiting setFormData()');
 }
 
 function resetFormFieldState() {
+console.debug('>>> Entering resetFormFieldState()');
   if (!activeField.value) return
 
   // Reset the formstate if column type is changed or if column is deleted
@@ -991,15 +1097,19 @@ function resetFormFieldState() {
   if (isVirtualCol(activeField.value)) {
     delete state.value[activeField.value.title]
   }
+console.debug('<<< Exiting resetFormFieldState()');
 }
 
 async function addColumnCallback() {
+console.debug('>>> Entering addColumnCallback()');
   dropdownStates.value.showAddColumn = false
 
   reloadEventHook.trigger()
+console.debug('<<< Exiting addColumnCallback()');
 }
 
 async function editColumnCallback() {
+console.debug('>>> Entering editColumnCallback()');
   dropdownStates.value.showEditColumn = false
 
   if (activeField.value && activeField.value.uidt !== activeColumn.value?.uidt) {
@@ -1007,14 +1117,18 @@ async function editColumnCallback() {
   }
 
   reloadEventHook.trigger()
+console.debug('<<< Exiting editColumnCallback()');
 }
 
 async function deleteColumnCallback() {
+console.debug('>>> Entering deleteColumnCallback()');
   resetFormFieldState()
   reloadEventHook.trigger()
+console.debug('<<< Exiting deleteColumnCallback()');
 }
 
 const onFormItemClick = (element: any, sidebarClick = false) => {
+console.debug(`>>> Entering onFormItemClick(element=${element},sidebarClick=${sidebarClick})`);
   if (isLocked.value || !isEditable) return
 
   if (sidebarClick) {
@@ -1022,19 +1136,24 @@ const onFormItemClick = (element: any, sidebarClick = false) => {
   }
 
   activeRow.value = element.id
+logger.debug(`onFormItemClick(element=${element},sidebarClick=${sidebarClick}): activeRow.value → ${activeRow.value}`);
 }
 
 const handleChangeBackground = (color: string) => {
+console.debug(`>>> Entering handleChangeBackground(color=${color})`);
   if (isLocked.value || !isEditable) return
 
   const tcolor = tinycolor(color)
   if (tcolor.isValid()) {
+	console.debug(`handleChangeBackground(color=${color}): tcolor → ${tcolor}`);
     ;(formViewData.value?.meta as Record<string, any>).background_color = color
     updateView()
   }
+console.debug(`<<< Exiting handleChangeBackground(color=${color})`);
 }
 
 const openUploadImage = (isUploadBanner: boolean) => {
+console.debug(`>>> Entering openUploadImage(isUploadBanner=${isUploadBanner})`);
   if (!isEditable || !appInfo.value.ee) return
 
   imageCropperData.value.uploadConfig = {
@@ -1063,6 +1182,7 @@ const openUploadImage = (isUploadBanner: boolean) => {
   }
 
   open()
+console.debug(`<<< Exiting openUploadImage(isUploadBanner=${isUploadBanner})`);
 }
 
 onChangeFile((files) => {
@@ -1086,17 +1206,20 @@ onChangeFile((files) => {
 })
 
 const handleOnUploadImage = (data: AttachmentResType = null) => {
+console.debug(`>>> Entering handleOnUploadImage(data=${data})`);
   if (imageCropperData.value.cropFor === 'banner') {
     formViewData.value!.banner_image_url = data
   } else {
     formViewData.value!.logo_url = data
   }
   updateView()
+console.debug(`<<< Exiting handleOnUploadImage(data=${data})`);
 }
 
 const isFocusedFieldLabel = ref(false)
 
 const onFocusActiveFieldLabel = (e: FocusEvent) => {
+console.debug(`>>> Entering onFocusActiveFieldLabel(e=${e})`);
   isFocusedFieldLabel.value = true
 
   if (activeField.value && !activeField.value.label) {
@@ -1104,6 +1227,7 @@ const onFocusActiveFieldLabel = (e: FocusEvent) => {
   }
 
   ;(e.target as HTMLTextAreaElement).select()
+console.debug(`<<< Exiting onFocusActiveFieldLabel(e=${e})`);
 }
 
 const activeFieldLabel = computed(() => {
@@ -1119,14 +1243,17 @@ onClickOutside(focusLabel, () => {
 })
 
 const updateFieldTitle = (value: string) => {
+console.debug(`>>> Entering updateFieldTitle(value=${value})`);
   if (!activeField.value) return
 
   activeField.value.label = value.trimStart()
 
   updateColMeta(activeField.value)
+console.debug(`<<< Exiting updateFieldTitle(value=${value})`);
 }
 
 const handleAutoScrollFormField = (title: string, isSidebar: boolean) => {
+console.debug(`>>> Entering handleAutoScrollFormField(title=${title},isSidebar=${isSidebar})`);
   const field = document.querySelector(
     `${isSidebar ? '.nc-form-field-item-' : '.nc-form-drag-'}${CSS.escape(toSafeClassName(title))}`,
   )
@@ -1147,9 +1274,11 @@ const handleAutoScrollFormField = (title: string, isSidebar: boolean) => {
       field.scrollIntoView({ behavior: 'smooth', block: 'center' })
     }, 50)
   }
+console.debug(`<<< Exiting handleAutoScrollFormField(title=${title},isSidebar=${isSidebar})`);
 }
 
 async function loadReleatedMetas() {
+console.debug('>>> Entering loadReleatedMetas()');
   await Promise.all(
     (localColumns.value || []).map(async (c: ColumnType) => {
       const fk_related_model_id = (c?.colOptions as LinkToAnotherRecordType)?.fk_related_model_id
@@ -1158,16 +1287,19 @@ async function loadReleatedMetas() {
       if (isVirtualCol(c) && isLinksOrLTAR(c) && fk_related_model_id) {
         await getMeta(relatedBaseId as string, fk_related_model_id)
       }
+console.debug('<<< Exiting loadReleatedMetas()');
       return c
     }),
   )
 }
 
 const updateActiveFieldDescription = (value) => {
+console.debug(`>>> Entering updateActiveFieldDescription(value=${value})`);
   if (!activeField.value || activeField.value?.description === value) return
 
   activeField.value.description = value
   updateColMeta(activeField.value)
+console.debug(`<<< Exiting updateActiveFieldDescription(value=${value})`);
 }
 
 onMounted(async () => {
@@ -1316,16 +1448,19 @@ useEventListener(
 )
 
 const handleOnClick = (e: MouseEvent) => {
+console.debug(`>>> Entering handleOnClick(e=${e})`);
   if (isSidebarVisible.value) return
 
   const target = e.target as HTMLElement
   const parentPreview = target.closest('.nc-form-preview')
 
+console.debug(`handleOnClick(e=${e}): parentPreview → ${parentPreview}`);
   const isChildOfPreview = parentPreview && target !== parentPreview
 
   if (isChildOfPreview) {
     isSidebarVisible.value = true
   }
+console.debug(`<<< Exiting handleOnClick(e=${e})`);
 }
 const { message: templatedMessage } = useTemplatedMessage(
   computed(() => formViewData?.value?.success_msg),

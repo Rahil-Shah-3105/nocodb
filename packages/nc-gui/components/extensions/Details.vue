@@ -21,16 +21,20 @@ const { availableExtensions, descriptionContent, addExtension, getExtensionAsset
 const { blockAddNewExtension, navigateToPricing, isWsOwner } = useEeConfig()
 
 const onBack = () => {
+console.debug('>>> Entering onBack()');
   vModel.value = false
   isMarketVisible.value = true
+logger.debug(`onBack(): isMarketVisible.value → ${isMarketVisible.value}`);
 }
 
 const onAddExtension = (ext: any) => {
+console.debug(`>>> Entering onAddExtension(ext=${ext})`);
   addExtension(ext)
   vModel.value = false
 }
 
 const onUpgradeToAdd = () => {
+console.debug('>>> Entering onUpgradeToAdd()');
   navigateToPricing({ limitOrFeature: PlanFeatureTypes.FEATURE_EXTENSIONS })
   vModel.value = false
 }
@@ -44,9 +48,12 @@ const renderer = new marked.Renderer()
 
 // Override the image function to modify the URL
 renderer.image = function (href: string, title: string | null, text: string) {
+console.debug(`>>> Entering function(href=${href},title=${title},text=${text})`);
   // Modify the URL here
   const newUrl = getExtensionAssetsUrl(href)
 
+console.debug(`function(href=${href},title=${title},text=${text}): newUrl → ${newUrl}`);
+console.debug(`<<< Exiting function(href=${href},title=${title},text=${text})`);
   return `<img src="${newUrl}" alt="${text}" title="${title || ''}">`
 }
 
@@ -54,6 +61,7 @@ renderer.image = function (href: string, title: string | null, text: string) {
 marked.use({ renderer })
 
 const getModifiedContent = (content = '') => {
+console.debug(`>>> Entering getModifiedContent(content=${content})`);
   // Modify raw <img> tags, supporting both single and double quotes
   return content.replace(/<img\s+src=(["'])(.*?)\1(.*?)>/g, (match, quote, src, rest) => {
     const newSrc = getExtensionAssetsUrl(src)

@@ -114,16 +114,21 @@ const viewList = computed(() => {
 })
 
 const reloadViews = async () => {
+console.debug('>>> Entering reloadViews()');
   if (exportPayload.value.tableId) {
     views.value = await getViewsForTable(exportPayload.value.tableId)
   }
+console.debug('<<< Exiting reloadViews()');
 }
 
 const saveChanges = async () => {
+console.debug('>>> Entering saveChanges()');
   extensionUserPrefsManager.set(user.value.id, extension.value.id, exportPayload.value, extension.value.baseId)
+console.debug('<<< Exiting saveChanges()');
 }
 
 const onTableSelect = async (tableId?: string) => {
+console.debug(`>>> Entering onTableSelect(tableId=${tableId})`);
   if (!tableId) {
     exportPayload.value.tableId = activeTableId.value
     await reloadViews()
@@ -141,16 +146,20 @@ const onTableSelect = async (tableId?: string) => {
   }
 
   await saveChanges()
+console.debug(`<<< Exiting onTableSelect(tableId=${tableId})`);
 }
 
 const onViewSelect = async (viewId: string) => {
+console.debug(`>>> Entering onViewSelect(viewId=${viewId})`);
   exportPayload.value.viewId = viewId
   await saveChanges()
+console.debug(`<<< Exiting onViewSelect(viewId=${viewId})`);
 }
 
 const isExporting = ref(false)
 
 async function exportDataAsync() {
+console.debug('>>> Entering exportDataAsync()');
   try {
     if (isExporting.value || !exportPayload.value.viewId) return
 
@@ -196,7 +205,9 @@ async function exportDataAsync() {
             const job = jobList.value.find((j) => j.id === data.id)
             if (job) {
               job.status = JobStatus.COMPLETED
+			logger.debug(`exportDataAsync(): job.status → ${job.status}`);
               job.result = data.data?.result
+			logger.debug(`exportDataAsync(): job.result → ${job.result}`);
             }
 
             isExporting.value = false
@@ -225,23 +236,29 @@ async function exportDataAsync() {
       },
     )
   } catch (e: any) {
+	console.error('Exception in exportDataAsync():', (e as Error).message, e);
     message.error(await extractSdkResponseErrorMsg(e))
   } finally {
     $e(`a:extension:${EXTENSION_ID}:export`)
   }
+	console.debug('<<< Exiting exportDataAsync()');
 }
 
 const urlHelper = (url: string) => {
+console.debug(`>>> Entering urlHelper(url=${url})`);
   if (url.startsWith('http')) {
     return url
   } else {
+console.debug(`<<< Exiting urlHelper(url=${url})`);
     return `${appInfo.value.ncSiteUrl || BASE_FALLBACK_URL}/${url}`
   }
 }
 
 const handleDownload = async (url: string) => {
+console.debug(`>>> Entering handleDownload(url=${url})`);
   const isExpired = await isLinkExpired(url)
 
+console.debug(`handleDownload(url=${url}): isExpired → ${isExpired}`);
   if (isExpired) {
     navigateTo(url, {
       open: navigateToBlankTargetOpenOption,
@@ -251,6 +268,8 @@ const handleDownload = async (url: string) => {
 
   const link = document.createElement('a')
   link.href = url
+console.debug(`handleDownload(url=${url}): link → ${link}`);
+logger.debug(`handleDownload(url=${url}): link.href → ${link.href}`);
   link.style.display = 'none' // Hide the link
 
   document.body.appendChild(link)
@@ -258,34 +277,46 @@ const handleDownload = async (url: string) => {
   document.body.removeChild(link)
 
   $e(`a:extension:${EXTENSION_ID}:export:download`)
+console.debug(`<<< Exiting handleDownload(url=${url})`);
 }
 
 function titleHelper() {
+console.debug('>>> Entering titleHelper()');
   const table = tables.value.find((t) => t.id === exportPayload.value.tableId)
   const view = views.value.find((v) => v.id === exportPayload.value.viewId)
 
+console.debug(`titleHelper(): table → ${table}`);
+console.debug(`titleHelper(): view → ${view}`);
+console.debug('<<< Exiting titleHelper()');
   return `${table?.title} (${view?.title})`
 }
 
 const onRemoveExportedFile = async (exportId: string) => {
+console.debug(`>>> Entering onRemoveExportedFile(exportId=${exportId})`);
   deletedExports.value.push(exportId)
 
   await extension.value.kvStore.set('deletedExports', deletedExports.value)
+console.debug(`<<< Exiting onRemoveExportedFile(exportId=${exportId})`);
 }
 
 const filterOption = (input: string, option: { key: string }) => {
+console.debug(`>>> Entering filterOption(input=${input},option=${option})`);
+console.debug(`<<< Exiting filterOption(input=${input},option=${option})`);
   return option.key?.toLowerCase()?.includes(input?.toLowerCase())
 }
 
 const extensionEvents = async (event: ExtensionsEvents, payload: any) => {
+console.debug(`>>> Entering extensionEvents(event=${event},payload=${payload})`);
   if (event === ExtensionsEvents.CLEARDATA && payload && extension.value.id && payload === extension.value.id) {
     const deleteExportsPayload = exportedFiles.value.map((exp) => exp.id)
 
+	console.debug(`extensionEvents(event=${event},payload=${payload}): deleteExportsPayload → ${deleteExportsPayload}`);
     if (deleteExportsPayload.length) {
       deletedExports.value.push(...deleteExportsPayload)
       await extension.value.kvStore.set('deletedExports', deletedExports.value)
     }
   }
+console.debug(`<<< Exiting extensionEvents(event=${event},payload=${payload})`);
 }
 
 eventBus.on(extensionEvents)

@@ -11,10 +11,12 @@ import type {
 import type { Column, Filter } from '~/models';
 import type { MetaService } from 'src/meta/meta.service';
 import type CustomKnex from 'src/db/CustomKnex';
+const logger = new Logger('CacheMgr');
 import { GenericFieldHandler } from '~/db/field-handler/handlers/generic';
 
 export class DecimalGeneralHandler extends GenericFieldHandler {
   override async verifyFilter(filter: Filter, column: Column) {
+	logger.debug(`>>> Entering verifyFilter(filter=${filter},column=${column})`);
     const supportedOperations = [
       'gb_eq',
       'gb_null',
@@ -73,6 +75,7 @@ export class DecimalGeneralHandler extends GenericFieldHandler {
         ],
       } as FilterVerificationResult;
     }
+	logger.debug(`<<< Exiting verifyFilter(filter=${filter},column=${column})`);
     return {
       isValid: true,
     } as FilterVerificationResult;
@@ -89,6 +92,7 @@ export class DecimalGeneralHandler extends GenericFieldHandler {
     };
   }): Promise<{ value: any }> {
     if (!ncIsUndefined(params.value) && !ncIsNull(params.value)) {
+	logger.debug(`>>> Entering parseUserInput(params=${params})`);
       const numberValue = Number(params.value);
       if (!ncIsNumber(numberValue)) {
         NcError.invalidValueForField({
@@ -97,6 +101,8 @@ export class DecimalGeneralHandler extends GenericFieldHandler {
           type: params.column.uidt,
         });
       }
+	logger.debug(`parseUserInput(params=${params}): numberValue → ${numberValue}`);
+	logger.debug(`<<< Exiting parseUserInput(params=${params})`);
       return { value: numberValue };
     }
     return { value: params.value };
@@ -110,11 +116,13 @@ export class DecimalGeneralHandler extends GenericFieldHandler {
     _rootArgs: { knex: CustomKnex; filter: Filter; column: Column },
     _options: FilterOptions,
   ) {
+	logger.debug(`>>> Entering filterBlank(args=${args},_rootArgs=${_rootArgs},_options=${_options})`);
     const { sourceField } = args;
 
     return {
       rootApply: undefined,
       clause: (qb: Knex.QueryBuilder) => {
+		logger.debug(`<<< Exiting filterBlank(args=${args},_rootArgs=${_rootArgs},_options=${_options})`);
         qb.whereNull(sourceField as any);
       },
     };
@@ -128,11 +136,13 @@ export class DecimalGeneralHandler extends GenericFieldHandler {
     _rootArgs: { knex: CustomKnex; filter: Filter; column: Column },
     _options: FilterOptions,
   ) {
+	logger.debug(`>>> Entering filterNotblank(args=${args},_rootArgs=${_rootArgs},_options=${_options})`);
     const { sourceField } = args;
 
     return {
       rootApply: undefined,
       clause: (qb: Knex.QueryBuilder) => {
+		logger.debug(`<<< Exiting filterNotblank(args=${args},_rootArgs=${_rootArgs},_options=${_options})`);
         qb.whereNotNull(sourceField as any);
       },
     };
@@ -150,12 +160,14 @@ export class DecimalGeneralHandler extends GenericFieldHandler {
     },
     _options: FilterOptions,
   ) {
+	logger.debug(`>>> Entering filterNeq(args=${args},rootArgs=${rootArgs},_options=${_options})`);
     const { val, sourceField } = args;
     const { knex } = rootArgs;
 
     return {
       rootApply: undefined,
       clause: (qb: Knex.QueryBuilder) => {
+		logger.debug(`<<< Exiting filterNeq(args=${args},rootArgs=${rootArgs},_options=${_options})`);
         if (!ncIsStringHasValue(val)) {
           qb.where((nestedQb) => {
             nestedQb.whereNotNull(sourceField as any);

@@ -1,3 +1,4 @@
+const logger = new Logger('CacheMgr');
 import {
   Body,
   Controller,
@@ -39,6 +40,7 @@ export class TablesV3Controller {
     @Query('includeM2M') includeM2M: string,
     @Request() req,
   ) {
+	logger.debug(`>>> Entering tableList(context=${context},baseId=${baseId},sourceId=${sourceId},includeM2M=${includeM2M},req=${req})`);
     return new PagedResponseImpl(
       await this.tablesV3Service.getAccessibleTables(context, {
         baseId,
@@ -61,6 +63,7 @@ export class TablesV3Controller {
     @Body() body: TableCreateV3Type,
     @Request() req,
   ) {
+	logger.debug(`>>> Entering tableCreate(context=${context},baseId=${baseId},sourceId=${sourceId},body=${body},req=${req})`);
     const result = await this.tablesV3Service.tableCreate(context, {
       baseId: baseId,
       sourceId: sourceId,
@@ -69,6 +72,8 @@ export class TablesV3Controller {
       req,
     });
 
+	logger.debug(`tableCreate(context=${context},baseId=${baseId},sourceId=${sourceId},body=${body},req=${req}): result → ${result}`);
+	logger.debug(`<<< Exiting tableCreate(context=${context},baseId=${baseId},sourceId=${sourceId},body=${body},req=${req})`);
     return result;
   }
 
@@ -79,6 +84,7 @@ export class TablesV3Controller {
     @Param('tableId') tableId: string,
     @Request() req,
   ) {
+	logger.debug(`>>> Entering tableGet(context=${context},tableId=${tableId},req=${req})`);
     const table = await this.tablesV3Service.getTableWithAccessibleViews(
       context,
       {
@@ -87,6 +93,8 @@ export class TablesV3Controller {
       },
     );
 
+	logger.debug(`tableGet(context=${context},tableId=${tableId},req=${req}): table → ${table}`);
+	logger.debug(`<<< Exiting tableGet(context=${context},tableId=${tableId},req=${req})`);
     return table;
   }
 
@@ -98,6 +106,8 @@ export class TablesV3Controller {
     @Body() body: TableUpdateV3Type,
     @Request() req,
   ) {
+	logger.debug(`>>> Entering tableUpdate(context=${context},tableId=${tableId},body=${body},req=${req})`);
+	logger.debug(`<<< Exiting tableUpdate(context=${context},tableId=${tableId},body=${body},req=${req})`);
     return await this.tablesV3Service.tableUpdate(context, {
       tableId: tableId,
       table: body,
@@ -114,11 +124,14 @@ export class TablesV3Controller {
     @Param('tableId') tableId: string,
     @Request() req,
   ) {
+	logger.debug(`>>> Entering tableDelete(context=${context},tableId=${tableId},req=${req})`);
     const result = await this.tablesV3Service.tableDelete(context, {
       tableId,
       req,
     });
 
+	logger.debug(`tableDelete(context=${context},tableId=${tableId},req=${req}): result → ${result}`);
+	logger.debug(`<<< Exiting tableDelete(context=${context},tableId=${tableId},req=${req})`);
     return result;
   }
 }

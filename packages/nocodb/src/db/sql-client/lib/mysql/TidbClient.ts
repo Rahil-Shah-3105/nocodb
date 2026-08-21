@@ -2,6 +2,7 @@ import mapKeys from 'lodash/mapKeys';
 import Debug from '../../../util/Debug';
 import Result from '../../../util/Result';
 import MysqlClient from './MysqlClient';
+const logger = new Logger('CacheMgr');
 
 const log = new Debug('TidbClient');
 
@@ -18,8 +19,10 @@ class Tidb extends MysqlClient {
    * @property {String} - indexes[].cst -
    */
   async constraintList(args: any = {}) {
+	logger.debug(`>>> Entering constraintList(args=${args})`);
     const func = this.constraintList.name;
     const result = new Result();
+	logger.debug(`constraintList(args=${args}): result → ${result}`);
     log.api(`${func}:args:`, args);
 
     try {
@@ -28,12 +31,14 @@ class Tidb extends MysqlClient {
         [this.connectionConfig.connection.database, args.tn],
       );
 
+	logger.debug(`constraintList(args=${args}): response → ${response}`);
       if (response.length === 2) {
         const indexes = [];
 
         for (let i = 0; i < response[0].length; ++i) {
           let index = response[0][i];
           index = mapKeys(index, function (_v, k) {
+			logger.debug(`>>> Entering mapKeys(index=${index})`);
             return k.toLowerCase();
           });
           indexes.push(index);
@@ -54,6 +59,7 @@ class Tidb extends MysqlClient {
 
     log.api(`${func}: result`, result);
 
+	logger.debug(`<<< Exiting constraintList(args=${args})`);
     return result;
   }
 }

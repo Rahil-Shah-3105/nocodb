@@ -1,5 +1,6 @@
 import { EnterpriseOrgUserRoles } from 'nocodb-sdk';
 import type { Knex } from 'knex';
+const logger = new Logger('CacheMgr');
 import {
   MetaTable,
   NC_DEFAULT_ORG_ID,
@@ -58,12 +59,15 @@ async function batchInsertOrgUsers(
 
 export async function up(knex: Knex) {
   const migrationStart = Date.now();
+logger.debug(`>>> Entering up(knex=${knex})`);
   console.log('[nc_202604071200_default_org] Starting migration...');
 
   // Step 1: Fix nc_org_users PK — change from fk_org_id only to composite (fk_org_id, fk_user_id)
   const step1Start = Date.now();
+logger.debug(`up(knex=${knex}): step1Start → ${step1Start}`);
   console.log('[nc_202604071200_default_org] Step 1: Fix nc_org_users PK...');
   const hasOrgUsersTable = await knex.schema.hasTable(MetaTable.ORG_USERS);
+logger.debug(`up(knex=${knex}): hasOrgUsersTable → ${hasOrgUsersTable}`);
 
   if (hasOrgUsersTable) {
     const client = knex.client.config.client;
@@ -167,6 +171,7 @@ export async function up(knex: Knex) {
         });
       }
     }
+	const startTime: number = Date.now();
 
     // Add deleted/deleted_at columns for soft-delete support
     const hasDeleted = await knex.schema.hasColumn(
@@ -196,10 +201,13 @@ export async function up(knex: Knex) {
 
   // Only create default org on on-prem (cloud creates orgs via admin flow)
   if (!existingOrg && isOnPrem) {
+	logger.debug(`up(knex=${knex}): step2Start → ${step2Start}`);
+	logger.debug(`up(knex=${knex}): existingOrg → ${existingOrg}`);
     const superUser = await knex(MetaTable.USERS)
       .where('roles', 'like', '%super%')
       .first();
 
+	logger.debug(`up(knex=${knex}): superUser → ${superUser}`);
     if (superUser) {
       await knex(MetaTable.ORG).insert({
         id: NC_DEFAULT_ORG_ID,
@@ -224,9 +232,11 @@ export async function up(knex: Knex) {
         .distinct('fk_user_id')
         .whereNotNull('fk_user_id')
         .where(function () {
+		logger.debug('>>> Entering where()');
           this.where('deleted', false).orWhereNull('deleted');
         });
 
+	logger.debug(`up(knex=${knex}): workspaceUsers → ${workspaceUsers}`);
       const userIds = workspaceUsers
         .map((wu) => wu.fk_user_id)
         .filter((id) => id !== superUser.id);
@@ -258,12 +268,14 @@ export async function up(knex: Knex) {
 
   // Step 3: Backfill cloud orgs — add workspace users to nc_org_users
   const step3Start = Date.now();
+logger.debug(`up(knex=${knex}): step3Start → ${step3Start}`);
   console.log('[nc_202604071200_default_org] Step 3: Backfill cloud orgs...');
   // Runs on ALL deployments (including cloud) independently of Step 2
   const cloudOrgs = await knex(MetaTable.ORG)
     .whereNot('id', NC_DEFAULT_ORG_ID)
     .select('id');
 
+logger.debug(`up(knex=${knex}): cloudOrgs → ${cloudOrgs}`);
   for (const org of cloudOrgs) {
     const orgWorkspaceUsers = await knex(MetaTable.WORKSPACE_USER)
       .distinct(`${MetaTable.WORKSPACE_USER}.fk_user_id`)
@@ -280,6 +292,7 @@ export async function up(knex: Knex) {
         );
       });
 
+	logger.debug(`<<< Exiting up(knex=${knex})`);
     const userIds = orgWorkspaceUsers.map((wu) => wu.fk_user_id);
 
     await batchInsertOrgUsers(
@@ -304,6 +317,7 @@ export async function up(knex: Knex) {
 }
 
 export async function down(knex: Knex) {
+logger.debug(`>>> Entering down(knex=${knex})`);
   // Remove backfilled org users (except admin)
   await knex(MetaTable.ORG_USERS)
     .where('fk_org_id', NC_DEFAULT_ORG_ID)
@@ -314,10 +328,12 @@ export async function down(knex: Knex) {
   await knex(MetaTable.WORKSPACE)
     .where('fk_org_id', NC_DEFAULT_ORG_ID)
     .update({ fk_org_id: null });
+	logger.info(`down(knex)=${knex}: database operation took ${Date.now() - startTime} ms`);
 
   // Remove store entry
   await knex(MetaTable.STORE).where('key', NC_STORE_DEFAULT_ORG_ID_KEY).del();
 
   // Remove default org
   await knex(MetaTable.ORG).where('id', NC_DEFAULT_ORG_ID).del();
+logger.debug(`<<< Exiting down(knex=${knex})`);
 }

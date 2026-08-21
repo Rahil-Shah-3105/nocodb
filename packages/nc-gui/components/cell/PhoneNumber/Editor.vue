@@ -35,10 +35,12 @@ const vModel = computed({
 
 // Modified focus ref function to match reference implementation
 const focus: VNodeRef = (el) => {
+console.debug(`>>> Entering focus(el=${el})`);
   if (!isExpandedFormOpen.value && !isEditColumn.value && !isForm.value) {
     inputRef.value = el as HTMLInputElement
     inputRef.value?.focus()
   }
+console.debug(`<<< Exiting focus(el=${el})`);
 }
 
 onBeforeUnmount(() => {
@@ -60,6 +62,7 @@ onMounted(() => {
 })
 
 const onBlur = () => {
+console.debug('>>> Entering onBlur()');
   editEnabled.value = false
   isFocused.value = false
 }

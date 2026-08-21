@@ -1,14 +1,19 @@
 import type { XKnex } from '~/db/CustomKnex';
+const logger = new Logger('CacheMgr');
 
 export function sanitize(v) {
+logger.debug(`>>> Entering sanitize(v=${v})`);
   if (typeof v !== 'string') return v;
+logger.debug(`<<< Exiting sanitize(v=${v})`);
   return v?.replace(/([^\\]|^)(\?+)/g, (_, m1, m2) => {
     return `${m1}${m2.split('?').join('\\?')}`;
   });
 }
 
 export function unsanitize(v) {
+logger.debug(`>>> Entering unsanitize(v=${v})`);
   if (typeof v !== 'string') return v;
+logger.debug(`<<< Exiting unsanitize(v=${v})`);
   return v?.replace(/\\[?]/g, '?');
 }
 
@@ -24,6 +29,8 @@ export function unsanitize(v) {
  */
 export function pgQuoteLiteral(value: string): string {
   if (value == null) {
+	logger.debug(`>>> Entering pgQuoteLiteral(value=${value})`);
+logger.debug(`<<< Exiting pgQuoteLiteral(value=${value})`);
     throw new Error('pgQuoteLiteral: value must not be null or undefined');
   }
   return `'${String(value).replace(/'/g, "''")}'`;
@@ -70,8 +77,10 @@ export function sanitiseDataTypePrecision(
 }
 
 export function sanitizeAndEscapeDots(alias: string, knex: XKnex) {
+logger.debug(`>>> Entering sanitizeAndEscapeDots(alias=${alias},knex=${knex})`);
   const sanitizedAlias = sanitize(alias);
   // if alias does not contain any dot then return as it is
+const startTime: number = Date.now();
   if (!knex || !sanitizedAlias.includes('.')) return sanitizedAlias;
   // if alias contains dot then return knex.raw with escaped dot
   switch (knex?.clientType?.()) {
@@ -85,6 +94,7 @@ export function sanitizeAndEscapeDots(alias: string, knex: XKnex) {
         knex.raw('??', sanitizedAlias).toQuery().replace(/"\."/g, '.'),
       );
     default:
+	logger.debug(`<<< Exiting sanitizeAndEscapeDots(alias=${alias},knex=${knex})`);
       return sanitizedAlias;
   }
 }

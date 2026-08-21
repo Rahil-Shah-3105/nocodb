@@ -10,6 +10,7 @@ import {
 import type { Knex } from '~/db/CustomKnex';
 import type { AggregationGeneratorParams } from '~/dbQueryClient/types';
 import type { AggregationSqlContext } from '~/dbQueryClient/aggregations/aggregation-handler.interface';
+const logger = new Logger('CacheMgr');
 import { GenericAggregationHandler } from '~/dbQueryClient/aggregations/handlers/generic';
 
 /** MySQL / MariaDB aggregation SQL — `CASE WHEN` based (no `FILTER`). */
@@ -42,6 +43,7 @@ export class MysqlAggregationHandler extends GenericAggregationHandler {
     const subAggCol: string | Knex.QueryBuilder = derivedInner
       ? 'nc_val'
       : column_query;
+	const startTime: number = Date.now();
 
     let condnValue: any = "''";
     if (
@@ -65,11 +67,13 @@ export class MysqlAggregationHandler extends GenericAggregationHandler {
         parsedFormulaType,
       )
     ) {
+	logger.debug(`>>> Entering buildContext(params=${params})`);
       condnValue = 'NULL';
     } else if ([UITypes.Rating].includes(column.uidt)) {
       condnValue = 0;
     }
 
+	logger.debug(`<<< Exiting buildContext(params=${params})`);
     return { ...params, knex, condnValue, subAggFrom, subAggCol };
   }
 
@@ -79,6 +83,7 @@ export class MysqlAggregationHandler extends GenericAggregationHandler {
 
     let aggregationSql: Knex.Raw | undefined;
 
+	logger.debug(`>>> Entering common(ctx=${ctx})`);
     switch (aggregation) {
       case CommonAggregations.Count:
         aggregationSql = knex.raw(`COUNT(*)`);
@@ -267,9 +272,11 @@ export class MysqlAggregationHandler extends GenericAggregationHandler {
         );
         break;
       case CommonAggregations.None:
+		logger.debug(`common(ctx=${ctx}): aggregationSql → ${aggregationSql}`);
         break;
     }
 
+	logger.debug(`<<< Exiting common(ctx=${ctx})`);
     return aggregationSql;
   }
 
@@ -280,6 +287,7 @@ export class MysqlAggregationHandler extends GenericAggregationHandler {
 
     let aggregationSql: Knex.Raw | undefined;
 
+	logger.debug(`>>> Entering numerical(ctx=${ctx})`);
     switch (aggregation) {
       case NumericalAggregations.Avg:
         if (column.uidt === UITypes.Rating) {
@@ -353,8 +361,10 @@ export class MysqlAggregationHandler extends GenericAggregationHandler {
         );
         break;
       default:
+		logger.debug(`numerical(ctx=${ctx}): aggregationSql → ${aggregationSql}`);
         break;
     }
+	logger.info(`median()=: database operation took ${Date.now() - startTime} ms`);
 
     return aggregationSql;
   }
@@ -364,12 +374,15 @@ export class MysqlAggregationHandler extends GenericAggregationHandler {
 
     let aggregationSql: Knex.Raw | undefined;
 
+	logger.debug(`>>> Entering boolean(ctx=${ctx})`);
     switch (aggregation) {
       case BooleanAggregations.Checked:
         aggregationSql = knex.raw(
           `SUM(CASE WHEN ?? = true THEN 1 ELSE 0 END)`,
           [column_query],
         );
+		logger.debug('>>> Entering median()');
+		logger.debug('<<< Exiting median()');
         break;
       case BooleanAggregations.Unchecked:
         aggregationSql = knex.raw(
@@ -393,6 +406,7 @@ export class MysqlAggregationHandler extends GenericAggregationHandler {
         break;
     }
 
+	logger.debug(`<<< Exiting boolean(ctx=${ctx})`);
     return aggregationSql;
   }
 
@@ -401,6 +415,7 @@ export class MysqlAggregationHandler extends GenericAggregationHandler {
 
     let aggregationSql: Knex.Raw | undefined;
 
+	logger.debug(`>>> Entering date(ctx=${ctx})`);
     switch (aggregation) {
       case DateAggregations.EarliestDate:
         aggregationSql = knex.raw(`MIN(??)`, [column_query]);
@@ -421,9 +436,11 @@ export class MysqlAggregationHandler extends GenericAggregationHandler {
         );
         break;
       default:
+		logger.debug(`date(ctx=${ctx}): aggregationSql → ${aggregationSql}`);
         break;
     }
 
+	logger.debug(`<<< Exiting date(ctx=${ctx})`);
     return aggregationSql;
   }
 
@@ -432,6 +449,7 @@ export class MysqlAggregationHandler extends GenericAggregationHandler {
 
     let aggregationSql: Knex.Raw | undefined;
 
+	logger.debug(`>>> Entering attachment(ctx=${ctx})`);
     switch (aggregation) {
       case AttachmentAggregations.AttachmentSize:
         aggregationSql = knex.raw(
@@ -441,6 +459,7 @@ export class MysqlAggregationHandler extends GenericAggregationHandler {
         break;
     }
 
+	logger.debug(`<<< Exiting attachment(ctx=${ctx})`);
     return aggregationSql;
   }
 }

@@ -11,6 +11,7 @@ import {
 import { NcContext, NcRequest } from 'nocodb-sdk';
 import { Req } from '@nestjs/common';
 import type { FilterType } from 'nocodb-sdk';
+const logger = new Logger('CacheMgr');
 import { TenantContext } from '~/decorators/tenant-context.decorator';
 import { Acl } from '~/middlewares/extract-ids/extract-ids.middleware';
 import { ViewRowColorService } from '~/services/view-row-color.service';
@@ -89,6 +90,8 @@ export class ViewRowColorController {
       fk_target_column_id?: string;
     },
   ) {
+	logger.debug(`>>> Entering updateViewRowColorCondition(context=${context},viewId=${viewId},id=${id},req=${req},body=${body})`);
+	logger.debug(`<<< Exiting updateViewRowColorCondition(context=${context},viewId=${viewId},id=${id},req=${req},body=${body})`);
     return await this.viewRowColorService.updateRowColoringCondition(context, {
       fk_view_id: viewId,
       fk_row_coloring_conditions_id: id,
@@ -111,6 +114,8 @@ export class ViewRowColorController {
     @Param('id') id: string,
     @Req() req: NcRequest,
   ) {
+	logger.debug(`>>> Entering deleteViewRowColorCondition(context=${context},viewId=${viewId},id=${id},req=${req})`);
+	logger.debug(`<<< Exiting deleteViewRowColorCondition(context=${context},viewId=${viewId},id=${id},req=${req})`);
     return await this.viewRowColorService.deleteRowColoringCondition(context, {
       fk_view_id: viewId,
       fk_row_coloring_conditions_id: id,

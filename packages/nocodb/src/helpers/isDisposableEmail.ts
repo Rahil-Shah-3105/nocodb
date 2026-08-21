@@ -1,3 +1,4 @@
+const logger = new Logger('CacheMgr');
 const disposableEmailDomains = [
   '0-mail.com',
   '027168.com',
@@ -4017,8 +4018,10 @@ const wildcardHostname = [
 
 // validate is email is temporary disposable email
 export function isDisposableEmail(email: string) {
+logger.debug(`>>> Entering isDisposableEmail(email=${email})`);
   const hostName = email.split('@')[1];
 
+logger.debug(`isDisposableEmail(email=${email}): hostName → ${hostName}`);
   // check for exact host name match
   if (disposableEmailDomains.includes(hostName)) {
     return true;
@@ -4026,6 +4029,7 @@ export function isDisposableEmail(email: string) {
 
   // check for wildcard host name match
   if (wildcardHostname.some((domain) => hostName.endsWith('.' + domain))) {
+	logger.debug(`<<< Exiting isDisposableEmail(email=${email})`);
     return true;
   }
 }

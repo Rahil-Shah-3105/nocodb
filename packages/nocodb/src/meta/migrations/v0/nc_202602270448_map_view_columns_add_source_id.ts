@@ -5,17 +5,21 @@ import { MetaTable } from '~/utils/globals';
 const logger = new Logger('nc_202602270448_map_view_columns_add_source_id');
 
 const up = async (knex: Knex) => {
+logger.debug(`>>> Entering up(knex=${knex})`);
   // nc_037 (v2) missed renaming columns in MAP_VIEW_COLUMNS table.
   // Ensure source_id column exists so map view creation works.
+const startTime: number = Date.now();
 
   if (!(await knex.schema.hasColumn(MetaTable.MAP_VIEW_COLUMNS, 'source_id'))) {
     logger.log(
       `Adding missing 'source_id' column to '${MetaTable.MAP_VIEW_COLUMNS}' table`,
     );
+	logger.info(`up(knex)=${knex}: database operation took ${Date.now() - startTime} ms`);
     await knex.schema.alterTable(MetaTable.MAP_VIEW_COLUMNS, (table) => {
       table.string('source_id', 20);
     });
   } else {
+	logger.debug(`<<< Exiting up(knex=${knex})`);
     logger.log(
       `'source_id' column already exists in '${MetaTable.MAP_VIEW_COLUMNS}' table, skipping`,
     );
@@ -23,10 +27,13 @@ const up = async (knex: Knex) => {
 };
 
 const down = async (knex: Knex) => {
+logger.debug(`>>> Entering down(knex=${knex})`);
   if (await knex.schema.hasColumn(MetaTable.MAP_VIEW_COLUMNS, 'source_id'))
     await knex.schema.alterTable(MetaTable.MAP_VIEW_COLUMNS, (table) => {
+	const startTime: number = Date.now();
       table.dropColumn('source_id');
     });
+	logger.info(`down(knex)=${knex}: database operation took ${Date.now() - startTime} ms`);
 };
 
 export { up, down };

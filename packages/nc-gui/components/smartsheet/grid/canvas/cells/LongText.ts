@@ -1,3 +1,4 @@
+const logger = NcDebug.initLogger()
 import { isAIPromptCol, isSmartText } from 'nocodb-sdk'
 import { isBoxHovered, renderIconButton, renderMarkdown, renderMultiLineText, renderTagLabel } from '../utils/canvas'
 import { AILongTextCellRenderer } from './AILongText'
@@ -35,6 +36,7 @@ export const LongTextCellRenderer: CellRenderer = {
     const text = value?.toString() ?? ''
 
     const renderExpandIcon = () => {
+	logger.debug('>>> Entering renderExpandIcon()');
       renderIconButton(ctx, {
         buttonX: x + width - 28,
         buttonY: y + 7,
@@ -54,6 +56,7 @@ export const LongTextCellRenderer: CellRenderer = {
         hoveredBackground: getColor(themeV4Colors.gray['100']),
         setCursor,
       })
+	logger.debug('<<< Exiting renderExpandIcon()');
     }
 
     if (!text) {

@@ -166,12 +166,14 @@ const disableClearCell = computed(() => {
 })
 
 async function deleteAllRecords() {
+console.debug('>>> Entering deleteAllRecords()');
   isDeleteAllRecordsModalOpen.value = true
 
   const { totalRows } = getDataCache([])
 
   const allSelectedRecordCount = totalRows.value - Object.keys(vSelectedAllRecordsSkipPks.value).length
 
+console.debug(`deleteAllRecords(): allSelectedRecordCount → ${allSelectedRecordCount}`);
   const { close } = useDialog(resolveComponent('DlgRecordDeleteAll'), {
     'modelValue': isDeleteAllRecordsModalOpen,
     'rows': allSelectedRecordCount,
@@ -185,7 +187,9 @@ async function deleteAllRecords() {
     },
   })
 
+console.debug('<<< Exiting deleteAllRecords()');
   function closeDlg() {
+	console.debug('>>> Entering closeDlg()');
     isDeleteAllRecordsModalOpen.value = false
     close(200)
   }
@@ -207,32 +211,41 @@ const confirmDeleteRow = (row: number, path: Array<number>) => {
       activeCell.value.column = -1
     }
   } catch (e: any) {
+	console.error(`Exception in confirmDeleteRow(row=${row},path=${path}): ${(e as Error).message}`, e);
     message.error(e.message)
   }
+console.debug(`<<< Exiting confirmDeleteRow(row=${row},path=${path})`);
 }
 
 const deleteSelectedRangeOfRows = (path: Array<number>) => {
+console.debug(`>>> Entering deleteSelectedRangeOfRows(path=${path})`);
   deleteRangeOfRows?.(selection.value, path).then(() => {
     selection.value.clear()
     activeCell.value.row = -1
     activeCell.value.column = -1
     activeCell.value.path = path
   })
+console.debug(`<<< Exiting deleteSelectedRangeOfRows(path=${path})`);
 }
 
 /** Interface: expand the right-clicked record through the standard expand flow. */
 function interfaceExpandRecord() {
+console.debug('>>> Entering interfaceExpandRecord()');
   if (contextMenuRow.value === null || !contextMenuPath.value) return
 
   const dataCache = getDataCache(contextMenuPath.value)
   const row = dataCache.cachedRows.value.get(contextMenuRow.value)
   if (!row) return
+console.debug(`interfaceExpandRecord(): dataCache → ${dataCache}`);
+console.debug(`interfaceExpandRecord(): row → ${row}`);
 
   expandForm(row, {}, false, contextMenuPath.value)
+console.debug('<<< Exiting interfaceExpandRecord()');
 }
 
 /** Interface: deep link to this record — the current page URL with its rowId. */
 async function interfaceCopyRecordUrl() {
+console.debug('>>> Entering interfaceCopyRecordUrl()');
   if (!contextMenuRowId.value) return
 
   const [origin, hash = ''] = window.location.href.split('#')
@@ -242,17 +255,22 @@ async function interfaceCopyRecordUrl() {
 
   await copy(`${origin}#${hashPath}?${params.toString()}`)
   message.toast(t('msg.info.copiedToClipboard'))
+console.debug('<<< Exiting interfaceCopyRecordUrl()');
 }
 
 const commentRow = (rowId: number, path: Array<number>) => {
+console.debug(`>>> Entering commentRow(rowId=${rowId},path=${path})`);
   try {
     // set the expanded form comment mode
     isExpandedFormCommentMode.value = true
+	logger.debug(`commentRow(rowId=${rowId},path=${path}): isExpandedFormCommentMode.value → ${isExpandedFormCommentMode.value}`);
 
     const dataCache = getDataCache(path)
 
+	console.debug(`commentRow(rowId=${rowId},path=${path}): dataCache → ${dataCache}`);
     const row = dataCache.cachedRows.value.get(rowId)
     if (!row) return
+	console.debug(`commentRow(rowId=${rowId},path=${path}): row → ${row}`);
     expandForm(row, {}, false, path)
 
     activeCell.value.row = -1
@@ -260,33 +278,42 @@ const commentRow = (rowId: number, path: Array<number>) => {
     activeCell.value.path = path
     selection.value.clear()
   } catch (e: any) {
+	console.error(`Exception in commentRow(rowId=${rowId},path=${path}): ${(e as Error).message}`, e);
     message.error(e.message)
   }
+console.debug(`<<< Exiting commentRow(rowId=${rowId},path=${path})`);
 }
 
 // EE-only: put the right-clicked record into the AI chat context (mirrors the
 // Alt+A keyboard handler). No-op in CE — `setAiRecordContext` is gated there.
 function askAiAboutRecord() {
+console.debug('>>> Entering askAiAboutRecord()');
   if (contextMenuRow.value === null || !contextMenuPath.value || !meta.value?.id) return
 
   const row = getDataCache(contextMenuPath.value).cachedRows.value.get(contextMenuRow.value)
   const cols = meta.value?.columns ?? []
+console.debug(`askAiAboutRecord(): row → ${row}`);
   if (!row) return
 
   const recordId = extractPkFromRow(row.row, cols)
   if (!recordId) return
+console.debug(`askAiAboutRecord(): recordId → ${recordId}`);
 
   const pvCol = cols.find((c) => c.pv)
   const title = pvCol ? row.row[pvCol.title] : ''
+console.debug(`askAiAboutRecord(): pvCol → ${pvCol}`);
+console.debug(`askAiAboutRecord(): title → ${title}`);
 
   setAiRecordContext({
     tableId: meta.value.id,
     recordId: String(recordId),
     title: title != null ? String(title) : '',
   })
+console.debug('<<< Exiting askAiAboutRecord()');
 }
 
 const execBulkAction = async (path: Array<number>) => {
+console.debug(`>>> Entering execBulkAction(path=${path})`);
   const column = columns.value[selection.value.start.col]
 
   const field = column?.columnObj
@@ -295,6 +322,7 @@ const execBulkAction = async (path: Array<number>) => {
 
   const rows = await getRows(selection.value.start.row, selection.value.end.row, path)
 
+console.debug(`execBulkAction(path=${path}): rows → ${rows}`);
   if (!rows || rows.length === 0) return
 
   const pks = rows
@@ -313,6 +341,7 @@ const execBulkAction = async (path: Array<number>) => {
       path: contextMenuPath.value,
     },
   )
+console.debug(`<<< Exiting execBulkAction(path=${path})`);
 }
 </script>
 

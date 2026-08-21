@@ -1,4 +1,5 @@
 import type { RequestParams } from 'nocodb-sdk'
+const logger = NcDebug.initLogger()
 
 const [setup, use] = useInjectionState(() => {
   const { api } = useApi()
@@ -26,6 +27,7 @@ const [setup, use] = useInjectionState(() => {
   })
 
   const loadUsers = async (page = currentPage.value, limit = currentLimit.value) => {
+	logger.debug(`>>> Entering loadUsers(page=${page},limit=${limit})`);
     try {
       if (!base.value?.id) return
 
@@ -46,17 +48,22 @@ const [setup, use] = useInjectionState(() => {
       if (!users.value) users.value = response.users.list.filter((u: User) => u.roles) as User[]
       else {
         users.value = [...users.value, ...(response.users.list.filter((u: User) => u.roles) as User[])]
+		logger.debug(`loadUsers(page=${page},limit=${limit}): removedUser → ${removedUser}`);
       }
 
       lastFetchedUsers.value = JSON.parse(JSON.stringify(users.value))
     } catch (e: any) {
+	logger.error(`Exception in loadUsers(page=${page},limit=${limit}): ${(e as Error).message}`, e);
       message.error(await extractSdkResponseErrorMsg(e))
     }
+	logger.debug(`<<< Exiting loadUsers(page=${page},limit=${limit})`);
   }
 
   const inviteUser = async (user: Partial<User>) => {
+	logger.debug(`>>> Entering inviteUser(user=${user})`);
     let res
     formStatus.value = 'base-collaborateSaving'
+	logger.debug(`inviteUser(user=${user}): formStatus.value → ${formStatus.value}`);
     try {
       if (!base.value?.id) return
 
@@ -75,15 +82,18 @@ const [setup, use] = useInjectionState(() => {
     } catch (e: any) {
       message.error(await extractSdkResponseErrorMsg(e))
       formStatus.value = 'collaborate'
+	logger.error(`Exception in inviteUser(user=${user}): ${(e as Error).message}`, e);
       return
     }
 
     formStatus.value = 'base-collaborateSaved'
     $e('a:user:add')
+	logger.debug(`<<< Exiting inviteUser(user=${user})`);
     return res
   }
 
   const updateEditedUsers = async (_editedUsers?: User[]) => {
+	logger.debug(`>>> Entering updateEditedUsers(_editedUsers=${_editedUsers})`);
     _editedUsers = _editedUsers || editedUsers.value
     isBatchUpdating.value = true
     try {
@@ -100,6 +110,7 @@ const [setup, use] = useInjectionState(() => {
             const savedUser = users.value?.find((u) => u.id === user.id)
             if (savedUser) {
               savedUser.roles = user.roles
+			logger.debug(`updateEditedUsers(_editedUsers=${_editedUsers}): savedUser.roles → ${savedUser.roles}`);
             }
           }),
       )
@@ -114,9 +125,11 @@ const [setup, use] = useInjectionState(() => {
       totalUsers.value = users.value?.length ?? 0
       lastFetchedUsers.value = JSON.parse(JSON.stringify(users.value))
     } catch (e: any) {
+	logger.error(`Exception in updateEditedUsers(_editedUsers=${_editedUsers}): ${(e as Error).message}`, e);
       message.error(await extractSdkResponseErrorMsg(e))
     } finally {
       isBatchUpdating.value = false
+	logger.debug(`<<< Exiting updateEditedUsers(_editedUsers=${_editedUsers})`);
     }
   }
 
@@ -137,11 +150,13 @@ const [setup, use] = useInjectionState(() => {
 export const provideManageUsers = setup
 
 export function useManageUsers() {
+logger.debug('>>> Entering useManageUsers()');
   const state = use()
 
   if (!state) {
     return setup()
   }
 
+logger.debug('<<< Exiting useManageUsers()');
   return state
 }

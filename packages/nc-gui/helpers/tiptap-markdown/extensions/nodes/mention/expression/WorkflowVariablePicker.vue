@@ -123,15 +123,18 @@ const groupLabels: Record<string, string> = {
 }
 
 const scrollToSelected = () => {
+console.debug('>>> Entering scrollToSelected()');
   nextTick(() => {
     const selectedEl = document.querySelector('.nc-workflow-variable-picker .nc-variable-item.is-selected')
     selectedEl?.scrollIntoView({ block: 'nearest' })
   })
+console.debug('<<< Exiting scrollToSelected()');
 }
 
 const currentParentVariable = ref<VariableDefinition | null>(null)
 
 const navigateInto = (variable: VariableDefinition) => {
+console.debug(`>>> Entering navigateInto(variable=${variable})`);
   if (variable.children && variable.children.length > 0) {
     navigationStack.value.push({
       title: variable.name,
@@ -141,9 +144,11 @@ const navigateInto = (variable: VariableDefinition) => {
     selectedVariableIndex.value = 0
     searchQuery.value = ''
   }
+console.debug(`<<< Exiting navigateInto(variable=${variable})`);
 }
 
 const goBack = () => {
+console.debug('>>> Entering goBack()');
   if (navigationStack.value.length > 0) {
     navigationStack.value.pop()
     selectedVariableIndex.value = 0
@@ -157,27 +162,35 @@ const goBack = () => {
       currentParentVariable.value = null
     }
   }
+console.debug('<<< Exiting goBack()');
 }
 
 const upHandler = () => {
+console.debug('>>> Entering upHandler()');
   selectedVariableIndex.value = Math.max(0, selectedVariableIndex.value - 1)
   scrollToSelected()
+console.debug('<<< Exiting upHandler()');
 }
 
 const downHandler = () => {
+console.debug('>>> Entering downHandler()');
   selectedVariableIndex.value = Math.min(filteredVariables.value.length - 1, selectedVariableIndex.value + 1)
   scrollToSelected()
+console.debug('<<< Exiting downHandler()');
 }
 
 const leftHandler = () => {
+console.debug('>>> Entering leftHandler()');
   if (navigationStack.value.length > 0) {
     goBack()
   } else {
     selectedNodeIndex.value = Math.max(0, selectedNodeIndex.value - 1)
   }
+console.debug('<<< Exiting leftHandler()');
 }
 
 const selectVariable = (variable: VariableDefinition) => {
+console.debug(`>>> Entering selectVariable(variable=${variable})`);
   const expression = `{{ ${variable.key} }}`
 
   props.command({
@@ -185,16 +198,20 @@ const selectVariable = (variable: VariableDefinition) => {
     label: variable.name,
     expression,
   })
+console.debug(`<<< Exiting selectVariable(variable=${variable})`);
 }
 
 const rightHandler = () => {
+console.debug('>>> Entering rightHandler()');
   const variable = filteredVariables.value[selectedVariableIndex.value]
   if (variable?.children && variable.children.length > 0) {
     navigateInto(variable)
   }
+console.debug('<<< Exiting rightHandler()');
 }
 
 const enterHandler = () => {
+console.debug('>>> Entering enterHandler()');
   const variable = filteredVariables.value[selectedVariableIndex.value]
   if (variable) {
     if (variable.children && variable.children.length > 0) {
@@ -203,9 +220,11 @@ const enterHandler = () => {
       selectVariable(variable)
     }
   }
+console.debug('<<< Exiting enterHandler()');
 }
 
 const onKeyDown = ({ event }: { event: KeyboardEvent }) => {
+console.debug(`>>> Entering onKeyDown(event=${event})`);
   if (event.key === 'ArrowUp') {
     upHandler()
     return true
@@ -237,16 +256,19 @@ const onKeyDown = ({ event }: { event: KeyboardEvent }) => {
     return true
   }
 
+console.debug(`<<< Exiting onKeyDown(event=${event})`);
   return false
 }
 
 const selectNode = (index: number) => {
+console.debug(`>>> Entering selectNode(index=${index})`);
   selectedNodeIndex.value = index
   selectedVariableIndex.value = 0
   navigationStack.value = []
 }
 
 const getVariableIcon = (variable: VariableDefinition) => {
+console.debug(`>>> Entering getVariableIcon(variable=${variable})`);
   if (variable.extra?.icon) {
     return variable.extra.icon
   }
@@ -269,15 +291,18 @@ const getVariableIcon = (variable: VariableDefinition) => {
     case 'object':
       return 'cellJson'
     default:
+console.debug(`<<< Exiting getVariableIcon(variable=${variable})`);
       return 'cellSystemText'
   }
 }
 
 const getNodeIcon = (node: NodeGroup) => {
+console.debug(`>>> Entering getNodeIcon(node=${node})`);
   const firstVar = node.variables[0]
   if (firstVar?.extra?.nodeIcon) {
     return firstVar.extra.nodeIcon
   }
+console.debug(`<<< Exiting getNodeIcon(node=${node})`);
   return 'ncAutomation'
 }
 

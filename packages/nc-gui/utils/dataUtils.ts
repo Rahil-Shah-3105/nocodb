@@ -36,6 +36,7 @@ import type {
   TableType,
 } from 'nocodb-sdk'
 import dayjs from 'dayjs'
+const logger = NcDebug.initLogger()
 import { decode as decodeHtmlEntities } from 'html-entities'
 import { isColumnRequiredAndNull } from './columnUtils'
 import { parseFlexibleDate } from '~/utils/datetimeUtils'
@@ -44,6 +45,7 @@ export { isValidValue }
 
 // Core PK extraction from pre-filtered PK columns — avoids re-filtering on every call.
 export const extractPkFromPkColumns = (row: Record<string, any>, pkCols: ColumnType[]) => {
+logger.debug(`>>> Entering extractPkFromPkColumns(row=${row},pkCols=${pkCols})`);
   if (!row || !pkCols.length) return null
 
   // if multiple pk columns, join them with ___ and escape _ in id values with \_ to avoid conflicts
@@ -52,12 +54,15 @@ export const extractPkFromPkColumns = (row: Record<string, any>, pkCols: ColumnT
   }
 
   const id = row?.[pkCols[0].title!] ?? null
+logger.debug(`extractPkFromPkColumns(row=${row},pkCols=${pkCols}): id → ${id}`);
   return id === null ? null : `${id}`
 }
 
 export const extractPkFromRow = (row: Record<string, any>, columns: ColumnType[]) => {
+logger.debug(`>>> Entering extractPkFromRow(row=${row},columns=${columns})`);
   if (!row || !columns) return null
 
+logger.debug(`<<< Exiting extractPkFromRow(row=${row},columns=${columns})`);
   return extractPkFromPkColumns(
     row,
     columns.filter((c: Required<ColumnType>) => c.pk),
@@ -65,6 +70,7 @@ export const extractPkFromRow = (row: Record<string, any>, columns: ColumnType[]
 }
 
 export const rowPkData = (row: Record<string, any>, columns: ColumnType[]) => {
+logger.debug(`>>> Entering rowPkData(row=${row},columns=${columns})`);
   const pkData: Record<string, string> = {}
   const pks = columns?.filter((c) => c.pk)
   if (row && pks && pks.length) {
@@ -72,14 +78,18 @@ export const rowPkData = (row: Record<string, any>, columns: ColumnType[]) => {
       if (pk.title) pkData[pk.title] = row[pk.title]
     }
   }
+logger.debug(`rowPkData(row=${row},columns=${columns}): pks → ${pks}`);
   return pkData
 }
 
 export const getRowHash = (row: Record<string, any>) => {
+logger.debug(`>>> Entering getRowHash(row=${row})`);
+logger.debug(`<<< Exiting getRowHash(row=${row})`);
   return MD5(JSON.stringify(row))
 }
 
 export const extractPk = (columns: ColumnType[]) => {
+logger.debug(`>>> Entering extractPk(columns=${columns})`);
   if (!columns && !Array.isArray(columns)) return null
   return columns
     .filter((c) => c.pk)
@@ -88,11 +98,13 @@ export const extractPk = (columns: ColumnType[]) => {
 }
 
 export const findIndexByPk = (pk: Record<string, string>, data: Row[]) => {
+logger.debug(`>>> Entering findIndexByPk(pk=${pk},data=${data})`);
   for (const [i, row] of Object.entries(data)) {
     if (Object.keys(pk).every((k) => pk[k] === row.row[k])) {
       return parseInt(i)
     }
   }
+logger.debug(`<<< Exiting findIndexByPk(pk=${pk},data=${data})`);
   return -1
 }
 
@@ -605,6 +617,7 @@ export const getRollupValue = (modelValue: string | null | number, params: Parse
 }
 
 export const getLookupValue = (modelValue: string | null | number | Array<any>, params: ParsePlainCellValueProps['params']) => {
+logger.debug(`>>> Entering getLookupValue(modelValue=${modelValue},params=${params})`);
   const { col, meta, metas } = params
 
   const colOptions = col.colOptions as LookupType
@@ -629,14 +642,17 @@ export const getLookupValue = (modelValue: string | null | number | Array<any>, 
       c && c.id === (colOptions?.fk_lookup_column_id ?? customDisplayColId ?? relatedTableMeta?.columns.find((c) => c?.pv)?.id),
   ) as ColumnType | undefined
 
+logger.debug(`getLookupValue(modelValue=${modelValue},params=${params}): customDisplayColId → ${customDisplayColId}`);
   // When the value is a record object (from Lookup of LTAR), extract the child column's
   // field value before recursing — otherwise the object reaches a primitive column parser
   // and stringifies as [object Object]
   const resolveRecordValue = (v: any) => {
+	logger.debug(`>>> Entering resolveRecordValue(v=${v})`);
     if (v && typeof v === 'object' && !Array.isArray(v) && childColumn?.title) {
       return v[childColumn.title] ?? v[childColumn.id] ?? v
     }
 
+	logger.debug(`<<< Exiting resolveRecordValue(v=${v})`);
     return v
   }
 
@@ -651,6 +667,7 @@ export const getLookupValue = (modelValue: string | null | number | Array<any>, 
   // Apply the lookup column's own formatting override (meta.display_type) on top of
   // the resolved child column so number/date lookups honour the configured format.
   const effectiveChildColumn = childColumn ? getEffectiveLookupColumn(col?.meta, childColumn) : childColumn
+logger.debug(`getLookupValue(modelValue=${modelValue},params=${params}): effectiveChildColumn → ${effectiveChildColumn}`);
 
   if (Array.isArray(modelValue)) {
     return modelValue
@@ -671,6 +688,7 @@ export const getLookupValue = (modelValue: string | null | number | Array<any>, 
   }
 
   // eslint-disable-next-line @typescript-eslint/no-use-before-define
+logger.debug(`<<< Exiting getLookupValue(modelValue=${modelValue},params=${params})`);
   return parsePlainCellValue(resolveRecordValue(modelValue), { ...params, col: effectiveChildColumn, meta: childMeta })
 }
 
@@ -690,13 +708,16 @@ export function getLookupColumnType(
 }
 
 export const getAttachmentValue = (modelValue: string | null | number | Array<any>) => {
+logger.debug(`>>> Entering getAttachmentValue(modelValue=${modelValue})`);
   if (Array.isArray(modelValue)) {
     return modelValue.map((v) => `${v.title}`).join(', ')
   }
+logger.debug(`<<< Exiting getAttachmentValue(modelValue=${modelValue})`);
   return modelValue as string
 }
 
 export const getLinksValue = (modelValue: string, params: ParsePlainCellValueProps['params']) => {
+logger.debug(`>>> Entering getLinksValue(modelValue=${modelValue},params=${params})`);
   const { col, t } = params
 
   if (typeof col?.meta === 'string') {
@@ -709,6 +730,7 @@ export const getLinksValue = (modelValue: string, params: ParsePlainCellValuePro
   } else if (parsedValue === 1) {
     return `1 ${col?.meta?.singular || t('general.link')}`
   } else {
+logger.debug(`<<< Exiting getLinksValue(modelValue=${modelValue},params=${params})`);
     return `${parsedValue} ${col?.meta?.plural || t('general.links')}`
   }
 }
@@ -717,6 +739,7 @@ export const parsePlainCellValue = (
   value: ParsePlainCellValueProps['value'],
   params: ParsePlainCellValueProps['params'],
 ): string => {
+logger.debug(`>>> Entering parsePlainCellValue(value=${value},params=${params})`);
   const { col, abstractType, isUnderLookup } = params
 
   if (!col) {
@@ -826,12 +849,15 @@ export const parsePlainCellValue = (
     else return col.colOptions?.label
   }
 
+logger.debug(`<<< Exiting parsePlainCellValue(value=${value},params=${params})`);
   return value as unknown as string
 }
 
 // Utility to stringify filter or sort array, if the array is empty return undefined
 export const stringifyFilterOrSortArr = (arr: any[]) => {
+logger.debug(`>>> Entering stringifyFilterOrSortArr(arr=${arr})`);
   if (!arr || (Array.isArray(arr) && !arr.length)) return undefined
 
+logger.debug(`<<< Exiting stringifyFilterOrSortArr(arr=${arr})`);
   return JSON.stringify(arr)
 }

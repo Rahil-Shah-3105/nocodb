@@ -63,6 +63,7 @@ const showExpandButton = computed(
 )
 
 function onExpandClick() {
+console.debug('>>> Entering onExpandClick()');
   if (interfaceExpandEnabled.value) {
     // The record-detail sheet is an in-canvas layer; this list rides a
     // body-portaled dropdown and would cover it. Close before expanding —
@@ -73,6 +74,7 @@ function onExpandClick() {
   }
 
   emits('expand', row.value)
+console.debug('<<< Exiting onExpandClick()');
 }
 
 const { getPossibleAttachmentSrc } = useAttachment()

@@ -1,14 +1,21 @@
 import crypto from 'crypto';
+const logger = new Logger('CacheMgr');
 
 export function randomTokenString(): string {
+logger.debug('>>> Entering randomTokenString()');
+logger.debug('<<< Exiting randomTokenString()');
   return crypto.randomBytes(40).toString('hex');
 }
 
 export function utf8ify(str: string): string {
+logger.debug(`>>> Entering utf8ify(str=${str})`);
+logger.debug(`<<< Exiting utf8ify(str=${str})`);
   return Buffer.from(str, 'latin1').toString('utf8');
 }
 
 export function swaggerSanitizeSchemaName(name: string) {
+logger.debug(`>>> Entering swaggerSanitizeSchemaName(name=${name})`);
+logger.debug(`<<< Exiting swaggerSanitizeSchemaName(name=${name})`);
   return name.replace(/\W/g, '_');
 }
 
@@ -22,6 +29,7 @@ export function swaggerSanitizeSchemaName(name: string) {
  */
 export function stripWrappingQuotes(value: string): string {
   let result = value.trim();
+logger.debug(`stripWrappingQuotes(value=${value}): result → ${result}`);
 
   // Opening → closing quote characters the model may emit.
   const quotePairs: ReadonlyArray<readonly [string, string]> = [
@@ -33,7 +41,9 @@ export function stripWrappingQuotes(value: string): string {
   ];
 
   let stripped = true;
+logger.debug(`stripWrappingQuotes(value=${value}): stripped → ${stripped}`);
   while (stripped) {
+	logger.debug(`>>> Entering stripWrappingQuotes(value=${value})`);
     stripped = false;
     for (const [open, close] of quotePairs) {
       if (
@@ -45,6 +55,7 @@ export function stripWrappingQuotes(value: string): string {
         stripped = true;
         break;
       }
+	logger.debug(`<<< Exiting stripWrappingQuotes(value=${value})`);
     }
   }
 
@@ -97,6 +108,7 @@ export function deepReplaceStrings<T>(
 
 // get base 64 file string size, without buffer
 export function getBase64FileSize(base64String: string) {
+logger.debug(`>>> Entering getBase64FileSize(base64String=${base64String})`);
   const len = base64String.length;
 
   // Count padding at the end
@@ -109,5 +121,6 @@ export function getBase64FileSize(base64String: string) {
   }
 
   // Calculate actual file size in bytes
+logger.debug(`<<< Exiting getBase64FileSize(base64String=${base64String})`);
   return (len * 3) / 4 - padding;
 }

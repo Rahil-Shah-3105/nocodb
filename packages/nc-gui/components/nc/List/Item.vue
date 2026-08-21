@@ -43,13 +43,17 @@ const emits = defineEmits<{
 }>()
 
 const handleClick = (event: MouseEvent) => {
+console.debug(`>>> Entering handleClick(event=${event})`);
   if (props.option.ncGroupHeader || props.option.ncItemDisabled || props.isLocked) return
   emits('click', props.option, props.index, event)
+console.debug(`<<< Exiting handleClick(event=${event})`);
 }
 
 const handleMouseover = () => {
+console.debug('>>> Entering handleMouseover()');
   if (props.option.ncGroupHeader) return
   emits('mouseover')
+console.debug('<<< Exiting handleMouseover()');
 }
 </script>
 

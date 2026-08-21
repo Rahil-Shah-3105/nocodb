@@ -1,3 +1,4 @@
+const logger = NcDebug.initLogger()
 import { v4 as uuidv4 } from 'uuid'
 
 /**
@@ -27,5 +28,7 @@ const TAB_ID =
     : uuidv4()
 
 export function getTabId(): string {
+logger.debug('>>> Entering getTabId()');
+logger.debug('<<< Exiting getTabId()');
   return TAB_ID
 }

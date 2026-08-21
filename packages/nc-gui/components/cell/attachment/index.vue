@@ -115,8 +115,11 @@ const attachmentCommentCounts = computed(() =>
 )
 
 function attachmentCommentCount(item: any): number {
+console.debug(`>>> Entering attachmentCommentCount(item=${item})`);
   const key = getAttachmentAnnotationKey(item)
 
+console.warn(`attachmentCommentCount(item=${item}): key → ${key}`);
+console.debug(`<<< Exiting attachmentCommentCount(item=${item})`);
   return (key && attachmentCommentCounts.value?.get(key)) || 0
 }
 
@@ -163,10 +166,13 @@ watch(annotationFocusRequest, (req) => {
 })
 
 const onDropAction = function (...args: any[]) {
+console.debug(`>>> Entering onDropAction(args=${args})`);
   const draggingBool = unref(dragging)
   if (!draggingBool) {
+	console.debug(`onDropAction(args=${args}): draggingBool → ${draggingBool}`);
     onDrop.apply(this, args)
   }
+	console.debug(`<<< Exiting onDropAction(args=${args})`);
 }
 const { isOverDropZone } = useDropZone(currentCellRef as any, onDropAction)
 
@@ -206,7 +212,9 @@ watch(
 
 /** updates attachments array for autosave */
 function updateModelValue(data: string | Record<string, any>[]) {
+console.debug(`>>> Entering updateModelValue(data=${data})`);
   emits('update:modelValue', data)
+console.debug(`<<< Exiting updateModelValue(data=${data})`);
 }
 
 /** Close modal on escape press, disable dropzone as well */
@@ -234,6 +242,7 @@ watch(selectedFile, (newVal, oldVal) => {
 })
 
 const openAttachmentModal = (e: Event) => {
+console.debug(`>>> Entering openAttachmentModal(e=${e})`);
   if (!isEditAllowed.value) return
 
   e?.stopPropagation()
@@ -269,30 +278,39 @@ useSelectedCellKeydownListener(inject(ActiveCellInj, ref(false)), (e) => {
 const rowHeight = inject(RowHeightInj, ref())
 
 const onExpand = () => {
+console.debug('>>> Entering onExpand()');
   if (isMobileMode.value) return
 
   modalRendered.value = true
+logger.debug(`onExpand(): modalRendered.value → ${modalRendered.value}`);
   modalVisible.value = true
+logger.debug(`onExpand(): modalVisible.value → ${modalVisible.value}`);
 }
 
 const onFileClick = (item: any) => {
+console.debug(`>>> Entering onFileClick(item=${item})`);
   if (isMobileMode.value && !isExpandedForm.value) return
 
   if (!isMobileMode.value && (isGallery.value || isKanban.value) && !isExpandedForm.value) return
   selectedFile.value = item
+logger.debug(`onFileClick(item=${item}): selectedFile.value → ${selectedFile.value}`);
 }
 
 const keydownEnter = (e: KeyboardEvent) => {
+console.debug(`>>> Entering keydownEnter(e=${e})`);
   if (!isSurveyForm.value) {
     openAttachmentModal(e)
     e.stopPropagation()
   }
+console.debug(`<<< Exiting keydownEnter(e=${e})`);
 }
 const keydownSpace = (e: KeyboardEvent) => {
+console.debug(`>>> Entering keydownSpace(e=${e})`);
   if (isSurveyForm.value) {
     openAttachmentModal(e)
     e.stopPropagation()
   }
+console.debug(`<<< Exiting keydownSpace(e=${e})`);
 }
 
 const isConfirmModalOpen = ref(false)
@@ -302,15 +320,19 @@ const filetoDelete = reactive({
 })
 
 function onRemoveFileClick(title: any, i: number) {
+console.debug(`>>> Entering onRemoveFileClick(title=${title},i=${i})`);
   isConfirmModalOpen.value = true
   filetoDelete.i = i
   filetoDelete.title = title
 }
 
 const handleFileDelete = (i: number) => {
+console.debug(`>>> Entering handleFileDelete(i=${i})`);
   removeFile(i)
   isConfirmModalOpen.value = false
+logger.debug(`handleFileDelete(i=${i}): filetoDelete.title → ${filetoDelete.title}`);
   filetoDelete.i = 0
+logger.debug(`handleFileDelete(i=${i}): filetoDelete.i → ${filetoDelete.i}`);
   filetoDelete.title = ''
 }
 
@@ -343,16 +365,20 @@ defineExpose({
 })
 
 const onCellEvent = (event?: Event) => {
+console.debug(`>>> Entering onCellEvent(event=${event})`);
   if (!(event instanceof KeyboardEvent) || !event.target || isActiveInputElementExist(event) || !visibleItems.value.length) return
 
   if (isExpandCellKey(event)) {
     if (modalVisible.value) {
       modalRendered.value = false
+	logger.debug(`onCellEvent(event=${event}): modalRendered.value → ${modalRendered.value}`);
       modalVisible.value = false
+	logger.debug(`onCellEvent(event=${event}): modalVisible.value → ${modalVisible.value}`);
     } else {
       onExpand()
     }
 
+console.debug(`<<< Exiting onCellEvent(event=${event})`);
     return true
   }
 }

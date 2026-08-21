@@ -25,12 +25,14 @@ const placeholder = computed(() => {
 })
 
 const onKeydown = (e: KeyboardEvent) => {
+console.debug(`>>> Entering onKeydown(e=${e})`);
   if (e.altKey && (e.code === 'KeyB' || e.code === 'KeyD')) {
     e.preventDefault()
     inputRef.value.input?.blur()
   } else {
     e.stopPropagation()
   }
+console.debug(`<<< Exiting onKeydown(e=${e})`);
 }
 </script>
 

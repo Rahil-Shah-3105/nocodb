@@ -10,8 +10,10 @@ const comment = ref('')
 const isSaving = ref(false)
 
 async function onSave() {
+console.debug('>>> Entering onSave()');
   const text = comment.value.trim()
   if (!text || isSaving.value) return
+console.debug(`onSave(): text → ${text}`);
 
   isSaving.value = true
   try {
@@ -21,10 +23,13 @@ async function onSave() {
     isSaving.value = false
     comment.value = ''
   }
+console.debug('<<< Exiting onSave()');
 }
 
 function onCancel() {
+console.debug('>>> Entering onCancel()');
   cancelDraft()
+console.debug('<<< Exiting onCancel()');
 }
 
 // Outside-click dismissal is handled centrally by the Carousel (close modal
@@ -38,10 +43,12 @@ onBeforeUnmount(() => {
 })
 
 function onKeyDown(e: KeyboardEvent) {
+console.debug(`>>> Entering onKeyDown(e=${e})`);
   if (e.key === 'Escape') {
     e.preventDefault()
     onCancel()
   }
+console.debug(`<<< Exiting onKeyDown(e=${e})`);
 }
 </script>
 

@@ -91,8 +91,10 @@ const isTargetOtherBaseSufficientPlan = computed(() => {
 const targetBases: Ref<BaseType[]> = ref([])
 
 const refreshTargetBases = async () => {
+console.debug('>>> Entering refreshTargetBases()');
   if (!isEeActive.value || !targetWorkspace.value) {
     targetBases.value = []
+	logger.debug(`refreshTargetBases(): targetBases.value → ${targetBases.value}`);
     return
   }
   if (!isTargetOtherBaseSufficientPlan.value) {
@@ -108,9 +110,12 @@ const refreshTargetBases = async () => {
         [ProjectRoles.OWNER, ProjectRoles.CREATOR].includes(base.project_role),
     ) ?? []),
   )
+console.debug(`refreshTargetBases(): bases → ${bases}`);
+console.debug('<<< Exiting refreshTargetBases()');
 }
 
 const selectWorkspace = async (option: WorkspaceType) => {
+console.debug(`>>> Entering selectWorkspace(option=${option})`);
   if (option.id !== targetWorkspace.value?.id) {
     targetBase.value = null as any
   }
@@ -118,9 +123,11 @@ const selectWorkspace = async (option: WorkspaceType) => {
   wsDropdownOpen.value = false
   await refreshTargetBases()
   targetBase.value = targetBases.value?.[0] as any
+console.debug(`<<< Exiting selectWorkspace(option=${option})`);
 }
 
 const selectBase = (option: BaseType) => {
+console.debug(`>>> Entering selectBase(option=${option})`);
   targetBase.value = option
   baseDropdownOpen.value = false
 }
@@ -144,6 +151,7 @@ const optionsToExclude = computed(() => {
 const isLoading = ref(false)
 
 const _duplicate = async () => {
+console.debug('>>> Entering _duplicate()');
   try {
     isLoading.value = true
     const isContextDifferent = targetBase.value && targetBase.value.id !== activeBase.value.id
@@ -202,6 +210,7 @@ const _duplicate = async () => {
                 message.success(t(`msg.success.tableDuplicatedInOtherBase`))
               }
             } catch (_e: any) {
+			console.error('Exception in _duplicate():', (_e as Error).message, _e);
               // ignore
             }
             isLoading.value = false
@@ -227,6 +236,7 @@ const _duplicate = async () => {
     message.error(await extractSdkResponseErrorMsg(e))
     isLoading.value = false
     dialogShow.value = false
+	console.debug('<<< Exiting _duplicate()');
   }
 }
 

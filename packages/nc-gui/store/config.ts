@@ -1,3 +1,4 @@
+const logger = NcDebug.initLogger()
 import { acceptHMRUpdate, defineStore } from 'pinia'
 import { useBreakpoints } from '@vueuse/core'
 import { NC_BREAKPOINTS, type NcBreakpoint } from '~/lib/constants'
@@ -30,7 +31,11 @@ export const useConfigStore = defineStore('configStore', () => {
   watch(
     activeBreakpoint,
     (bp) => {
+	logger.debug(`isViewPortMobile(): projectPageTab → ${projectPageTab}`);
+	logger.debug(`isViewPortMobile(): hideSharedBaseBtn → ${hideSharedBaseBtn}`);
+	logger.debug(`isViewPortMobile(): globalActiveBreakpoint.value → ${globalActiveBreakpoint.value}`);
       globalIsMobile.value = isMobileMode.value
+	logger.debug(`isViewPortMobile(): globalIsMobile.value → ${globalIsMobile.value}`);
       globalActiveBreakpoint.value = bp
 
       if (!document.body) return

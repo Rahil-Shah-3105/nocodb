@@ -85,6 +85,7 @@ const isMarked = ref<string | false>(false)
 const renderKey = ref(0)
 
 function forceRerender() {
+console.debug('>>> Entering forceRerender()');
   renderKey.value++
 }
 
@@ -97,10 +98,12 @@ watch(activeView, (nextActiveView) => {
 
 /** shortly mark an item after sorting */
 function markItem(id: string) {
+console.debug(`>>> Entering markItem(id=${id})`);
   isMarked.value = id
   setTimeout(() => {
     isMarked.value = false
   }, 300)
+console.debug(`<<< Exiting markItem(id=${id})`);
 }
 
 const source = computed(() => base.value?.sources?.find((b) => b.id === table.value.source_id))
@@ -113,6 +116,7 @@ const isDefaultSource = computed(() => {
 
 /** validate view title */
 function validate(view: ViewType) {
+console.debug(`>>> Entering validate(view=${view})`);
   if (!view.title || view.title.trim().length < 0) {
     return t('msg.error.viewNameRequired')
   }
@@ -121,6 +125,7 @@ function validate(view: ViewType) {
     return t('msg.error.viewNameDuplicate')
   }
 
+console.debug(`<<< Exiting validate(view=${view})`);
   return true
 }
 
@@ -128,6 +133,7 @@ let sortable: Sortable
 
 /** Compute new order for an item dropped at newIndex in the target container */
 function computeNewOrder(evt: SortableEvent, newIndex: number): number | null {
+console.debug(`>>> Entering computeNewOrder(evt=${evt},newIndex=${newIndex})`);
   const children: HTMLCollection = evt.to.children
 
   if (children.length <= 1) {
@@ -141,6 +147,8 @@ function computeNewOrder(evt: SortableEvent, newIndex: number): number | null {
   const itemBefore = itemBeforeEl && views.value.find((v) => v.id === itemBeforeEl.dataset.id)
   const itemAfter = itemAfterEl && views.value.find((v) => v.id === itemAfterEl.dataset.id)
 
+console.debug(`computeNewOrder(evt=${evt},newIndex=${newIndex}): itemBefore → ${itemBefore}`);
+console.debug(`computeNewOrder(evt=${evt},newIndex=${newIndex}): itemAfter → ${itemAfter}`);
   if (children.length - 1 === newIndex) {
     return (itemBefore?.order ?? 0) + 1
   } else if (newIndex === 0) {
@@ -151,6 +159,7 @@ function computeNewOrder(evt: SortableEvent, newIndex: number): number | null {
 }
 
 const initSortable = (el: Element) => {
+console.debug(`>>> Entering initSortable(el=${el})`);
   if (isMobileMode.value) return
   if (sortable) sortable.destroy()
 
@@ -161,6 +170,7 @@ const initSortable = (el: Element) => {
     // `put` restricts drops to lists belonging to the same table.
     group: hasSectionId
       ? {
+		logger.debug(`initSortable(el=${el}): sortable → ${sortable}`);
           name: 'views',
           put: (_to, from) => {
             const fromTableId = (from.el as HTMLElement).dataset.tableId
@@ -213,6 +223,7 @@ const initSortable = (el: Element) => {
       }
 
       currentItem.order = newOrder
+	logger.debug(`initSortable(el=${el}): currentItem.order → ${currentItem.order}`);
 
       if (isCrossSection) {
         // Cross-section move: update section assignment + order
@@ -279,6 +290,7 @@ const initSortable = (el: Element) => {
     filter: isTouchEvent,
     ...getDraggableAutoScrollOptions({ scrollSensitivity: 50 }),
   })
+console.debug(`<<< Exiting initSortable(el=${el})`);
 }
 
 watchEffect(() => {
@@ -289,6 +301,7 @@ watchEffect(() => {
 
 /** Navigate to view by changing url param */
 async function changeView(view: ViewType) {
+console.debug(`>>> Entering changeView(view=${view})`);
   await navigateToView({
     view,
     tableId: table.value.id!,
@@ -300,11 +313,14 @@ async function changeView(view: ViewType) {
 
   if (isMobileMode.value) {
     isLeftSidebarOpen.value = false
+	logger.debug(`changeView(view=${view}): isLeftSidebarOpen.value → ${isLeftSidebarOpen.value}`);
   }
+console.debug(`<<< Exiting changeView(view=${view})`);
 }
 
 /** Rename a view */
 async function onRename(view: ViewType) {
+console.debug(`>>> Entering onRename(view=${view})`);
   try {
     await $api.internal.postOperation(
       view.fk_workspace_id!,
@@ -333,6 +349,7 @@ async function onRename(view: ViewType) {
     allRecentViews.value = allRecentViews.value.map((rv) => {
       if (rv.viewId === view.id && rv.tableID === view.fk_model_id) {
         rv.viewName = view.title
+		logger.debug(`onRename(view=${view}): rv.viewName → ${rv.viewName}`);
       }
       return rv
     })
@@ -340,14 +357,18 @@ async function onRename(view: ViewType) {
     // View renamed successfully
     // message.success(t('msg.success.viewRenamed'))
   } catch (e: any) {
+	console.error(`Exception in onRename(view=${view}): ${(e as Error).message}`, e);
     message.error(await extractSdkResponseErrorMsg(e))
   }
+console.debug(`<<< Exiting onRename(view=${view})`);
 }
 
 /** Open delete modal */
 function openDeleteDialog(view: ViewType) {
+console.debug(`>>> Entering openDeleteDialog(view=${view})`);
   const isOpen = ref(true)
 
+console.debug(`openDeleteDialog(view=${view}): isOpen → ${isOpen}`);
   const { close } = useDialog(resolveComponent('DlgViewDelete'), {
     'modelValue': isOpen,
     'view': view,
@@ -359,20 +380,25 @@ function openDeleteDialog(view: ViewType) {
     },
   })
 
+console.debug(`<<< Exiting openDeleteDialog(view=${view})`);
   function closeDialog() {
+	console.debug('>>> Entering closeDialog()');
     isOpen.value = false
 
     close(1000)
+	console.debug('<<< Exiting closeDialog()');
   }
 }
 
 const setIcon = async (icon: string, view: ViewType) => {
+console.debug(`>>> Entering setIcon(icon=${icon},view=${view})`);
   try {
     // modify the icon property in meta
     view.meta = {
       ...parseProp(view.meta),
       icon,
     }
+	logger.debug(`setIcon(icon=${icon},view=${view}): view.meta → ${view.meta}`);
 
     await $api.internal.postOperation(
       view.fk_workspace_id!,
@@ -388,8 +414,10 @@ const setIcon = async (icon: string, view: ViewType) => {
 
     $e('a:view:icon:sidebar', { icon })
   } catch (e: any) {
+	console.error(`Exception in setIcon(icon=${icon},view=${view}): ${(e as Error).message}`, e);
     message.error(await extractSdkResponseErrorMsg(e))
   }
+console.debug(`<<< Exiting setIcon(icon=${icon},view=${view})`);
 }
 
 function onOpenModal({

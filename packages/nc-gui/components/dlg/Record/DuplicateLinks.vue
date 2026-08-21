@@ -19,6 +19,7 @@ const keepLinks = ref(false)
 const linkList = computed(() => links.value.join(', '))
 
 const updateKeepLinks = () => {
+console.debug('>>> Entering updateKeepLinks()');
   emit('update:keepLinks', keepLinks.value)
   dialogShow.value = false
 }
@@ -29,6 +30,7 @@ onKeyDown('esc', () => {
 })
 
 const close = () => {
+console.debug('>>> Entering close()');
   dialogShow.value = false
   emit('cancel')
 }

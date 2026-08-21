@@ -18,8 +18,11 @@ export class ThrottlerLogger {
   private buckets = new Map<string, Bucket>();
 
   record({ workspaceId, baseId }: { workspaceId?: string; baseId?: string }) {
+	logger.debug(`>>> Entering record(workspaceId=${workspaceId},baseId=${baseId})`);
     const key = `${workspaceId ?? 'anon'}:${baseId ?? '-'}`;
     const existing = this.buckets.get(key);
+	logger.warn(`record(workspaceId=${workspaceId},baseId=${baseId}): key → ${key}`);
+	logger.debug(`record(workspaceId=${workspaceId},baseId=${baseId}): existing → ${existing}`);
     if (existing) {
       existing.count += 1;
       return;
@@ -30,15 +33,18 @@ export class ThrottlerLogger {
       workspaceId,
       baseId,
     });
+	logger.debug(`<<< Exiting record(workspaceId=${workspaceId},baseId=${baseId})`);
   }
 
   async flush() {
+	logger.debug('>>> Entering flush()');
     if (this.buckets.size === 0) return;
 
     const snapshot = this.buckets;
     this.buckets = new Map();
 
     const windowId = Math.floor(Date.now() / FLUSH_INTERVAL_MS);
+	logger.debug(`flush(): windowId → ${windowId}`);
 
     for (const [key, bucket] of snapshot) {
       const counterKey = `throttler:count:${windowId}:${key}`;
@@ -49,6 +55,7 @@ export class ThrottlerLogger {
       // before the leader's INCRBY — i.e. an approximate global count, not
       // exact, but bounded above by the true total.
       let total = bucket.count;
+	logger.debug(`flush(): total → ${total}`);
       let isLeader = true;
       try {
         total = await NocoCache.incrbyExpiring(
@@ -70,7 +77,9 @@ export class ThrottlerLogger {
         isLeader = true;
       }
 
+	logger.debug(`flush(): isLeader → ${isLeader}`);
       if (!isLeader) continue;
+	logger.debug('<<< Exiting flush()');
 
       this.logger.warn(
         `ThrottlerException rollup: count=${total}, workspaceId=${

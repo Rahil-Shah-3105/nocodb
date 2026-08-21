@@ -1,3 +1,4 @@
+const logger = new Logger('CacheMgr');
 import {
   Body,
   Controller,
@@ -40,6 +41,7 @@ export class TablesController {
     @Query('includeM2M') includeM2M: string,
     @Request() req,
   ) {
+	logger.debug(`>>> Entering tableList(context=${context},baseId=${baseId},sourceId=${sourceId},includeM2M=${includeM2M},req=${req})`);
     return new PagedResponseImpl(
       await this.tablesService.getAccessibleTables(context, {
         baseId,
@@ -67,6 +69,7 @@ export class TablesController {
     @Body() body: TableReqType,
     @Request() req,
   ) {
+	logger.debug(`>>> Entering tableCreate(context=${context},baseId=${baseId},sourceId=${sourceId},body=${body},req=${req})`);
     const result = await this.tablesService.tableCreate(context, {
       baseId: baseId,
       sourceId: sourceId,
@@ -75,6 +78,8 @@ export class TablesController {
       req,
     });
 
+	logger.debug(`tableCreate(context=${context},baseId=${baseId},sourceId=${sourceId},body=${body},req=${req}): result → ${result}`);
+	logger.debug(`<<< Exiting tableCreate(context=${context},baseId=${baseId},sourceId=${sourceId},body=${body},req=${req})`);
     return result;
   }
 
@@ -85,6 +90,7 @@ export class TablesController {
     @Param('tableId') tableId: string,
     @Request() req,
   ) {
+	logger.debug(`>>> Entering tableGet(context=${context},tableId=${tableId},req=${req})`);
     const table = await this.tablesService.getTableWithAccessibleViews(
       context,
       {
@@ -93,6 +99,8 @@ export class TablesController {
       },
     );
 
+	logger.debug(`tableGet(context=${context},tableId=${tableId},req=${req}): table → ${table}`);
+	logger.debug(`<<< Exiting tableGet(context=${context},tableId=${tableId},req=${req})`);
     return table;
   }
 
@@ -104,6 +112,7 @@ export class TablesController {
     @Body() body: TableReqType,
     @Request() req,
   ) {
+	logger.debug(`>>> Entering tableUpdate(context=${context},tableId=${tableId},body=${body},req=${req})`);
     await this.tablesService.tableUpdate(context, {
       tableId: tableId,
       table: body,
@@ -111,6 +120,7 @@ export class TablesController {
       user: req.ncBaseId,
       req,
     });
+	logger.debug(`<<< Exiting tableUpdate(context=${context},tableId=${tableId},body=${body},req=${req})`);
     return { msg: 'The table has been updated successfully' };
   }
 
@@ -121,11 +131,14 @@ export class TablesController {
     @Param('tableId') tableId: string,
     @Request() req,
   ) {
+	logger.debug(`>>> Entering tableDelete(context=${context},tableId=${tableId},req=${req})`);
     const result = await this.tablesService.tableDelete(context, {
       tableId: req.params.tableId,
       req,
     });
 
+	logger.debug(`tableDelete(context=${context},tableId=${tableId},req=${req}): result → ${result}`);
+	logger.debug(`<<< Exiting tableDelete(context=${context},tableId=${tableId},req=${req})`);
     return result;
   }
 
@@ -141,6 +154,8 @@ export class TablesController {
     @Body() body: { order: number },
     @Req() req: NcRequest,
   ) {
+	logger.debug(`>>> Entering tableReorder(context=${context},tableId=${tableId},body=${body},req=${req})`);
+	logger.debug(`<<< Exiting tableReorder(context=${context},tableId=${tableId},body=${body},req=${req})`);
     return this.tablesService.reorderTable(context, {
       tableId,
       order: body.order,

@@ -43,17 +43,22 @@ const { getPossibleAttachmentSrc } = useAttachment()
 /* meta processing */
 
 function normalizeColOptions(key: string) {
+console.debug(`>>> Entering normalizeColOptions(key=${key})`);
   return {
     ...(meta.value?.[key]?.options ?? {}),
     options: meta.value?.[key]?.options?.choices,
   }
+console.debug(`<<< Exiting normalizeColOptions(key=${key})`);
 }
 
 function normalizeMeta(key: string) {
+console.debug(`>>> Entering normalizeMeta(key=${key})`);
   const mta = meta.value?.[key] ?? {}
   const opts = normalizeColOptions(key)
   const icn = opts.icon || (mta.type === 'Rating' ? 'star' : 'circle-check')
 
+console.debug(`normalizeMeta(key=${key}): opts → ${opts}`);
+console.debug(`normalizeMeta(key=${key}): icn → ${icn}`);
   return {
     ...opts,
     ...mta,
@@ -64,11 +69,15 @@ function normalizeMeta(key: string) {
     isDisplayTimezone: opts?.isDisplayTimezone || opts?.is_display_timezone,
     useSameTimezoneForAll: opts?.useSameTimezoneForAll || opts?.use_same_timezone_for_all,
   }
+console.debug(`<<< Exiting normalizeMeta(key=${key})`);
 }
 
 function processOldDataFor(key: string) {
+console.debug(`>>> Entering processOldDataFor(key=${key})`);
   const odata = oldData.value[key]
   const ndata = newData.value[key]
+console.debug(`processOldDataFor(key=${key}): odata → ${odata}`);
+console.debug(`processOldDataFor(key=${key}): ndata → ${ndata}`);
 
   if (meta.value?.[key]?.type === 'Attachment') {
     // Attachment cell value can be string so we have to parse it
@@ -85,12 +94,16 @@ function processOldDataFor(key: string) {
     return odata?.filter?.((it: string) => !ndata?.includes?.(it)) ?? odata
   }
 
+console.debug(`<<< Exiting processOldDataFor(key=${key})`);
   return odata
 }
 
 function processNewDataFor(key: string) {
+console.debug(`>>> Entering processNewDataFor(key=${key})`);
   const odata = oldData.value[key]
   const ndata = newData.value[key]
+console.debug(`processNewDataFor(key=${key}): odata → ${odata}`);
+console.debug(`processNewDataFor(key=${key}): ndata → ${ndata}`);
 
   if (meta.value?.[key]?.type === 'Attachment') {
     if (!ncIsArray(ndata)) return []
@@ -101,24 +114,33 @@ function processNewDataFor(key: string) {
     return ndata?.filter?.((it: string) => !odata?.includes?.(it)) ?? ndata
   }
 
+console.debug(`<<< Exiting processNewDataFor(key=${key})`);
   return ndata
 }
 
 function shouldUseNormalizedPadding(key: string) {
+console.debug(`>>> Entering shouldUseNormalizedPadding(key=${key})`);
+console.debug(`<<< Exiting shouldUseNormalizedPadding(key=${key})`);
   return !['Checkbox', 'SingleSelect', 'MultiSelect', 'User'].includes(meta.value?.[key]?.type) && !normalizeMeta(key).is_progress
 }
 
 function shouldUseUniformPadding(key: string) {
+console.debug(`>>> Entering shouldUseUniformPadding(key=${key})`);
+console.debug(`<<< Exiting shouldUseUniformPadding(key=${key})`);
   return ['SingleSelect', 'MultiSelect', 'User'].includes(meta.value?.[key]?.type)
 }
 
 /* visibility */
 
 function isShowableValue(value: any) {
+console.debug(`>>> Entering isShowableValue(value=${value})`);
+console.debug(`<<< Exiting isShowableValue(value=${value})`);
   return ![undefined, null, ''].includes(value)
 }
 
 const isAiGeneratedText = (key: string) => {
+console.debug(`>>> Entering isAiGeneratedText(key=${key})`);
+console.debug(`<<< Exiting isAiGeneratedText(key=${key})`);
   return (
     isAIPromptCol({
       uidt: meta.value?.[key]?.type,

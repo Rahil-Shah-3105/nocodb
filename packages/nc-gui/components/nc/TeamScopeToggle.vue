@@ -18,10 +18,12 @@ const emits = defineEmits<{
 const isSelfOnly = computed(() => props.scope === 'self_only')
 
 function onSegmentClick(selfOnly: boolean) {
+console.debug(`>>> Entering onSegmentClick(selfOnly=${selfOnly})`);
   if (props.disabled) return
   if (selfOnly === isSelfOnly.value) return
 
   emits('toggle')
+console.debug(`<<< Exiting onSegmentClick(selfOnly=${selfOnly})`);
 }
 </script>
 

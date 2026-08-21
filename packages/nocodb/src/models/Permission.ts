@@ -8,6 +8,7 @@ import type {
 } from 'nocodb-sdk';
 import type { NcContext } from '~/interface/config';
 import Noco from '~/Noco';
+const logger = new Logger('CacheMgr');
 
 export default class Permission {
   id: string;
@@ -28,13 +29,17 @@ export default class Permission {
   }[];
 
   constructor(permission: Permission) {
+	logger.debug(`>>> Entering constructor(permission=${permission})`);
     Object.assign(this, permission);
+	logger.debug(`<<< Exiting constructor(permission=${permission})`);
   }
   public static async list(
     context: NcContext,
     baseId: string,
     _ncMeta = Noco.ncMeta,
   ): Promise<Permission[]> {
+	logger.debug(`>>> Entering list(context=${context},baseId=${baseId},_ncMeta=${_ncMeta})`);
+	logger.debug(`<<< Exiting list(context=${context},baseId=${baseId},_ncMeta=${_ncMeta})`);
     return [];
   }
 
@@ -47,6 +52,8 @@ export default class Permission {
       role: ProjectRoles | WorkspaceUserRoles;
     },
   ): Promise<boolean> {
+	logger.debug(`>>> Entering isAllowed(_context=${_context},_permissionObj=${_permissionObj},_user=${_user})`);
+	logger.debug(`<<< Exiting isAllowed(_context=${_context},_permissionObj=${_permissionObj},_user=${_user})`);
     return true;
   }
 }

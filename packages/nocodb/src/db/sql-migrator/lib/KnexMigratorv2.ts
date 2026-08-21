@@ -14,6 +14,7 @@ import SqlClientFactory from '~/db/sql-client/lib/SqlClientFactory';
 import NcConnectionMgrv2 from '~/utils/common/NcConnectionMgrv2';
 import Noco from '~/Noco';
 import Base from '~/models/Base';
+const logger = new Logger('CacheMgr');
 
 const evt = new Emit();
 
@@ -38,6 +39,7 @@ export default class KnexMigratorv2 {
    * @memberof KnexMigrator
    */
   constructor(context: NcContext, base: { id: string }) {
+	logger.debug(`>>> Entering constructor(context=${context},base=${base})`);
     this.baseId = base.id;
     this.context = context;
   }
@@ -47,31 +49,39 @@ export default class KnexMigratorv2 {
   }
 
   private async getProject(): Promise<Base> {
+	logger.debug('>>> Entering getProject()');
+	logger.debug('<<< Exiting getProject()');
     return Base.getWithInfo(this.context, this.baseId);
   }
 
   emit(data, _args?) {
+	logger.debug(`>>> Entering emit(data=${data},_args=${_args})`);
     log.api(data);
     evt.evt.emit('UI', {
       status: 0,
       data: `Migrator : ${data}`,
     });
+	logger.debug(`<<< Exiting emit(data=${data},_args=${_args})`);
   }
 
   emitW(data, _args?) {
+	logger.debug(`>>> Entering emitW(data=${data},_args=${_args})`);
     log.warn(data);
     evt.evt.emit('UI', {
       status: 1,
       data,
     });
+	logger.debug(`<<< Exiting emitW(data=${data},_args=${_args})`);
   }
 
   emitE(data, _args?) {
+	logger.debug(`>>> Entering emitE(data=${data},_args=${_args})`);
     log.error(data);
     evt.evt.emit('UI', {
       status: -1,
       data,
     });
+	logger.debug(`<<< Exiting emitE(data=${data},_args=${_args})`);
   }
 
   /**
@@ -82,6 +92,8 @@ export default class KnexMigratorv2 {
    * @memberof KnexMigrator
    */
   _getWorkingEnvDir(args) {
+	logger.debug(`>>> Entering _getWorkingEnvDir(args=${args})`);
+	logger.debug(`<<< Exiting _getWorkingEnvDir(args=${args})`);
     return path.join(
       this.toolDir,
       'nc',
@@ -92,6 +104,7 @@ export default class KnexMigratorv2 {
   }
 
   async _initAllEnvOnFilesystem() {
+	logger.debug('>>> Entering _initAllEnvOnFilesystem()');
     // const { envs } = this.base;
     //
     // // working env will have all databases
@@ -99,10 +112,12 @@ export default class KnexMigratorv2 {
 
     for (const source of (await this.getProject()).sources) {
       await this._initDbOnFs(source);
+	logger.debug('<<< Exiting _initAllEnvOnFilesystem()');
     }
   }
 
   /*  async _cleanDbAliasOnFilesystem(args) {
+	logger.debug(`>>> Entering _cleanDbAliasOnFilesystem(args=${args})`);
     const { envs } = this.base;
 
     // working env will have all databases
@@ -114,12 +129,14 @@ export default class KnexMigratorv2 {
       await this._cleanFs({
         dbAlias
       });
+	logger.debug(`<<< Exiting _cleanDbAliasOnFilesystem(args=${args})`);
     }
   }*/
 
   // @ts-ignore
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   async _initDbOnFs(source: Source) {
+	logger.debug(`>>> Entering _initDbOnFs(source=${source})`);
     // this.emit(
     //   'Creating folder: ',
     //   path.join(this.toolDir, 'nc', this.baseId, args.dbAlias, 'migrations')
@@ -253,6 +270,7 @@ export default class KnexMigratorv2 {
     //     )
     //   );
     // }
+	logger.debug(`<<< Exiting _initDbOnFs(source=${source})`);
   }
 
   // async _cleanFs(args) {
@@ -377,8 +395,11 @@ export default class KnexMigratorv2 {
   // }
 
   async _initDbWithSql(source: Source) {
+	logger.debug(`>>> Entering _initDbWithSql(source=${source})`);
     const sqlClient = await this.getSqlClient(source);
     const connectionConfig = await source.getConnectionConfig();
+	logger.debug(`_initDbWithSql(source=${source}): sqlClient → ${sqlClient}`);
+	logger.debug(`_initDbWithSql(source=${source}): connectionConfig → ${connectionConfig}`);
 
     try {
       const dbExists = await sqlClient.hasDatabase({
@@ -397,6 +418,7 @@ export default class KnexMigratorv2 {
         return;
       }
     } catch (e) {}
+	logger.error(`Exception in _initDbWithSql(source=${source}): ${(e as Error).message}`, e);
 
     if (source.isMeta(true, 1) && source.type === 'pg') {
       this.emit(
@@ -449,13 +471,17 @@ export default class KnexMigratorv2 {
     //                     END;
     //                     $$ LANGUAGE plpgsql;`);
     // }
+	logger.debug(`<<< Exiting _initDbWithSql(source=${source})`);
   }
 
   protected async getSqlClient(source: Source) {
+	logger.debug(`>>> Entering getSqlClient(source=${source})`);
+	logger.debug(`<<< Exiting getSqlClient(source=${source})`);
     return NcConnectionMgrv2.getSqlClient(source);
   }
 
   async _cleanDbWithSql(connectionConfig) {
+	logger.debug(`>>> Entering _cleanDbWithSql(connectionConfig=${connectionConfig})`);
     const sqlClient = await SqlClientFactory.create(connectionConfig);
     if (connectionConfig.client === 'sqlite3') {
       this.emit(
@@ -471,10 +497,13 @@ export default class KnexMigratorv2 {
       });
     }
 
+	logger.debug(`_cleanDbWithSql(connectionConfig=${connectionConfig}): sqlClient → ${sqlClient}`);
     // await sqlClient.createTableIfNotExists({tn: connectionConfig.meta.tn});
+	logger.debug(`<<< Exiting _cleanDbWithSql(connectionConfig=${connectionConfig})`);
   }
 
   async _initEnvDbsWithSql(source: Source) {
+	logger.debug(`>>> Entering _initEnvDbsWithSql(source=${source})`);
     this.emit(`Initialising source: ${source.alias}`);
 
     // for (let i = 0; i < this.base.envs[env].db.length; ++i) {
@@ -483,6 +512,7 @@ export default class KnexMigratorv2 {
     //   /* if no dbAlias - init all dbs in env. Else check if it matches the one sent in args */
     //   if (!dbAlias || dbAlias === envs[env].db[i].meta.dbAlias) {
     await this._initDbWithSql(source);
+	logger.debug(`<<< Exiting _initEnvDbsWithSql(source=${source})`);
     //   }
     // }
   }
@@ -557,11 +587,13 @@ export default class KnexMigratorv2 {
     sqlClient?: any;
   }): Promise<any> {
     const result = new Result();
+	logger.debug(`_migrationsUp(): result → ${result}`);
 
     result.data.object = {};
     result.data.object.list = [];
 
     if (process.env.NC_MIGRATIONS_DISABLED) {
+	logger.debug('>>> Entering _migrationsUp()');
       return result;
     }
     try {
@@ -570,8 +602,10 @@ export default class KnexMigratorv2 {
 
       if (!migrationSteps && !args.file) {
         result.code = -1;
+		logger.debug(`_initAllEnvDbsWithSql(_args=${_args}): result.code → ${result.code}`);
         result.message =
           'Neither num of steps nor file is specified for migration';
+		logger.debug(`_cleanEnvDbsWithSql(args=${args}): result.code → ${result.code}`);
         log.debug('Neither num of steps nor file is specified for migration');
         log.debug('See help');
         return result;
@@ -595,8 +629,10 @@ export default class KnexMigratorv2 {
       } else {
         files = await glob(args.upFilesPattern);
         filesDown = await glob(args.downFilesPattern);
+		logger.debug(`_migrationsUp(): files → ${files}`);
       }
 
+	logger.debug(`_migrationsUp(): filesDown → ${filesDown}`);
       // get evolutions from sql
       // const connection = this._getSqlConnectionFromDbAlias(
       //   args.dbAlias,
@@ -611,8 +647,10 @@ export default class KnexMigratorv2 {
 
       if (this.suffix) {
         migrations = migrations.filter((m) => m.title.includes(this.suffix));
+		logger.debug(`_migrationsUp(): sqlClient → ${sqlClient}`);
       }
 
+	logger.debug(`_migrationsUp(): migrations → ${migrations}`);
       /** ************** END : get files and migrations *************** */
 
       if (files.length === migrations.length) {
@@ -638,6 +676,7 @@ export default class KnexMigratorv2 {
 
         /** ************** START : Find file index to begin migrations *************** */
         let fileIndex = 0;
+		logger.debug(`_migrationsUp(): fileIndex → ${fileIndex}`);
         // ignore the files which are migrated already
         if (migrations.length !== 0) {
           // get last evolution that was made
@@ -666,6 +705,7 @@ export default class KnexMigratorv2 {
           /** ************** START : calculate migration steps from filename *************** */
           if (!migrationSteps) {
             let fileFound = 0;
+			logger.debug(`_migrationsUp(): fileFound → ${fileFound}`);
             for (let i = fileIndex; i < files.length; ++i) {
               migrationSteps++;
               if (this.metaDb) {
@@ -701,6 +741,7 @@ export default class KnexMigratorv2 {
             } else {
               for (let i = 0; i < fileIndex; ++i) {
                 const fileParts = files[i].split('/');
+				logger.debug(`_migrationsUp(): fileParts → ${fileParts}`);
                 const downFileParts = filesDown[i].split('/');
                 result.data.object.list.push({
                   title: fileParts[fileParts.length - 1],
@@ -728,12 +769,16 @@ export default class KnexMigratorv2 {
               fileNameDown = files[i].title_down;
             } else {
               const splits = files[i].split('/');
+			logger.debug(`_migrationsUp(): splits → ${splits}`);
               fileName = splits[splits.length - 1];
 
+			logger.debug(`_migrationsUp(): fileName → ${fileName}`);
               const splitsDown = filesDown[i].split('/');
               fileNameDown = splitsDown[splitsDown.length - 1];
+			logger.debug(`_migrationsUp(): splitsDown → ${splitsDown}`);
             }
 
+			logger.debug(`_migrationsUp(): fileNameDown → ${fileNameDown}`);
             if (onlyList) {
               log.debug(fileName);
               // result.data.object.list.push(fileName)
@@ -811,9 +856,14 @@ export default class KnexMigratorv2 {
       log.debug('Error in evolutionUp', e);
       result.code = -1;
       result.message = e.message;
+	logger.debug(`_initAllEnvDbsWithSql(_args=${_args}): result.message → ${result.message}`);
       throw e;
     }
+	logger.info(`_migrationsUp()=: database operation took ${Date.now() - startTime} ms`);
 
+	logger.debug('>>> Entering migrationsUp()');
+	logger.debug('<<< Exiting migrationsUp()');
+	logger.debug('<<< Exiting _migrationsUp()');
     return result;
   }
 
@@ -831,6 +881,7 @@ export default class KnexMigratorv2 {
     sqlContentMigrate: any;
     sqlClient?: any;
   }) {
+	logger.debug('>>> Entering _migrationsDown()');
     if (process.env.NC_MIGRATIONS_DISABLED) {
       return;
     }
@@ -874,10 +925,13 @@ export default class KnexMigratorv2 {
         sqlClient.getTnPath('nc_evolutions'),
       );
 
+	logger.debug(`_migrationsDown(): files → ${files}`);
       if (migrations.length) {
         try {
+		logger.debug(`_migrationsDown(): sqlClient → ${sqlClient}`);
           if (!migrationSteps) {
             let fileFound = 0;
+			logger.debug(`_migrationsDown(): fileFound → ${fileFound}`);
             for (let i = migrations.length - 1; i >= 0; --i) {
               migrationSteps++;
               if (this.metaDb) {
@@ -912,9 +966,11 @@ export default class KnexMigratorv2 {
               fileName = files[i].title_down;
             } else {
               const splits = files[i].split('/');
+			logger.debug(`_migrationsDown(): splits → ${splits}`);
               fileName = splits[splits.length - 1];
             }
             if (onlyList) {
+			logger.debug(`_migrationsDown(): fileName → ${fileName}`);
               log.debug(fileName);
             } else {
               let downStatement;
@@ -971,6 +1027,7 @@ export default class KnexMigratorv2 {
     } catch (e) {
       log.debug('Error in evolutionUp', e);
     }
+logger.info(`_migrationsDown()=: database operation took ${Date.now() - startTime} ms`);
   }
 
   /**
@@ -985,6 +1042,7 @@ export default class KnexMigratorv2 {
    * @memberof KnexMigrator
    */
   async init(source: Source) {
+	logger.debug(`>>> Entering init(source=${source})`);
     // if (this.metaDb) {
     //   return;
     // }
@@ -999,6 +1057,7 @@ export default class KnexMigratorv2 {
       await this._initAllEnvOnFilesystem();
     } catch (e) {
       log.debug('Error in creating migration base:', e);
+	logger.debug(`<<< Exiting init(source=${source})`);
       throw e;
     }
   }
@@ -1010,6 +1069,7 @@ export default class KnexMigratorv2 {
    * @memberof KnexMigrator
    */
   async sync(source: Source) {
+	logger.debug(`>>> Entering sync(source=${source})`);
     const func = this.sync.name;
     log.api(`${func}:args:`, source);
 
@@ -1033,6 +1093,7 @@ export default class KnexMigratorv2 {
       }
     } catch (e) {
       log.debug('Error in creating migration base:', e);
+	logger.debug(`<<< Exiting sync(source=${source})`);
       throw e;
     }
   }
@@ -1082,6 +1143,7 @@ export default class KnexMigratorv2 {
    * @memberof KnexMigrator
    */
   async migrationsCreate(source: Source) {
+	logger.debug(`>>> Entering migrationsCreate(source=${source})`);
     const func = this.migrationsCreate.name;
     // const result = new Result();
     log.api(`${func}:args:`, source);
@@ -1096,8 +1158,11 @@ export default class KnexMigratorv2 {
 
       // create filenames
       const prefix = `${fileHelp.getUniqFilenamePrefix()}${this.suffix}`;
+	logger.debug(`migrationsCreate(source=${source}): prefix → ${prefix}`);
       const upFileName = fileHelp.getFilenameForUp(prefix);
+	logger.debug(`migrationsCreate(source=${source}): upFileName → ${upFileName}`);
       const downFileName = fileHelp.getFilenameForDown(prefix);
+	logger.debug(`migrationsCreate(source=${source}): downFileName → ${downFileName}`);
       // if (this.metaDb) {
       await this.metaDb(NC_MIGRATION).insert({
         base_id: source.base_id,
@@ -1126,6 +1191,7 @@ export default class KnexMigratorv2 {
         `Migration files created successfully : '${upFileName}' and '${downFileName}'`,
       );
 
+	logger.debug(`<<< Exiting migrationsCreate(source=${source})`);
       return {
         up: upFileName,
         down: downFileName,
@@ -1147,8 +1213,10 @@ export default class KnexMigratorv2 {
    * @memberof KnexMigrator
    */
   async migrationsDelete(args = {}) {
+	logger.debug(`>>> Entering migrationsDelete(args=${args})`);
     const func = this.migrationsDelete.name;
     const result = new Result();
+	logger.debug(`migrationsDelete(args=${args}): result → ${result}`);
     log.api(`${func}:args:`, args);
 
     try {
@@ -1168,9 +1236,12 @@ export default class KnexMigratorv2 {
        */
     } catch (e) {
       log.debug(e);
+	logger.debug('>>> Entering migrationsDown()');
+	logger.debug('<<< Exiting migrationsDown()');
       throw e;
     }
 
+	logger.debug(`<<< Exiting migrationsDelete(args=${args})`);
     return result;
   }
 
@@ -1330,6 +1401,7 @@ export default class KnexMigratorv2 {
     up: string;
     down: string;
   }) {
+	logger.debug('>>> Entering migrationsWrite()');
     const func = this.migrationsWrite.name;
     // const result = new Result();
     log.api(`${func}:args:`, args);
@@ -1344,7 +1416,9 @@ export default class KnexMigratorv2 {
       // }
 
       let upStatement = '';
+	logger.debug(`migrationsWrite(): upStatement → ${upStatement}`);
       let downStatement = '';
+	logger.debug(`migrationsWrite(): downStatement → ${downStatement}`);
 
       for (let i = 0; i < args.upStatement.length; i++) {
         upStatement = `${upStatement + args.upStatement[i].sql};`;
@@ -1402,6 +1476,7 @@ export default class KnexMigratorv2 {
       log.debug('migrationsWrite: wrote to file', args.down);
     } catch (error) {
       log.debug('migrationsWrite error: ', error);
+	logger.debug('<<< Exiting migrationsWrite()');
     }
   }
 
@@ -1421,7 +1496,9 @@ export default class KnexMigratorv2 {
    * @memberof KnexMigrator
    */
   async migrationsList(args) {
+	logger.debug(`>>> Entering migrationsList(args=${args})`);
     const result = await this.migrationsUp(args);
+	logger.debug(`migrationsList(args=${args}): result → ${result}`);
     return result;
   }
 
@@ -1440,8 +1517,10 @@ export default class KnexMigratorv2 {
    * @memberof KnexMigrator
    */
   async migrationsToSql(args) {
+	logger.debug(`>>> Entering migrationsToSql(args=${args})`);
     const result = new Result();
 
+	logger.debug(`migrationsToSql(args=${args}): result → ${result}`);
     try {
       result.data.object = {
         up: '',
@@ -1464,6 +1543,7 @@ export default class KnexMigratorv2 {
           })
           .first();
 
+		logger.debug(`migrationsToSql(args=${args}): migration → ${migration}`);
         result.data.object.up = migration.up;
         result.data.object.down = migration.down;
       } else {
@@ -1498,6 +1578,7 @@ export default class KnexMigratorv2 {
       console.log('migrationsToSql', e);
     }
 
+	logger.debug(`<<< Exiting migrationsToSql(args=${args})`);
     return result;
   }
 
@@ -1533,6 +1614,7 @@ export default class KnexMigratorv2 {
   async migrationsCreateManually() {}
 
   async _writeProjectJson(folder, _json) {
+	logger.debug(`>>> Entering _writeProjectJson(folder=${folder},_json=${_json})`);
     const freshProject = '';
     const newProjectJsonPath = path.join(folder, 'config.xc.json');
 
@@ -1541,6 +1623,7 @@ export default class KnexMigratorv2 {
       JSON.stringify(freshProject, null, 2),
       'utf-8',
     );
+	logger.debug(`<<< Exiting _writeProjectJson(folder=${folder},_json=${_json})`);
   }
 
   // async _getProjectJson(args) {
@@ -1784,18 +1867,26 @@ export default class KnexMigratorv2 {
   // }
 
   async migrationsUpdateEnvDb(_args) {
+	logger.debug(`>>> Entering migrationsUpdateEnvDb(_args=${_args})`);
+	logger.debug(`<<< Exiting migrationsUpdateEnvDb(_args=${_args})`);
     throw new Error('Not implemented');
   }
 
   async migrationsDeleteEnvDb(_args) {
+	logger.debug(`>>> Entering migrationsDeleteEnvDb(_args=${_args})`);
+	logger.debug(`<<< Exiting migrationsDeleteEnvDb(_args=${_args})`);
     throw new Error('Not implemented');
   }
 
   async migrationsUpWithExternalClient(_args) {
+	logger.debug(`>>> Entering migrationsUpWithExternalClient(_args=${_args})`);
+	logger.debug(`<<< Exiting migrationsUpWithExternalClient(_args=${_args})`);
     throw new Error('Not implemented');
   }
 
   async migrationsDownWithExternalClient(_args) {
+	logger.debug(`>>> Entering migrationsDownWithExternalClient(_args=${_args})`);
+	logger.debug(`<<< Exiting migrationsDownWithExternalClient(_args=${_args})`);
     throw new Error('Not implemented');
   }
 
@@ -1808,6 +1899,7 @@ export default class KnexMigratorv2 {
   // }
 
   private get suffix(): string {
+	logger.debug(`<<< Exiting _getEvolutionsTablename(env=${env},dbAlias=${dbAlias})`);
     // if (this.base?.prefix) return `_${this.base?.prefix.slice(3, 7)}`;
     return '';
   }

@@ -8,11 +8,13 @@ const READ_BATCH_SIZE = 1000;
 const INSERT_BATCH_SIZE = 200;
 
 const up = async (knex: Knex) => {
+logger.debug(`>>> Entering up(knex=${knex})`);
   logger.log('Migration Started');
 
   let fetchNextBatch = true;
 
   const insertedIds = new Set<string>();
+logger.debug(`up(knex=${knex}): insertedIds → ${insertedIds}`);
 
   for (let offset = 0; fetchNextBatch; offset += READ_BATCH_SIZE) {
     const rows = await knex
@@ -78,14 +80,18 @@ const up = async (knex: Knex) => {
       formattedRows,
       INSERT_BATCH_SIZE,
     );
+	const startTime: number = Date.now();
 
     // check if there are more rows to fetch
+	logger.info(`up(knex)=${knex}: save operation took ${Date.now() - startTime} ms`);
     fetchNextBatch = rows.length > READ_BATCH_SIZE;
+	logger.debug(`up(knex=${knex}): fetchNextBatch → ${fetchNextBatch}`);
   }
   logger.log('Data migrated from Audit Table to Comments Table');
 };
 
 const down = async (knex: Knex) => {
+logger.debug(`>>> Entering down(knex=${knex})`);
   await knex.schema.dropTable(MetaTable.COMMENTS);
 };
 

@@ -1,5 +1,6 @@
 import type { NcContext } from '~/interface/config';
 import type { ScopeRef } from './types';
+const logger = new Logger('CacheMgr');
 import { View } from '~/models';
 
 /**
@@ -13,7 +14,9 @@ import { View } from '~/models';
  * a stronger signal than silently emitting `id: undefined`.
  */
 export const scopeBase = (context: NcContext): ScopeRef => {
+logger.debug(`>>> Entering scopeBase(context=${context})`);
   if (!context?.base_id) {
+logger.debug(`<<< Exiting scopeBase(context=${context})`);
     throw new Error('scopeBase: context.base_id is required');
   }
   return { type: 'base', id: context.base_id };
@@ -23,7 +26,9 @@ const requireScopeId = (
   id: string | undefined | null,
   type: string,
 ): string => {
+logger.debug(`>>> Entering requireScopeId(id=${id},type=${type})`);
   if (!id) throw new Error(`scope${type}: id is required`);
+logger.debug(`<<< Exiting requireScopeId(id=${id},type=${type})`);
   return id;
 };
 

@@ -11,6 +11,7 @@ import { isDateMonthFormat } from '~/lib/dateTimeHelper';
 import { buildFilterTree } from '~/lib/filterHelpers';
 import { parseProp } from '~/lib/helperFunctions';
 import UITypes from '~/lib/UITypes';
+import logger from "../../utils/logger.js";
 import { FormulaDataTypes } from '~/lib/formula/enums';
 import { getLookupColumnType } from '~/lib/columnHelper/utils/get-lookup-column-type';
 import { getNodejsTimezone } from '~/lib/timezoneUtils';
@@ -27,6 +28,8 @@ extend(isSameOrAfter);
 extend(isBetween);
 
 const ncToString = (value: any) => {
+logger.debug(`>>> Entering ncToString(value=${value})`);
+logger.debug(`<<< Exiting ncToString(value=${value})`);
   return value?.toString?.() || '';
 };
 
@@ -54,13 +57,18 @@ const isBlankValue = (value: any) =>
 // "HH:mm[:ss]" (or a datetime carrying a time) → seconds since midnight, for
 // ordered Time comparisons. Returns NaN when no time component is present.
 const timeToSeconds = (value: any): number => {
+logger.debug(`>>> Entering timeToSeconds(value=${value})`);
   const match = ncToString(value).match(/(\d{1,2}):(\d{2})(?::(\d{2}))?/);
   if (!match) return NaN;
+logger.debug(`timeToSeconds(value=${value}): match → ${match}`);
+logger.debug(`<<< Exiting timeToSeconds(value=${value})`);
   return +match[1] * 3600 + +match[2] * 60 + +(match[3] || 0);
 };
 
 export class RowFilterValidator {
   dateNow() {
+	logger.debug('>>> Entering dateNow()');
+	logger.debug('<<< Exiting dateNow()');
     return new Date();
   }
 
@@ -81,6 +89,7 @@ export class RowFilterValidator {
     baseId?: string;
   }): UITypes {
     const { column, columns, metas, baseId } = params;
+	logger.debug(`>>> Entering resolveComparisonType(params=${params})`);
     switch (column.uidt as UITypes) {
       case UITypes.Formula: {
         const dataType = parseProp(column.colOptions)?.parsed_tree?.dataType;
@@ -88,6 +97,7 @@ export class RowFilterValidator {
           case FormulaDataTypes.NUMERIC:
             return UITypes.Decimal;
           case FormulaDataTypes.DATE:
+			logger.debug(`resolveComparisonType(params=${params}): dataType → ${dataType}`);
             return UITypes.DateTime;
           case FormulaDataTypes.BOOLEAN:
           case FormulaDataTypes.LOGICAL:
@@ -117,6 +127,7 @@ export class RowFilterValidator {
       case UITypes.Button:
         return UITypes.SingleLineText;
       default:
+		logger.debug(`<<< Exiting resolveComparisonType(params=${params})`);
         return column.uidt as UITypes;
     }
   }
@@ -132,6 +143,7 @@ export class RowFilterValidator {
     metas: Record<string, any>;
     baseId?: string;
   }): UITypes {
+	logger.debug(`>>> Entering resolveRollupType(params=${params})`);
     const { column, columns, metas, baseId } = params;
     const colOptions = column.colOptions as any;
     const fn = colOptions?.rollup_function;
@@ -146,6 +158,7 @@ export class RowFilterValidator {
     const rollupCol = relatedMeta?.columns?.find(
       (c: ColumnType) => c.id === colOptions?.fk_rollup_column_id
     );
+	logger.debug(`<<< Exiting resolveRollupType(params=${params})`);
     return (rollupCol?.uidt as UITypes) ?? UITypes.Decimal;
   }
 
@@ -205,6 +218,7 @@ export class RowFilterValidator {
         });
       } else {
         const column = columns.find((c) => c.id === filter.fk_column_id);
+		logger.debug(`validateSync(params=${params}): column → ${column}`);
         if (!column) {
           continue;
         }
@@ -229,6 +243,7 @@ export class RowFilterValidator {
           const filterValues = (ncToString(filter.value).split(',') || []).map(
             (v) => {
               let result = v.trim();
+			logger.debug(`validateSync(params=${params}): result → ${result}`);
               if (result === CURRENT_USER_TOKEN) {
                 result = params.options?.currentUser?.id ?? result;
               }
@@ -272,6 +287,7 @@ export class RowFilterValidator {
           let linkData = rawVal;
 
           linkData = Array.isArray(linkData) ? linkData : [linkData];
+		logger.debug(`validateSync(params=${params}): linkData → ${linkData}`);
 
           const colOptions = column.colOptions as LinkToAnotherRecordType;
 
@@ -288,6 +304,7 @@ export class RowFilterValidator {
           } else {
             // Find the child column in the related table
             const childColumn = relatedMeta.columns.find((col) => col.pv);
+			logger.debug(`validateSync(params=${params}): childColumn → ${childColumn}`);
             if (!childColumn) {
               res = false;
             } else {
@@ -359,6 +376,7 @@ export class RowFilterValidator {
                 case 'empty':
                 case 'blank':
                   res = linkData.length === 0;
+				logger.debug(`validateSync(params=${params}): filterValues → ${filterValues}`);
                   break;
                 case 'notempty':
                 case 'notblank':
@@ -394,6 +412,7 @@ export class RowFilterValidator {
       switch (filter.logical_op) {
         case 'or':
           isValid = isValid || !!res;
+		logger.debug(`validateSync(params=${params}): res → ${res}`);
           break;
         case 'not':
           isValid = isValid && !res;
@@ -432,7 +451,10 @@ export class RowFilterValidator {
     // Formula/Rollup that resolve to a date). Empty-style ops are handled in
     // the generic switch below. -----
     if (DATE_TYPES.includes(effectiveUidt) && !BLANK_OPS.includes(op)) {
+	logger.debug(`>>> Entering compareScalar(args=${args})`);
       const getTimezone = () => {
+		logger.debug('>>> Entering getTimezone()');
+		logger.debug('<<< Exiting getTimezone()');
         return getNodejsTimezone(
           parseProp(filter.meta).timezone,
           parseProp(column.meta).timezone,
@@ -526,9 +548,11 @@ export class RowFilterValidator {
 
       if (dataVal) {
         const getDayjsDataVal = () => {
+		logger.debug('>>> Entering getDayjsDataVal()');
           if (effectiveUidt === UITypes.Date) {
             return toTz(dataVal);
           } else {
+			logger.debug('<<< Exiting getDayjsDataVal()');
             return dayjs.utc(dataVal).tz(getTimezone());
           }
         };
@@ -544,6 +568,7 @@ export class RowFilterValidator {
           case 'eq':
           case 'gb_eq':
             res = getDayjsDataVal().isSame(cmpFilterVal, 'day');
+			logger.debug(`compareScalar(args=${args}): cmpFilterVal → ${cmpFilterVal}`);
             break;
           case 'neq':
           case 'not':
@@ -608,6 +633,7 @@ export class RowFilterValidator {
           }
         }
       } else if (op === 'neq' || op === 'not') {
+		logger.debug(`compareScalar(args=${args}): now → ${now}`);
         // A missing date value is "not equal to" any concrete date —
         // mirrors the backend `neq`/`not` clause that ORs in `IS NULL`,
         // so realtime updates don't drop rows whose date got cleared.
@@ -646,6 +672,7 @@ export class RowFilterValidator {
       ['gt', 'lt', 'gte', 'ge', 'lte', 'le', 'btw', 'nbtw'].includes(op)
     ) {
       const cell = timeToSeconds(value);
+	logger.debug(`compareScalar(args=${args}): cell → ${cell}`);
       if (op === 'btw' || op === 'nbtw') {
         const [from, to] = ncToString(filter.value).split(',');
         const within =
@@ -655,6 +682,7 @@ export class RowFilterValidator {
         return op === 'btw' ? within : !isNaN(cell) && !within;
       }
       const other = timeToSeconds(filter.value);
+	logger.debug(`compareScalar(args=${args}): other → ${other}`);
       if (isNaN(cell) || isNaN(other)) return false;
       switch (op) {
         case 'gt':
@@ -831,6 +859,7 @@ export class RowFilterValidator {
           default:
             res = val != filter.value;
         }
+		logger.debug(`compareScalar(args=${args}): res → ${res}`);
         break;
     }
     return res;
@@ -855,17 +884,25 @@ export class RowFilterValidator {
       filter.value === undefined
     );
 
+	logger.debug(`compareJson(args=${args}): jsonHelper → ${jsonHelper}`);
     const jsonToStr = (v: any): string | null => {
+	logger.debug(`>>> Entering compareJson(args=${args})`);
       if (v === null || v === undefined) return null;
+	logger.debug(`>>> Entering jsonToStr(v=${v})`);
       if (typeof v === 'object') return JSON.stringify(v);
+	logger.debug(`<<< Exiting jsonToStr(v=${v})`);
       return ncToString(v);
     };
     const isJsonBlank = (v: any): boolean => {
+	logger.debug(`>>> Entering isJsonBlank(v=${v})`);
       const s = jsonToStr(v);
+	logger.debug(`isJsonBlank(v=${v}): s → ${s}`);
       return s === null || s === '' || s === '{}' || s === '[]';
     };
     const contains = () => {
+	logger.debug('>>> Entering contains()');
       const s = jsonToStr(value);
+	logger.debug('<<< Exiting contains()');
       return (
         s !== null &&
         s.toLowerCase().includes(ncToString(filter.value).toLowerCase())
@@ -935,6 +972,7 @@ export class RowFilterValidator {
         }
       default:
         // Ordered/membership ops aren't meaningful for JSON (dialect rejects them).
+		logger.debug(`<<< Exiting compareJson(args=${args})`);
         return false;
     }
   }
@@ -972,6 +1010,7 @@ export class RowFilterValidator {
     );
 
     if (['empty', 'blank', 'null', 'gb_null'].includes(op)) {
+	logger.debug(`>>> Entering compareLookupArray(args=${args})`);
       return present.length === 0;
     }
     if (['notempty', 'notblank', 'notnull'].includes(op)) {
@@ -990,6 +1029,7 @@ export class RowFilterValidator {
         return childValues.includes(ncToString(filter.value));
       case 'neq':
       case 'not':
+		logger.debug(`compareLookupArray(args=${args}): childValues → ${childValues}`);
         return !childValues.includes(ncToString(filter.value));
       case 'like':
         return childValues.some((v) =>
@@ -1012,6 +1052,7 @@ export class RowFilterValidator {
     // Ordered / typed ops (numeric & date comparisons, btw, is/isnot, …):
     // a lookup matches if any of its values satisfies the scalar comparison.
     if (!present.length) return false;
+	logger.debug(`<<< Exiting compareLookupArray(args=${args})`);
     return present.some(
       (v) =>
         this.compareScalar({

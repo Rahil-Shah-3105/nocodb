@@ -10,6 +10,7 @@ import { Filter } from '~/models';
 import { MetaTable } from '~/cli';
 import { parseMetaProp, stringifyMetaProp } from '~/utils/modelUtils';
 import Noco from '~/Noco';
+const logger = new Logger('CacheMgr');
 
 /**
  * @class ColumnTimezoneUpdateDependencyHandler
@@ -26,8 +27,10 @@ export class ColumnTimezoneUpdateDependencyHandler implements MetaEventHandler {
     ncMeta = Noco.ncMeta,
   ): Promise<AffectedDependencyResult> {
     let validForProcess = false;
+	logger.debug(`getAffectedDependency(context=${context},param=${param},ncMeta=${ncMeta}): validForProcess → ${validForProcess}`);
     const affectedColumnIds: string[] = [];
     const newEntityMeta = parseProp(param.newEntity.meta);
+	logger.debug(`getAffectedDependency(context=${context},param=${param},ncMeta=${ncMeta}): newEntityMeta → ${newEntityMeta}`);
     const oldEntityMeta = parseProp(param.oldEntity.meta);
     if (
       [UITypes.DateTime, UITypes.Date].includes(param.newEntity.uidt) &&
@@ -35,6 +38,7 @@ export class ColumnTimezoneUpdateDependencyHandler implements MetaEventHandler {
       newEntityMeta.timezone &&
       newEntityMeta.timezone !== oldEntityMeta.timezone
     ) {
+	logger.debug(`>>> Entering getAffectedDependency(context=${context},param=${param},ncMeta=${ncMeta})`);
       validForProcess = true;
       affectedColumnIds.push(param.newEntity.id);
     } else if (
@@ -59,6 +63,7 @@ export class ColumnTimezoneUpdateDependencyHandler implements MetaEventHandler {
         ),
       };
     }
+	logger.debug(`<<< Exiting getAffectedDependency(context=${context},param=${param},ncMeta=${ncMeta})`);
     return undefined;
   }
 
@@ -70,6 +75,7 @@ export class ColumnTimezoneUpdateDependencyHandler implements MetaEventHandler {
     ncMeta = Noco.ncMeta,
   ): Promise<void> {
     if (!param.affectedDependencyResult.filters?.length) {
+	logger.debug(`>>> Entering handle(context=${context},param=${param},ncMeta=${ncMeta})`);
       return;
     }
     let timezone: string;
@@ -86,6 +92,7 @@ export class ColumnTimezoneUpdateDependencyHandler implements MetaEventHandler {
     }
     for (const each of param.affectedDependencyResult.filters as Filter[]) {
       each.meta = parseMetaProp(each);
+	logger.debug(`<<< Exiting handle(context=${context},param=${param},ncMeta=${ncMeta})`);
       each.meta.timezone = timezone;
       await Filter.update(
         {

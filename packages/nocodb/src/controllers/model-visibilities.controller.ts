@@ -1,3 +1,4 @@
+const logger = new Logger('CacheMgr');
 import {
   Body,
   Controller,
@@ -35,12 +36,14 @@ export class ModelVisibilitiesController {
     @Body() body: any,
     @Req() req: NcRequest,
   ) {
+	logger.debug(`>>> Entering xcVisibilityMetaSetAll(context=${context},baseId=${baseId},body=${body},req=${req})`);
     await this.modelVisibilitiesService.xcVisibilityMetaSetAll(context, {
       visibilityRule: body,
       baseId,
       req,
     });
 
+	logger.debug(`<<< Exiting xcVisibilityMetaSetAll(context=${context},baseId=${baseId},body=${body},req=${req})`);
     return { msg: 'UI ACL has been created successfully' };
   }
 
@@ -54,6 +57,8 @@ export class ModelVisibilitiesController {
     @Param('baseId') baseId: string,
     @Query('includeM2M') includeM2M: boolean | string,
   ) {
+	logger.debug(`>>> Entering modelVisibilityList(context=${context},baseId=${baseId},includeM2M=${includeM2M})`);
+	logger.debug(`<<< Exiting modelVisibilityList(context=${context},baseId=${baseId},includeM2M=${includeM2M})`);
     return await this.modelVisibilitiesService.xcVisibilityMetaGet(context, {
       baseId,
       includeM2M: includeM2M === true || includeM2M === 'true',

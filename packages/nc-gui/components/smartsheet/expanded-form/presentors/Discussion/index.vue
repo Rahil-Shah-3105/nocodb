@@ -69,6 +69,7 @@ const newCommentText = ref('')
 const shouldSkipAuditsScroll = ref(false)
 
 function handleCreatingNewComment() {
+console.debug('>>> Entering handleCreatingNewComment()');
   if (isAttachmentUploading.value) return
   if (!newCommentText.value.trim() && !pendingAttachments.value.length) return
 
@@ -77,9 +78,11 @@ function handleCreatingNewComment() {
   clearAttachments()
 
   refRichComment?.value?.setEditorContent('', true)
+console.debug('<<< Exiting handleCreatingNewComment()');
 }
 
 function initLoadMoreAudits() {
+console.debug('>>> Entering initLoadMoreAudits()');
   shouldSkipAuditsScroll.value = true
   loadMoreAudits()
 }
@@ -92,6 +95,7 @@ watch([newCommentText, auditsLength, commentsLength], () => {
 })
 
 function scrollToBottom() {
+console.debug('>>> Entering scrollToBottom()');
   setTimeout(() => {
     if (shouldSkipAuditsScroll.value) {
       shouldSkipAuditsScroll.value = false
@@ -101,6 +105,7 @@ function scrollToBottom() {
       behavior: 'smooth',
     })
   }, 200)
+console.debug('<<< Exiting scrollToBottom()');
 }
 </script>
 

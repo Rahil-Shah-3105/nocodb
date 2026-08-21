@@ -1,4 +1,6 @@
+const logger = NcDebug.initLogger()
 export function useFileDropToCreateRecords(_options: any) {
+logger.debug(`>>> Entering useFileDropToCreateRecords(_options=${_options})`);
   return {
     isProcessing: readonly(ref(false)),
     showFieldSelectDlg: ref(false),
@@ -8,4 +10,5 @@ export function useFileDropToCreateRecords(_options: any) {
     onFieldSelected: (_field: any) => {},
     onFieldSelectCancelled: () => {},
   }
+logger.debug(`<<< Exiting useFileDropToCreateRecords(_options=${_options})`);
 }

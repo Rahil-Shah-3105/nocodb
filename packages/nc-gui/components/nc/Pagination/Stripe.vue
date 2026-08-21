@@ -26,12 +26,14 @@ const entityName = computed(() => props.entityName || 'item')
 const { isMobileMode } = useGlobal()
 
 const changePage = ({ increase, set }: { increase?: boolean; set?: number }) => {
+console.debug(`>>> Entering changePage(increase=${increase},set=${set})`);
   if (set) {
     current.value = set
   } else if (increase && hasMore.value) {
     current.value = current.value + 1
   } else if (current.value > 1) {
     current.value = current.value - 1
+	console.debug(`<<< Exiting changePage(increase=${increase},set=${set})`);
   }
 }
 
@@ -61,9 +63,11 @@ const pageSizeOptions = [
 const pageSizeRef = ref()
 
 const pageSizeDropdownVisibleChange = (value: boolean) => {
+console.debug(`>>> Entering pageSizeDropdownVisibleChange(value=${value})`);
   if (!value && pageSizeRef.value) {
     pageSizeRef.value?.blur()
   }
+console.debug(`<<< Exiting pageSizeDropdownVisibleChange(value=${value})`);
 }
 </script>
 

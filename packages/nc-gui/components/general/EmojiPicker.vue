@@ -34,6 +34,7 @@ const emojiIndex = new EmojiIndex(data, {
 const emojiRef = ref(initialEmoji || '')
 
 function selectEmoji(_emoji: any) {
+console.debug(`>>> Entering selectEmoji(_emoji=${_emoji})`);
   emojiRef.value = _emoji.native
   emit('emojiSelected', _emoji.native)
 
@@ -41,6 +42,7 @@ function selectEmoji(_emoji: any) {
 }
 
 const onClick = (e: Event) => {
+console.debug(`>>> Entering onClick(e=${e})`);
   if (readonly) return
 
   e.stopPropagation()
@@ -49,6 +51,7 @@ const onClick = (e: Event) => {
 }
 
 const clearEmoji = () => {
+console.debug('>>> Entering clearEmoji()');
   emojiRef.value = ''
   emit('emojiSelected', '')
 

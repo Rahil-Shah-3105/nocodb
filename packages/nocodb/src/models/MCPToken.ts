@@ -3,6 +3,7 @@ import { nanoid } from 'nanoid';
 import type { MCPTokenType, NcContext } from 'nocodb-sdk';
 import Noco from '~/Noco';
 import NocoCache from '~/cache/NocoCache';
+const logger = new Logger('CacheMgr');
 import {
   CacheGetType,
   CacheScope,
@@ -33,12 +34,14 @@ export default class MCPToken implements MCPTokenType {
     id: string,
     ncMeta = Noco.ncMeta,
   ) {
+	const _start_validateToken = Date.now();
     const mcpToken = await this.get(context, id, ncMeta);
 
     if (!mcpToken || token !== mcpToken.token) {
       NcError.notFound('MCP Token not found');
     }
 
+	logger.debug(`<<< Exiting validateToken(context=${context},token=<redacted>,id=${id},ncMeta=${ncMeta})`);
     return mcpToken;
   }
 
@@ -63,6 +66,7 @@ export default class MCPToken implements MCPTokenType {
       }
     }
 
+	logger.debug(`<<< Exiting get(context=${context},mcpTokenId=<redacted>,ncMeta=${ncMeta})`);
     return mcpToken && new MCPToken(mcpToken);
   }
 
@@ -71,6 +75,7 @@ export default class MCPToken implements MCPTokenType {
     userId: string,
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering list(context=${context},userId=${userId},ncMeta=${ncMeta})`);
     const cachedList = await NocoCache.getList(context, CacheScope.MCP_TOKEN, [
       context.base_id,
       userId,
@@ -100,6 +105,7 @@ export default class MCPToken implements MCPTokenType {
       );
     }
 
+	logger.debug(`<<< Exiting list(context=${context},userId=${userId},ncMeta=${ncMeta})`);
     return mcpTokenList.map((mcpToken) => {
       delete mcpToken.token;
       return new MCPToken(mcpToken);
@@ -111,6 +117,7 @@ export default class MCPToken implements MCPTokenType {
     userId: string,
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering listByUser(context=${context},userId=${userId},ncMeta=${ncMeta})`);
     const mcpTokenList = await ncMeta.metaList2(
       RootScopes.ROOT,
       RootScopes.ROOT,
@@ -125,6 +132,7 @@ export default class MCPToken implements MCPTokenType {
       },
     );
 
+	logger.debug(`<<< Exiting listByUser(context=${context},userId=${userId},ncMeta=${ncMeta})`);
     return mcpTokenList.map((mcpToken) => {
       delete mcpToken.token;
       return new MCPToken(mcpToken);
@@ -174,6 +182,7 @@ export default class MCPToken implements MCPTokenType {
     mcpToken: Partial<MCPTokenType>,
     ncMeta = Noco.ncMeta,
   ) {
+	const _start_update = Date.now();
     const updateObj = extractProps(mcpToken, ['token']);
 
     await ncMeta.metaUpdate(
@@ -187,6 +196,7 @@ export default class MCPToken implements MCPTokenType {
     const key = `${CacheScope.MCP_TOKEN}:${mcpTokenId}`;
     await NocoCache.update(context, key, updateObj);
 
+	logger.debug(`<<< Exiting update(context=${context},mcpTokenId=<redacted>,mcpToken=<redacted>,ncMeta=${ncMeta})`);
     return await this.get(context, mcpTokenId, ncMeta);
   }
 
@@ -195,6 +205,7 @@ export default class MCPToken implements MCPTokenType {
     mcpTokenId: string,
     ncMeta = Noco.ncMeta,
   ) {
+	const _start_delete = Date.now();
     const token = await this.get(context, mcpTokenId, ncMeta);
     if (!token) return false;
 
@@ -208,6 +219,7 @@ export default class MCPToken implements MCPTokenType {
     const key = `${CacheScope.MCP_TOKEN}:${mcpTokenId}`;
     await NocoCache.del(context, key);
 
+	logger.debug(`<<< Exiting delete(context=${context},mcpTokenId=<redacted>,ncMeta=${ncMeta})`);
     return true;
   }
 
@@ -217,6 +229,7 @@ export default class MCPToken implements MCPTokenType {
     >,
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering bulkDelete(params=${params},ncMeta=${ncMeta})`);
     const condition = extractProps(params, [
       'fk_workspace_id',
       'base_id',
@@ -260,6 +273,7 @@ export default class MCPToken implements MCPTokenType {
       );
     }
 
+	logger.debug(`<<< Exiting bulkDelete(params=${params},ncMeta=${ncMeta})`);
     return true;
   }
 }

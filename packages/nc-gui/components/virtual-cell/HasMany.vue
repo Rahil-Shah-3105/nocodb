@@ -90,11 +90,13 @@ const cells = computed(() =>
 )
 
 const unlinkRef = async (rec: Record<string, any>) => {
+console.debug(`>>> Entering unlinkRef(rec=${rec})`);
   if (isNew.value) {
     await removeLTARRef(rec, column.value)
   } else {
     await unlink(rec)
   }
+console.debug(`<<< Exiting unlinkRef(rec=${rec})`);
 }
 
 const hasManyColumn = computed(
@@ -103,17 +105,20 @@ const hasManyColumn = computed(
 )
 
 const onAttachRecord = () => {
+console.debug('>>> Entering onAttachRecord()');
   childListDlg.value = false
   listItemsDlg.value = true
   hideBackBtn.value = false
 }
 
 const onAttachLinkedRecord = () => {
+console.debug('>>> Entering onAttachLinkedRecord()');
   listItemsDlg.value = false
   childListDlg.value = true
 }
 
 const openChildList = () => {
+console.debug('>>> Entering openChildList()');
   if (isUnderLookup.value) return
 
   childListDlg.value = true
@@ -124,6 +129,7 @@ const openChildList = () => {
 }
 
 const openListDlg = () => {
+console.debug('>>> Entering openListDlg()');
   if (!hasEditPermission.value) return
 
   listItemsDlg.value = true
@@ -159,13 +165,16 @@ watch(
 const active = inject(ActiveCellInj, ref(false))
 
 function onCellClick(e: Event) {
+console.debug(`>>> Entering onCellClick(e=${e})`);
   if (e.type !== 'click') return
   if (isExpandedForm.value || isForm.value || active.value) {
     openChildList()
   }
+console.debug(`<<< Exiting onCellClick(e=${e})`);
 }
 
 const onCellEvent = (event?: Event) => {
+console.debug(`>>> Entering onCellEvent(event=${event})`);
   if (!(event instanceof KeyboardEvent) || !event.target || isActiveInputElementExist(event)) return
 
   if (isExpandCellKey(event)) {
@@ -176,6 +185,7 @@ const onCellEvent = (event?: Event) => {
       openChildList()
     }
 
+console.debug(`<<< Exiting onCellEvent(event=${event})`);
     return true
   }
 }

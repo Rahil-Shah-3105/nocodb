@@ -21,6 +21,7 @@ import { Base, Column, Model, Source } from '~/models';
 import { IJobsService } from '~/modules/jobs/jobs-service.interface';
 import { DuplicateService } from '~/modules/jobs/jobs/export-import/duplicate.service';
 import Noco from '~/Noco';
+const logger = new Logger('CacheMgr');
 import { AppHooksService } from '~/services/app-hooks/app-hooks.service';
 import { BasesService } from '~/services/bases.service';
 import { DuplicateModelUtils } from '~/utils/duplicate-model.utils';
@@ -71,6 +72,7 @@ export class DuplicateController {
     }
 
     const source = (await base.getSources())[0];
+	logger.debug(`duplicateSharedBase(context=${context},req=${req},_workspaceId=${_workspaceId},sharedBaseId=${sharedBaseId},body=${body}): source → ${source}`);
 
     if (!source) {
       NcError.get(context).noSourcesFound();
@@ -111,6 +113,7 @@ export class DuplicateController {
       req,
     });
 
+	logger.debug(`duplicateSharedBase(context=${context},req=${req},_workspaceId=${_workspaceId},sharedBaseId=${sharedBaseId},body=${body}): job → ${job}`);
     return { id: job.id, base_id: dupProject.id };
   }
 
@@ -140,6 +143,8 @@ export class DuplicateController {
       base?: any;
     },
   ) {
+	logger.debug(`>>> Entering duplicateBase(context=${context},req=${req},baseId=${baseId},sourceId=${sourceId},body=${body})`);
+	logger.debug(`<<< Exiting duplicateBase(context=${context},req=${req},baseId=${baseId},sourceId=${sourceId},body=${body})`);
     return await this.duplicateService.duplicateBase({
       context,
       req,
@@ -172,6 +177,7 @@ export class DuplicateController {
       };
     },
   ) {
+	logger.debug(`>>> Entering duplicateModel(context=${context},req=${req},baseId=${baseId},modelId=${modelId},body=${body})`);
     const { sourceBase, sourceModel, sourceSource, targetSource, uniqueTitle } =
       await DuplicateModelUtils._.getDuplicateModelTaskInfo({
         baseId,
@@ -191,6 +197,7 @@ export class DuplicateController {
       options: body?.options,
     });
 
+	logger.debug(`duplicateModel(context=${context},req=${req},baseId=${baseId},modelId=${modelId},body=${body}): parentAuditId → ${parentAuditId}`);
     req.ncParentAuditId = parentAuditId;
 
     const job = await this.jobsService.add(JobTypes.DuplicateModel, {
@@ -205,6 +212,8 @@ export class DuplicateController {
       req,
     });
 
+	logger.debug(`duplicateModel(context=${context},req=${req},baseId=${baseId},modelId=${modelId},body=${body}): job → ${job}`);
+	logger.debug(`<<< Exiting duplicateModel(context=${context},req=${req},baseId=${baseId},modelId=${modelId},body=${body})`);
     return { id: job.id };
   }
 
@@ -227,8 +236,11 @@ export class DuplicateController {
       extra?: any;
     },
   ) {
+	logger.debug(`>>> Entering duplicateColumn(context=${context},req=${req},baseId=${baseId},columnId=${columnId},body=${body})`);
+	const _start_duplicateColumn = Date.now();
     const base = await Base.get(context, baseId);
 
+	logger.debug(`duplicateColumn(context=${context},req=${req},baseId=${baseId},columnId=${columnId},body=${body}): base → ${base}`);
     if (!base) {
       NcError.get(context).baseNotFound(baseId);
     }
@@ -243,6 +255,7 @@ export class DuplicateController {
     }
 
     const model = await Model.get(context, column.fk_model_id);
+	logger.debug(`duplicateColumn(context=${context},req=${req},baseId=${baseId},columnId=${columnId},body=${body}): model → ${model}`);
 
     if (!model) {
       NcError.get(context).tableNotFound(column?.fk_model_id);
@@ -259,8 +272,11 @@ export class DuplicateController {
       options: body?.options,
     });
     req.ncParentAuditId = parentAuditId;
+	logger.debug(`duplicateColumn(context=${context},req=${req},baseId=${baseId},columnId=${columnId},body=${body}): parentAuditId → ${parentAuditId}`);
+	logger.debug(`duplicateColumn(context=${context},req=${req},baseId=${baseId},columnId=${columnId},body=${body}): req.ncParentAuditId → ${req.ncParentAuditId}`);
 
     const source = await Source.get(context, model.source_id);
+	logger.debug(`duplicateColumn(context=${context},req=${req},baseId=${baseId},columnId=${columnId},body=${body}): source → ${source}`);
 
     // check if source is readonly and column type is not allowed
     if (!readonlyMetaAllowedTypes.includes(column.uidt)) {
@@ -274,6 +290,7 @@ export class DuplicateController {
 
     req.ncParentAuditId = parentAuditId;
     req.ncBaseId = baseId;
+	logger.debug(`duplicateColumn(context=${context},req=${req},baseId=${baseId},columnId=${columnId},body=${body}): req.ncBaseId → ${req.ncBaseId}`);
     req.ncSourceId = source.id;
 
     const job = await this.jobsService.add(JobTypes.DuplicateColumn, {
@@ -288,6 +305,8 @@ export class DuplicateController {
       req,
     });
 
+	logger.debug(`duplicateColumn(context=${context},req=${req},baseId=${baseId},columnId=${columnId},body=${body}): job → ${job}`);
+	logger.info(`duplicateColumn(context=${context}, req=${req}, baseId=${baseId}, columnId=${columnId}, body=${body}): API call took ${Date.now() - _start_duplicateColumn} ms`);
     return { id: job.id };
   }
 }

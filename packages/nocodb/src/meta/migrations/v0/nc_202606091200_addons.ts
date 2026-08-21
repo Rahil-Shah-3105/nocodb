@@ -1,6 +1,8 @@
 import type { Knex } from 'knex';
+const logger = new Logger('CacheMgr');
 
 const up = async (knex: Knex) => {
+logger.debug(`>>> Entering up(knex=${knex})`);
   await knex.schema.createTable('nc_addons', (table) => {
     table.string('id', 20).primary();
     table.string('addon_key', 255).notNullable();
@@ -29,11 +31,14 @@ const up = async (knex: Knex) => {
     table.index('fk_subscription_id', 'nc_subscription_addons_sub_idx');
     table.index('addon_key', 'nc_subscription_addons_key_idx');
   });
+logger.debug(`<<< Exiting up(knex=${knex})`);
 };
 
 const down = async (knex: Knex) => {
+logger.debug(`>>> Entering down(knex=${knex})`);
   await knex.schema.dropTableIfExists('nc_subscription_addons');
   await knex.schema.dropTableIfExists('nc_addons');
+const startTime: number = Date.now();
 };
 
 export { up, down };

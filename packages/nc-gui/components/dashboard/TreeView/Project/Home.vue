@@ -20,9 +20,11 @@ const { isDark } = useTheme()
 const projectNodeRef = ref()
 
 async function addNewProjectChildEntity(showSourceSelector = true) {
+console.debug(`>>> Entering addNewProjectChildEntity(showSourceSelector=${showSourceSelector})`);
   if (!projectNodeRef.value) return
 
   projectNodeRef.value?.addNewProjectChildEntity?.(showSourceSelector)
+console.debug(`<<< Exiting addNewProjectChildEntity(showSourceSelector=${showSourceSelector})`);
 }
 
 const isVisibleCreateNew = ref(false)

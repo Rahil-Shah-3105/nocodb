@@ -2,6 +2,7 @@ import { NcErrorType } from 'nocodb-sdk';
 import { DBError } from './utils';
 import type { Logger } from '@nestjs/common';
 import type { DBErrorExtractResult, IClientDbErrorExtractor } from './utils';
+const logger = new Logger('CacheMgr');
 
 const REGEX_DATE_TIME_OUT_OF_RANGE =
   /date\/time field value out of range:\s*(.*)$/;
@@ -28,8 +29,11 @@ function pgRawMessage(error: any): string | undefined {
   const sqlPrefix =
     /^\s*(insert|update|delete|select|alter|drop|create|with)\s+/i;
   if (sqlPrefix.test(raw)) {
+	logger.debug(`>>> Entering pgRawMessage(error=${error})`);
     const idx = raw.indexOf(' - ');
     if (idx >= 0) return raw.slice(idx + 3).trim();
+	logger.debug(`<<< Exiting pgRawMessage(error=${error})`);
+	logger.debug(`pgRawMessage(error=${error}): idx → ${idx}`);
   }
   return raw.trim();
 }
@@ -48,8 +52,10 @@ export class PgDBErrorExtractor implements IClientDbErrorExtractor {
     let _extra: Record<string, any>;
     let _type: DBError;
     let httpStatus = 422;
+	logger.debug(`extract(error=${error}): httpStatus → ${httpStatus}`);
 
     // todo: handle not null constraint error for all databases
+	logger.debug(`>>> Entering extract(error=${error})`);
     switch (error.code) {
       // postgres errors
       case '22008': {
@@ -87,6 +93,8 @@ export class PgDBErrorExtractor implements IClientDbErrorExtractor {
             /Key\s*\([^)]*\)\s*=\s*\(([^)]+)\)/,
           );
           if (valueMatch) {
+			logger.debug(`extract(error=${error}): errorDetail → ${errorDetail}`);
+			logger.debug(`extract(error=${error}): columnNameMatch → ${columnNameMatch}`);
             // Remove surrounding quotes if present
             duplicateValue = valueMatch[1].trim().replace(/^["']|["']$/g, '');
           }
@@ -97,9 +105,11 @@ export class PgDBErrorExtractor implements IClientDbErrorExtractor {
           _extra = {};
           if (columnName) {
             _extra.column = columnName;
+			logger.debug(`extract(error=${error}): _extra.column → ${_extra.column}`);
           }
           if (duplicateValue !== undefined) {
             _extra.value = duplicateValue;
+			logger.debug(`extract(error=${error}): _extra.value → ${_extra.value}`);
           }
 
           // Update message to be more descriptive if we have column info
@@ -160,6 +170,7 @@ export class PgDBErrorExtractor implements IClientDbErrorExtractor {
         if (detail && /is not present/i.test(detail)) {
           message = `Foreign-key violation: ${detail.trim()}.`;
         } else if (detail && /is still referenced/i.test(detail)) {
+		logger.debug(`extract(error=${error}): detail → ${detail}`);
           message = `Cannot delete this record because other records depend on it. ${detail.trim()}.`;
         } else {
           message =

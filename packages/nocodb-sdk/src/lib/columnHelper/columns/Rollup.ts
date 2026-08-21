@@ -18,6 +18,7 @@ import { ComputedTypePasteError } from '~/lib/error';
 import { precisionFormats, SeparatorType } from '../utils';
 import { isValidValue } from '~/lib/is';
 import rfdc from 'rfdc';
+import logger from "../../../utils/logger.js";
 
 const clone = rfdc();
 
@@ -67,16 +68,19 @@ export class RollupHelper extends AbstractColumnHelper {
       (c: ColumnType) => c.id === colOptions.fk_rollup_column_id
     ) as ColumnType | undefined;
 
+	logger.debug(`parseValue(value=${value},params=${params}): childColumn → ${childColumn}`);
     if (!childColumn) return value;
 
     childColumn = clone(childColumn);
 
     // Resolve Formula fields with display_type (e.g., Currency, Decimal, Percent)
     let isFormulaWithDisplayType = false;
+	logger.debug(`parseValue(value=${value},params=${params}): isFormulaWithDisplayType → ${isFormulaWithDisplayType}`);
 
     if (childColumn.uidt === UITypes.Formula) {
       const colMeta = parseProp(childColumn.meta);
       if (colMeta?.display_type) {
+		logger.debug(`parseValue(value=${value},params=${params}): colMeta → ${colMeta}`);
         isFormulaWithDisplayType = true;
 
         // Resolve the formula's display_type into the effective child column, then
@@ -85,6 +89,7 @@ export class RollupHelper extends AbstractColumnHelper {
         // meta) so it stays {} when display_column_meta has no `meta` key — otherwise
         // the formula's own meta would leak in.
         const displayColumnMeta = parseProp(colMeta.display_column_meta);
+		logger.debug(`parseValue(value=${value},params=${params}): displayColumnMeta → ${displayColumnMeta}`);
         childColumn = getEffectiveDisplayColumn(colMeta, childColumn);
         childColumn = {
           ...childColumn,
@@ -117,6 +122,7 @@ export class RollupHelper extends AbstractColumnHelper {
       };
     }
 
+	logger.debug(`parseValue(value=${value},params=${params}): childColumn.meta → ${childColumn.meta}`);
     if (renderAsTextFun.includes(colOptions.rollup_function)) {
       const isInteger =
         integerRollupFunctions.includes(colOptions.rollup_function) ||
@@ -126,6 +132,7 @@ export class RollupHelper extends AbstractColumnHelper {
           ));
 
       childColumn.uidt = isInteger ? UITypes.Number : UITypes.Decimal;
+	logger.debug(`parseValue(value=${value},params=${params}): childColumn.uidt → ${childColumn.uidt}`);
     }
 
     return ColumnHelper.parseValue(value, { ...params, col: childColumn! });

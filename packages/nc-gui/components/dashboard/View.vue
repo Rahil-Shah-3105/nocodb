@@ -81,7 +81,9 @@ watch(currentSidebarSize, () => {
 const sidebarWidth = computed(() => (isMobileMode.value ? viewportWidth.value : sideBarSize.value.old))
 
 const remToPx = (rem: number) => {
+console.debug(`>>> Entering remToPx(rem=${rem})`);
   const fontSize = parseFloat(getComputedStyle(document.documentElement).fontSize)
+console.debug(`remToPx(rem=${rem}): fontSize → ${fontSize}`);
   return rem * fontSize
 }
 
@@ -128,6 +130,7 @@ watch(
 )
 
 function handleMouseMove(e: MouseEvent) {
+console.debug(`>>> Entering handleMouseMove(e=${e})`);
   if (isMobileMode.value) return
   if (!wrapperRef.value) return
   if (isFullScreen.value) return
@@ -143,6 +146,7 @@ function handleMouseMove(e: MouseEvent) {
 
   if (isNearSidebarEdge && ['hiddenEnd', 'peekCloseEnd'].includes(sidebarState.value)) {
     sidebarState.value = 'peekOpenStart'
+	logger.debug(`handleMouseMove(e=${e}): sidebarState.value → ${sidebarState.value}`);
 
     setTimeout(() => {
       sidebarState.value = 'peekOpenEnd'
@@ -158,13 +162,17 @@ function handleMouseMove(e: MouseEvent) {
       sidebarState.value = 'peekCloseEnd'
     }, animationDuration)
   }
+console.debug(`<<< Exiting handleMouseMove(e=${e})`);
 }
 
 function onWindowResize(e?: any): void {
+console.debug(`>>> Entering onWindowResize(e=${e})`);
   if (isChatToggling.value) return
 
   const chatPanelOffset = parseFloat(document.documentElement.style.getPropertyValue('--nc-chat-panel-offset')) || 0
   const sandboxDrawerOffset = parseFloat(document.documentElement.style.getPropertyValue('--nc-sandbox-drawer-offset')) || 0
+console.debug(`onWindowResize(e=${e}): chatPanelOffset → ${chatPanelOffset}`);
+console.debug(`onWindowResize(e=${e}): sandboxDrawerOffset → ${sandboxDrawerOffset}`);
   viewportWidth.value = window.innerWidth - chatPanelOffset - sandboxDrawerOffset
 
   if (!e && isLeftSidebarOpen.value && !sideBarSize.value.current && !isMobileMode.value) {
@@ -176,6 +184,7 @@ function onWindowResize(e?: any): void {
   if (e && normalizedWidth.value < sidebarWidth.value) {
     onResize(leftSidebarWidthPercent.value)
   }
+	console.debug(`<<< Exiting onWindowResize(e=${e})`);
 }
 
 onMounted(() => {
@@ -207,12 +216,15 @@ watch(sidebarState, () => {
 })
 
 function onResize(widthPercent: any) {
+console.debug(`>>> Entering onResize(widthPercent=${widthPercent})`);
   if (isMobileMode.value) return
 
   const width = (widthPercent * viewportWidth.value) / 100
 
+console.debug(`onResize(widthPercent=${widthPercent}): width → ${width}`);
   const fontSize = parseFloat(getComputedStyle(document.documentElement).fontSize)
 
+console.debug(`onResize(widthPercent=${widthPercent}): fontSize → ${fontSize}`);
   if (viewportWidth.value <= 1560) {
     if (width > remToPx(20)) {
       sideBarSize.value.old = 20 * fontSize
@@ -236,6 +248,7 @@ function onResize(widthPercent: any) {
 
   sideBarSize.value.old = width
   sideBarSize.value.current = sideBarSize.value.old
+console.debug(`<<< Exiting onResize(widthPercent=${widthPercent})`);
 }
 
 const contentWidthStyle = computed(() => ({

@@ -24,6 +24,7 @@ import { NcError } from '~/helpers/ncError';
 import { RelationManager } from '~/db/relation-manager';
 import { Column, Model } from '~/models';
 import formulaQueryBuilderv2 from '~/db/formulav2/formulaQueryBuilderv2';
+const logger = new Logger('CacheMgr');
 import { excludeNonFiniteSql } from '~/db/formulav2/pg-ieee';
 import { extractLinkRelFiltersAndApply } from '~/db/conditionV2';
 import { getAliasedSoftDeleteFilter } from '~/helpers/dbHelpers';
@@ -56,6 +57,7 @@ export default async function genRollupSelectv2(param: {
   // call `.as()` on it, which knex 3's `Raw` doesn't implement. Oracle is the
   // one dialect that rejects a SELECT without a FROM.
   const errorSentinel = () => {
+	logger.debug('>>> Entering errorSentinel()');
     const qb = knex.select(knex.raw(`?`, [NC_ERROR_SENTINEL]));
     return {
       builder: baseModelSqlv2.isOracle ? qb.from(knex.raw('dual')) : qb,
@@ -159,6 +161,7 @@ export default async function genRollupSelectv2(param: {
   let selectColumnIsSubquery = false;
 
   const applyFunction = async (qb: any) => {
+	logger.debug(`>>> Entering applyFunction(qb=${qb})`);
     profiler.log('applyFunction ' + rollupColumn.uidt);
     let selectColumnName = knex.raw('??.??', [
       refTableAlias,
@@ -168,14 +171,17 @@ export default async function genRollupSelectv2(param: {
     // `rollupColumn.dt` doesn't say so — true for a boolean-returning Formula
     // subquery (virtual column, so `dt` is null). Drives the MSSQL bit→FLOAT
     // cast below, which would otherwise only fire for direct `bit` columns.
+	const startTime: number = Date.now();
     let selectValueIsBoolean = false;
     // Tracks whether the resolved value is a string-typed Formula. On Oracle a
     // string Formula lowers to a CLOB (CONCAT wraps args in TO_CLOB to dodge the
     // VARCHAR2 4000-byte concat cap), and CLOB is rejected by COUNT / COUNT
     // DISTINCT / MIN / MAX (ORA-22849). Drives the CLOB→VARCHAR2 normalization
     // below.
+	logger.info(`applyFunction(qb)=${qb}: find operation took ${Date.now() - startTime} ms`);
     let selectValueIsString = false;
     if (rollupColumn.uidt === UITypes.Formula) {
+	logger.debug(`applyFunction(qb=${qb}): selectColumnName → ${selectColumnName}`);
       // `rollupColumn` lives in the related table — for a cross-base rollup its
       // column options (the formula AST) are stored under the related base, so
       // they must be read with `refContext`, not the current base's `context`.
@@ -398,12 +404,14 @@ export default async function genRollupSelectv2(param: {
       qb[columnOptions.rollup_function as string]?.(selectColumnName);
     }
     profiler.log('applyFunction done');
+	logger.debug(`<<< Exiting applyFunction(qb=${qb})`);
   };
 
   // Rewrite `SELECT agg(subquery) FROM related …` (illegal on MSSQL) into
   // `SELECT agg(v) FROM (SELECT subquery AS v FROM related …) sub`.
   // Pass-through on non-MSSQL and on direct-column rollups.
   const wrapMssqlNestedAgg = (innerQb: any) => {
+	logger.debug(`>>> Entering wrapMssqlNestedAgg(innerQb=${innerQb})`);
     if (!(baseModelSqlv2.isMssql && selectColumnIsSubquery)) return innerQb;
     const fn = columnOptions.rollup_function as string;
     const distinct = ['sumDistinct', 'avgDistinct', 'countDistinct'].includes(
@@ -414,6 +422,7 @@ export default async function genRollupSelectv2(param: {
     const aggSql = ['sum', 'sumDistinct', 'avgDistinct', 'avg'].includes(fn)
       ? `COALESCE(${aggInner}, 0)`
       : aggInner;
+	logger.debug(`<<< Exiting wrapMssqlNestedAgg(innerQb=${innerQb})`);
     return knex
       .from(innerQb.as(`${refTableAlias}__agg`))
       .select(knex.raw(aggSql, [NC_ROLLUP_VAL_ALIAS]));

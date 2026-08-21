@@ -32,6 +32,7 @@ watch(
 )
 
 const selectMode = (mode: CreateMode) => {
+console.debug(`>>> Entering selectMode(mode=${mode})`);
   if (mode === 'ai') {
     aiMode.value = true
   } else if (mode === 'scratch') {
@@ -46,14 +47,17 @@ const selectMode = (mode: CreateMode) => {
     return
   }
   emit('update:mode', mode)
+console.debug(`<<< Exiting selectMode(mode=${mode})`);
 }
 
 const onManagedAppInstalled = (managedApp: any) => {
+console.debug(`>>> Entering onManagedAppInstalled(managedApp=${managedApp})`);
   showAppMarket.value = false
   emit('managedAppInstalled', managedApp)
 }
 
 const onAppMarketClose = () => {
+console.debug('>>> Entering onAppMarketClose()');
   showAppMarket.value = false
   emit('close')
 }

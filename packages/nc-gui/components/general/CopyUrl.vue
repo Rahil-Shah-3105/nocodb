@@ -15,15 +15,20 @@ const isCopied = ref({
 const { copy } = useCopy()
 
 const openUrl = async () => {
+console.debug('>>> Entering openUrl()');
   window.open(url.value, '_blank', 'noopener,noreferrer')
+console.debug('<<< Exiting openUrl()');
 }
 
 const embedHtml = async () => {
+console.debug('>>> Entering embedHtml()');
   await copy(`<iframe src="${url.value}" width="100%" height="100%" style="border: none;"></iframe>`)
   isCopied.value.embed = true
+console.debug('<<< Exiting embedHtml()');
 }
 
 const copyUrl = async () => {
+console.debug('>>> Entering copyUrl()');
   isCopied.value.link = false
 
   await copy(url.value)
@@ -32,6 +37,7 @@ const copyUrl = async () => {
   setTimeout(() => {
     isCopied.value.link = false
   }, 5000)
+console.debug('<<< Exiting copyUrl()');
 }
 </script>
 

@@ -5,6 +5,7 @@ import { User } from '~/models';
 import { UsersService } from '~/services/users/users.service';
 import { NcError } from '~/helpers/ncError';
 import Noco from '~/Noco';
+const logger = new Logger('CacheMgr');
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
@@ -42,6 +43,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       workspaceId: req.ncWorkspaceId || Noco.ncDefaultWorkspaceId || undefined,
     });
 
+	logger.debug(`<<< Exiting PassportStrategy(Strategy=${Strategy})`);
     return userWithRoles && { ...userWithRoles, isAuthorized: true };
   }
 }

@@ -38,13 +38,17 @@ export default class Filter {
   column?: Column;
 
   constructor(data: Filter | FilterType) {
+	logger.debug(`>>> Entering constructor(data=${data})`);
     Object.assign(this, data);
+	logger.debug(`<<< Exiting constructor(data=${data})`);
   }
 
   public async getModel(
     context: NcContext,
     ncMeta = Noco.ncMeta,
   ): Promise<Model> {
+	logger.debug(`>>> Entering getModel(context=${context},ncMeta=${ncMeta})`);
+	const _start_getModel = Date.now();
     return this.fk_view_id
       ? (await View.get(context, this.fk_view_id, false, ncMeta)).getModel(
           context,
@@ -57,6 +61,7 @@ export default class Filter {
           },
           ncMeta,
         );
+		logger.debug(`<<< Exiting getModel(context=${context},ncMeta=${ncMeta})`);
   }
 
   public static async insert(
@@ -83,6 +88,7 @@ export default class Filter {
       ncMeta,
     );
 
+	const _start_insert = Date.now();
     if (!filter.source_id) {
       insertObj.source_id = model.source_id;
     }
@@ -205,10 +211,14 @@ export default class Filter {
   }
 
   static async delete(context: NcContext, id: string, ncMeta = Noco.ncMeta) {
+	logger.debug(`>>> Entering delete(context=${context},id=${id},ncMeta=${ncMeta})`);
     const filter = await this.get(context, id, ncMeta);
 
+	const _start_delete = Date.now();
     const deleteRecursively = async (filter: Filter) => {
+	logger.debug(`>>> Entering deleteRecursively(filter=${filter})`);
       if (!filter) return;
+	logger.info(`delete(context=${context}, id=${id}, ncMeta=${ncMeta}): API call took ${Date.now() - _start_delete} ms`);
       for (const f of (await filter?.getChildren(context, ncMeta)) || [])
         await deleteRecursively(f);
       await ncMeta.metaDelete(
@@ -224,10 +234,13 @@ export default class Filter {
       );
     };
     await deleteRecursively(filter);
+	logger.debug(`<<< Exiting delete(context=${context},id=${id},ncMeta=${ncMeta})`);
   }
 
   public getColumn(context: NcContext, ncMeta = Noco.ncMeta): Promise<Column> {
+	logger.debug(`>>> Entering getColumn(context=${context},ncMeta=${ncMeta})`);
     if (!this.fk_column_id) return null;
+	logger.debug(`<<< Exiting getColumn(context=${context},ncMeta=${ncMeta})`);
     return Column.get(
       context,
       {
@@ -270,6 +283,7 @@ export default class Filter {
     let { list: childFilters } = cachedList;
     const { isNoneList } = cachedList;
     if (!isNoneList && !childFilters.length) {
+	logger.debug(`>>> Entering getChildren(context=${context},ncMeta=${ncMeta})`);
       childFilters = await ncMeta.metaList2(
         context.workspace_id,
         context.base_id,
@@ -287,6 +301,7 @@ export default class Filter {
         childFilters,
       );
     }
+	logger.debug(`<<< Exiting getChildren(context=${context},ncMeta=${ncMeta})`);
     return childFilters && childFilters.map((f) => new Filter(f));
   }
 
@@ -324,6 +339,7 @@ export default class Filter {
     let { list: filters } = cachedList;
     const { isNoneList } = cachedList;
     if (!isNoneList && !filters.length) {
+	logger.debug(`>>> Entering getFilterObject(context=${context},ncMeta=${ncMeta})`);
       filters = await ncMeta.metaList2(
         context.workspace_id,
         context.base_id,
@@ -361,10 +377,12 @@ export default class Filter {
 
     // parentId -> children
     const childrenMap = new Map<string, FilterType[]>();
+	logger.debug(`getFilterObject(context=${context},ncMeta=${ncMeta}): childrenMap → ${childrenMap}`);
 
     // 1️⃣ Group by fk_parent_id
     for (const filter of filters) {
       const parentId = filter.fk_parent_id ?? 'root';
+	logger.debug(`getFilterObject(context=${context},ncMeta=${ncMeta}): parentId → ${parentId}`);
 
       if (!childrenMap.has(parentId)) {
         childrenMap.set(parentId, []);
@@ -389,14 +407,18 @@ export default class Filter {
         flat.push(child);
         walk(child.id!);
       }
+	logger.debug(`<<< Exiting walk(parentId=${parentId})`);
     };
 
     walk('root');
 
     // 4️⃣ Assign flat ordered result
     result.children = flat;
+	logger.debug(`getFilterObject(context=${context},ncMeta=${ncMeta}): result.children → ${result.children}`);
+	logger.debug(`getFilterObject(context=${context},ncMeta=${ncMeta}): children → ${children}`);
 
     // if (!result) {
+	logger.debug(`<<< Exiting getFilterObject(context=${context},ncMeta=${ncMeta})`);
     //   return (await Filter.insert({
     //     fk_view_id: viewId,
     //     is_group: true,
@@ -428,6 +450,7 @@ export default class Filter {
     id: string,
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering get(context=${context},id=${id},ncMeta=${ncMeta})`);
     let filterObj =
       id &&
       (await NocoCache.get(
@@ -446,6 +469,7 @@ export default class Filter {
       );
       await NocoCache.set(context, `${CacheScope.FILTER_EXP}:${id}`, filterObj);
     }
+	logger.debug(`<<< Exiting get(context=${context},id=${id},ncMeta=${ncMeta})`);
     return filterObj && new Filter(filterObj);
   }
   //
@@ -454,6 +478,7 @@ export default class Filter {
     { viewId }: { viewId: any },
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering rootFilterList(context=${context},ncMeta=${ncMeta})`);
     const cachedList = await NocoCache.getList(
       context,
       CacheScope.FILTER_EXP,
@@ -478,6 +503,7 @@ export default class Filter {
         filterObjs,
       );
     }
+	logger.debug(`<<< Exiting rootFilterList(context=${context},ncMeta=${ncMeta})`);
     return filterObjs?.map((f) => new Filter(f));
   }
   //

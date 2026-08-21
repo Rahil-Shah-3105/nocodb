@@ -1,5 +1,6 @@
 import { arrUniq } from '../arrayHelpers';
 import UITypes from '../UITypes';
+import logger from "../../utils/logger.js";
 import { FormulaDataTypes } from './enums';
 import {
   BinaryExpressionNode,
@@ -108,6 +109,7 @@ export const getReferencedInfoFromArgs = (
     isPureOperation?: boolean;
   } = { isPureOperation: false }
 ): ReferencedInfo => {
+logger.debug(`>>> Entering getReferencedInfoFromArgs(nodes=${nodes},dataType=${dataType},option=${option})`);
   let referencedColumn: { id: string; uidt: string };
   let invalidForReferenceColumn = nodes.some(
     (c) => c.invalidForReferenceColumn
@@ -116,12 +118,15 @@ export const getReferencedInfoFromArgs = (
     ? []
     : nodes.map((k) => k.referencedColumn).filter((k) => k);
   const uniqueLength = arrUniq(referencedColumns.map((k) => k.id)).length;
+logger.debug(`getReferencedInfoFromArgs(nodes=${nodes},dataType=${dataType},option=${option}): invalidForReferenceColumn → ${invalidForReferenceColumn}`);
   if (uniqueLength === 1) {
+	logger.debug(`getReferencedInfoFromArgs(nodes=${nodes},dataType=${dataType},option=${option}): uniqueLength → ${uniqueLength}`);
     referencedColumn = referencedColumns[0];
   } else if (uniqueLength > 1) {
     invalidForReferenceColumn = true;
   }
   const uidtCandidates = arrFlatMap(nodes.map((k) => k.uidtCandidates));
+logger.debug(`getReferencedInfoFromArgs(nodes=${nodes},dataType=${dataType},option=${option}): uidtCandidates → ${uidtCandidates}`);
   const referencedInfo = {
     referencedColumn,
     uidtCandidates,
@@ -202,6 +207,7 @@ export const getReferencedInfoFromArgs = (
         invalidForReferenceColumn,
       } as ReferencedInfo;
     }
+	logger.debug(`<<< Exiting getReferencedInfoFromArgs(nodes=${nodes},dataType=${dataType},option=${option})`);
   }
 };
 
@@ -217,6 +223,8 @@ export const extractBinaryExpReferencedInfo = ({
   left: ParsedFormulaNode;
   right: ParsedFormulaNode;
 }) => {
+logger.debug(`>>> Entering extractBinaryExpReferencedInfo(parsedTree=${parsedTree},left=${left},right=${right})`);
+logger.debug(`<<< Exiting extractBinaryExpReferencedInfo(parsedTree=${parsedTree},left=${left},right=${right})`);
   return getReferencedInfoFromArgs([left, right], parsedTree.dataType, {
     isPureOperation: false,
   });
@@ -230,6 +238,7 @@ export const extractCallExpressionReferencedInfo = ({
 }: {
   parsedTree: CallExpressionNode;
 }) => {
+logger.debug(`>>> Entering extractCallExpressionReferencedInfo(parsedTree=${parsedTree})`);
   let nodeArgs = parsedTree.arguments ?? [];
   let isPureOperation = false;
   switch (parsedTree.callee.name) {
@@ -237,6 +246,8 @@ export const extractCallExpressionReferencedInfo = ({
     case 'MAX':
     case 'MIN':
       isPureOperation = true;
+	logger.debug(`extractCallExpressionReferencedInfo(parsedTree=${parsedTree}): nodeArgs → ${nodeArgs}`);
+	logger.debug(`extractCallExpressionReferencedInfo(parsedTree=${parsedTree}): isPureOperation → ${isPureOperation}`);
       break;
 
     case 'DATEADD':
@@ -333,6 +344,7 @@ export const extractCallExpressionReferencedInfo = ({
       break;
     }
   }
+logger.debug(`<<< Exiting extractCallExpressionReferencedInfo(parsedTree=${parsedTree})`);
   return getReferencedInfoFromArgs(nodeArgs, parsedTree.dataType, {
     isPureOperation,
   });

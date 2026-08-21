@@ -29,12 +29,14 @@ const isCopied = ref(false)
 let copiedTimeoutId: any
 
 const copyContent = async (text?: GeneralCopyButtonProps['content']) => {
+console.debug(`>>> Entering copyContent(text=${text})`);
   if (copiedTimeoutId) {
     clearTimeout(copiedTimeoutId)
   }
 
   const copyText = (text ?? content.value)?.toString()?.trim()
 
+console.debug(`copyContent(text=${text}): copyText → ${copyText}`);
   if (!copyText) return
 
   try {
@@ -47,12 +49,15 @@ const copyContent = async (text?: GeneralCopyButtonProps['content']) => {
     isCopied.value = true
 
     copiedTimeoutId = setTimeout(() => {
+	logger.debug(`copyContent(text=${text}): copiedTimeoutId → ${copiedTimeoutId}`);
       isCopied.value = false
       clearTimeout(copiedTimeoutId)
     }, props.timeout || 3000)
   } catch (e: any) {
+	console.error(`Exception in copyContent(text=${text}): ${(e as Error).message}`, e);
     message.error(e.message)
   }
+	console.debug(`<<< Exiting copyContent(text=${text})`);
 }
 
 defineExpose({

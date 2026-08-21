@@ -1,6 +1,7 @@
 import type { IPosition, Range } from 'monaco-editor'
 import { MarkerSeverity, editor } from 'monaco-editor'
 import type { ColumnType, SqlUiFactory } from 'nocodb-sdk'
+const logger = NcDebug.initLogger()
 import { FormulaDataTypes, JSEPNode, formulas, validateFormulaAndExtractTreeWithType } from 'nocodb-sdk'
 
 interface ValidationOptions {
@@ -45,17 +46,23 @@ export class FormulaTypeValidator {
   private readonly getMeta: (tableId: string) => Promise<{ id: string; columns: ColumnInfo[] }>
 
   constructor(editor: editor.IStandaloneCodeEditor, options: ValidationOptions) {
+	logger.debug(`>>> Entering constructor(editor=${editor},options=${options})`);
     this.editor = editor
     this.columns = options.columns
     this.columnId = options.columnId
+	logger.debug(`constructor(editor=${editor},options=${options}): this.editor → ${this.editor}`);
     this.dbType = options.dbType
     this.markerId = 'formula-validation'
+	logger.debug(`constructor(editor=${editor},options=${options}): this.columns → ${this.columns}`);
     this.getMeta = options.getMeta
 
+	logger.debug(`constructor(editor=${editor},options=${options}): this.columnId → ${this.columnId}`);
     this.editor.onDidChangeModelContent(() => {
       this.scheduleValidation()
     })
 
+	logger.debug(`constructor(editor=${editor},options=${options}): this.markerId → ${this.markerId}`);
+	logger.debug(`constructor(editor=${editor},options=${options}): this.getMeta → ${this.getMeta}`);
     this.validateFormula()
   }
 
@@ -64,6 +71,7 @@ export class FormulaTypeValidator {
    */
   private scheduleValidation(): void {
     if (this.debounceTimer) {
+	logger.debug('>>> Entering scheduleValidation()');
       clearTimeout(this.debounceTimer)
     }
 
@@ -71,6 +79,7 @@ export class FormulaTypeValidator {
       this.validateFormula()
       this.debounceTimer = null
     }, this.debounceDelay)
+	logger.debug(`scheduleValidation(): this.debounceTimer → ${this.debounceTimer}`);
   }
 
   /**
@@ -79,9 +88,11 @@ export class FormulaTypeValidator {
   public async validateFormula(): Promise<void> {
     const model = this.editor.getModel()
     if (!model) return
+	logger.debug(`validateFormula(): model → ${model}`);
 
     const formula = model.getValue()
     const errors: TypeError[] = []
+	logger.debug(`validateFormula(): formula → ${formula}`);
 
     try {
       const result = await validateFormulaAndExtractTreeWithType({
@@ -92,9 +103,12 @@ export class FormulaTypeValidator {
         getMeta: validateFormulaGetMeta(this.getMeta),
       })
 
+	logger.debug(`validateFormula(): result → ${result}`);
       this.analyzeTypeWarnings(result, errors)
     } catch (err) {
+	logger.debug('>>> Entering validateFormula()');
       if (err.type) {
+		logger.error('Exception in validateFormula():', (err as Error).message, err);
         this.handleFormulaError(err, formula, errors)
       } else {
         errors.push({
@@ -109,12 +123,14 @@ export class FormulaTypeValidator {
     }
     // Update the error markers in the editor
     editor.setModelMarkers(model, this.markerId, errors)
+	logger.debug('<<< Exiting validateFormula()');
   }
 
   /**
    * Find the position in the formula text for the given node
    */
   private findNodePosition(node: any, formula: string): Range {
+	logger.debug(`>>> Entering findNodePosition(node=${node},formula=${formula})`);
     const startPos: IPosition = { lineNumber: 1, column: 1 }
     const endPos: IPosition = { lineNumber: 1, column: formula.length + 1 }
 
@@ -127,6 +143,7 @@ export class FormulaTypeValidator {
       endLineNumber: endPos.lineNumber,
       endColumn: endPos.column,
     }
+	logger.debug(`<<< Exiting findNodePosition(node=${node},formula=${formula})`);
   }
 
   /**
@@ -143,6 +160,7 @@ export class FormulaTypeValidator {
     }
 
     // Different error types require different handling
+	logger.debug(`>>> Entering handleFormulaError(err=${err},formula=${formula},errors=${errors})`);
     switch (type) {
       case 'INVALID_COLUMN':
         // Find the invalid column reference
@@ -150,6 +168,8 @@ export class FormulaTypeValidator {
           const colRefPattern = new RegExp(`\\{${extra.columnName}\\}`)
           const match = colRefPattern.exec(formula)
           if (match) {
+		logger.debug(`handleFormulaError(err=${err},formula=${formula},errors=${errors}): colRefPattern → ${colRefPattern}`);
+		logger.debug(`handleFormulaError(err=${err},formula=${formula},errors=${errors}): match → ${match}`);
             range.startColumn = match.index + 1
             range.endColumn = match.index + match[0].length + 1
           }
@@ -191,7 +211,9 @@ export class FormulaTypeValidator {
             const openParenIndex = formula.indexOf('(', funcMatch.index)
             const closeParenIndex = this.findMatchingCloseParen(formula, openParenIndex)
             range.startColumn = funcMatch.index + 1
+			logger.debug(`handleFormulaError(err=${err},formula=${formula},errors=${errors}): closeParenIndex → ${closeParenIndex}`);
             range.endColumn = closeParenIndex + 2 // +2 because column is 1-based
+			logger.debug(`<<< Exiting handleFormulaError(err=${err},formula=${formula},errors=${errors})`);
           }
         }
         break
@@ -213,8 +235,10 @@ export class FormulaTypeValidator {
     // Find the position of this node in the formula
     const nodePosition = this.findNodePosition(node, formula)
 
+	logger.debug(`analyzeTypeWarnings(node=${node},errors=${errors},formula=${formula}): nodePosition → ${nodePosition}`);
     // Check common issues for all nodes with data types
     if (node.dataType === FormulaDataTypes.UNKNOWN) {
+	logger.debug(`>>> Entering analyzeTypeWarnings(node=${node},errors=${errors},formula=${formula})`);
       errors.push({
         message: `Unable to determine the type of this expression`,
         severity: MarkerSeverity.Warning,
@@ -247,6 +271,7 @@ export class FormulaTypeValidator {
       case JSEPNode.MEMBER_EXP:
       case JSEPNode.ARRAY_EXP:
       case JSEPNode.COMPOUND:
+		logger.debug(`<<< Exiting analyzeTypeWarnings(node=${node},errors=${errors},formula=${formula})`);
         // These are handled by the validator as unsupported
         // but just in case they get through, add a warning
         errors.push({
@@ -274,6 +299,7 @@ export class FormulaTypeValidator {
       leftType === FormulaDataTypes.NULL ||
       rightType === FormulaDataTypes.NULL
     ) {
+	logger.debug(`>>> Entering analyzeBinaryExpression(node=${node},errors=${errors},formula=${formula},nodePosition=${nodePosition})`);
       // Continue to analyze child nodes
       this.analyzeTypeWarnings(node.left, errors, formula)
       this.analyzeTypeWarnings(node.right, errors, formula)
@@ -429,6 +455,7 @@ export class FormulaTypeValidator {
     // Recurse into child nodes
     this.analyzeTypeWarnings(node.left, errors, formula)
     this.analyzeTypeWarnings(node.right, errors, formula)
+	logger.debug(`<<< Exiting analyzeBinaryExpression(node=${node},errors=${errors},formula=${formula},nodePosition=${nodePosition})`);
   }
 
   /**
@@ -437,7 +464,9 @@ export class FormulaTypeValidator {
   private analyzeCallExpression(node: any, errors: TypeError[], formula: string, nodePosition: any): void {
     const functionName = node.callee?.name?.toUpperCase()
 
+	logger.debug(`analyzeCallExpression(node=${node},errors=${errors},formula=${formula},nodePosition=${nodePosition}): functionName → ${functionName}`);
     if (!functionName) {
+	logger.debug(`>>> Entering analyzeCallExpression(node=${node},errors=${errors},formula=${formula},nodePosition=${nodePosition})`);
       errors.push({
         message: `Invalid function call`,
         severity: MarkerSeverity.Error,
@@ -458,6 +487,7 @@ export class FormulaTypeValidator {
 
     const expectedTypes = this.getExpectedArgumentTypes(functionName)
     const argCount = node.arguments?.length || 0
+	logger.debug(`analyzeCallExpression(node=${node},errors=${errors},formula=${formula},nodePosition=${nodePosition}): expectedTypes → ${expectedTypes}`);
     const formula_info = formulas[functionName]
 
     // Check argument count
@@ -535,6 +565,7 @@ export class FormulaTypeValidator {
           ) {
             valueTypes.add(node.arguments[i].dataType)
           }
+		logger.debug(`analyzeCallExpression(node=${node},errors=${errors},formula=${formula},nodePosition=${nodePosition}): valueTypes → ${valueTypes}`);
         }
 
         // Last argument is default (if odd number of arguments)
@@ -641,6 +672,7 @@ export class FormulaTypeValidator {
         // Check for reasonable repeat count
         if (node.arguments[1]?.type === JSEPNode.LITERAL && typeof node.arguments[1].value === 'number') {
           const count = node.arguments[1].value
+		logger.debug(`analyzeCallExpression(node=${node},errors=${errors},formula=${formula},nodePosition=${nodePosition}): count → ${count}`);
           if (count < 0) {
             errors.push({
               message: `REPEAT count cannot be negative`,
@@ -695,6 +727,7 @@ export class FormulaTypeValidator {
             // eslint-disable-next-line no-new
             new RegExp(pattern)
           } catch (e) {
+			logger.error(`Exception in analyzeCallExpression(node=${node},errors=${errors},formula=${formula},nodePosition=${nodePosition}): ${(e as Error).message}`, e);
             errors.push({
               message: `Invalid regular expression: ${e.message}`,
               severity: MarkerSeverity.Error,
@@ -1186,6 +1219,7 @@ export class FormulaTypeValidator {
     // Check for potential issues with literals
 
     if (node.dataType === FormulaDataTypes.STRING) {
+	logger.debug(`>>> Entering analyzeLiteral(node=${node},errors=${errors},nodePosition=${nodePosition})`);
       // Check if string looks like a date but isn't in a date context
       const value = node.value
       if (
@@ -1203,6 +1237,7 @@ export class FormulaTypeValidator {
       // Check for very large numbers that might cause precision issues
       const value = node.value
       if (typeof value === 'number' && (value > 9007199254740991 || value < -9007199254740991)) {
+		logger.debug(`<<< Exiting analyzeLiteral(node=${node},errors=${errors},nodePosition=${nodePosition})`);
         errors.push({
           message: `Number ${value} exceeds safe integer limits and may lose precision`,
           severity: MarkerSeverity.Warning,
@@ -1219,6 +1254,7 @@ export class FormulaTypeValidator {
     const argType = node.argument?.dataType
 
     if (!argType || argType === FormulaDataTypes.UNKNOWN || argType === FormulaDataTypes.NULL) {
+	logger.debug(`>>> Entering analyzeUnaryExpression(node=${node},errors=${errors},formula=${formula},nodePosition=${nodePosition})`);
       this.analyzeTypeWarnings(node.argument, errors, formula)
       return
     }
@@ -1258,6 +1294,7 @@ export class FormulaTypeValidator {
 
     // Recurse into argument
     this.analyzeTypeWarnings(node.argument, errors, formula)
+	logger.debug(`<<< Exiting analyzeUnaryExpression(node=${node},errors=${errors},formula=${formula},nodePosition=${nodePosition})`);
   }
 
   /**
@@ -1266,6 +1303,7 @@ export class FormulaTypeValidator {
   private getExpectedArgumentTypes(functionName: string): FormulaDataTypes[] {
     const func = formulas[functionName]
     if (!func || !func.validation || !func.validation.args) {
+	logger.debug(`>>> Entering getExpectedArgumentTypes(functionName=${functionName})`);
       return []
     }
 
@@ -1280,6 +1318,8 @@ export class FormulaTypeValidator {
     } else {
       // If a single type is specified, apply it to all arguments
       const count = args.max || args.rqd || 1
+	logger.debug(`getExpectedArgumentTypes(functionName=${functionName}): count → ${count}`);
+	logger.debug(`<<< Exiting getExpectedArgumentTypes(functionName=${functionName})`);
       return Array(count).fill(args.type)
     }
   }
@@ -1290,6 +1330,7 @@ export class FormulaTypeValidator {
   private findMatchingCloseParen(text: string, openParenIndex: number): number {
     let depth = 0
     for (let i = openParenIndex; i < text.length; i++) {
+	logger.debug(`>>> Entering findMatchingCloseParen(text=${text},openParenIndex=${openParenIndex})`);
       if (text[i] === '(') {
         depth++
       } else if (text[i] === ')') {
@@ -1299,6 +1340,7 @@ export class FormulaTypeValidator {
         }
       }
     }
+	logger.debug(`<<< Exiting findMatchingCloseParen(text=${text},openParenIndex=${openParenIndex})`);
     return text.length - 1 // If no matching parenthesis, return end of text
   }
 }

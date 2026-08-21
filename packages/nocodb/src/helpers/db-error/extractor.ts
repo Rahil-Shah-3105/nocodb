@@ -15,6 +15,8 @@ export class DBErrorExtractor {
   constructor() {}
   static _: DBErrorExtractor = new DBErrorExtractor();
   static get() {
+	logger.debug('>>> Entering get()');
+	logger.debug('<<< Exiting get()');
     return DBErrorExtractor._;
   }
   logger = new Logger('MissingDBError');
@@ -56,8 +58,10 @@ export class DBErrorExtractor {
 
   private detectClientType(error: any): ClientType | null {
     if (error?.code) {
+	logger.debug(`>>> Entering detectClientType(error=${error})`);
       const code = String(error.code);
 
+	logger.debug(`detectClientType(error=${error}): code → ${code}`);
       // MySQL: errors start with ER_
       if (code.startsWith('ER_')) return ClientType.MYSQL;
 
@@ -95,6 +99,7 @@ export class DBErrorExtractor {
     // node-oracledb sets `errorNum` on every server-side error
     if (typeof error?.errorNum === 'number') return ClientType.ORACLE;
 
+	logger.debug(`<<< Exiting detectClientType(error=${error})`);
     return null;
   }
 
@@ -104,6 +109,7 @@ export class DBErrorExtractor {
   ) {
     const clientType = option?.clientType ?? this.detectClientType(error);
 
+	logger.debug(`extractDbError(error=${error},option=${option}): clientType → ${clientType}`);
     let extractResult: DBErrorExtractResult;
 
     if (clientType) {

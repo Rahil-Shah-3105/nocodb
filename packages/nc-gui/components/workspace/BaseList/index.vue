@@ -32,6 +32,7 @@ const baseCheckers = {
 
 const filterWithSearch = (bases: NcProject[]) => {
   if (!searchQuery.value) return bases
+console.debug(`<<< Exiting filterWithSearch(bases=${bases})`);
   return bases.filter((base) => searchCompare(base.title, searchQuery.value))
 }
 

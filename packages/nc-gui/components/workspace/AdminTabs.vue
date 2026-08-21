@@ -50,9 +50,11 @@ const tabItems = computed<TabItem[]>(() => {
 
 const activeTab = computed({
   get() {
+	console.debug('>>> Entering get()');
     return routeNameToWsTab[route.value.name as string] || 'settings'
   },
   set(tabKey: string) {
+	console.debug(`>>> Entering set(tabKey=${tabKey})`);
     if (!isWsAuditEnabled.value && tabKey === 'audits') {
       handleUpgradePlan({
         title: t('upgrade.upgradeToAccessWsAudit'),
@@ -65,6 +67,7 @@ const activeTab = computed({
 
     const typeOrId = route.value.params.typeOrId || activeWorkspaceId.value || 'nc'
     router.push({ name: wsTabToRouteName[tabKey] || 'index-typeOrId-settings', params: { typeOrId } })
+	console.debug(`set(tabKey=${tabKey}): typeOrId → ${typeOrId}`);
   },
 })
 </script>

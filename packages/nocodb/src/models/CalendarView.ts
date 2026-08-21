@@ -7,6 +7,7 @@ import NocoCache from '~/cache/NocoCache';
 import Noco from '~/Noco';
 import { CacheGetType, CacheScope, MetaTable } from '~/utils/globals';
 import CalendarRange from '~/models/CalendarRange';
+const logger = new Logger('CacheMgr');
 
 export default class CalendarView implements CalendarType {
   fk_view_id: string;
@@ -25,7 +26,9 @@ export default class CalendarView implements CalendarType {
   show_all_fields?: BoolType;
 
   constructor(data: CalendarView) {
+	logger.debug(`>>> Entering constructor(data=${data})`);
     Object.assign(this, data);
+	logger.debug(`<<< Exiting constructor(data=${data})`);
   }
 
   public static async get(
@@ -33,6 +36,7 @@ export default class CalendarView implements CalendarType {
     viewId: string,
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering get(context=${context},viewId=${viewId},ncMeta=${ncMeta})`);
     let view =
       viewId &&
       (await NocoCache.get(
@@ -57,6 +61,7 @@ export default class CalendarView implements CalendarType {
         },
       );
       const calendarRange = await CalendarRange.read(context, viewId, ncMeta);
+	logger.debug(`get(context=${context},viewId=${viewId},ncMeta=${ncMeta}): calendarRange → ${calendarRange}`);
       if (view && calendarRange) {
         view.calendar_range = calendarRange.ranges;
       }
@@ -67,6 +72,7 @@ export default class CalendarView implements CalendarType {
       );
     }
 
+	logger.debug(`<<< Exiting get(context=${context},viewId=${viewId},ncMeta=${ncMeta})`);
     return view && new CalendarView(view);
   }
 
@@ -90,6 +96,7 @@ export default class CalendarView implements CalendarType {
       true,
     );
 
+	logger.debug(`<<< Exiting insert(context=${context},view=${view},ncMeta=${ncMeta})`);
     return this.get(context, view.fk_view_id, ncMeta);
   }
 
@@ -99,8 +106,10 @@ export default class CalendarView implements CalendarType {
     body: Partial<CalendarView>,
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering update(context=${context},calendarId=${calendarId},body=${body},ncMeta=${ncMeta})`);
     const updateObj = extractProps(body, ['fk_cover_image_col_id', 'meta']);
 
+	logger.debug(`update(context=${context},calendarId=${calendarId},body=${body},ncMeta=${ncMeta}): updateObj → ${updateObj}`);
     if (body.calendar_range) {
       await ncMeta.metaDelete(
         context.workspace_id,
@@ -142,6 +151,7 @@ export default class CalendarView implements CalendarType {
       prepareForResponse(updateObj),
     );
 
+	logger.debug(`<<< Exiting update(context=${context},calendarId=${calendarId},body=${body},ncMeta=${ncMeta})`);
     return res;
   }
 }

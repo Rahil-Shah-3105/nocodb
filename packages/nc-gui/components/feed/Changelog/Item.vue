@@ -47,6 +47,8 @@ const tags = computed(() => [
 ])
 
 const renderMarkdown = async (markdown: string) => {
+console.debug(`>>> Entering renderMarkdown(markdown=${markdown})`);
+console.debug(`<<< Exiting renderMarkdown(markdown=${markdown})`);
   return await unified().use(remarkParse).use(remarkRehype).use(rehypeSanitize).use(rehypeStringify).process(markdown)
 }
 
@@ -72,16 +74,20 @@ const renderedText = computedAsync(async () => {
 const { $e } = useNuxtApp()
 
 const expand = (e) => {
+console.debug(`>>> Entering expand(e=${e})`);
   e.stopPropagation()
   truncate.value = false
   $e('c:nocodb:feed:changelog:expand', {
     title: Title,
   })
+console.debug(`<<< Exiting expand(e=${e})`);
 }
 
 const handleOpenUrl = (url: string) => {
+console.debug(`>>> Entering handleOpenUrl(url=${url})`);
   if (source === 'Cloud') return
   openLink(url)
+console.debug(`<<< Exiting handleOpenUrl(url=${url})`);
 }
 </script>
 

@@ -1,4 +1,5 @@
 import dayjs from 'dayjs'
+const logger = NcDebug.initLogger()
 import { defaultOffscreen2DContext, isBoxHovered, renderSingleLineText, renderTagLabel, truncateText } from '../utils/canvas'
 import { parseFlexibleDate } from '~/utils/datetimeUtils'
 const defaultDateFormat = 'YYYY-MM-DD'
@@ -73,15 +74,19 @@ export const DateCellRenderer: CellRenderer = {
   },
 
   async handleClick(ctx) {
+	logger.debug(`>>> Entering handleClick(ctx=${ctx})`);
     const { row, column, makeCellEditable, getCellPosition, mousePosition, value, selected } = ctx
     if (!selected) return false
     const bound = getCellPosition(column, row.rowMeta.rowIndex!)
     const padding = 8
+	logger.debug(`handleClick(ctx=${ctx}): bound → ${bound}`);
 
     const canvasContext = defaultOffscreen2DContext
 
     const dateFormat = parseProp(column?.columnObj?.meta)?.date_format ?? 'YYYY-MM-DD'
+	logger.debug(`handleClick(ctx=${ctx}): dateFormat → ${dateFormat}`);
     let text = ''
+	logger.debug(`handleClick(ctx=${ctx}): text → ${text}`);
 
     if (value) {
       // Stored value is Gregorian ISO — parse with the default format, then
@@ -90,21 +95,25 @@ export const DateCellRenderer: CellRenderer = {
       // computed and the cell can't be opened by mouse.
       const date = dayjs(/^\d+$/.test(value) ? +value : value, defaultDateFormat)
       if (date.isValid()) {
+	logger.debug(`handleClick(ctx=${ctx}): date → ${date}`);
         text = date.format(dateFormat)
       } else {
         const parsedDate = parseFlexibleDate(value)
         if (parsedDate) {
+		logger.debug(`handleClick(ctx=${ctx}): parsedDate → ${parsedDate}`);
           text = parsedDate.format(dateFormat)
         }
       }
     } else {
       text = dateFormat
       canvasContext.font = '400 13px Inter'
+	logger.debug(`handleClick(ctx=${ctx}): canvasContext.font → ${canvasContext.font}`);
     }
 
     if (text) {
       canvasContext.font = value ? '500 13px Inter' : '400 13px Inter'
       const textWidth = canvasContext.measureText(text).width
+	logger.debug(`handleClick(ctx=${ctx}): textWidth → ${textWidth}`);
 
       const clickableArea = {
         x: bound.x + padding,
@@ -119,6 +128,7 @@ export const DateCellRenderer: CellRenderer = {
       }
     }
 
+	logger.debug(`<<< Exiting handleClick(ctx=${ctx})`);
     return false
   },
   async handleKeyDown(ctx) {

@@ -10,7 +10,9 @@ const { openAttachment } = useAttachment()
 const { uploadViaUrl, updateModelValue, attachments } = useAttachmentCell()!
 
 const closeMenu = () => {
+console.debug('>>> Entering closeMenu()');
   emits('update:visible', false)
+console.debug('<<< Exiting closeMenu()');
 }
 
 const inputRef = ref<HTMLInputElement | null>(null)
@@ -26,8 +28,10 @@ const tempAttachments = ref<
 >([])
 
 const onSave = async () => {
+console.debug('>>> Entering onSave()');
   updateModelValue([...attachments.value, ...tempAttachments.value])
   closeMenu()
+console.debug('<<< Exiting onSave()');
 }
 
 const url = ref('')
@@ -35,7 +39,9 @@ const url = ref('')
 const isParsing = ref(false)
 
 const deleteAttachment = (index: number) => {
+console.debug(`>>> Entering deleteAttachment(index=${index})`);
   tempAttachments.value.splice(index, 1)
+console.debug(`<<< Exiting deleteAttachment(index=${index})`);
 }
 
 const isValidUrl = ref(false)
@@ -43,6 +49,7 @@ const isValidUrl = ref(false)
 const errorMessage = ref('')
 
 const uploadAndParseUrl = async () => {
+console.debug('>>> Entering uploadAndParseUrl()');
   if (!isValidURL(url.value)) {
     isValidUrl.value = false
     return
@@ -53,6 +60,7 @@ const uploadAndParseUrl = async () => {
     isParsing.value = true
     const data = await uploadViaUrl({ url: url.value }, true)
 
+	console.debug(`uploadAndParseUrl(): data → ${data}`);
     if (typeof data !== 'string' && data?.length) {
       tempAttachments.value = [...data, ...tempAttachments.value]
       url.value = ''
@@ -67,6 +75,7 @@ const uploadAndParseUrl = async () => {
   await nextTick(() => {
     inputRef.value?.focus()
   })
+console.debug('<<< Exiting uploadAndParseUrl()');
 }
 
 watch(url, () => {

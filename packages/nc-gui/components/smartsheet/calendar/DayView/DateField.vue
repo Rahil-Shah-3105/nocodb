@@ -55,6 +55,8 @@ const fieldStyles = computed(() => {
 })
 
 const getFieldStyle = (field: ColumnType) => {
+console.debug(`>>> Entering getFieldStyle(field=${field})`);
+console.debug(`<<< Exiting getFieldStyle(field=${field})`);
   return fieldStyles.value.get(field.id)
 }
 // We loop through all the records and calculate the position of each record based on the range
@@ -92,6 +94,7 @@ const recordsAcrossAllRange = computed<Row[]>(() => {
 
         if (isSelectedDay(startDate) && isSelectedDay(endDate)) {
           position = 'rounded'
+		logger.debug(`isAfterSelectedDay(date=${date}): position → ${position}`);
         } else if (isBeforeSelectedDay(startDate) && isAfterSelectedDay(endDate)) {
           position = 'none'
         } else if (isSelectedDay(startDate) && isAfterSelectedDay(endDate)) {
@@ -137,10 +140,12 @@ const hoverRecord = ref<string | null>(null)
 
 // We support drag and drop from the sidebar to the day view of the date field
 const dropEvent = (event: DragEvent) => {
+console.debug(`>>> Entering dropEvent(event=${event})`);
   if (!canEditCalendarData.value) return
   event.preventDefault()
   const data = event.dataTransfer?.getData('text/plain')
   if (data) {
+	console.debug(`dropEvent(event=${event}): data → ${data}`);
     const {
       record,
     }: {
@@ -159,6 +164,7 @@ const dropEvent = (event: DragEvent) => {
 
     const newStartDate = dayjs(selectedDate.value).startOf('day')
 
+	console.debug(`dropEvent(event=${event}): newStartDate → ${newStartDate}`);
     let endDate
 
     const newRow = {
@@ -174,11 +180,14 @@ const dropEvent = (event: DragEvent) => {
     if (toCol) {
       const fromDate = record.row[fromCol.title!] ? dayjs(record.row[fromCol.title!]) : null
       const toDate = record.row[toCol.title!] ? dayjs(record.row[toCol.title!]) : null
+	console.debug(`dropEvent(event=${event}): fromDate → ${fromDate}`);
+	console.debug(`dropEvent(event=${event}): toDate → ${toDate}`);
 
       if (fromDate && toDate) {
         endDate = dayjs(newStartDate).add(toDate.diff(fromDate, 'day'), 'day')
       } else if (fromDate && !toDate) {
         endDate = dayjs(newStartDate).endOf('day')
+		logger.debug(`dropEvent(event=${event}): endDate → ${endDate}`);
       } else if (!fromDate && toDate) {
         endDate = dayjs(newStartDate).endOf('day')
       } else {
@@ -192,6 +201,7 @@ const dropEvent = (event: DragEvent) => {
 
     const newPk = extractPkFromRow(newRow.row, meta.value!.columns!)
 
+	console.debug(`dropEvent(event=${event}): newPk → ${newPk}`);
     if (dragElement.value) {
       formattedData.value = formattedData.value.map((r) => {
         const pk = extractPkFromRow(r.row, meta.value!.columns!)
@@ -199,6 +209,7 @@ const dropEvent = (event: DragEvent) => {
       })
     } else {
       formattedData.value = [...formattedData.value, newRow]
+	logger.debug(`dropEvent(event=${event}): formattedData.value → ${formattedData.value}`);
       formattedSideBarData.value = formattedSideBarData.value.filter((r) => {
         return extractPkFromRow(r.row, meta.value!.columns!) !== newPk
       })
@@ -211,10 +222,12 @@ const dropEvent = (event: DragEvent) => {
     updateRowProperty(newRow, updateProperty, false)
     $e('c:calendar:day:drag-record')
   }
+console.debug(`<<< Exiting dropEvent(event=${event})`);
 }
 
 // TODO: Add Support for multiple ranges when multiple ranges are supported
 const newRecord = () => {
+console.debug('>>> Entering newRecord()');
   if (interfaceEditSelect.value) return interfaceEditSelect.value()
   if (!isUIAllowed('dataEdit') || !isAddDeleteInlineEnabled.value || !calendarRange.value?.length || isSyncedFromColumn.value)
     return
@@ -224,6 +237,7 @@ const newRecord = () => {
     },
   }
   emit('newRecord', record)
+console.debug('<<< Exiting newRecord()');
 }
 </script>
 

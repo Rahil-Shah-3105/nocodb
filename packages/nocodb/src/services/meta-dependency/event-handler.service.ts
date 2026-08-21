@@ -9,6 +9,7 @@ import type { OnModuleInit, Type } from '@nestjs/common';
 import type { MetaEventType, NcContext } from 'nocodb-sdk';
 import type { MetaService } from '~/meta/meta.service';
 import Noco from '~/Noco';
+const logger = new Logger('CacheMgr');
 
 @Injectable()
 export class MetaDependencyEventHandler implements OnModuleInit {
@@ -19,11 +20,13 @@ export class MetaDependencyEventHandler implements OnModuleInit {
   ) {}
 
   onModuleInit() {
+	logger.debug('>>> Entering onModuleInit()');
     this.registerEvents(
       this.metaEventHandlerClasses.map((cls) =>
         this.moduleRef.get(cls, { strict: false }),
       ),
     );
+	logger.debug('<<< Exiting onModuleInit()');
   }
 
   metaEventHandlerMap: Record<MetaEventType, MetaEventHandler[]> = {
@@ -40,6 +43,7 @@ export class MetaDependencyEventHandler implements OnModuleInit {
   };
 
   registerEvents(metaEventHandler: MetaEventHandler[]) {
+	logger.debug(`>>> Entering registerEvents(metaEventHandler=${metaEventHandler})`);
     for (const each of metaEventHandler) {
       if (!each || !Array.isArray(each.triggerMetaEvents)) {
         new Logger(MetaDependencyEventHandler.name).error(
@@ -53,6 +57,7 @@ export class MetaDependencyEventHandler implements OnModuleInit {
         this.metaEventHandlerMap[eachType] =
           this.metaEventHandlerMap[eachType] ?? [];
         this.metaEventHandlerMap[eachType].push(each);
+		logger.debug(`<<< Exiting registerEvents(metaEventHandler=${metaEventHandler})`);
       }
     }
   }
@@ -62,6 +67,7 @@ export class MetaDependencyEventHandler implements OnModuleInit {
     param: MetaDependencyEventRequest,
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering handleEvent(context=${context},param=${param},ncMeta=${ncMeta})`);
     // if suppressed, do not make further evaluation
     if (context.suppressDependencyEvaluation) {
       return;
@@ -93,7 +99,9 @@ export class MetaDependencyEventHandler implements OnModuleInit {
       }
       await trxNcMeta?.commit();
     } catch (ex) {
+	logger.error(`Exception in handleEvent(context=${context},param=${param},ncMeta=${ncMeta}): ${(ex as Error).message}`, ex);
       await trxNcMeta?.rollback();
+	logger.debug(`<<< Exiting handleEvent(context=${context},param=${param},ncMeta=${ncMeta})`);
       throw ex;
     }
   }

@@ -1,3 +1,4 @@
+const logger = NcDebug.initLogger()
 /**
  * Resolve a legacy hash-fragment route to its clean-URL equivalent.
  *

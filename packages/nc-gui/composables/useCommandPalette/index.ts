@@ -1,4 +1,5 @@
 import type { Ref } from 'vue'
+const logger = NcDebug.initLogger()
 import { getHomeCommands } from './commands'
 
 interface CmdAction {
@@ -108,15 +109,18 @@ export const useCommandPalette = createSharedComposable(() => {
   })
 
   function processHandler(handler: { type: string; payload: string }) {
+	logger.debug(`>>> Entering processHandler(handler=${handler})`);
     switch (handler.type) {
       case 'navigate':
         return () => navigateTo(handler.payload)
       default:
+		logger.debug(`<<< Exiting processHandler(handler=${handler})`);
         break
     }
   }
 
   async function loadTemporaryScope(scope: { scope: string; data: any }) {
+	logger.debug(`>>> Entering loadTemporaryScope(scope=${scope})`);
     if (loadedTemporaryScopes.value.find((s: any) => s.scope === scope.scope)) return
 
     if (
@@ -139,11 +143,14 @@ export const useCommandPalette = createSharedComposable(() => {
       }
       loadedTemporaryScopes.value.push(scope)
     })
+	logger.debug(`<<< Exiting loadTemporaryScope(scope=${scope})`);
   }
 
   async function loadScope() {
+	logger.debug('>>> Entering loadScope()');
     if (activeScope.value.scope === 'disabled') {
       activeScope.value = { scope: activeScope.value.scope, data: activeScope.value.data }
+	logger.debug(`loadScope(): activeScope.value → ${activeScope.value}`);
       return
     }
 
@@ -170,6 +177,7 @@ export const useCommandPalette = createSharedComposable(() => {
         cmdLoading.value = false
         console.log(e)
       })
+	logger.debug('<<< Exiting loadScope()');
   }
 
   refreshCommandPalette.on(() => {
@@ -217,7 +225,9 @@ export const useCommandPalette = createSharedComposable(() => {
   )
 
   const openCommandPalette = () => {
+	logger.debug('>>> Entering openCommandPalette()');
     commandPalette.value?.open?.()
+	logger.debug('<<< Exiting openCommandPalette()');
   }
 
   return {

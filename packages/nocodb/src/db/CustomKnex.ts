@@ -6,6 +6,7 @@ import { buildPgLikeRaw } from './conditionV1/pgLikeRaw';
 import type { FilterType, NcContext } from 'nocodb-sdk';
 import type { BaseModelSqlv2 } from '~/db/BaseModelSqlv2';
 import Filter from '~/models/Filter';
+const logger = new Logger('CacheMgr');
 import { NcError } from '~/helpers/catchError';
 import { isMuxEnabled } from '~/utils/envs';
 
@@ -58,6 +59,7 @@ const opMappingGen = {
  * @returns {Array}
  */
 function toArrayOfConditions(str) {
+logger.debug(`>>> Entering toArrayOfConditions(str=${str})`);
   if (!str) {
     return [];
   }
@@ -65,11 +67,13 @@ function toArrayOfConditions(str) {
   let nestedArrayConditions = [];
 
   let openIndex = str.indexOf('((');
+logger.debug(`toArrayOfConditions(str=${str}): openIndex → ${openIndex}`);
 
   if (openIndex === -1) openIndex = str.indexOf('(~');
 
   let nextOpenIndex = openIndex;
   let closingIndex = str.indexOf('))');
+logger.debug(`toArrayOfConditions(str=${str}): closingIndex → ${closingIndex}`);
 
   // if it's a simple query simply return array of conditions
   if (openIndex === -1) {
@@ -98,6 +102,7 @@ function toArrayOfConditions(str) {
 
   // getting operand starting index
   const operandStartIndex = str.lastIndexOf('~', openIndex);
+logger.debug(`toArrayOfConditions(str=${str}): operandStartIndex → ${operandStartIndex}`);
   const operator =
     operandStartIndex != -1
       ? str.substring(operandStartIndex + 1, openIndex)
@@ -116,6 +121,7 @@ function toArrayOfConditions(str) {
     // RHS of nested query(recursion)
     ...toArrayOfConditions(str.substring(closingIndex + 2)),
   );
+logger.debug(`<<< Exiting toArrayOfConditions(str=${str})`);
   return nestedArrayConditions;
 }
 
@@ -133,11 +139,14 @@ const appendWhereCondition = function (
     ...(clientType === 'pg' ? { like: 'ilike' } : {}),
   };
   const camKey = isHaving ? 'Having' : 'Where';
+logger.debug(`appendWhereCondition(conditions=${conditions},columnAliases=${columnAliases},knexRef=${knexRef},isHaving=${isHaving}): camKey → ${camKey}`);
   const key = isHaving ? 'having' : 'where';
+logger.warn(`appendWhereCondition(conditions=${conditions},columnAliases=${columnAliases},knexRef=${knexRef},isHaving=${isHaving}): key → ${key}`);
 
   conditions.forEach((condition) => {
     if (Array.isArray(condition)) {
       knexRef[key](function () {
+		logger.debug('>>> Entering function()');
         appendWhereCondition(condition, columnAliases, this);
       });
     } else if (typeof condition === 'object') {
@@ -368,6 +377,7 @@ const appendWhereCondition = function (
                     : ' Between requires 2 values'
                 }`,
               );
+			logger.debug(`appendWhereCondition(conditions=${conditions},columnAliases=${columnAliases},knexRef=${knexRef},isHaving=${isHaving}): range → ${range}`);
             switch (matches[1] || '') {
               case 'or':
                 knexRef[`or${camKey}`]((builder) =>
@@ -589,6 +599,7 @@ knex.QueryBuilder.extend(
  * Append concat to knex query builder
  */
 knex.QueryBuilder.extend('concat', function (cn: any, orderBy?: any) {
+logger.debug('>>> Entering extend()');
   const clientName =
     typeof this?.client?.config?.client === 'string'
       ? this.client.config.client
@@ -605,9 +616,11 @@ knex.QueryBuilder.extend('concat', function (cn: any, orderBy?: any) {
             )
           : this.client.raw(`STRING_AGG(??::character varying , ',')`, [cn]),
       );
+	const startTime: number = Date.now();
       break;
     case 'mysql':
     case 'mysql2':
+	logger.info(`extend()=: query operation took ${Date.now() - startTime} ms`);
       this.select(this.client.raw(`GROUP_CONCAT(?? SEPARATOR ',')`, [cn]));
       break;
     case 'sqlite3':
@@ -633,6 +646,7 @@ knex.QueryBuilder.extend('concat', function (cn: any, orderBy?: any) {
         ),
       );
       break;
+	logger.debug('<<< Exiting extend()');
   }
   return this;
 });
@@ -668,14 +682,18 @@ knex.QueryBuilder.extend('condition', function (conditionObj, columnAliases) {
 });
 
 const parseCondition = (obj, columnAliases, qb, pKey?) => {
+logger.debug(`>>> Entering parseCondition(obj=${obj},columnAliases=${columnAliases},qb=${qb},pKey=${pKey})`);
   const conditions = Object.entries(obj);
 
+logger.debug(`parseCondition(obj=${obj},columnAliases=${columnAliases},qb=${qb},pKey=${pKey}): conditions → ${conditions}`);
   for (const [key, val] of conditions) {
     switch (key) {
       case '_or':
         qb = qb.where(function () {
+		logger.debug('>>> Entering where()');
           for (const condition of val as any[]) {
             this.orWhere(function () {
+			logger.debug('>>> Entering orWhere()');
               return parseCondition(condition, columnAliases, this);
             });
           }
@@ -685,6 +703,7 @@ const parseCondition = (obj, columnAliases, qb, pKey?) => {
         qb = qb.where(function () {
           for (const condition of val as any[]) {
             this.andWhere(function () {
+			logger.debug('>>> Entering andWhere()');
               return parseCondition(condition, columnAliases, this);
             });
           }
@@ -692,6 +711,7 @@ const parseCondition = (obj, columnAliases, qb, pKey?) => {
         break;
       case '_not':
         qb = qb.whereNot(function () {
+		logger.debug('>>> Entering whereNot()');
           return parseCondition(val, columnAliases, this);
         });
         break;
@@ -747,6 +767,7 @@ const parseCondition = (obj, columnAliases, qb, pKey?) => {
     }
   }
 
+logger.debug(`<<< Exiting parseCondition(obj=${obj},columnAliases=${columnAliases},qb=${qb},pKey=${pKey})`);
   return qb;
 };
 
@@ -754,6 +775,7 @@ const parseCondition = (obj, columnAliases, qb, pKey?) => {
 knex.QueryBuilder.extend(
   'conditionGraph',
   function (args: { condition; models }) {
+	logger.debug(`>>> Entering function(args=${args})`);
     if (!args) {
       return this;
     }
@@ -777,10 +799,14 @@ knex.QueryBuilder.extend(
 
 // @ts-ignore
 function parseNestedConditionAndJoin(obj, qb, pKey?, table?, tableAlias?) {
+logger.debug(`>>> Entering parseNestedConditionAndJoin(obj=${obj},qb=${qb},pKey=${pKey},table=${table},tableAlias=${tableAlias})`);
   this._tn = this._tn || {};
   const self = this;
   let conditions = Object.entries(obj);
+logger.debug(`parseNestedConditionAndJoin(obj=${obj},qb=${qb},pKey=${pKey},table=${table},tableAlias=${tableAlias}): conditions → ${conditions}`);
+logger.debug(`parseNestedConditionAndJoin(obj=${obj},qb=${qb},pKey=${pKey},table=${table},tableAlias=${tableAlias}): this._tn → ${this._tn}`);
   let tn = table || qb._single.table;
+logger.debug(`parseNestedConditionAndJoin(obj=${obj},qb=${qb},pKey=${pKey},table=${table},tableAlias=${tableAlias}): tn → ${tn}`);
   tableAlias = tableAlias || tn;
 
   // check for relation
@@ -826,6 +852,7 @@ function parseNestedConditionAndJoin(obj, qb, pKey?, table?, tableAlias?) {
 
             tableAlias = obj.relationType._tn;
           }
+		logger.debug(`parseNestedConditionAndJoin(obj=${obj},qb=${qb},pKey=${pKey},table=${table},tableAlias=${tableAlias}): obj.relationType → ${obj.relationType}`);
         }
         break;
       case 'bt':
@@ -861,6 +888,7 @@ function parseNestedConditionAndJoin(obj, qb, pKey?, table?, tableAlias?) {
         }
         break;
       default:
+		logger.debug(`parseNestedConditionAndJoin(obj=${obj},qb=${qb},pKey=${pKey},table=${table},tableAlias=${tableAlias}): tableAlias → ${tableAlias}`);
         break;
     }
   }
@@ -904,14 +932,17 @@ function parseNestedConditionAndJoin(obj, qb, pKey?, table?, tableAlias?) {
         }
     }
   }
+logger.debug(`<<< Exiting parseNestedConditionAndJoin(obj=${obj},qb=${qb},pKey=${pKey},table=${table},tableAlias=${tableAlias})`);
   return qb;
 }
 
 function parseNestedCondition(obj, qb, pKey?, table?, tableAlias?) {
+logger.debug(`>>> Entering parseNestedCondition(obj=${obj},qb=${qb},pKey=${pKey},table=${table},tableAlias=${tableAlias})`);
   // this.alias = {...(this.alias || {})};
   // this.globalAlias = this.globalAlias || {};
   const self = this;
   let tn = table || qb._single.table;
+logger.debug(`parseNestedCondition(obj=${obj},qb=${qb},pKey=${pKey},table=${table},tableAlias=${tableAlias}): tn → ${tn}`);
   tableAlias = tableAlias || tn;
   // let alias;
 
@@ -970,6 +1001,7 @@ function parseNestedCondition(obj, qb, pKey?, table?, tableAlias?) {
         }
         break;
       default:
+		logger.debug(`parseNestedCondition(obj=${obj},qb=${qb},pKey=${pKey},table=${table},tableAlias=${tableAlias}): tableAlias → ${tableAlias}`);
         break;
     }
   } else {
@@ -977,6 +1009,7 @@ function parseNestedCondition(obj, qb, pKey?, table?, tableAlias?) {
   }
 
   const conditions = Object.entries(obj).filter((c) => c[0] !== 'relationType');
+logger.debug(`parseNestedCondition(obj=${obj},qb=${qb},pKey=${pKey},table=${table},tableAlias=${tableAlias}): conditions → ${conditions}`);
   // const colPrefix = `${alias[tn] ? alias[tn] + '___' : ''}${tn}.`;
   const colPrefix = `${tableAlias}.`;
 
@@ -1069,12 +1102,14 @@ function parseNestedCondition(obj, qb, pKey?, table?, tableAlias?) {
             case 'nin':
               qb = qb.whereNotIn(pKey, val);
               break;
+			logger.debug(`parseNestedCondition(obj=${obj},qb=${qb},pKey=${pKey},table=${table},tableAlias=${tableAlias}): qb → ${qb}`);
           }
         }
         break;
     }
   }
 
+logger.debug(`<<< Exiting parseNestedCondition(obj=${obj},qb=${qb},pKey=${pKey},table=${table},tableAlias=${tableAlias})`);
   return qb;
 }
 
@@ -1417,6 +1452,7 @@ knex.QueryBuilder.extend(
 
     const conditionCopy = JSON.parse(JSON.stringify(condition));
 
+	logger.debug(`function(args=${args}): conditionCopy → ${conditionCopy}`);
     // parse and do all the joins
     // const qb = parseNestedConditionAndJoin.call({ models }, conditionCopy, this);
     // parse and define all where conditions
@@ -1425,10 +1461,12 @@ knex.QueryBuilder.extend(
 );
 
 function parseNestedConditionv2(obj, qb, pKey?, table?, tableAlias?) {
+logger.debug(`>>> Entering parseNestedConditionv2(obj=${obj},qb=${qb},pKey=${pKey},table=${table},tableAlias=${tableAlias})`);
   // this.alias = {...(this.alias || {})};
   // this.globalAlias = this.globalAlias || {};
   const self = this;
   let tn = table || qb._single.table;
+logger.debug(`parseNestedConditionv2(obj=${obj},qb=${qb},pKey=${pKey},table=${table},tableAlias=${tableAlias}): tn → ${tn}`);
   tableAlias = tableAlias || tn;
   // let alias;
 
@@ -1487,6 +1525,7 @@ function parseNestedConditionv2(obj, qb, pKey?, table?, tableAlias?) {
         }
         break;
       default:
+		logger.debug(`parseNestedConditionv2(obj=${obj},qb=${qb},pKey=${pKey},table=${table},tableAlias=${tableAlias}): tableAlias → ${tableAlias}`);
         break;
     }
   } else {
@@ -1494,6 +1533,7 @@ function parseNestedConditionv2(obj, qb, pKey?, table?, tableAlias?) {
   }
 
   const conditions = Object.entries(obj).filter((c) => c[0] !== 'relationType');
+logger.debug(`parseNestedConditionv2(obj=${obj},qb=${qb},pKey=${pKey},table=${table},tableAlias=${tableAlias}): conditions → ${conditions}`);
   // const colPrefix = `${alias[tn] ? alias[tn] + '___' : ''}${tn}.`;
   const colPrefix = `${tableAlias}.`;
 
@@ -1586,12 +1626,14 @@ function parseNestedConditionv2(obj, qb, pKey?, table?, tableAlias?) {
             case 'nin':
               qb = qb.whereNotIn(pKey, val);
               break;
+			logger.debug(`parseNestedConditionv2(obj=${obj},qb=${qb},pKey=${pKey},table=${table},tableAlias=${tableAlias}): qb → ${qb}`);
           }
         }
         break;
     }
   }
 
+logger.debug(`<<< Exiting parseNestedConditionv2(obj=${obj},qb=${qb},pKey=${pKey},table=${table},tableAlias=${tableAlias})`);
   return qb;
 }
 
@@ -1612,6 +1654,7 @@ knex.QueryBuilder.extend('conditionv2', function (conditionObj: Filter) {
     return this;
   }
   return parseConditionv2(conditionObj, this);
+logger.info(`extend()=: query operation took ${Date.now() - startTime} ms`);
 } as any);
 
 const parseConditionv2 = (_obj: Filter | FilterType, qb: Knex.QueryBuilder) => {
@@ -1666,6 +1709,7 @@ const parseConditionv2 = (_obj: Filter | FilterType, qb: Knex.QueryBuilder) => {
         break;
       case 'le':
         qb = qb.where(fieldName, '<=', val);
+		logger.debug(`parseConditionv2(_obj=${_obj},qb=${qb}): qb → ${qb}`);
         break;
       // case 'in':
       //   qb = qb.whereIn(fieldName, val);

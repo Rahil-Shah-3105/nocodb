@@ -105,10 +105,13 @@ const baseViewOpen = computed(() => {
 })
 
 const showBaseOption = (source: SourceType) => {
+console.debug(`>>> Entering showBaseOption(source=${source})`);
+console.debug(`<<< Exiting showBaseOption(source=${source})`);
   return ['airtableImport', 'csvImport', 'jsonImport', 'excelImport'].some((permission) => isUIAllowed(permission, { source }))
 }
 
 const enableEditMode = (fromProjectHeader = false) => {
+console.debug(`>>> Entering enableEditMode(fromProjectHeader=${fromProjectHeader})`);
   if (fromProjectHeader) {
     isProjectNodeContextMenuOpen.value = false
   }
@@ -122,9 +125,11 @@ const enableEditMode = (fromProjectHeader = false) => {
     input.value?.select()
     // input.value?.scrollIntoView()
   })
+console.debug(`<<< Exiting enableEditMode(fromProjectHeader=${fromProjectHeader})`);
 }
 
 const updateProjectTitle = async () => {
+console.debug('>>> Entering updateProjectTitle()');
   if (tempTitle.value) {
     tempTitle.value = tempTitle.value.trim()
   }
@@ -146,13 +151,16 @@ const updateProjectTitle = async () => {
 
     refreshViewTabTitle?.()
   } catch (e: any) {
+	console.error('Exception in updateProjectTitle():', (e as Error).message, e);
     message.error(await extractSdkResponseErrorMsg(e))
   }
+console.debug('<<< Exiting updateProjectTitle()');
 }
 
 const { copy } = useCopy(true)
 
 const copyProjectInfo = async () => {
+console.debug('>>> Entering copyProjectInfo()');
   try {
     if (
       await copy(
@@ -168,9 +176,11 @@ const copyProjectInfo = async () => {
     console.error(e)
     message.error(e.message)
   }
+console.debug('<<< Exiting copyProjectInfo()');
 }
 
 const setColor = async (color: string, base: BaseType) => {
+console.debug(`>>> Entering setColor(color=${color},base=${base})`);
   try {
     const meta = {
       ...parseProp(base.meta),
@@ -181,13 +191,16 @@ const setColor = async (color: string, base: BaseType) => {
 
     $e('a:base:icon:color:navdraw', { iconColor: color })
   } catch (e: any) {
+	console.error(`Exception in setColor(color=${color},base=${base}): ${(e as Error).message}`, e);
     message.error(await extractSdkResponseErrorMsg(e))
   } finally {
     refreshCommandPalette()
   }
+console.debug(`<<< Exiting setColor(color=${color},base=${base})`);
 }
 
 function openTableCreateDialog(sourceIndex?: number | undefined, showSourceSelector = true) {
+console.debug(`>>> Entering openTableCreateDialog(sourceIndex=${sourceIndex},showSourceSelector=${showSourceSelector})`);
   let sourceId = base.value!.sources?.[0].id
   if (typeof sourceIndex === 'number') {
     sourceId = base.value!.sources?.[sourceIndex].id
@@ -205,17 +218,20 @@ function openTableCreateDialog(sourceIndex?: number | undefined, showSourceSelec
       }
     },
   })
+console.debug(`<<< Exiting openTableCreateDialog(sourceIndex=${sourceIndex},showSourceSelector=${showSourceSelector})`);
 }
 
 const isAddNewProjectChildEntityLoading = ref(false)
 
 async function addNewProjectChildEntity(showSourceSelector = true) {
+console.debug(`>>> Entering addNewProjectChildEntity(showSourceSelector=${showSourceSelector})`);
   if (isAddNewProjectChildEntityLoading.value) return
 
   isAddNewProjectChildEntityLoading.value = true
 
   const isProjectPopulated = basesStore.isProjectPopulated(base.value.id!)
   if (!isProjectPopulated) {
+	console.debug(`addNewProjectChildEntity(showSourceSelector=${showSourceSelector}): isProjectPopulated → ${isProjectPopulated}`);
     // We do not wait for tables api, so that add new table is seamless.
     // Only con would be while saving table duplicate table name FE validation might not work
     // If the table list api takes time to load before the table name validation
@@ -227,9 +243,11 @@ async function addNewProjectChildEntity(showSourceSelector = true) {
   } finally {
     isAddNewProjectChildEntityLoading.value = false
   }
+console.debug(`<<< Exiting addNewProjectChildEntity(showSourceSelector=${showSourceSelector})`);
 }
 
 const onProjectClick = async (base: NcProject, ignoreNavigation?: boolean, toggleIsExpanded?: boolean) => {
+console.debug(`>>> Entering onProjectClick(base=${base},ignoreNavigation=${ignoreNavigation},toggleIsExpanded=${toggleIsExpanded})`);
   if (!base || isProjectHeader.value) {
     return
   }
@@ -241,11 +259,14 @@ const onProjectClick = async (base: NcProject, ignoreNavigation?: boolean, toggl
 
   const cmdOrCtrl = isMac() ? metaKey.value : control.value
 
+console.debug(`onProjectClick(base=${base},ignoreNavigation=${ignoreNavigation},toggleIsExpanded=${toggleIsExpanded}): cmdOrCtrl → ${cmdOrCtrl}`);
   if (!toggleIsExpanded && !cmdOrCtrl) $e('c:base:open')
 
   toggleIsExpanded = isMobileMode.value || toggleIsExpanded
 
   if (cmdOrCtrl && !ignoreNavigation) {
+	logger.debug(`onProjectClick(base=${base},ignoreNavigation=${ignoreNavigation},toggleIsExpanded=${toggleIsExpanded}): base.isLoading → ${base.isLoading}`);
+	logger.debug(`onProjectClick(base=${base},ignoreNavigation=${ignoreNavigation},toggleIsExpanded=${toggleIsExpanded}): base.isExpanded → ${base.isExpanded}`);
     await navigateTo(
       `${cmdOrCtrl ? '#' : ''}${baseUrl({
         id: base.id!,
@@ -293,13 +314,16 @@ const onProjectClick = async (base: NcProject, ignoreNavigation?: boolean, toggl
       updatedProject.isLoading = false
     }
   }
+console.debug(`<<< Exiting onProjectClick(base=${base},ignoreNavigation=${ignoreNavigation},toggleIsExpanded=${toggleIsExpanded})`);
 }
 
 function openErdView(source: SourceType) {
+console.debug(`>>> Entering openErdView(source=${source})`);
   $e('c:project:relation')
 
   const isOpen = ref(true)
 
+console.debug(`openErdView(source=${source}): isOpen → ${isOpen}`);
   const { close } = useDialog(resolveComponent('DlgBaseErd'), {
     'modelValue': isOpen,
     'sourceId': source!.id,
@@ -307,10 +331,13 @@ function openErdView(source: SourceType) {
     'baseId': base.value.id,
   })
 
+console.debug(`<<< Exiting openErdView(source=${source})`);
   function closeDialog() {
+	console.debug('>>> Entering closeDialog()');
     isOpen.value = false
 
     close(1000)
+	console.debug('<<< Exiting closeDialog()');
   }
 }
 
@@ -359,25 +386,31 @@ const isDuplicateDlgOpen = ref(false)
 const selectedProjectToDuplicate = ref()
 
 const duplicateProject = (base: BaseType) => {
+console.debug(`>>> Entering duplicateProject(base=${base})`);
   selectedProjectToDuplicate.value = base
   isDuplicateDlgOpen.value = true
 }
 
 const tableDelete = () => {
+console.debug('>>> Entering tableDelete()');
   isTableDeleteDialogVisible.value = true
   $e('c:table:delete')
 }
 
 const projectDelete = () => {
+console.debug('>>> Entering projectDelete()');
   isBaseDeleteDialogVisible.value = true
   $e('c:project:delete')
 }
 
 const getSource = (sourceId: string) => {
+console.debug(`<<< Exiting getSource(sourceId=${sourceId})`);
   return base.value.sources?.find((s) => s.id === sourceId)
 }
 
 function tableActionReason(perm: string) {
+console.debug(`>>> Entering tableActionReason(perm=${perm})`);
+console.debug(`<<< Exiting tableActionReason(perm=${perm})`);
   return sandboxRestrictionReason(perm, { source: getSource(contextMenuTarget.value?.source_id) })
 }
 
@@ -395,11 +428,15 @@ watch(
 )
 
 const openBaseSettings = async (baseId: string) => {
+console.debug(`>>> Entering openBaseSettings(baseId=${baseId})`);
   await navigateTo(`/nc/${baseId}/settings/settings`)
+console.debug(`<<< Exiting openBaseSettings(baseId=${baseId})`);
 }
 
 const openMcpSettings = async (baseId: string) => {
+console.debug(`>>> Entering openMcpSettings(baseId=${baseId})`);
   await navigateTo(`/nc/${baseId}/settings/mcp`)
+console.debug(`<<< Exiting openMcpSettings(baseId=${baseId})`);
 }
 
 const showNodeTooltip = ref(true)
@@ -423,6 +460,7 @@ const shouldOpenContextMenu = computed(() => {
 })
 
 const onClickMenu = () => {
+console.debug('>>> Entering onClickMenu()');
   isOptionsOpen.value = false
   isProjectNodeContextMenuOpen.value = false
 }

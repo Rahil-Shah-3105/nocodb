@@ -1,6 +1,7 @@
 import type { Api, ButtonType, TableType } from 'nocodb-sdk'
 import type { UserObject } from 'packages/nc-gui/composables/useUserSync'
 import type { InterfacePageDataApi } from '~/lib/interfaceData'
+const logger = NcDebug.initLogger()
 
 interface ActionState {
   status: 'loading' | 'success' | 'error' | 'queued'
@@ -77,11 +78,15 @@ export class ActionManager {
   }
 
   setBaseInfo(baseId: string, workspaceId: string) {
+	logger.debug(`>>> Entering setBaseInfo(baseId=${baseId},workspaceId=${workspaceId})`);
     this.baseInfo = { baseId, workspaceId }
+	logger.debug(`<<< Exiting setBaseInfo(baseId=${baseId},workspaceId=${workspaceId})`);
   }
 
   setInterfaceDataApi(interfaceDataApi: InterfacePageDataApi | undefined) {
+	logger.debug(`>>> Entering setInterfaceDataApi(interfaceDataApi=${interfaceDataApi})`);
     this.interfaceDataApi = interfaceDataApi
+	logger.debug(`setInterfaceDataApi(interfaceDataApi=${interfaceDataApi}): this.interfaceDataApi → ${this.interfaceDataApi}`);
   }
 
   private eventMap = {
@@ -143,16 +148,22 @@ export class ActionManager {
   }
 
   private setupEventListeners() {
+	logger.debug('>>> Entering setupEventListeners()');
     if (!this.eventBus) return
     this.eventBus.on(this.eventHandler)
+	logger.debug('<<< Exiting setupEventListeners()');
   }
 
   public releaseEventListeners() {
+	logger.debug('>>> Entering releaseEventListeners()');
     if (!this.eventBus) return
     this.eventBus.off(this.eventHandler)
+	logger.debug('<<< Exiting releaseEventListeners()');
   }
 
   private getKey(rowId: string, columnId: string): string {
+	logger.debug(`>>> Entering getKey(rowId=${rowId},columnId=${columnId})`);
+	logger.debug(`<<< Exiting getKey(rowId=${rowId},columnId=${columnId})`);
     return `${rowId}-${columnId}`
   }
 
@@ -169,8 +180,10 @@ export class ActionManager {
     affectedColumnIds: string[] = [],
     action: () => Promise<any>,
   ) {
+	logger.debug(`>>> Entering executeAction(rowId=${rowId},columnId=${columnId},affectedColumnIds=${affectedColumnIds},action=${action})`);
     const startTime = Date.now()
     const rowIds = Array.isArray(rowId) ? rowId : [rowId]
+	logger.debug(`executeAction(rowId=${rowId},columnId=${columnId},affectedColumnIds=${affectedColumnIds},action=${action}): rowIds → ${rowIds}`);
 
     // Set loading state
     this.updateRowStates(rowIds, columnId, affectedColumnIds, (key) => {
@@ -183,6 +196,7 @@ export class ActionManager {
     try {
       const res = await action()
 
+	logger.debug(`executeAction(rowId=${rowId},columnId=${columnId},affectedColumnIds=${affectedColumnIds},action=${action}): res → ${res}`);
       // Set success state
       this.updateRowStates(rowIds, columnId, affectedColumnIds, (key) => {
         this.afterActionStatus.set(key, { status: 'success' })
@@ -190,8 +204,10 @@ export class ActionManager {
 
       return res
     } catch (e: any) {
+	logger.error(`Exception in executeAction(rowId=${rowId},columnId=${columnId},affectedColumnIds=${affectedColumnIds},action=${action}): ${(e as Error).message}`, e);
       const errorMsg = await extractSdkResponseErrorMsg(e)
 
+	logger.debug(`executeAction(rowId=${rowId},columnId=${columnId},affectedColumnIds=${affectedColumnIds},action=${action}): errorMsg → ${errorMsg}`);
       // Set error state
       this.updateRowStates(rowIds, columnId, affectedColumnIds, (key) => {
         this.afterActionStatus.set(key, {
@@ -210,6 +226,7 @@ export class ActionManager {
 
       // Clean up after action status with delay
       const isError = this.afterActionStatus.get(this.getKey(rowIds[0], columnId))?.status === 'error'
+	logger.debug(`executeAction(rowId=${rowId},columnId=${columnId},affectedColumnIds=${affectedColumnIds},action=${action}): isError → ${isError}`);
       ncDelay(isError ? 3000 : 2000).then(() => {
         this.updateRowStates(rowIds, columnId, affectedColumnIds, (key) => {
           this.afterActionStatus.delete(key)
@@ -219,6 +236,7 @@ export class ActionManager {
   }
 
   private startAnimationLoop() {
+	logger.debug('>>> Entering startAnimationLoop()');
     const hasActivity = this.loadingColumns.size > 0 || this.afterActionStatus.size > 0 || this.activeBulkExecs.size > 0
 
     if (this.rafId !== null || !hasActivity) return
@@ -227,6 +245,7 @@ export class ActionManager {
     let isCoolingDown = false
 
     const animate = () => {
+	logger.debug('>>> Entering animate()');
       const currentActivity = this.loadingColumns.size > 0 || this.afterActionStatus.size > 0 || this.activeBulkExecs.size > 0
 
       if (currentActivity) {
@@ -247,17 +266,22 @@ export class ActionManager {
             this.rafId = null
           }
           cooldownTimeout = null
+		logger.debug(`startAnimationLoop(): this.rafId → ${this.rafId}`);
           isCoolingDown = false
         }, 1000)
 
         this.rafId = requestAnimationFrame(() => this.triggerRefreshCanvas())
+		logger.debug(`animate(): this.rafId → ${this.rafId}`);
       }
+		logger.debug('<<< Exiting animate()');
     }
 
     this.rafId = requestAnimationFrame(animate)
+	logger.debug('<<< Exiting startAnimationLoop()');
   }
 
   private handleUrl(colOptions: any, url: string, allowLocalUrl: boolean = false) {
+	logger.debug(`>>> Entering handleUrl(colOptions=${colOptions},url=${url},allowLocalUrl=${allowLocalUrl})`);
     if (!url) return
 
     try {
@@ -265,8 +289,10 @@ export class ActionManager {
       url = decodeURI(url) === url ? encodeURI(url) : url
       confirmPageLeavingRedirect(url, '_blank', allowLocalUrl, this.userSync?.value)
     } catch {
+	logger.error(`Exception in handleUrl(colOptions=${colOptions},url=${url},allowLocalUrl=${allowLocalUrl}): (no error binding)`);
       confirmPageLeavingRedirect(encodeURI(url), '_blank', allowLocalUrl, this.userSync?.value)
     }
+	logger.debug(`<<< Exiting handleUrl(colOptions=${colOptions},url=${url},allowLocalUrl=${allowLocalUrl})`);
   }
 
   private getRecordDisplayValue(row?: Record<string, any>): string {
@@ -274,10 +300,13 @@ export class ActionManager {
 
     const displayField = this.meta.value?.columns?.find((col) => col.pv || col.pk)
     if (displayField?.title && row.row[displayField.title]) {
+	logger.debug(`getRecordDisplayValue(row=${row}): displayField → ${displayField}`);
       return String(row.row[displayField.title])
     }
 
     const firstValue = Object.values(row.row).find((val) => val !== null && val !== undefined && val !== '')
+	logger.debug(`getRecordDisplayValue(row=${row}): firstValue → ${firstValue}`);
+	logger.debug(`<<< Exiting getRecordDisplayValue(row=${row})`);
     return firstValue ? String(firstValue) : ''
   }
 
@@ -405,114 +434,159 @@ export class ActionManager {
     } catch (e: any) {
       console.error('Error executing button action', e)
     }
+	logger.debug(`<<< Exiting executeButtonAction(rowIds=${rowIds},column=${column},extra=${extra})`);
   }
 
   async executeUploadAction(...args: Parameters<typeof this.executeAction>): Promise<ReturnType<typeof this.executeAction>> {
+	logger.debug(`>>> Entering executeUploadAction(args=${args})`);
+	logger.debug(`<<< Exiting executeUploadAction(args=${args})`);
     return this.executeAction(...args)
   }
 
   // Public state query methods
   isLoading(rowId: string, columnId: string): boolean {
+	logger.debug(`>>> Entering isLoading(rowId=${rowId},columnId=${columnId})`);
     const key = this.getKey(rowId, columnId)
+	logger.warn(`isLoading(rowId=${rowId},columnId=${columnId}): key → ${key}`);
+	logger.debug(`<<< Exiting isLoading(rowId=${rowId},columnId=${columnId})`);
     return this.loadingColumns.has(key) || this.getBulkRowState(rowId, columnId)?.status === 'loading'
   }
 
   getLoadingStartTime(rowId: string, columnId: string): number | null {
+	logger.debug(`>>> Entering getLoadingStartTime(rowId=${rowId},columnId=${columnId})`);
     const key = this.getKey(rowId, columnId)
+	logger.warn(`getLoadingStartTime(rowId=${rowId},columnId=${columnId}): key → ${key}`);
+	logger.debug(`<<< Exiting getLoadingStartTime(rowId=${rowId},columnId=${columnId})`);
     return this.loadingColumns.get(key) ?? this.getBulkRowState(rowId, columnId)?.startTime ?? null
   }
 
   getAfterActionStatus(rowId: string, columnId: string) {
+	logger.debug(`>>> Entering getAfterActionStatus(rowId=${rowId},columnId=${columnId})`);
     const key = this.getKey(rowId, columnId)
     const directStatus = this.afterActionStatus.get(key)
 
+	logger.warn(`getAfterActionStatus(rowId=${rowId},columnId=${columnId}): key → ${key}`);
+	logger.debug(`getAfterActionStatus(rowId=${rowId},columnId=${columnId}): directStatus → ${directStatus}`);
     if (directStatus) return directStatus
 
     const bulkState = this.getBulkRowState(rowId, columnId)
     if (bulkState?.status === 'success') return { status: 'success' as const }
+	logger.debug(`getAfterActionStatus(rowId=${rowId},columnId=${columnId}): bulkState → ${bulkState}`);
     if (bulkState?.status === 'error') {
       return { status: 'error' as const, tooltip: bulkState.error ?? 'Something went wrong' }
     }
 
+	logger.debug(`<<< Exiting getAfterActionStatus(rowId=${rowId},columnId=${columnId})`);
     return undefined
   }
 
   isQueued(rowId: string, columnId: string): boolean {
+	logger.debug(`>>> Entering isQueued(rowId=${rowId},columnId=${columnId})`);
+	logger.debug(`<<< Exiting isQueued(rowId=${rowId},columnId=${columnId})`);
     return this.isBulkExecutionRunning(columnId) && !this.bulkRowStates.has(this.getKey(rowId, columnId))
   }
 
   getCurrentStepTitle(rowId: string, columnId: string): string | undefined {
+	logger.debug(`>>> Entering getCurrentStepTitle(rowId=${rowId},columnId=${columnId})`);
     const key = this.getKey(rowId, columnId)
+	logger.warn(`getCurrentStepTitle(rowId=${rowId},columnId=${columnId}): key → ${key}`);
+	logger.debug(`<<< Exiting getCurrentStepTitle(rowId=${rowId},columnId=${columnId})`);
     return this.getBulkRowState(rowId, columnId)?.stepTitle ?? this.currentStepTitles.get(key)
   }
 
   setCurrentStepTitle(rowId: string, columnId: string, title: string) {
+	logger.debug(`>>> Entering setCurrentStepTitle(rowId=${rowId},columnId=${columnId},title=${title})`);
     this.currentStepTitles.set(this.getKey(rowId, columnId), title)
+	logger.debug(`<<< Exiting setCurrentStepTitle(rowId=${rowId},columnId=${columnId},title=${title})`);
   }
 
   clearCurrentStepTitle(rowId: string, columnId: string) {
+	logger.debug(`>>> Entering clearCurrentStepTitle(rowId=${rowId},columnId=${columnId})`);
     this.currentStepTitles.delete(this.getKey(rowId, columnId))
+	logger.debug(`<<< Exiting clearCurrentStepTitle(rowId=${rowId},columnId=${columnId})`);
   }
 
   // Cell update methods
   startCellUpdate(recordId: string, fieldId: string, fieldName: string, scriptExecutionId: string) {
+	logger.debug(`>>> Entering startCellUpdate(recordId=${recordId},fieldId=${fieldId},fieldName=${fieldName},scriptExecutionId=${scriptExecutionId})`);
     this.cellUpdates.set(`${recordId}:${fieldId}`, {
       fieldName,
       scriptExecutionId,
       startTime: Date.now(),
     })
+	logger.debug(`<<< Exiting startCellUpdate(recordId=${recordId},fieldId=${fieldId},fieldName=${fieldName},scriptExecutionId=${scriptExecutionId})`);
   }
 
   completeCellUpdate(recordId: string, fieldId: string) {
+	logger.debug(`>>> Entering completeCellUpdate(recordId=${recordId},fieldId=${fieldId})`);
     this.cellUpdates.delete(`${recordId}:${fieldId}`)
+	logger.debug(`<<< Exiting completeCellUpdate(recordId=${recordId},fieldId=${fieldId})`);
   }
 
   getCellUpdateStartTime(recordId: string, fieldId: string): number | null {
+	logger.debug(`>>> Entering getCellUpdateStartTime(recordId=${recordId},fieldId=${fieldId})`);
+	logger.debug(`<<< Exiting getCellUpdateStartTime(recordId=${recordId},fieldId=${fieldId})`);
     return this.cellUpdates.get(`${recordId}:${fieldId}`)?.startTime ?? null
   }
 
   isCellUpdating(recordId: string, fieldId: string): boolean {
+	logger.debug(`>>> Entering isCellUpdating(recordId=${recordId},fieldId=${fieldId})`);
+	logger.debug(`<<< Exiting isCellUpdating(recordId=${recordId},fieldId=${fieldId})`);
     return this.cellUpdates.has(`${recordId}:${fieldId}`)
   }
 
   clearScriptCellUpdates(scriptExecutionId: string) {
+	logger.debug(`>>> Entering clearScriptCellUpdates(scriptExecutionId=${scriptExecutionId})`);
     for (const [key, value] of this.cellUpdates.entries()) {
       if (value.scriptExecutionId === scriptExecutionId) {
         this.cellUpdates.delete(key)
       }
+		logger.debug(`<<< Exiting clearScriptCellUpdates(scriptExecutionId=${scriptExecutionId})`);
     }
   }
 
   // Bulk execution methods
   isBulkExecutionRunning(columnId: string): boolean {
+	logger.debug(`>>> Entering isBulkExecutionRunning(columnId=${columnId})`);
+	logger.debug(`<<< Exiting isBulkExecutionRunning(columnId=${columnId})`);
     return this.activeBulkExecs.get(columnId) ?? false
   }
 
   getBulkRowState(rowId: string, columnId: string): BulkRowState | undefined {
+	logger.debug(`>>> Entering getBulkRowState(rowId=${rowId},columnId=${columnId})`);
+	logger.debug(`<<< Exiting getBulkRowState(rowId=${rowId},columnId=${columnId})`);
     return this.bulkRowStates.get(this.getKey(rowId, columnId))
   }
 
   setBulkRowState(rowId: string, columnId: string, state: BulkRowState) {
+	logger.debug(`>>> Entering setBulkRowState(rowId=${rowId},columnId=${columnId},state=${state})`);
     this.bulkRowStates.set(this.getKey(rowId, columnId), state)
+	logger.debug(`<<< Exiting setBulkRowState(rowId=${rowId},columnId=${columnId},state=${state})`);
   }
 
   clearBulkRowState(rowId: string, columnId: string) {
+	logger.debug(`>>> Entering clearBulkRowState(rowId=${rowId},columnId=${columnId})`);
     this.bulkRowStates.delete(this.getKey(rowId, columnId))
+	logger.debug(`<<< Exiting clearBulkRowState(rowId=${rowId},columnId=${columnId})`);
   }
 
   clearBulkRowStatesForColumn(columnId: string) {
+	logger.debug(`>>> Entering clearBulkRowStatesForColumn(columnId=${columnId})`);
     for (const [key] of this.bulkRowStates.entries()) {
       if (key.endsWith(`-${columnId}`)) {
         this.bulkRowStates.delete(key)
       }
+		logger.debug(`<<< Exiting clearBulkRowStatesForColumn(columnId=${columnId})`);
     }
   }
 
   clear() {
+	logger.debug('>>> Entering clear()');
     this.loadingColumns.clear()
     this.currentStepTitles.clear()
     this.cellUpdates.clear()
     this.activeBulkExecs.clear()
     this.bulkRowStates.clear()
+	logger.debug('<<< Exiting clear()');
   }
 }

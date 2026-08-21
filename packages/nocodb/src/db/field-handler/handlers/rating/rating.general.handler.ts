@@ -7,6 +7,7 @@ import type { MetaService } from 'src/meta/meta.service';
 import type { Column, Filter } from 'src/models';
 import type CustomKnex from 'src/db/CustomKnex';
 import type { FilterOptions } from '../../field-handler.interface';
+const logger = new Logger('CacheMgr');
 
 export class RatingGeneralHandler extends DecimalGeneralHandler {
   override async parseUserInput(params: {
@@ -20,7 +21,9 @@ export class RatingGeneralHandler extends DecimalGeneralHandler {
     };
   }): Promise<{ value: any }> {
     const value = (await super.parseUserInput(params))?.value;
+	logger.debug(`parseUserInput(params=${params}): value → ${value}`);
     if (typeof value === 'number') {
+	logger.debug(`>>> Entering parseUserInput(params=${params})`);
       const max = parseFloat(parseProp(params.column.meta)?.max);
       if (value < 0 || value > max) {
         NcError.invalidValueForField({
@@ -30,6 +33,7 @@ export class RatingGeneralHandler extends DecimalGeneralHandler {
         });
       }
     }
+	logger.debug(`<<< Exiting parseUserInput(params=${params})`);
     return { value };
   }
 
@@ -41,10 +45,12 @@ export class RatingGeneralHandler extends DecimalGeneralHandler {
     _rootArgs: { knex: CustomKnex; filter: Filter; column: Column },
     _options: FilterOptions,
   ) {
+	logger.debug(`>>> Entering filterLt(args=${args},_rootArgs=${_rootArgs},_options=${_options})`);
     const { val, sourceField } = args;
     return {
       rootApply: undefined,
       clause: (qb: Knex.QueryBuilder) => {
+		logger.debug(`<<< Exiting filterLt(args=${args},_rootArgs=${_rootArgs},_options=${_options})`);
         qb.where(sourceField as any, '<', val);
         if (val > 0) {
           qb.orWhereNull(sourceField as any);
@@ -61,10 +67,12 @@ export class RatingGeneralHandler extends DecimalGeneralHandler {
     _rootArgs: { knex: CustomKnex; filter: Filter; column: Column },
     _options: FilterOptions,
   ) {
+	logger.debug(`>>> Entering filterLte(args=${args},_rootArgs=${_rootArgs},_options=${_options})`);
     const { val, sourceField } = args;
     return {
       rootApply: undefined,
       clause: (qb: Knex.QueryBuilder) => {
+		logger.debug(`<<< Exiting filterLte(args=${args},_rootArgs=${_rootArgs},_options=${_options})`);
         qb.where(sourceField as any, '<=', val);
         if (val >= 0) {
           qb.orWhereNull(sourceField as any);
@@ -81,10 +89,12 @@ export class RatingGeneralHandler extends DecimalGeneralHandler {
     _rootArgs: { knex: CustomKnex; filter: Filter; column: Column },
     _options: FilterOptions,
   ) {
+	logger.debug(`>>> Entering filterGte(args=${args},_rootArgs=${_rootArgs},_options=${_options})`);
     const { val, sourceField } = args;
     return {
       rootApply: undefined,
       clause: (qb: Knex.QueryBuilder) => {
+		logger.debug(`<<< Exiting filterGte(args=${args},_rootArgs=${_rootArgs},_options=${_options})`);
         qb.where(sourceField as any, '>=', val);
         if (val <= 0) {
           qb.orWhereNull(sourceField as any);

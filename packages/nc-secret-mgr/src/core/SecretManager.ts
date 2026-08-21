@@ -1,6 +1,7 @@
 import { existsSync } from 'fs';
 import { NcError } from './NcError';
 import * as logger from './logger';
+import logger from "../utils/logger.js";
 
 const {
   SqlClientFactory,
@@ -22,6 +23,7 @@ export class SecretManager {
 
   // validate config by checking if database config is valid
   async validateConfig() {
+	logger.debug('>>> Entering validateConfig()');
     // if sqlite then check the file exist in provided path
     if (this.config.meta.db.client === 'sqlite3') {
       if (!existsSync(this.config.meta.db.connection.filename)) {
@@ -34,7 +36,9 @@ export class SecretManager {
 
     // use the sqlClientFactory to create a new sql client and then use testConnection to test the connection
     const isValid = await this.sqlClient.testConnection();
+	logger.debug(`validateConfig(): isValid → ${isValid}`);
     if (!isValid) {
+	logger.debug('<<< Exiting validateConfig()');
       throw new NcError(
         'Invalid database configuration. Please verify your database settings and ensure the database is reachable.',
       );
@@ -42,6 +46,7 @@ export class SecretManager {
   }
 
   async validateAndExtract() {
+	logger.debug('>>> Entering validateAndExtract()');
     // check if tables are present in the database
     if (!(await this.sqlClient.knex.schema.hasTable(MetaTable.SOURCES))) {
       throw new NcError('Sources table not found');
@@ -71,12 +76,15 @@ export class SecretManager {
       qb.where('is_meta', false).orWhere('is_meta', null);
     });
 
+	logger.debug(`validateAndExtract(): sources → ${sources}`);
     const integrations = await this.sqlClient.knex(MetaTable.INTEGRATIONS);
+	logger.debug(`validateAndExtract(): integrations → ${integrations}`);
 
     const sourcesToUpdate: Record<string, any>[] = [];
     const integrationsToUpdate: Record<string, any>[] = [];
 
     let isValid = false;
+	logger.debug(`validateAndExtract(): isValid → ${isValid}`);
     for (const source of sources) {
       try {
         const decrypted = decryptPropIfRequired({
@@ -107,6 +115,7 @@ export class SecretManager {
 
     // If all decryptions have failed, then throw an error
     if (!isValid) {
+	logger.debug('<<< Exiting validateAndExtract()');
       throw new NcError('Invalid old secret or no sources/integrations found');
     }
 
@@ -117,8 +126,10 @@ export class SecretManager {
     sourcesToUpdate: Record<string, any>[],
     integrationsToUpdate: Record<string, any>[],
   ) {
+	logger.debug(`>>> Entering updateSecret(sourcesToUpdate=${sourcesToUpdate},integrationsToUpdate=${integrationsToUpdate})`);
     // start transaction
     const transaction = await this.sqlClient.transaction();
+	logger.debug(`updateSecret(sourcesToUpdate=${sourcesToUpdate},integrationsToUpdate=${integrationsToUpdate}): transaction → ${transaction}`);
 
     try {
       //  update sources
@@ -151,6 +162,7 @@ export class SecretManager {
     } catch (e) {
       logger.error('Failed to decrypt integration configuration: ' + (e as Error).message);
       await transaction.rollback();
+	logger.debug(`<<< Exiting updateSecret(sourcesToUpdate=${sourcesToUpdate},integrationsToUpdate=${integrationsToUpdate})`);
       throw e;
     }
   }

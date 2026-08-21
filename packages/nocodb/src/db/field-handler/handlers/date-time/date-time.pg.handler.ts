@@ -4,6 +4,7 @@ import type { NcContext } from 'nocodb-sdk';
 import type { IBaseModelSqlV2 } from 'src/db/IBaseModelSqlV2';
 import type { MetaService } from 'src/meta/meta.service';
 import type { Column } from '~/models';
+const logger = new Logger('CacheMgr');
 
 export class DateTimePGHandler extends DateTimeGeneralHandler {
   override async parseUserInput(params: {
@@ -16,6 +17,7 @@ export class DateTimePGHandler extends DateTimeGeneralHandler {
       metaService?: MetaService;
     };
   }): Promise<{ value: any }> {
+	logger.debug(`>>> Entering parseUserInput(params=${params})`);
     const knex = params.options.baseModel.dbDriver;
     const dayjsUtcValue: dayjs.Dayjs = super.parseDateTime(params).value;
 
@@ -27,6 +29,7 @@ export class DateTimePGHandler extends DateTimeGeneralHandler {
           dayjsUtcValue.format('YYYY-MM-DD HH:mm:ssZ'),
         ])
       : undefined;
+	logger.debug(`<<< Exiting parseUserInput(params=${params})`);
     return { value: val };
   }
 }

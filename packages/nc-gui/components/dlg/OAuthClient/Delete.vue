@@ -22,19 +22,23 @@ const vModel = useVModel(props, 'modelValue', emits)
 const { deleteOAuthClient } = useOAuthClients()
 
 async function onDelete() {
+console.debug('>>> Entering onDelete()');
   if (!oauthClient.client_id) return
 
   try {
     const success = await deleteOAuthClient(oauthClient.client_id)
 
+	console.debug(`onDelete(): success → ${success}`);
     if (success) {
       message.success('OAuth client deleted successfully!')
       vModel.value = false
       emits('deleted')
     }
   } catch (e: any) {
+	console.error('Exception in onDelete():', (e as Error).message, e);
     message.error(await extractSdkResponseErrorMsg(e))
   }
+console.debug('<<< Exiting onDelete()');
 }
 </script>
 

@@ -1,5 +1,6 @@
 import { type ColumnType, UITypes, getDateFormat, parseProp, workerWithTimezone } from 'nocodb-sdk'
 import TemplateGenerator, { type ProgressMessageType } from './TemplateGenerator'
+const logger = NcDebug.initLogger()
 import {
   extractMultiOrSingleSelectProps,
   getCheckboxValue,
@@ -41,6 +42,7 @@ export default class ExcelTemplateAdapter extends TemplateGenerator {
     existingColumns?: ColumnType[],
   ) {
     super(progressCallback)
+    super(progressCallback)
     this.config = parserConfig
     this.excelData = data
     this.base = {
@@ -56,9 +58,11 @@ export default class ExcelTemplateAdapter extends TemplateGenerator {
   }
 
   async init() {
+	logger.debug('>>> Entering init()');
     this.progress('Initializing excel parser')
     this.xlsx = this.xlsx || (await import('xlsx'))
 
+	logger.debug('<<< Exiting init()');
     const options = {
       cellText: true,
       cellDates: true,
@@ -71,6 +75,7 @@ export default class ExcelTemplateAdapter extends TemplateGenerator {
   }
 
   async parse() {
+	logger.debug('>>> Entering parse()');
     this.progress('Reading excel file')
     const tableNamePrefixRef: Record<string, any> = {}
     await Promise.all(
@@ -133,6 +138,7 @@ export default class ExcelTemplateAdapter extends TemplateGenerator {
                   .trim()
 
                 while (cn in columnNamePrefixRef) {
+				logger.debug('<<< Exiting parse()');
                   cn = `${cn}${++columnNamePrefixRef[cn]}`
                 }
                 columnNamePrefixRef[cn] = 0
@@ -196,6 +202,7 @@ export default class ExcelTemplateAdapter extends TemplateGenerator {
                   ? excelTypeToUidt[cellProps.t] || UITypes.SingleLineText
                   : UITypes.SingleLineText
 
+				logger.debug(`parse(): column.uidt → ${column.uidt}`);
                 if (column.uidt === UITypes.SingleLineText && this.config.importDataOnly) {
                   // check for long text
                   if (isMultiLineTextType(rows, col)) {
@@ -345,14 +352,20 @@ export default class ExcelTemplateAdapter extends TemplateGenerator {
   }
 
   getTemplate() {
+	logger.debug('>>> Entering getTemplate()');
+	logger.debug('<<< Exiting getTemplate()');
     return this.base
   }
 
   getData() {
+	logger.debug('>>> Entering getData()');
+	logger.debug('<<< Exiting getData()');
     return this.data
   }
 
   getColumns() {
+	logger.debug('>>> Entering getColumns()');
+	logger.debug('<<< Exiting getColumns()');
     return this.base.tables.map((t: Record<string, any>) => t.columns)
   }
 }

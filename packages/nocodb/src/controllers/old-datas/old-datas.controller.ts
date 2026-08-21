@@ -1,3 +1,4 @@
+const logger = new Logger('CacheMgr');
 import {
   Body,
   Controller,
@@ -32,6 +33,7 @@ export class OldDatasController {
     @Param('baseId') baseId: string,
     @Param('tableName') tableName: string,
   ) {
+	logger.debug(`>>> Entering dataList(context=${context},req=${req},res=${res},baseId=${baseId},tableName=${tableName})`);
     res.json(
       await this.oldDatasService.dataList(context, {
         query: req.query,
@@ -50,6 +52,7 @@ export class OldDatasController {
     @Param('baseId') baseId: string,
     @Param('tableName') tableName: string,
   ) {
+	logger.debug(`>>> Entering dataCount(context=${context},req=${req},res=${res},baseId=${baseId},tableName=${tableName})`);
     res.json(
       await this.oldDatasService.dataCount(context, {
         query: req.query,
@@ -70,6 +73,7 @@ export class OldDatasController {
     @Param('tableName') tableName: string,
     @Body() body: any,
   ) {
+	logger.debug(`>>> Entering dataInsert(context=${context},req=${req},res=${res},baseId=${baseId},tableName=${tableName},body=${body})`);
     res.json(
       await this.oldDatasService.dataInsert(context, {
         baseId: baseId,
@@ -90,6 +94,7 @@ export class OldDatasController {
     @Param('tableName') tableName: string,
     @Param('rowId') rowId: string,
   ) {
+	logger.debug(`>>> Entering dataRead(context=${context},req=${req},res=${res},baseId=${baseId},tableName=${tableName},rowId=${rowId})`);
     res.json(
       await this.oldDatasService.dataRead(context, {
         baseId: baseId,
@@ -110,6 +115,7 @@ export class OldDatasController {
     @Param('tableName') tableName: string,
     @Param('rowId') rowId: string,
   ) {
+	logger.debug(`>>> Entering dataUpdate(context=${context},req=${req},res=${res},baseId=${baseId},tableName=${tableName},rowId=${rowId})`);
     res.json(
       await this.oldDatasService.dataUpdate(context, {
         baseId: baseId,
@@ -131,6 +137,7 @@ export class OldDatasController {
     @Param('tableName') tableName: string,
     @Param('rowId') rowId: string,
   ) {
+	logger.debug(`>>> Entering dataDelete(context=${context},req=${req},res=${res},baseId=${baseId},tableName=${tableName},rowId=${rowId})`);
     res.json(
       await this.oldDatasService.dataDelete(context, {
         baseId: baseId,

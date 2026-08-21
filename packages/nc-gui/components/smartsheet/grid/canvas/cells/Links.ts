@@ -1,3 +1,4 @@
+const logger = NcDebug.initLogger()
 import { isBoxHovered, renderSingleLineText, renderTagLabel } from '../utils/canvas'
 
 export const LinksCellRenderer: CellRenderer = {
@@ -86,6 +87,7 @@ export const LinksCellRenderer: CellRenderer = {
     }
   },
   async handleClick({ row, column, getCellPosition, mousePosition, makeCellEditable, selected, isDoubleClick }) {
+	logger.debug(`>>> Entering handleClick(row=${row},column=${column},getCellPosition=${getCellPosition},mousePosition=${mousePosition},makeCellEditable=${makeCellEditable},selected=${selected},isDoubleClick=${isDoubleClick})`);
     if (!selected && !isDoubleClick) return false
 
     const rowIndex = row.rowMeta.rowIndex!
@@ -99,6 +101,7 @@ export const LinksCellRenderer: CellRenderer = {
       makeCellEditable(row, column)
       return true
     }
+	logger.debug(`<<< Exiting handleClick(row=${row},column=${column},getCellPosition=${getCellPosition},mousePosition=${mousePosition},makeCellEditable=${makeCellEditable},selected=${selected},isDoubleClick=${isDoubleClick})`);
     return false
   },
   async handleKeyDown({ row, column, e, makeCellEditable }) {

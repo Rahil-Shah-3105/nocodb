@@ -4,6 +4,7 @@ const iFrame = ref<HTMLIFrameElement | null>(null)
 const isLoaded = ref(false)
 
 const handleIframeLoad = () => {
+console.debug('>>> Entering handleIframeLoad()');
   isLoaded.value = true
 }
 </script>

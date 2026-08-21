@@ -64,6 +64,7 @@ import {
 } from '~/helpers/icsHelpers';
 import { DatasService } from '~/services/datas.service';
 import NcConnectionMgrv2 from '~/utils/common/NcConnectionMgrv2';
+const logger = new Logger('CacheMgr');
 import { parseMetaProp } from '~/utils/modelUtils';
 import { getWidgetHandler } from '~/db/widgets';
 import { getQueriedColumns } from '~/helpers/dbHelpers';
@@ -75,13 +76,17 @@ export class ExportService {
   constructor(protected datasService: DatasService) {}
 
   async getDataList(context: NcContext, param: any) {
+	logger.debug('>>> Entering getDataList()');
+	logger.debug('<<< Exiting getDataList()');
     return this.datasService.dataList(context, param);
   }
 
   async serializeScripts(context: NcContext) {
+	logger.debug('>>> Entering serializeScripts()');
     const serializedScripts = [];
 
     const scripts = await Script.list(context, context.base_id);
+	logger.debug(`serializeScripts(): scripts → ${scripts}`);
 
     for (const script of scripts) {
       serializedScripts.push({
@@ -92,14 +97,19 @@ export class ExportService {
       });
     }
 
+	logger.debug('<<< Exiting serializeScripts()');
     return serializedScripts;
   }
 
   async serializeDocuments(_context: NcContext) {
+	logger.debug('>>> Entering serializeDocuments()');
+	logger.debug('<<< Exiting serializeDocuments()');
     return [];
   }
 
   async serializeWorkflows(_context: NcContext, _param: any, _req: NcRequest) {
+	logger.debug('>>> Entering serializeWorkflows()');
+	logger.debug('<<< Exiting serializeWorkflows()');
     return [];
   }
 
@@ -107,14 +117,18 @@ export class ExportService {
     _context: NcContext,
     _param: { idMap: Map<string, string>; req: NcRequest },
   ) {
+	logger.debug(`>>> Entering serializeInterfaces(_context=${_context},_param=${_param})`);
+	logger.debug(`<<< Exiting serializeInterfaces(_context=${_context},_param=${_param})`);
     return [];
   }
 
   async serializeDashboards(context: NcContext, param: any, req: NcRequest) {
+	logger.debug('>>> Entering serializeDashboards()');
     const { idMap } = param;
     const serializedDashboards = [];
 
     const dashboards = await Dashboard.list(context, context.base_id);
+	logger.debug(`serializeDashboards(): dashboards → ${dashboards}`);
 
     for (const dashboard of dashboards) {
       idMap.set(dashboard.id, `${dashboard.base_id}::${dashboard.id}`);
@@ -179,6 +193,7 @@ export class ExportService {
       });
     }
 
+	logger.debug('<<< Exiting serializeDashboards()');
     return serializedDashboards;
   }
 
@@ -203,6 +218,7 @@ export class ExportService {
       compatibilityMode?: boolean;
     },
   ) {
+	logger.debug(`>>> Entering serializeModels(context=${context},param=${param})`);
     const { modelIds } = param;
 
     const excludeData = param?.excludeData || false;
@@ -219,18 +235,22 @@ export class ExportService {
 
     // db id to structured id
     const idMap = new Map<string, string>();
+	logger.debug(`serializeModels(context=${context},param=${param}): idMap → ${idMap}`);
 
     const bases: Base[] = [];
     const sources: Source[] = [];
     const modelsMap = new Map<string, Model[]>();
+	logger.debug(`serializeModels(context=${context},param=${param}): modelsMap → ${modelsMap}`);
 
     // Permission subjects address users by id, which means nothing on another
     // instance. Email is the only handle that survives the hop, so carry it
     // alongside the id — the importer prefers the id and falls back to email.
     // Opt-in; see `includeSubjectEmails`.
     const baseUserEmails = new Map<string, Map<string, string>>();
+	logger.debug(`serializeModels(context=${context},param=${param}): baseUserEmails → ${baseUserEmails}`);
 
     const getUserEmails = async (baseId: string) => {
+	logger.debug('>>> Entering getUserEmails()');
       if (!baseUserEmails.has(baseId)) {
         const users = await BaseUser.getUsersList(context, { base_id: baseId });
 
@@ -240,19 +260,27 @@ export class ExportService {
         );
       }
 
+	logger.debug('<<< Exiting getUserEmails()');
       return baseUserEmails.get(baseId);
     };
 
     for (const modelId of modelIds) {
       const model = await Model.get(context, modelId);
+	const _startApi_serializeModels = Date.now();
+	logger.info(`serializeModels(context=${context}, param=${param}): API call took ${Date.now() - _startApi_serializeModels} ms`);
+	logger.debug(`serializeModels(context=${context},param=${param}): model → ${model}`);
 
       if (!model) return NcError.tableNotFound(modelId);
 
       const fndProject = bases.find((p) => p.id === model.base_id);
+	logger.debug(`serializeModels(context=${context},param=${param}): fndProject → ${fndProject}`);
       const base = fndProject || (await Base.get(context, model.base_id));
+	logger.debug(`serializeModels(context=${context},param=${param}): base → ${base}`);
 
       const fndBase = sources.find((b) => b.id === model.source_id);
+	logger.debug(`serializeModels(context=${context},param=${param}): fndBase → ${fndBase}`);
       const source = fndBase || (await Source.get(context, model.source_id));
+	logger.debug(`serializeModels(context=${context},param=${param}): source → ${source}`);
 
       if (!fndProject) bases.push(base);
       if (!fndBase) sources.push(source);
@@ -337,6 +365,7 @@ export class ExportService {
                     )}::${view.id}`,
                   );
                   column.colOptions[k] = idMap.get(v as string);
+				logger.debug(`serializeModels(context=${context},param=${param}): view → ${view}`);
                 }
                 break;
               case 'options':
@@ -383,11 +412,14 @@ export class ExportService {
         if (source.type === 'pg') {
           if (column.cdf) {
             const cdf = column.cdf.toString();
+			logger.debug(`serializeModels(context=${context},param=${param}): cdf → ${cdf}`);
             // check if column.cdf has unmatched single quotes
             const matches = cdf.match(/'/g);
             if (matches && matches.length % 2 !== 0) {
+			logger.debug(`serializeModels(context=${context},param=${param}): matches → ${matches}`);
               // if so remove after last single quote
               const lastQuoteIndex = cdf.lastIndexOf("'");
+			logger.debug(`serializeModels(context=${context},param=${param}): lastQuoteIndex → ${lastQuoteIndex}`);
               column.cdf = cdf.substring(0, lastQuoteIndex);
             }
           }
@@ -518,11 +550,13 @@ export class ExportService {
               case 'meta':
                 if (view.type === ViewTypes.KANBAN) {
                   const meta = parseMetaProp(view.view) as Record<string, any>;
+				logger.debug(`serializeModels(context=${context},param=${param}): meta → ${meta}`);
                   for (const [k, v] of Object.entries(meta)) {
                     // keep non-array meta as it is
                     if (!Array.isArray(v)) continue;
 
                     const colId = idMap.get(k as string);
+					logger.debug(`serializeModels(context=${context},param=${param}): colId → ${colId}`);
                     for (const op of v) {
                       op.fk_column_id = idMap.get(op.fk_column_id);
                       delete op.id;
@@ -638,6 +672,7 @@ export class ExportService {
 
       if (!excludeHooks) {
         const hooks = await Hook.list(context, { fk_model_id: model.id });
+		logger.debug(`serializeModels(context=${context},param=${param}): hooks → ${hooks}`);
 
         for (const hook of hooks) {
           idMap.set(hook.id, `${idMap.get(hook.fk_model_id)}::${hook.id}`);
@@ -725,6 +760,7 @@ export class ExportService {
 
       if (!excludePermissions) {
         const basePermissions = await Permission.list(context, model.base_id);
+		logger.debug(`serializeModels(context=${context},param=${param}): basePermissions → ${basePermissions}`);
 
         const userEmails = includeSubjectEmails
           ? await getUserEmails(model.base_id)
@@ -739,6 +775,7 @@ export class ExportService {
               fieldIds.includes(p.entity_id)),
         );
 
+		logger.debug(`serializeModels(context=${context},param=${param}): fieldIds → ${fieldIds}`);
         for (const permission of modelPermissions) {
           idMap.set(
             permission.id,
@@ -846,6 +883,7 @@ export class ExportService {
         permissions: serializedPermissions,
         idMap,
       });
+	logger.debug(`<<< Exiting serializeModels(context=${context},param=${param})`);
     }
     return {
       serializedModels,
@@ -854,9 +892,12 @@ export class ExportService {
   }
 
   async serializeUsers(context: NcContext, param: { baseId: string }) {
+	logger.debug('>>> Entering serializeUsers()');
     const { baseId } = param;
 
+	const _start_serializeUsers = Date.now();
     const base = await Base.get(context, baseId);
+	logger.debug(`serializeUsers(): base → ${base}`);
 
     if (!base) return NcError.baseNotFound(baseId);
 
@@ -869,6 +910,8 @@ export class ExportService {
       workspace_role: (user as any).workspace_roles,
     }));
 
+	logger.info(`serializeUsers(): API call took ${Date.now() - _start_serializeUsers} ms`);
+	logger.debug('<<< Exiting serializeUsers()');
     return serializedUsers;
   }
 
@@ -911,6 +954,7 @@ export class ExportService {
       customConditions?: Filter[];
     },
   ) {
+	logger.debug(`>>> Entering streamModelDataAsCsv(context=${context},param=${param})`);
     context = { ...context, cache: true };
 
     const { dataStream, linkStream, handledMmList } = param;
@@ -923,9 +967,13 @@ export class ExportService {
       viewName: param.viewId,
     });
 
+	logger.debug(`streamModelDataAsCsv(context=${context},param=${param}): dataExportMode → ${dataExportMode}`);
+	const _startApi_streamModelDataAsCsv = Date.now();
+	logger.info(`streamModelDataAsCsv(context=${context}, param=${param}): API call took ${Date.now() - _startApi_streamModelDataAsCsv} ms`);
     const source = await Source.get(context, model.source_id);
 
     await model.getColumns(context);
+	logger.debug(`streamModelDataAsCsv(context=${context},param=${param}): source → ${source}`);
 
     if (!param.includeCrossBaseColumns) {
       model.columns = this.filterOutCrossBaseColumns(model);
@@ -934,6 +982,7 @@ export class ExportService {
     }
 
     const btMap = new Map<string, string>();
+	logger.debug(`streamModelDataAsCsv(context=${context},param=${param}): btMap → ${btMap}`);
 
     if (!dataExportMode) {
       for (const column of model.columns.filter(
@@ -952,6 +1001,7 @@ export class ExportService {
           if (param._fieldIds && param._fieldIds.includes(column.id)) {
             param._fieldIds.push(fkCol.id);
             const btIndex = param._fieldIds.indexOf(column.id);
+			logger.debug(`streamModelDataAsCsv(context=${context},param=${param}): btIndex → ${btIndex}`);
             param._fieldIds.splice(btIndex, 1);
           }
 
@@ -984,6 +1034,7 @@ export class ExportService {
     }
 
     const viewCols = await refView.getColumns(context);
+	logger.debug(`streamModelDataAsCsv(context=${context},param=${param}): viewCols → ${viewCols}`);
     if (dataExportMode) {
       if (param._fieldIds?.length) {
         // Caller-curated export columns (interface-page exports) — keep the
@@ -1021,6 +1072,7 @@ export class ExportService {
       (!isCrossBaseLink(col) ||
         crossBaseMmAllowList.has(col.colOptions?.fk_mm_model_id));
 
+	logger.debug(`streamModelDataAsCsv(context=${context},param=${param}): crossBaseMmAllowList → ${crossBaseMmAllowList}`);
     const mmColumns = param._fieldIds
       ? model.columns
           .filter((c) => param._fieldIds?.includes(c.id))
@@ -1032,9 +1084,11 @@ export class ExportService {
     dataStream.setEncoding('utf8');
 
     const formatData = (data: any) => {
+	logger.debug('>>> Entering formatData()');
       for (const row of data) {
         for (const [k, v] of Object.entries(row)) {
           const col = model.columns.find((c) => c.title === k);
+		logger.debug(`formatData(): col → ${col}`);
           if (col) {
             const colId = `${col.base_id}::${col.source_id}::${col.fk_model_id}::${col.id}`;
             let skip = false;
@@ -1042,6 +1096,7 @@ export class ExportService {
               case UITypes.ForeignKey:
                 {
                   if (btMap.has(col.id)) {
+					logger.debug(`formatData(): skip → ${skip}`);
                     row[btMap.get(col.id)] = v;
                     delete row[k];
                   }
@@ -1055,7 +1110,9 @@ export class ExportService {
                       // use v if valid JSON
                       row[colId] = v;
                     } catch (ex) {
+					logger.error(`Exception in streamModelDataAsCsv(context=${context},param=${param}): ${(ex as Error).message}`, ex);
                       row[colId] = null;
+					logger.error('Exception in formatData():', (ex as Error).message, ex);
                     }
                   } else {
                     row[colId] = JSON.stringify(v);
@@ -1087,6 +1144,7 @@ export class ExportService {
                 if (v) {
                   const userEmails = [];
                   const userRecord = Array.isArray(v) ? v : [v];
+				logger.debug(`formatData(): userRecord → ${userRecord}`);
                   for (const user of userRecord) {
                     userEmails.push(user.email);
                   }
@@ -1127,6 +1185,7 @@ export class ExportService {
           }
         }
       }
+	logger.debug('<<< Exiting formatData()');
       return { data };
     };
 
@@ -1135,6 +1194,7 @@ export class ExportService {
       : null;
 
     const formatAndSerialize = async (data: any) => {
+	logger.debug('>>> Entering formatAndSerialize()');
       const includedColumns: {
         col: Column;
         viewOrder: number;
@@ -1162,6 +1222,7 @@ export class ExportService {
       const orderedColumns = includedColumns.sort(
         (a, b) => a.viewOrder - b.viewOrder,
       );
+	logger.debug('<<< Exiting formatAndSerialize()');
       return {
         data: data.map((row) => {
           return orderedColumns.reduce((acc, cur) => {
@@ -1248,11 +1309,17 @@ export class ExportService {
           .map((c) => c.title);
 
         const mmFormatData = (data: any) => {
+		logger.debug('>>> Entering mmFormatData()');
           data.map((d) => {
             d.column = mm.id;
+			logger.debug(`streamModelDataAsCsv(context=${context},param=${param}): d.column → ${d.column}`);
+			logger.debug(`streamModelDataAsCsv(context=${context},param=${param}): d.parent → ${d.parent}`);
             d.child = d[childColumnTitle];
+			logger.debug(`streamModelDataAsCsv(context=${context},param=${param}): d.child → ${d.child}`);
             d.parent = d[parentColumnTitle];
             delete d[childColumnTitle];
+			logger.debug(`mmFormatData(): d.column → ${d.column}`);
+			logger.debug(`mmFormatData(): d.child → ${d.child}`);
             delete d[parentColumnTitle];
             return d;
           });
@@ -1299,6 +1366,7 @@ export class ExportService {
       linkStream.push(null);
     } else {
       if (linkStream) linkStream.push(null);
+	logger.debug(`<<< Exiting streamModelDataAsCsv(context=${context},param=${param})`);
     }
   }
 
@@ -1319,6 +1387,7 @@ export class ExportService {
       locale?: string;
     },
   ) {
+	logger.debug(`>>> Entering streamModelDataAsJson(context=${context},param=${param})`);
     context = { ...context, cache: true };
 
     const { dataStream } = param;
@@ -1330,6 +1399,9 @@ export class ExportService {
     });
 
     const source = await Source.get(context, model.source_id);
+	const _startApi_streamModelDataAsJson = Date.now();
+	logger.info(`streamModelDataAsJson(context=${context}, param=${param}): API call took ${Date.now() - _startApi_streamModelDataAsJson} ms`);
+	logger.debug(`streamModelDataAsJson(context=${context},param=${param}): source → ${source}`);
 
     await model.getColumns(context);
 
@@ -1351,6 +1423,7 @@ export class ExportService {
       view ?? (await View.getFirstCollaborativeView(context, model.id));
 
     const viewCols = await refView.getColumns(context);
+	logger.debug(`streamModelDataAsJson(context=${context},param=${param}): viewCols → ${viewCols}`);
 
     const hideSystemFields = view.show_system_fields
       ? // at minimum filter mm fields used in Links field
@@ -1374,6 +1447,7 @@ export class ExportService {
     dataStream.setEncoding('utf8');
 
     const formatAndSerializeForJson = async (data: any) => {
+	logger.debug('>>> Entering formatAndSerializeForJson()');
       const includedColumns: {
         col: Column;
         viewOrder: number;
@@ -1381,6 +1455,7 @@ export class ExportService {
       for (const row of data) {
         for (const [k, v] of Object.entries(row)) {
           const col = model.columns.find((c) => c.title === k);
+		logger.debug(`formatAndSerializeForJson(): col → ${col}`);
           if (col) {
             row[k] = await serializeCellValue(context, {
               value: v,
@@ -1400,6 +1475,7 @@ export class ExportService {
       const orderedColumns = includedColumns.sort(
         (a, b) => a.viewOrder - b.viewOrder,
       );
+	logger.debug('<<< Exiting formatAndSerializeForJson()');
       return {
         data: data.map((row) => {
           return orderedColumns.reduce((acc, cur) => {
@@ -1438,6 +1514,7 @@ export class ExportService {
       );
     } catch (e) {
       this.debugLog(e);
+	logger.debug(`<<< Exiting streamModelDataAsJson(context=${context},param=${param})`);
       throw e;
     }
   }
@@ -1456,6 +1533,7 @@ export class ExportService {
       restrictToViewVisibleColumns?: boolean;
     },
   ) {
+	logger.debug(`>>> Entering streamModelDataAsIcs(context=${context},param=${param})`);
     context = { ...context, cache: true };
 
     const { dataStream } = param;
@@ -1473,6 +1551,7 @@ export class ExportService {
     }
 
     const calendarRange = await CalendarRange.read(context, view.id);
+	logger.debug(`streamModelDataAsIcs(context=${context},param=${param}): calendarRange → ${calendarRange}`);
 
     const range = calendarRange?.ranges?.[0];
 
@@ -1483,6 +1562,9 @@ export class ExportService {
     }
 
     const source = await Source.get(context, model.source_id);
+	const _startApi_streamModelDataAsIcs = Date.now();
+	logger.info(`streamModelDataAsIcs(context=${context}, param=${param}): API call took ${Date.now() - _startApi_streamModelDataAsIcs} ms`);
+	logger.debug(`streamModelDataAsIcs(context=${context},param=${param}): source → ${source}`);
 
     await model.getColumns(context);
 
@@ -1493,6 +1575,7 @@ export class ExportService {
     );
     // fk_to_column_id is an EE-only field on the calendar range
     const toColumnId = (range as { fk_to_column_id?: string }).fk_to_column_id;
+	logger.debug(`streamModelDataAsIcs(context=${context},param=${param}): toColumnId → ${toColumnId}`);
     const toColumn = toColumnId
       ? model.columns.find((c) => c.id === toColumnId)
       : undefined;
@@ -1505,11 +1588,13 @@ export class ExportService {
 
     const dateOnlyTypes: string[] = [UITypes.Date];
     const fromIsDateOnly = dateOnlyTypes.includes(fromColumn.uidt);
+	logger.debug(`streamModelDataAsIcs(context=${context},param=${param}): fromIsDateOnly → ${fromIsDateOnly}`);
 
     const displayColumn =
       model.columns.find((c) => c.pv) ?? model.columns.find((c) => c.pk);
 
     const pkColumn = model.columns.find((c) => c.pk);
+	logger.debug(`streamModelDataAsIcs(context=${context},param=${param}): pkColumn → ${pkColumn}`);
 
     // Anonymous (public) export path only: narrow the description to the columns
     // the shared view actually shows, so a view-hidden column's values can't be
@@ -1549,8 +1634,11 @@ export class ExportService {
     });
 
     const dtstamp = new Date().toISOString();
+	logger.debug(`streamModelDataAsIcs(context=${context},param=${param}): dtstamp → ${dtstamp}`);
 
     const serializeForDescription = async (value: any, column: Column) => {
+	logger.debug('>>> Entering serializeForDescription()');
+	logger.debug('<<< Exiting serializeForDescription()');
       return serializeCellValue(context, {
         value,
         column,
@@ -1584,6 +1672,7 @@ export class ExportService {
           skipSortBasedOnOrderCol: true,
         });
 
+		logger.debug(`streamModelDataAsIcs(context=${context},param=${param}): result → ${result}`);
         for (let i = 0; i < result.list.length; i++) {
           const row = result.list[i];
           const startValue = row[fromColumn.title];
@@ -1667,6 +1756,7 @@ export class ExportService {
     } catch (e) {
       this.debugLog(e);
       dataStream.push(null);
+	logger.debug(`<<< Exiting streamModelDataAsIcs(context=${context},param=${param})`);
       throw e;
     }
   }
@@ -1685,6 +1775,7 @@ export class ExportService {
       locale?: string;
     },
   ) {
+	logger.debug(`>>> Entering streamModelDataAsExcel(context=${context},param=${param})`);
     context = { ...context, cache: true };
 
     const { dataStream } = param;
@@ -1696,6 +1787,9 @@ export class ExportService {
     });
 
     const source = await Source.get(context, model.source_id);
+	const _startApi_streamModelDataAsExcel = Date.now();
+	logger.info(`streamModelDataAsExcel(context=${context}, param=${param}): API call took ${Date.now() - _startApi_streamModelDataAsExcel} ms`);
+	logger.debug(`streamModelDataAsExcel(context=${context},param=${param}): source → ${source}`);
 
     await model.getColumns(context);
 
@@ -1709,6 +1803,7 @@ export class ExportService {
       view ?? (await View.getFirstCollaborativeView(context, model.id));
 
     const viewCols = await refView.getColumns(context);
+	logger.debug(`streamModelDataAsExcel(context=${context},param=${param}): viewCols → ${viewCols}`);
 
     const hideSystemFields = view.show_system_fields
       ? model.columns
@@ -1791,6 +1886,7 @@ export class ExportService {
       );
     } catch (e) {
       this.debugLog(e);
+	logger.debug(`<<< Exiting streamModelDataAsExcel(context=${context},param=${param})`);
       throw e;
     }
   }
@@ -1968,10 +2064,12 @@ export class ExportService {
   }
 
   private filterOutCrossBaseColumns(model: Model) {
+	logger.debug('>>> Entering filterOutCrossBaseColumns()');
     const crossbaseLinkIds = new Set(
       model.columns.filter((c) => isCrossBaseLink(c)).map((c) => c.id),
     );
     // filter out cross base link columns and any Lookup or Rollup columns which is dependent on cross base link
+	logger.debug('<<< Exiting filterOutCrossBaseColumns()');
     return model.columns.filter((c) =>
       !isCrossBaseLink(c) &&
       ([UITypes.Lookup, UITypes.Rollup] as string[]).includes(c.uidt)
@@ -1994,6 +2092,7 @@ export class ExportService {
     opts: { header: boolean; delimiter?: string; escapeHeader: boolean },
   ): string {
     if (opts.escapeHeader && opts.header) {
+	logger.debug(`>>> Entering unparseExportRows(rows=${rows},opts=${opts})`);
       return unparse(
         {
           fields: escapeFormulaHeader(Object.keys(rows[0] ?? {})),
@@ -2002,6 +2101,7 @@ export class ExportService {
         { delimiter: opts.delimiter },
       );
     }
+	logger.debug(`<<< Exiting unparseExportRows(rows=${rows},opts=${opts})`);
     return unparse(rows, { header: opts.header, delimiter: opts.delimiter });
   }
 
@@ -2016,10 +2116,12 @@ export class ExportService {
   ): Record<string, { limit: number }> {
     const nested: Record<string, { limit: number }> = {};
     for (const column of model.columns) {
+	logger.debug(`>>> Entering buildNestedLinkLimitQuery(model=${model})`);
       if (isLinksOrLTAR(column)) {
         nested[column.title] = { limit: defaultLimitConfig.limitMax };
       }
     }
+	logger.debug(`<<< Exiting buildNestedLinkLimitQuery(model=${model})`);
     return nested;
   }
 
@@ -2232,10 +2334,14 @@ export class ExportService {
     context: NcContext,
     param: { path: string; sourceId: string },
   ) {
+	logger.debug(`>>> Entering exportBase(context=${context},param=${param})`);
+	const _start_exportBase = Date.now();
     const hrTime = initTime();
 
     const source = await Source.get(context, param.sourceId);
 
+	logger.debug(`exportBase(context=${context},param=${param}): hrTime → ${hrTime}`);
+	logger.debug(`exportBase(context=${context},param=${param}): source → ${source}`);
     if (!source) NcError.sourceNotFound(param.sourceId);
 
     const base = await Base.get(context, source.base_id);
@@ -2258,12 +2364,15 @@ export class ExportService {
       'exportBase',
     );
 
+	logger.debug(`exportBase(context=${context},param=${param}): base → ${base}`);
     const exportData = {
       id: `${base.id}::${source.id}`,
       models: exportedModels,
     };
 
+	logger.debug(`exportBase(context=${context},param=${param}): models → ${models}`);
     const storageAdapter = await NcPluginMgrv2.storageAdapter();
+	logger.debug(`exportBase(context=${context},param=${param}): storageAdapter → ${storageAdapter}`);
 
     const destPath = `export/${base.id}/${source.id}/${param.path}`;
 
@@ -2272,6 +2381,7 @@ export class ExportService {
         read() {},
       });
 
+	logger.debug(`exportBase(context=${context},param=${param}): readableStream → ${readableStream}`);
       readableStream.setEncoding('utf8');
 
       readableStream.push(JSON.stringify(exportData));
@@ -2295,6 +2405,7 @@ export class ExportService {
       );
 
       for (const model of models) {
+		logger.debug(`>>> Entering uploadLinkPromise(any=${any})`);
         const dataStream = new Readable({
           read() {},
         });
@@ -2303,7 +2414,10 @@ export class ExportService {
           read() {},
         });
 
+		logger.debug(`exportBase(context=${context},param=${param}): combinedLinkStream → ${combinedLinkStream}`);
         const linkPromise = new Promise((resolve) => {
+		logger.debug(`uploadLinkPromise(any=${any}): dataStream → ${dataStream}`);
+		logger.debug(`uploadLinkPromise(any=${any}): linkStream → ${linkStream}`);
           linkStream.on('data', (chunk) => {
             combinedLinkStream.push(chunk);
           });
@@ -2324,6 +2438,7 @@ export class ExportService {
           dataStream,
         );
 
+		logger.debug(`uploadLinkPromise(any=${any}): linkPromise → ${linkPromise}`);
         let error = null;
 
         this.streamModelDataAsCsv(context, {
@@ -2334,6 +2449,8 @@ export class ExportService {
           handledMmList,
         }).catch((e) => {
           this.debugLog(e);
+		logger.debug(`uploadLinkPromise(any=${any}): uploadPromise → ${uploadPromise}`);
+		logger.debug(`uploadLinkPromise(any=${any}): error → ${error}`);
           dataStream.push(null);
           linkStream.push(null);
           error = e;
@@ -2342,6 +2459,7 @@ export class ExportService {
         await Promise.all([uploadPromise, linkPromise]);
 
         if (error) throw error;
+		logger.debug(`<<< Exiting uploadLinkPromise(any=${any})`);
       }
 
       combinedLinkStream.push(null);
@@ -2354,11 +2472,13 @@ export class ExportService {
         'exportBase',
       );
     } catch (e) {
+	logger.error(`Exception in exportBase(context=${context},param=${param}): ${(e as Error).message}`, e);
       NcError.get(context).badRequest(e);
     }
 
     return {
       path: destPath,
     };
+	logger.debug(`<<< Exiting exportBase(context=${context},param=${param})`);
   }
 }

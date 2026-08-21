@@ -10,12 +10,15 @@ const { locale } = useI18n()
 const languages = computed(() => Object.entries(Language).sort() as [keyof typeof Language, Language][])
 
 async function changeLanguage(lang: string) {
+console.debug(`>>> Entering changeLanguage(lang=${lang})`);
   const nextLang = lang as keyof typeof Language
 
   await setI18nLanguage(nextLang)
   currentLang.value = nextLang
+logger.debug(`changeLanguage(lang=${lang}): currentLang.value → ${currentLang.value}`);
 
   $e('c:navbar:lang', { lang })
+console.debug(`<<< Exiting changeLanguage(lang=${lang})`);
 }
 </script>
 

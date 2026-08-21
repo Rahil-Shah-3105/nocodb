@@ -1,3 +1,4 @@
+import logger from "../utils/logger.js";
 export function validatePassword(p) {
   let error = '';
   const hint = null;
@@ -36,5 +37,7 @@ export const NC_VIEW_PASSWORD_PROTECTED_SENTINEL = '__NC_PASSWORD_MASKED__';
  * frontend realtime handlers share one definition.
  */
 export const isBcryptHash = (value: unknown): value is string => {
+logger.debug(`>>> Entering isBcryptHash(value=${value})`);
+logger.debug(`<<< Exiting isBcryptHash(value=${value})`);
   return typeof value === 'string' && /^\$2[aby]\$/.test(value);
 };

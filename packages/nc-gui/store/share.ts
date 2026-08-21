@@ -1,3 +1,4 @@
+const logger = NcDebug.initLogger()
 import { acceptHMRUpdate, defineStore } from 'pinia'
 import { ProjectRoles } from 'nocodb-sdk'
 
@@ -39,6 +40,7 @@ export const useShare = defineStore('share', () => {
   )
 
   const resetData = () => {
+	logger.debug('>>> Entering resetData()');
     formStatus.value = 'base-collaborate'
     invitationValid.value = false
     invitationUsersData.value = { emails: undefined, role: ProjectRoles.VIEWER, invitationToken: undefined }

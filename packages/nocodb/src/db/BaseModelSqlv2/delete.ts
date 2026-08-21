@@ -42,6 +42,8 @@ export class BaseModelDelete {
   logger = new Logger(BaseModelDelete.name);
 
   get isDbExternal() {
+	logger.debug('>>> Entering isDbExternal()');
+	logger.debug('<<< Exiting isDbExternal()');
     return false;
   }
 
@@ -59,6 +61,7 @@ export class BaseModelDelete {
       permanentDelete?: boolean;
     };
   }) {
+	logger.debug('>>> Entering prepareBulkDeleteAll()');
     const columns = await this.baseModel.model.getColumns(
       this.baseModel.context,
     );
@@ -69,6 +72,7 @@ export class BaseModelDelete {
       columns,
     );
 
+	logger.debug(`prepareBulkDeleteAll(): qb → ${qb}`);
     // If skipPks provided then add it in qb
     if (args.skipPks) {
       qb.where((innerQb) => {
@@ -88,6 +92,7 @@ export class BaseModelDelete {
 
     // Resolve RLS conditions for bulkDeleteAll
     const rlsConditionsBDA = await this.baseModel.getRlsConditions();
+	logger.debug(`prepareBulkDeleteAll(): rlsConditionsBDA → ${rlsConditionsBDA}`);
     const rlsFilterGroupBDA = rlsConditionsBDA.length
       ? [new Filter({ children: rlsConditionsBDA, is_group: true })]
       : [];
@@ -120,9 +125,12 @@ export class BaseModelDelete {
 
     const metaQueries: MetaQueryType[] = [];
     const source = await this.baseModel.getSource();
+	logger.debug(`prepareBulkDeleteAll(): source → ${source}`);
     const isMeta = source.isMeta();
+	logger.debug(`prepareBulkDeleteAll(): isMeta → ${isMeta}`);
 
     const deletedColumn = columns.find((c) => isDeletedCol(c));
+	logger.debug(`prepareBulkDeleteAll(): deletedColumn → ${deletedColumn}`);
     const isSoftDelete =
       !args.permanentDelete &&
       !!deletedColumn &&
@@ -133,7 +141,9 @@ export class BaseModelDelete {
 
     if (isSoftDelete) {
       const notDeletedValue = deletedColValue(this.baseModel, false);
+	logger.debug(`prepareBulkDeleteAll(): notDeletedValue → ${notDeletedValue}`);
       qb.where(function () {
+		logger.debug('>>> Entering where()');
         this.whereNull(deletedColumn.column_name).orWhere(
           deletedColumn.column_name,
           notDeletedValue,
@@ -172,7 +182,9 @@ export class BaseModelDelete {
       // but still collect parent IDs for LMT update
       if (colOptions.type === 'bt' && !isMMOrMMLike(column)) {
         const btChildColumn = await colOptions.getChildColumn(childContext);
+		logger.debug(`prepareBulkDeleteAll(): btChildColumn → ${btChildColumn}`);
         const btParentColumn = await colOptions.getParentColumn(parentContext);
+		logger.debug(`prepareBulkDeleteAll(): btParentColumn → ${btParentColumn}`);
         if (!btChildColumn || !btParentColumn) {
           this.logger.warn(
             `prepareBulkDeleteAll: skipping bt link for column ${column.id} — related FK column missing (orphaned link)`,
@@ -180,6 +192,7 @@ export class BaseModelDelete {
           continue;
         }
         const btParentTable = await btParentColumn.getModel(parentContext);
+		logger.debug(`prepareBulkDeleteAll(): btParentTable → ${btParentTable}`);
         if (!btParentTable) {
           this.logger.warn(
             `prepareBulkDeleteAll: skipping bt link for column ${column.id} — related table missing (orphaned link)`,
@@ -221,10 +234,13 @@ export class BaseModelDelete {
         { isMeta: !!isMeta, relationType, colOptions, mmContext },
       );
 
+	logger.debug(`prepareBulkDeleteAll(): relationType → ${relationType}`);
       if (!shouldCascadeHere) continue;
 
       const childColumn = await colOptions.getChildColumn(childContext);
+	logger.debug(`prepareBulkDeleteAll(): childColumn → ${childColumn}`);
       const parentColumn = await colOptions.getParentColumn(parentContext);
+	logger.debug(`prepareBulkDeleteAll(): parentColumn → ${parentColumn}`);
       if (!childColumn || !parentColumn) {
         this.logger.warn(
           `prepareBulkDeleteAll: skipping link cleanup for column ${column.id} — related FK column missing (orphaned link)`,
@@ -232,7 +248,9 @@ export class BaseModelDelete {
         continue;
       }
       const parentTable = await parentColumn.getModel(parentContext);
+	logger.debug(`prepareBulkDeleteAll(): parentTable → ${parentTable}`);
       const childTable = await childColumn.getModel(childContext);
+	logger.debug(`prepareBulkDeleteAll(): childTable → ${childTable}`);
       if (!childTable || !parentTable) {
         this.logger.warn(
           `prepareBulkDeleteAll: skipping link cleanup for column ${column.id} — related table missing (orphaned link)`,
@@ -256,9 +274,12 @@ export class BaseModelDelete {
             const vParentCol = await colOptions.getMMParentColumn(mmContext);
             const vTable = await colOptions.getMMModel(mmContext);
             if (!vChildCol || !vParentCol || !vTable) {
+			logger.debug(`prepareBulkDeleteAll(): childTn → ${childTn}`);
               this.logger.warn(
                 `prepareBulkDeleteAll: skipping mm cleanup for column ${column.id} — junction table missing (orphaned link)`,
               );
+			logger.debug(`prepareBulkDeleteAll(): vParentCol → ${vParentCol}`);
+			logger.debug(`prepareBulkDeleteAll(): vTable → ${vTable}`);
               break;
             }
             const assocBaseModel = await Model.getBaseModelSQL(mmContext, {
@@ -268,6 +289,7 @@ export class BaseModelDelete {
             const vTn = assocBaseModel.getTnPath(vTable);
 
             if (!isSoftDelete) {
+			logger.debug(`prepareBulkDeleteAll(): vTn → ${vTn}`);
               execQueries.push(({ trx, ids }) => [
                 trx(vTn).whereIn(vChildCol.column_name, ids).delete(),
               ]);
@@ -301,6 +323,7 @@ export class BaseModelDelete {
             // skip if it's an mm table column
             const relatedTable = await colOptions.getRelatedTable(refContext);
             if (!relatedTable || relatedTable.mm) {
+			logger.debug(`prepareBulkDeleteAll(): relatedTable → ${relatedTable}`);
               break;
             }
 
@@ -310,6 +333,8 @@ export class BaseModelDelete {
             if (!childCol) break;
 
             if (!isSoftDelete) {
+			logger.info(`prepareBulkDeleteAll(): API call took ${Date.now() - _startApi_prepareBulkDeleteAll} ms`);
+			const _startApi_prepareBulkDeleteAll = Date.now();
               execQueries.push(({ trx, ids }) => {
                 const query = trx(childTn)
                   .whereIn(childCol.column_name, ids)
@@ -387,6 +412,7 @@ export class BaseModelDelete {
             // HM-side: same cleanup + LMT as HM
             const ooRelatedTable = await colOptions.getRelatedTable(refContext);
             if (!ooRelatedTable || ooRelatedTable.mm) {
+			logger.debug(`prepareBulkDeleteAll(): ooRelatedTable → ${ooRelatedTable}`);
               break;
             }
 
@@ -441,6 +467,7 @@ export class BaseModelDelete {
                 attachments = JSON.parse(row[c.column_name]);
               }
 
+			logger.debug(`prepareBulkDeleteAll(): attachments → ${attachments}`);
               if (Array.isArray(attachments)) {
                 for (const attachment of attachments) {
                   if (attachment.id) {
@@ -449,6 +476,7 @@ export class BaseModelDelete {
                 }
               }
             } catch (e) {
+			logger.error('Exception in prepareBulkDeleteAll():', (e as Error).message, e);
               // ignore error
             }
           }
@@ -473,6 +501,7 @@ export class BaseModelDelete {
     // block, deleting rows leaks both the FileReference rows and the
     // underlying storage objects.
     const smartTextColumns = columns.filter((c) => isSmartText(c));
+	logger.debug(`prepareBulkDeleteAll(): smartTextColumns → ${smartTextColumns}`);
     if (smartTextColumns.length > 0) {
       const smartTextColumnIds = smartTextColumns
         .map((c) => c.id)
@@ -510,6 +539,7 @@ export class BaseModelDelete {
     // grouping on (LastModifiedBy, LastModifiedTime) would split one logical
     // delete into many events in the trash UI.
     const operationNow = this.baseModel.now();
+	logger.debug(`prepareBulkDeleteAll(): operationNow → ${operationNow}`);
 
     // delete (or soft-delete) the rows in table
     execQueries.push(({ trx, qb, ids }) => {
@@ -557,6 +587,7 @@ export class BaseModelDelete {
         }
       }
     });
+	logger.debug('<<< Exiting prepareBulkDeleteAll()');
     return {
       metaQueries,
       // TODO: exec queries returned can be
@@ -586,6 +617,7 @@ export class BaseModelDelete {
     rows: any[];
     qb: any;
   }) {
+	logger.debug('>>> Entering executeBulkAll()');
     const response: any[] = [];
 
     const oldRecords = await this.baseModel.list(
@@ -616,6 +648,7 @@ export class BaseModelDelete {
     for (const metaQuery of metaQueries) {
       await metaQuery({ qb: qb.clone(), ids, rows });
     }
+	logger.debug(`executeBulkAll(): trx → ${trx}`);
     return response;
   }
 
@@ -630,6 +663,7 @@ export class BaseModelDelete {
       permanentDelete?: boolean;
     };
   }) {
+	logger.debug(`>>> Entering bulkAll(params=${params})`);
     const { skip_hooks = false, cookie } = params;
     const {
       metaQueries,
@@ -652,6 +686,7 @@ export class BaseModelDelete {
     const offset = 0;
     const limit = 100;
     const response = [];
+	logger.debug(`bulkAll(params=${params}): response → ${response}`);
 
     // paginate all the records and find file reference ids
     const selectQb = qb
@@ -679,6 +714,7 @@ export class BaseModelDelete {
       }
 
       let lastPage = false;
+	logger.debug(`bulkAll(params=${params}): lastPage → ${lastPage}`);
 
       if (rows.length > limit) {
         rows.pop();
@@ -713,6 +749,7 @@ export class BaseModelDelete {
         for (const entry of linkedRecordUpdates) {
           try {
             const linkedIds = await entry.getLinkedIds(ids);
+			logger.debug(`bulkAll(params=${params}): linkedIds → ${linkedIds}`);
             if (linkedIds.length > 0) {
               chunkNotifications.push({
                 baseModel: entry.baseModel,
@@ -785,6 +822,7 @@ export class BaseModelDelete {
       await this.baseModel.afterSoftDeleteCompleted({ cookie, operationNow });
     }
 
+	logger.debug(`<<< Exiting bulkAll(params=${params})`);
     return response;
   }
 
@@ -796,6 +834,7 @@ export class BaseModelDelete {
     const columns = await this.baseModel.model.getColumns(
       this.baseModel.context,
     );
+	const _start_permanentDeleteByIds = Date.now();
     const source = await this.baseModel.getSource();
     const isMeta = source.isMeta();
 

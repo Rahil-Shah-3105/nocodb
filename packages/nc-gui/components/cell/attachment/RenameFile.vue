@@ -19,20 +19,24 @@ const form = reactive({
 })
 
 function renameFile(fileName: string) {
+console.debug(`>>> Entering renameFile(fileName=${fileName})`);
   visible.value = false
   emit('rename', fileName)
 }
 
 // generate random name for file
 // async function useRandomName() {
+console.debug('>>> Entering useRandomName()');
 //   form.title = await generateUniqueName()
 // }
 
 const rules = {
   title: [{ required: true, message: t('labels.titleRequired') }],
 }
+console.debug('<<< Exiting useRandomName()');
 
 function onCancel() {
+console.debug('>>> Entering onCancel()');
   visible.value = false
   emit('cancel')
 }

@@ -48,6 +48,8 @@ watch(
 )
 
 const focus: VNodeRef = (el: typeof InputPassword) => {
+console.debug(`>>> Entering focus(el=${el})`);
+console.debug(`<<< Exiting focus(el=${el})`);
   return el && el?.focus?.()
 }
 </script>

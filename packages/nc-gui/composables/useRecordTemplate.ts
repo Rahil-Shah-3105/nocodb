@@ -1,4 +1,5 @@
 import type { ColumnType, RecordTemplateType } from 'nocodb-sdk'
+const logger = NcDebug.initLogger()
 
 export const useRecordTemplate = createSharedComposable(() => {
   const showRecordTemplateManager = ref(false)
@@ -22,10 +23,14 @@ export function parseRecordTemplateData(_tmpl: { template_data: Record<string, a
   fields: Record<string, any>
   ltarState: Record<string, any>
 } {
+logger.debug(`>>> Entering parseRecordTemplateData(_tmpl=${_tmpl})`);
+logger.debug(`<<< Exiting parseRecordTemplateData(_tmpl=${_tmpl})`);
   return { fields: {}, ltarState: {} }
 }
 
 export function countBlueprintsInLtarState(_ltarState: Record<string, any>): number {
+logger.debug(`>>> Entering countBlueprintsInLtarState(_ltarState=${_ltarState})`);
+logger.debug(`<<< Exiting countBlueprintsInLtarState(_ltarState=${_ltarState})`);
   return 0
 }
 

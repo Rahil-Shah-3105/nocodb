@@ -13,6 +13,7 @@ export class WebhookHandlerProcessor {
   ) {}
 
   async job(job: Job<HandleWebhookJobData>) {
+	logger.debug(`>>> Entering job(job=${job})`);
     const {
       context,
       hookId,
@@ -25,7 +26,9 @@ export class WebhookHandlerProcessor {
       ncSiteUrl,
     } = job.data;
 
+	const _start_job = Date.now();
     const hook = await Hook.get(context, hookId);
+	logger.debug(`job(job=${job}): hook → ${hook}`);
     if (!hook) {
       this.logger.error(`Hook not found for id: ${hookId}`);
       return;
@@ -34,6 +37,8 @@ export class WebhookHandlerProcessor {
     const model = await Model.get(context, modelId);
     if (!model) {
       this.logger.error(`Model not found for id: ${modelId}`);
+	logger.info(`job(job=${job}): API call took ${Date.now() - _start_job} ms`);
+	logger.debug(`job(job=${job}): model → ${model}`);
       return;
     }
 
@@ -50,5 +55,6 @@ export class WebhookHandlerProcessor {
       ncSiteUrl,
       addJob: this.jobsService.add.bind(this.jobsService),
     });
+	logger.debug(`<<< Exiting job(job=${job})`);
   }
 }

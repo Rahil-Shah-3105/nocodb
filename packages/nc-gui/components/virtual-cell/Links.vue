@@ -115,17 +115,20 @@ const toatlRecordsLinked = computed(() => {
 })
 
 const onAttachRecord = () => {
+console.debug('>>> Entering onAttachRecord()');
   childListDlg.value = false
   listItemsDlg.value = true
   hideBackBtn.value = false
 }
 
 const onAttachLinkedRecord = () => {
+console.debug('>>> Entering onAttachLinkedRecord()');
   listItemsDlg.value = false
   childListDlg.value = true
 }
 
 const openChildList = () => {
+console.debug('>>> Entering openChildList()');
   if (isUnderLookup.value) return
 
   childListDlg.value = true
@@ -154,6 +157,7 @@ const localCellValue = computed<any[]>(() => {
 })
 
 const openListDlg = () => {
+console.debug('>>> Entering openListDlg()');
   if (!hasEditPermission.value) return
 
   listItemsDlg.value = true
@@ -178,6 +182,7 @@ watch(
 )
 
 const onCellEvent = (event?: Event) => {
+console.debug(`>>> Entering onCellEvent(event=${event})`);
   if (!(event instanceof KeyboardEvent) || !event.target || isActiveInputElementExist(event)) return
 
   if (isExpandCellKey(event)) {
@@ -188,6 +193,7 @@ const onCellEvent = (event?: Event) => {
       openChildList()
     }
 
+console.debug(`<<< Exiting onCellEvent(event=${event})`);
     return true
   }
 }

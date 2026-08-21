@@ -50,7 +50,9 @@ const navigateToWsSettings = (page: string) => {
 
   if (isMobileMode.value) {
     isLeftSidebarOpen.value = false
+	logger.debug(`navigateToWsSettings(page=${page}): isLeftSidebarOpen.value → ${isLeftSidebarOpen.value}`);
   }
+console.debug(`<<< Exiting navigateToWsSettings(page=${page})`);
 }
 
 const activeWsSettingsTab = computed(() => {

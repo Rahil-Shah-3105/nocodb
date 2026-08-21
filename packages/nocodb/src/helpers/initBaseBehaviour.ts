@@ -41,8 +41,10 @@ async function isSchemaCreateAllowed(
 }
 
 export async function initBaseBehavior() {
+logger.debug('>>> Entering initBaseBehavior()');
   const dataConfig = await NcConnectionMgrv2.getDataConfig();
 
+logger.debug(`initBaseBehavior(): dataConfig → ${dataConfig}`);
   // return if no data config or client is not postgres (this reflection is
   // postgres-only)
   if (!dataConfig || dataConfig.client !== 'pg') {
@@ -86,4 +88,5 @@ export async function initBaseBehavior() {
     // close the connection since it's only used to verify permission
     await tempConnection?.destroy();
   }
+logger.debug('<<< Exiting initBaseBehavior()');
 }

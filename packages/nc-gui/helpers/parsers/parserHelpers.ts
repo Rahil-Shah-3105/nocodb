@@ -1,5 +1,6 @@
 import { ButtonActionsType, type ColumnType, FieldNameFromUITypes, UITypes, UITypesName } from 'nocodb-sdk'
 import isURL from 'validator/lib/isURL'
+const logger = NcDebug.initLogger()
 import { pluralize } from 'inflection'
 
 // This regex pattern matches email addresses by looking for sequences that start with characters before the "@" symbol, followed by the domain.
@@ -11,6 +12,7 @@ export const extractEmail = (v: string) => {
   const matches = v.match(
     /(([^<>()[\].,;:\s@"]+(\.[^<>()[\].,;:\s@"]+)*)|(".+"))@(([^<>()[\].,;:\s@"]+\.)+[^<>()[\].,;:\s@"]{2,})/i,
   )
+logger.debug(`<<< Exiting extractEmail(v=${v})`);
   return matches ? matches[0] : null
 }
 
@@ -33,14 +35,18 @@ const booleanOptions = [
 const aggBooleanOptions: any = booleanOptions.reduce((obj, o) => ({ ...obj, ...o }), {})
 
 const getColVal = (row: any, col?: number) => {
+logger.debug(`>>> Entering getColVal(row=${row},col=${col})`);
+logger.debug(`<<< Exiting getColVal(row=${row},col=${col})`);
   return row && col !== undefined ? row[col] : row
 }
 
 export const isCheckboxType: any = (values: [], col?: number) => {
+logger.debug(`>>> Entering isCheckboxType(values=${values},col=${col})`);
   let options = booleanOptions
   for (let i = 0; i < values.length; i++) {
     const val = getColVal(values[i], col)
     if (val === null || val === undefined || val.toString().trim() === '') {
+	logger.debug(`isCheckboxType(values=${values},col=${col}): val → ${val}`);
       continue
     }
     options = options.filter((v) => val in v)
@@ -48,20 +54,25 @@ export const isCheckboxType: any = (values: [], col?: number) => {
       return false
     }
   }
+logger.debug(`<<< Exiting isCheckboxType(values=${values},col=${col})`);
   return true
 }
 
 export const getCheckboxValue = (value: any) => {
+logger.debug(`<<< Exiting getCheckboxValue(value=${value})`);
   return value && aggBooleanOptions[value]
 }
 
 export const isMultiLineTextType = (values: [], col?: number) => {
+logger.debug(`>>> Entering isMultiLineTextType(values=${values},col=${col})`);
+logger.debug(`<<< Exiting isMultiLineTextType(values=${values},col=${col})`);
   return values.some(
     (r) => (getColVal(r, col) || '').toString().match(/[\r\n]/) || (getColVal(r, col) || '').toString().length > 255,
   )
 }
 
 export const extractMultiOrSingleSelectProps = (colData: []) => {
+logger.debug(`>>> Entering extractMultiOrSingleSelectProps(colData=${colData})`);
   const maxSelectOptionsAllowed = 64
   const colProps: any = {}
   if (colData.some((v: any) => v && (v || '').toString().includes(','))) {
@@ -74,6 +85,7 @@ export const extractMultiOrSingleSelectProps = (colData: []) => {
         : [],
     )
 
+	logger.debug(`extractMultiOrSingleSelectProps(colData=${colData}): flattenedVals → ${flattenedVals}`);
     const uniqueVals = [
       ...new Set(flattenedVals.filter((v) => v !== null && v !== undefined).map((v: any) => v.toString().trim())),
     ]
@@ -90,6 +102,7 @@ export const extractMultiOrSingleSelectProps = (colData: []) => {
       }
       // set dtxp here so that users can have the options even they switch the type from other types to MultiSelect
       // once it's set, dtxp needs to be reset if the final column type is not MultiSelect
+	logger.debug(`extractMultiOrSingleSelectProps(colData=${colData}): uniqueVals → ${uniqueVals}`);
       colProps.dtxp = `${uniqueVals.map((v) => `'${v.replace(/'/gi, "''")}'`).join(',')}`
     }
   } else {
@@ -115,6 +128,7 @@ export const extractMultiOrSingleSelectProps = (colData: []) => {
 }
 
 export const extractSelectOptions = (colData: [], type: UITypes.SingleSelect | UITypes.MultiSelect): { dtxp: string } => {
+logger.debug(`>>> Entering extractSelectOptions(colData=${colData},type=${type})`);
   const colProps: any = {}
 
   if (type === UITypes.MultiSelect) {
@@ -127,6 +141,8 @@ export const extractSelectOptions = (colData: [], type: UITypes.SingleSelect | U
         : [],
     )
     const uniqueVals = [...new Set(flattenedVals.map((v: any) => v.toString().trim()))]
+	logger.debug(`extractSelectOptions(colData=${colData},type=${type}): flattenedVals → ${flattenedVals}`);
+	logger.debug(`extractSelectOptions(colData=${colData},type=${type}): uniqueVals → ${uniqueVals}`);
     colProps.uidt = UITypes.MultiSelect
     colProps.dtxp = `${uniqueVals.map((v) => `'${v.replace(/'/gi, "''")}'`).join(',')}`
   } else {
@@ -152,11 +168,13 @@ export const isUrlType = (colData: [], col?: number) =>
   colData.some((r: any) => {
     const v = getColVal(r, col)
     // convert to string since isURL only accepts string
+	logger.debug(`isUrlType(colData=${colData},col=${col}): v → ${v}`);
     // and cell data value can be number or any other types
     return v && isURL(v.toString())
   })
 
 export const getColumnUIDTAndMetas = (colData: [], defaultType: string) => {
+logger.debug(`>>> Entering getColumnUIDTAndMetas(colData=${colData},defaultType=${defaultType})`);
   const colProps = { uidt: defaultType }
 
   if (colProps.uidt === UITypes.SingleLineText) {
@@ -166,6 +184,7 @@ export const getColumnUIDTAndMetas = (colData: [], defaultType: string) => {
     }
     if (isEmailType(colData)) {
       colProps.uidt = UITypes.Email
+	logger.debug(`getColumnUIDTAndMetas(colData=${colData},defaultType=${defaultType}): colProps.uidt → ${colProps.uidt}`);
     }
     if (isUrlType(colData)) {
       colProps.uidt = UITypes.URL
@@ -183,6 +202,7 @@ export const getColumnUIDTAndMetas = (colData: [], defaultType: string) => {
   }
   // TODO(import): currency
   // TODO(import): date / datetime
+logger.debug(`<<< Exiting getColumnUIDTAndMetas(colData=${colData},defaultType=${defaultType})`);
   return colProps
 }
 
@@ -235,6 +255,7 @@ export const extractNextDefaultName = (namesData: string[], defaultName: string,
   return extractedSortedNumbers.length
     ? `${defaultName}${splitOperator}${extractedSortedNumbers[extractedSortedNumbers.length - 1] + 1}`
     : `${defaultName}${splitOperator}1`
+	logger.debug(`<<< Exiting extractNextDefaultName(namesData=${namesData},defaultName=${defaultName},splitOperator=${splitOperator})`);
 }
 
 export const getFormattedViewTabTitle = ({
@@ -252,6 +273,7 @@ export const getFormattedViewTabTitle = ({
   charLimit?: number
   isSharedView?: boolean
 }) => {
+logger.debug(`>>> Entering getFormattedViewTabTitle(viewName=${viewName},tableName=${tableName},baseName=${baseName},isDefaultView=${isDefaultView},charLimit=${charLimit},isSharedView=${isSharedView})`);
   if (isSharedView) {
     return viewName || 'NocoDB'
   }
@@ -269,6 +291,8 @@ export const getFormattedViewTabTitle = ({
 
   // Function to truncate text and add ellipsis if needed
   const truncateText = (text: string) => {
+	logger.debug(`>>> Entering truncateText(text=${text})`);
+	logger.debug(`<<< Exiting truncateText(text=${text})`);
     return text.length > charLimit ? `${text.substring(0, charLimit - 3)}...` : text
   }
 
@@ -278,6 +302,7 @@ export const getFormattedViewTabTitle = ({
     title = `${truncateText(viewName)} | ${truncateText(tableName)} | ${truncateText(baseName)}`
   }
 
+logger.debug(`<<< Exiting getFormattedViewTabTitle(viewName=${viewName},tableName=${tableName},baseName=${baseName},isDefaultView=${isDefaultView},charLimit=${charLimit},isSharedView=${isSharedView})`);
   return title
 }
 
@@ -288,6 +313,7 @@ export const generateUniqueColumnSuffix = ({
   tableExplorerColumns?: ColumnType[]
   metaColumns: ColumnType[]
 }) => {
+logger.debug(`>>> Entering generateUniqueColumnSuffix(tableExplorerColumns=${tableExplorerColumns},metaColumns=${metaColumns})`);
   let suffix = (metaColumns?.length || 0) + 1
   let columnName = `title${suffix}`
   while (
@@ -297,9 +323,11 @@ export const generateUniqueColumnSuffix = ({
         (c.title || '').toLowerCase() === columnName.toLowerCase(),
     )
   ) {
+	logger.debug(`generateUniqueColumnSuffix(tableExplorerColumns=${tableExplorerColumns},metaColumns=${metaColumns}): suffix → ${suffix}`);
     suffix++
     columnName = `title${suffix}`
   }
+logger.debug(`<<< Exiting generateUniqueColumnSuffix(tableExplorerColumns=${tableExplorerColumns},metaColumns=${metaColumns})`);
   return suffix
 }
 
@@ -354,6 +382,7 @@ const extractNextDefaultColumnName = ({
   return extractedSortedNumbers.length
     ? `${defaultColumnName} ${extractedSortedNumbers[extractedSortedNumbers.length - 1] + 1}`
     : `${defaultColumnName} 1`
+	logger.debug(`<<< Exiting extractNextDefaultColumnName(tableExplorerColumns=${tableExplorerColumns},metaColumns=${metaColumns},defaultColumnName=${defaultColumnName},newFieldTitles=${newFieldTitles},formState=${formState})`);
 }
 
 export const generateUniqueColumnName = ({
@@ -367,6 +396,7 @@ export const generateUniqueColumnName = ({
   formState: Record<string, any>
   newFieldTitles?: string[]
 }) => {
+logger.debug(`>>> Entering generateUniqueColumnName(tableExplorerColumns=${tableExplorerColumns},metaColumns=${metaColumns},formState=${formState},newFieldTitles=${newFieldTitles})`);
   let defaultColumnName = FieldNameFromUITypes[formState.uidt as UITypes]
 
   if (!defaultColumnName) {
@@ -399,6 +429,7 @@ export const generateUniqueColumnName = ({
 
       // Truncate childTableTitle if it exceeds the maxLength
       if (childTableTitle.length > maxLength) {
+		logger.debug(`generateUniqueColumnName(tableExplorerColumns=${tableExplorerColumns},metaColumns=${metaColumns},formState=${formState},newFieldTitles=${newFieldTitles}): maxLength → ${maxLength}`);
         childTableTitle = `${childTableTitle.slice(0, maxLength - 3)}...`
       }
 
@@ -464,6 +495,8 @@ export const generateUniqueColumnName = ({
 
       // Truncate the titles if necessary
       if (rollupTableTitle.length > maxLengthPerTitle) {
+		logger.debug(`generateUniqueColumnName(tableExplorerColumns=${tableExplorerColumns},metaColumns=${metaColumns},formState=${formState},newFieldTitles=${newFieldTitles}): placeholderLength → ${placeholderLength}`);
+		logger.debug(`generateUniqueColumnName(tableExplorerColumns=${tableExplorerColumns},metaColumns=${metaColumns},formState=${formState},newFieldTitles=${newFieldTitles}): maxLengthPerTitle → ${maxLengthPerTitle}`);
         rollupTableTitle = `${rollupTableTitle.slice(0, maxLengthPerTitle - 3)}...`
       }
 
@@ -491,6 +524,7 @@ export const generateUniqueColumnName = ({
     }
   }
 
+logger.debug(`<<< Exiting generateUniqueColumnName(tableExplorerColumns=${tableExplorerColumns},metaColumns=${metaColumns},formState=${formState},newFieldTitles=${newFieldTitles})`);
   return extractNextDefaultColumnName({
     tableExplorerColumns,
     metaColumns,

@@ -76,16 +76,20 @@ onBeforeUnmount(() => {
 })
 
 function openKeyboardShortcutDialog() {
+console.debug('>>> Entering openKeyboardShortcutDialog()');
   $e('a:actions:keyboard-shortcut')
 
   const isOpen = ref(true)
 
+console.debug(`openKeyboardShortcutDialog(): isOpen → ${isOpen}`);
   const { close } = useDialog(resolveComponent('DlgKeyboardShortcuts'), {
     'modelValue': isOpen,
     'onUpdate:modelValue': closeDialog,
   })
 
+console.debug('<<< Exiting openKeyboardShortcutDialog()');
   function closeDialog() {
+	console.debug('>>> Entering closeDialog()');
     isOpen.value = false
     close(1000)
   }

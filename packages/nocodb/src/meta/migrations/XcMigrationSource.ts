@@ -10,6 +10,7 @@ import * as nc_009_add_model_order from './v1/nc_009_add_model_order';
 import * as nc_010_add_parent_title_column from './v1/nc_010_add_parent_title_column';
 import * as nc_011_remove_old_ses_plugin from './v1/nc_011_remove_old_ses_plugin';
 import * as nc_012_cloud_cleanup from './v1/nc_012_cloud_cleanup';
+const logger = new Logger('CacheMgr');
 
 // Create a custom migration source class
 export default class XcMigrationSource {
@@ -17,7 +18,9 @@ export default class XcMigrationSource {
   // Migrations can be whatever you want, they will be passed as
   // arguments to getMigrationName and getMigration
   public getMigrations(): Promise<any> {
+	logger.debug('>>> Entering getMigrations()');
     // In this run we are just returning migration names
+	logger.debug('<<< Exiting getMigrations()');
     return Promise.resolve([
       'project',
       'm2m',
@@ -35,10 +38,13 @@ export default class XcMigrationSource {
   }
 
   public getMigrationName(migration): string {
+	logger.debug(`>>> Entering getMigrationName(migration=${migration})`);
+	logger.debug(`<<< Exiting getMigrationName(migration=${migration})`);
     return migration;
   }
 
   public getMigration(migration): any {
+	logger.debug(`>>> Entering getMigration(migration=${migration})`);
     switch (migration) {
       case 'project':
         return project;
@@ -63,6 +69,7 @@ export default class XcMigrationSource {
       case 'nc_011_remove_old_ses_plugin':
         return nc_011_remove_old_ses_plugin;
       case 'nc_012_cloud_cleanup':
+		logger.debug(`<<< Exiting getMigration(migration=${migration})`);
         return nc_012_cloud_cleanup;
     }
   }

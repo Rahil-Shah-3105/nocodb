@@ -1,3 +1,4 @@
+const logger = new Logger('CacheMgr');
 import {
   Body,
   Controller,
@@ -33,11 +34,13 @@ export class SortsV3Controller {
     @TenantContext() context: NcContext,
     @Param('viewId') viewId: string,
   ) {
+	logger.debug(`>>> Entering sortList(context=${context},viewId=${viewId})`);
     return {
       list: await this.sortsV3Service.sortList(context, {
         viewId,
       }),
     };
+	logger.debug(`<<< Exiting sortList(context=${context},viewId=${viewId})`);
   }
 
   @Post([
@@ -52,11 +55,14 @@ export class SortsV3Controller {
     @Body() body: SortCreateV3Type,
     @Req() req: NcRequest,
   ) {
+	logger.debug(`>>> Entering sortCreate(context=${context},viewId=${viewId},body=${body},req=${req})`);
     const sort = await this.sortsV3Service.sortCreate(context, {
       sort: body,
       viewId,
       req,
     });
+	logger.debug(`sortCreate(context=${context},viewId=${viewId},body=${body},req=${req}): sort → ${sort}`);
+	logger.debug(`<<< Exiting sortCreate(context=${context},viewId=${viewId},body=${body},req=${req})`);
     return sort;
   }
 
@@ -71,12 +77,15 @@ export class SortsV3Controller {
     @Param('viewId') viewId: string,
     @Req() req: NcRequest,
   ) {
+	logger.debug(`>>> Entering sortUpdate(context=${context},body=${body},viewId=${viewId},req=${req})`);
     const sort = await this.sortsV3Service.sortUpdate(context, {
       sortId: body.id,
       sort: body,
       req,
       viewId,
     });
+	logger.debug(`sortUpdate(context=${context},body=${body},viewId=${viewId},req=${req}): sort → ${sort}`);
+	logger.debug(`<<< Exiting sortUpdate(context=${context},body=${body},viewId=${viewId},req=${req})`);
     return sort;
   }
 
@@ -91,11 +100,13 @@ export class SortsV3Controller {
     @Req() req: NcRequest,
     @Param('viewId') viewId: string,
   ) {
+	logger.debug(`>>> Entering sortDelete(context=${context},body=${body},req=${req},viewId=${viewId})`);
     await this.sortsV3Service.sortDelete(context, {
       viewId,
       sortId: body.id,
       req,
     });
+	logger.debug(`<<< Exiting sortDelete(context=${context},body=${body},req=${req},viewId=${viewId})`);
     return {};
   }
 }

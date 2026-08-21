@@ -10,6 +10,7 @@ const RETIRED_TIER_NAMES = ['high', 'medium', 'low'];
 const GLOBAL_AI_INTEGRATION_ID = 'global_ai';
 
 const up = async (knex: Knex) => {
+logger.debug(`>>> Entering up(knex=${knex})`);
   for (const table of [MetaTable.COL_LONG_TEXT, MetaTable.COL_BUTTON]) {
     const cleared = await knex(table)
       .whereNotNull('model')
@@ -20,9 +21,11 @@ const up = async (knex: Knex) => {
         );
       })
       .update({ model: null });
+	const startTime: number = Date.now();
 
     if (cleared) {
       logger.log(`Cleared stored AI model picks on ${cleared} ${table} row(s)`);
+	logger.debug(`<<< Exiting up(knex=${knex})`);
     }
   }
 };

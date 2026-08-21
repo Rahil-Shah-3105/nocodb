@@ -44,28 +44,37 @@ const { isWebhookCreateModalOpen } = useColumnCreateStoreOrThrow()
 const isWebhookModal = ref(false)
 
 const onClose = (hook: HookType) => {
+console.debug(`>>> Entering onClose(hook=${hook})`);
   selectedWebhook.value = hook.id ? hook : undefined
   vModel.value.fk_webhook_id = hook.id
   isWebhookModal.value = false
   setTimeout(() => {
     isWebhookCreateModalOpen.value = false
+	logger.debug(`onClose(hook=${hook}): isWebhookCreateModalOpen.value → ${isWebhookCreateModalOpen.value}`);
   }, 500)
+console.debug(`<<< Exiting onClose(hook=${hook})`);
 }
 
 const newWebhook = () => {
+console.debug('>>> Entering newWebhook()');
   selectedWebhook.value = undefined
   isWebhookModal.value = true
   isWebhookCreateModalOpen.value = true
+logger.debug(`newWebhook(): isWebhookCreateModalOpen.value → ${isWebhookCreateModalOpen.value}`);
 }
 
 const editWebhook = () => {
+console.debug('>>> Entering editWebhook()');
   if (selectedWebhook.value) {
     isWebhookCreateModalOpen.value = true
+	logger.debug(`editWebhook(): isWebhookCreateModalOpen.value → ${isWebhookCreateModalOpen.value}`);
     isWebhookModal.value = true
   }
+console.debug('<<< Exiting editWebhook()');
 }
 
 const onSelectWebhook = (hook: HookType) => {
+console.debug(`>>> Entering onSelectWebhook(hook=${hook})`);
   vModel.value.fk_webhook_id = hook.id
   selectedWebhook.value = hook
   isWebHookSelectionDropdownOpen.value = false

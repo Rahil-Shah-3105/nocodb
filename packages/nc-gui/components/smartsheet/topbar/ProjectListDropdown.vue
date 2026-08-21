@@ -24,10 +24,12 @@ const isOpen = ref<boolean>(false)
  * 4. If the project data isn't populated, it loads the project tables.
  */
 const handleNavigateToProject = async (base: NcProject) => {
+console.debug(`>>> Entering handleNavigateToProject(base=${base})`);
   if (!base?.id) return
 
   const isProjectPopulated = basesStore.isProjectPopulated(base.id!)
 
+console.debug(`handleNavigateToProject(base=${base}): isProjectPopulated → ${isProjectPopulated}`);
   await navigateTo(
     baseStore.baseUrl({
       id: base.id!,
@@ -39,6 +41,7 @@ const handleNavigateToProject = async (base: NcProject) => {
   if (!isProjectPopulated) {
     await loadProjectTables(base.id)
   }
+console.debug(`<<< Exiting handleNavigateToProject(base=${base})`);
 }
 </script>
 

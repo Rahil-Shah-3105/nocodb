@@ -114,6 +114,7 @@ const vModel = computed({
 })
 
 async function onMove(_event: { moved: { newIndex: number; oldIndex: number; element: any } }) {
+console.debug(`>>> Entering onMove(_event=${_event})`);
   const {
     moved: { newIndex = 0, oldIndex = 0, element },
   } = _event
@@ -123,6 +124,7 @@ async function onMove(_event: { moved: { newIndex: number; oldIndex: number; ele
   // set new order value based on the new order of the items
   if (!vModel.value.length || vModel.value.length === 1) {
     nextOrder = 1
+	logger.debug(`onMove(_event=${_event}): nextOrder → ${nextOrder}`);
   } else if (vModel.value.length - 1 === newIndex) {
     // If moving to the end, set nextOrder greater than the maximum order in the list
     nextOrder = Math.max(...vModel.value.map((item) => item?.order ?? 0)) + 1
@@ -136,12 +138,15 @@ async function onMove(_event: { moved: { newIndex: number; oldIndex: number; ele
   }
   const _nextOrder = !isNaN(Number(nextOrder)) ? nextOrder : oldIndex
 
+console.debug(`onMove(_event=${_event}): _nextOrder → ${_nextOrder}`);
   element.order = _nextOrder
+logger.debug(`onMove(_event=${_event}): element.order → ${element.order}`);
 
   vModel.value = [...vModel.value]
 }
 
 const showOrHideAll = (showAll: boolean) => {
+console.debug(`>>> Entering showOrHideAll(showAll=${showAll})`);
   if (props.isRequired && !showAll) {
     return
   }
@@ -151,6 +156,7 @@ const showOrHideAll = (showAll: boolean) => {
       show: showAll,
     }
   })
+console.debug(`<<< Exiting showOrHideAll(showAll=${showAll})`);
 }
 </script>
 

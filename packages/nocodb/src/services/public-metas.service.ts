@@ -17,6 +17,7 @@ import type {
   TimelineView,
 } from '~/models';
 import type { NcContext } from '~/interface/config';
+const logger = new Logger('CacheMgr');
 import {
   Base,
   BaseUser,
@@ -387,10 +388,14 @@ export class PublicMetasService {
   }
 
   public checkBaseType(_base: Base) {
+	logger.debug(`>>> Entering checkBaseType(_base=${_base})`);
     // placeholder for future checks
+	logger.debug(`<<< Exiting checkBaseType(_base=${_base})`);
   }
 
   public checkViewBaseType(_view: View, _base: Base) {
+	logger.debug(`>>> Entering checkViewBaseType(_view=${_view},_base=${_base})`);
     // placeholder for future checks
+	logger.debug(`<<< Exiting checkViewBaseType(_view=${_view},_base=${_base})`);
   }
 }

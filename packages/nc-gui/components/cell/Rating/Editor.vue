@@ -53,10 +53,12 @@ useSelectedCellKeydownListener(
 )
 
 const onKeyPress = (e: KeyboardEvent) => {
+console.debug(`>>> Entering onKeyPress(e=${e})`);
   if (/^\d$/.test(e.key)) {
     e.stopPropagation()
     vModel.value = +e.key === +vModel.value ? 0 : +e.key
   }
+console.debug(`<<< Exiting onKeyPress(e=${e})`);
 }
 
 const rateDomRef = ref()

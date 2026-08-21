@@ -1,4 +1,5 @@
 import dayjs from 'dayjs';
+import logger from "../../../utils/logger.js";
 import { ColumnType } from '~/lib/Api';
 import { convertMS2Duration } from '~/lib/durationUtils';
 import { parseProp, roundUpToPrecision } from '~/lib/helperFunctions';
@@ -25,6 +26,7 @@ import {
 } from './separator';
 
 export const parseDefault = (value: any) => {
+logger.debug(`>>> Entering parseDefault(value=${value})`);
   try {
     if (typeof value === 'object') {
       return JSON.stringify(value);
@@ -32,6 +34,8 @@ export const parseDefault = (value: any) => {
       return value?.toString() ?? null;
     }
   } catch {
+	logger.error(`Exception in parseDefault(value=${value}): (no error binding)`);
+	logger.debug(`<<< Exiting parseDefault(value=${value})`);
     return null;
   }
 };
@@ -41,14 +45,18 @@ export const parseIntValue = (
   col?: ColumnType,
   options?: { skipThousandSeparator?: boolean; locale?: string }
 ) => {
+logger.debug(`>>> Entering parseIntValue(value=${value},col=${col},options=${options})`);
   if (ncIsNaN(value)) {
     return null;
   }
 
   value = parseInt(value.toString(), 10);
 
+logger.debug(`parseIntValue(value=${value},col=${col},options=${options}): value → ${value}`);
   const columnMeta = parseProp(col?.meta);
+logger.debug(`parseIntValue(value=${value},col=${col},options=${options}): columnMeta → ${columnMeta}`);
   const separator = resolveColumnSeparator(columnMeta);
+logger.debug(`parseIntValue(value=${value},col=${col},options=${options}): separator → ${separator}`);
 
   if (options?.skipThousandSeparator) {
     return Number(value);
@@ -64,6 +72,7 @@ export const parseIntValue = (
     return Number(value);
   }
 
+logger.debug(`<<< Exiting parseIntValue(value=${value},col=${col},options=${options})`);
   return formatNumberWithSeparator(Number(value), thousandSeparator, '.');
 };
 
@@ -72,12 +81,15 @@ export const parseDecimalValue = (
   col: ColumnType,
   options?: { skipThousandSeparator?: boolean; locale?: string }
 ) => {
+logger.debug(`>>> Entering parseDecimalValue(value=${value},col=${col},options=${options})`);
   if (ncIsNaN(value)) {
     return null;
   }
 
   const columnMeta = parseProp(col.meta);
+logger.debug(`parseDecimalValue(value=${value},col=${col},options=${options}): columnMeta → ${columnMeta}`);
   const separator = resolveColumnSeparator(columnMeta);
+logger.debug(`parseDecimalValue(value=${value},col=${col},options=${options}): separator → ${separator}`);
   const precision = columnMeta.precision ?? 1;
 
   if (options?.skipThousandSeparator) {
@@ -102,7 +114,9 @@ export const parseDecimalValue = (
 
   const { thousandSeparator, decimalSeparator } = getSeparatorChars(separator);
   const rounded = Number(roundUpToPrecision(Number(value), precision));
+logger.debug(`parseDecimalValue(value=${value},col=${col},options=${options}): rounded → ${rounded}`);
 
+logger.debug(`<<< Exiting parseDecimalValue(value=${value},col=${col},options=${options})`);
   return formatNumberWithSeparator(
     rounded,
     thousandSeparator,
@@ -112,6 +126,7 @@ export const parseDecimalValue = (
 };
 
 export const parsePercentValue = (value: string | null, col: ColumnType) => {
+logger.debug(`>>> Entering parsePercentValue(value=${value},col=${col})`);
   if (ncIsNaN(value)) {
     return null;
   }
@@ -131,21 +146,27 @@ export const parsePercentValue = (value: string | null, col: ColumnType) => {
     columnMeta.precision ?? 2
   );
 
+logger.debug(`parsePercentValue(value=${value},col=${col}): columnMeta → ${columnMeta}`);
+logger.debug(`<<< Exiting parsePercentValue(value=${value},col=${col})`);
   return `${percentValue}%`;
 };
 
 export const parseDurationValue = (value: string | null, col: ColumnType) => {
+logger.debug(`>>> Entering parseDurationValue(value=${value},col=${col})`);
   const durationType = parseProp(col.meta)?.duration || 0;
+logger.debug(`parseDurationValue(value=${value},col=${col}): durationType → ${durationType}`);
   return convertMS2Duration(value, durationType);
 };
 
 export const parseCheckboxValue = (
   value: boolean | string | number | '0' | '1'
 ) => {
+logger.debug(`>>> Entering parseCheckboxValue(value=${value})`);
   if (ncIsBoolean(value)) return value;
 
   if (ncIsString(value)) {
     const strval = value.trim().toLowerCase();
+	logger.debug(`parseCheckboxValue(value=${value}): strval → ${strval}`);
     const parsedValue = checkboxTypeMap[strval];
     if (!ncIsNull(parsedValue) && !ncIsUndefined(parsedValue)) {
       return parsedValue;
@@ -157,25 +178,31 @@ export const parseCheckboxValue = (
     if (value === 0) return false;
   }
 
+logger.debug(`<<< Exiting parseCheckboxValue(value=${value})`);
   return null;
 };
 
 export const parseJsonValue = (value) => {
+logger.debug(`>>> Entering parseJsonValue(value=${value})`);
   try {
     return ncIsString(value)
       ? JSON.stringify(JSON.parse(value)) // Ensure it's a valid JSON string
       : JSON.stringify(value); // Convert object/array to JSON
   } catch {
+	logger.error(`Exception in parseJsonValue(value=${value}): (no error binding)`);
+	logger.debug(`<<< Exiting parseJsonValue(value=${value})`);
     return null;
   }
 };
 
 export const parseCurrencyValue = (value: any, col: ColumnType) => {
+logger.debug(`>>> Entering parseCurrencyValue(value=${value},col=${col})`);
   if (ncIsNaN(value)) {
     return null;
   }
 
   const columnMeta = parseProp(col.meta);
+logger.debug(`parseCurrencyValue(value=${value},col=${col}): columnMeta → ${columnMeta}`);
 
   try {
     // Round the value to the specified precision
@@ -191,6 +218,7 @@ export const parseCurrencyValue = (value: any, col: ColumnType) => {
       maximumFractionDigits: columnMeta.precision ?? 2,
     }).format(+roundedValue);
   } catch {
+	logger.debug(`<<< Exiting parseCurrencyValue(value=${value},col=${col})`);
     return value;
   }
 };
@@ -199,6 +227,7 @@ export const parseTimeValue = (
   value: any,
   params: SerializerOrParserFnProps['params']
 ) => {
+logger.debug(`>>> Entering parseTimeValue(value=${value},params=${params})`);
   value = value?.toString().trim();
 
   if (!value) return null;
@@ -213,6 +242,10 @@ export const parseTimeValue = (
   let d = dayjs(value);
 
   if (!d.isValid()) {
+	logger.debug(`parseTimeValue(value=${value},params=${params}): isMySQL → ${isMySQL}`);
+	logger.debug(`parseTimeValue(value=${value},params=${params}): value → ${value}`);
+	logger.debug(`parseTimeValue(value=${value},params=${params}): d → ${d}`);
+	logger.debug(`parseTimeValue(value=${value},params=${params}): isPostgres → ${isPostgres}`);
     // insert a datetime value, copy the value without refreshing
     // e.g. value = 2023-05-12T03:49:25.000Z
     // feed custom parse format
@@ -237,6 +270,7 @@ export const parseTimeValue = (
 };
 
 export const parseYearValue = (value: any) => {
+logger.debug(`>>> Entering parseYearValue(value=${value})`);
   value = value?.toString().trim();
 
   if (!value || !dayjs(value).isValid()) {
@@ -245,6 +279,8 @@ export const parseYearValue = (value: any) => {
 
   value = dayjs(value, 'YYYY').format('YYYY');
 
+logger.debug(`parseYearValue(value=${value}): value → ${value}`);
+logger.debug(`<<< Exiting parseYearValue(value=${value})`);
   return ncIsNaN(value) ? null : +value;
 };
 
@@ -253,12 +289,15 @@ export const parseUserValue = (
   withDisplayName = false,
   useUserId = false
 ) => {
+logger.debug(`>>> Entering parseUserValue(value=${value},withDisplayName=${withDisplayName},useUserId=${useUserId})`);
   let data = value;
   try {
+	logger.debug(`parseUserValue(value=${value},withDisplayName=${withDisplayName},useUserId=${useUserId}): data → ${data}`);
     if (typeof value === 'string') {
       data = JSON.parse(value);
     }
   } catch {}
+logger.error(`Exception in parseUserValue(value=${value},withDisplayName=${withDisplayName},useUserId=${useUserId}): (no error binding)`);
 
   return (ncIsArray(data) ? data : ncIsObject(data) ? [data] : [])
     .map((user) =>
@@ -269,15 +308,18 @@ export const parseUserValue = (
         : `${user.email}`
     )
     .join(', ');
+	logger.debug(`<<< Exiting parseUserValue(value=${value},withDisplayName=${withDisplayName},useUserId=${useUserId})`);
 };
 
 export const parseLinksValue = (
   value: any,
   params: SerializerOrParserFnProps['params']
 ) => {
+logger.debug(`>>> Entering parseLinksValue(value=${value},params=${params})`);
   const { col, t } = params;
 
   const columnMeta = parseProp(col.meta);
+logger.debug(`parseLinksValue(value=${value},params=${params}): columnMeta → ${columnMeta}`);
 
   const parsedValue = +value || 0;
   if (!parsedValue) {
@@ -288,5 +330,6 @@ export const parseLinksValue = (
     return `${parsedValue} ${
       columnMeta.plural || (t?.('general.links') ?? 'Links')
     }`;
+	logger.debug(`<<< Exiting parseLinksValue(value=${value},params=${params})`);
   }
 };

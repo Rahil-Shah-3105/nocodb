@@ -52,15 +52,19 @@ const config = reactive<ERDConfig>({
 })
 
 const fetchMissingTableMetas = async (localTables: TableType[]) => {
+console.debug(`>>> Entering fetchMissingTableMetas(localTables=${localTables})`);
   const chunkSize = 5
 
+console.debug(`<<< Exiting fetchMissingTableMetas(localTables=${localTables})`);
   // Function to process a chunk of tables
   const processChunk = async (chunk: TableType[]) => {
+	console.debug(`>>> Entering processChunk(chunk=${chunk})`);
     await Promise.all(
       chunk.map(async (table) => {
         await getMeta(baseId.value, table.id!)
       }),
     )
+	console.debug(`<<< Exiting processChunk(chunk=${chunk})`);
   }
 
   // filter out tables that are already loaded and are not from the same source
@@ -76,16 +80,19 @@ const fetchMissingTableMetas = async (localTables: TableType[]) => {
 }
 
 const populateTables = async () => {
+console.debug('>>> Entering populateTables()');
   let localTables: TableType[] = []
   if (props.table) {
     // use getMeta method to load meta since it will get meta if not loaded already
     const tableMeta = await getMeta(baseId.value, props.table!.id!)
 
+	console.debug(`populateTables(): tableMeta → ${tableMeta}`);
     // if table is provided only get the table and its related tables
     localTables = baseTables.value.filter(
       (t: TableType) =>
         t.id === props.table?.id ||
         tableMeta?.columns?.find((column) => {
+		logger.debug(`populateTables(): localTables → ${localTables}`);
           return isLinksOrLTAR(column.uidt!) && (column.colOptions as LinkToAnotherRecordType)?.fk_related_model_id === t.id
         }),
     )
@@ -109,6 +116,7 @@ const populateTables = async () => {
 }
 
 const toggleFullScreen = () => {
+console.debug('>>> Entering toggleFullScreen()');
   config.isFullScreen = !config.isFullScreen
 }
 

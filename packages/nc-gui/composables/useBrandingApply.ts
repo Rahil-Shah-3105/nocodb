@@ -1,3 +1,4 @@
+const logger = NcDebug.initLogger()
 /**
  * Applies white-label side effects to the document on boot and whenever the
  * config changes — favicon swap and the full brand-colour ramp override.
@@ -35,15 +36,19 @@ export const useBrandingApply = createSharedComposable(() => {
   function ensureFaviconLink(): HTMLLinkElement {
     let el = document.getElementById(FAVICON_ID) as HTMLLinkElement | null
     if (!el) {
+	logger.debug('>>> Entering ensureFaviconLink()');
       el = document.createElement('link')
       el.id = FAVICON_ID
+	logger.debug(`ensureFaviconLink(): el.id → ${el.id}`);
       el.rel = 'icon'
+	logger.debug(`ensureFaviconLink(): el.rel → ${el.rel}`);
       document.head.appendChild(el)
     }
     return el
   }
 
   function applyFavicon(url: string | null) {
+	logger.debug(`>>> Entering applyFavicon(url=${url})`);
     // Framework-injected favicons (nuxt.config `app.head.link`) compete with our
     // managed one — browsers may keep showing the original. Remove every
     // non-managed icon link so ours is the only one the browser can pick.
@@ -55,11 +60,13 @@ export const useBrandingApply = createSharedComposable(() => {
     // built-in default when white-labelling is off / no favicon is set.
     const el = ensureFaviconLink()
     const next = url || DEFAULT_FAVICON
+	logger.debug(`applyFavicon(url=${url}): el → ${el}`);
     if (el.getAttribute('href') !== next) el.setAttribute('href', next)
 
     // iOS home-screen icon — point it at the white-label favicon too (better a
     // small brand icon than the NocoDB one); restore the default when off.
     const apple = document.querySelector("link[rel~='apple-touch-icon']") as HTMLLinkElement | null
+	logger.debug(`applyFavicon(url=${url}): apple → ${apple}`);
     if (apple) {
       const appleNext = url || DEFAULT_APPLE_TOUCH_ICON
       if (apple.getAttribute('href') !== appleNext) apple.setAttribute('href', appleNext)
@@ -69,15 +76,20 @@ export const useBrandingApply = createSharedComposable(() => {
   // Mobile browser chrome / PWA splash colour. Follows the brand colour; resets
   // to the built-in NocoDB blue when white-labelling is off / no colour set.
   function applyThemeColor(hex: string | null) {
+	logger.debug(`>>> Entering applyThemeColor(hex=${hex})`);
     const meta = document.querySelector("meta[name='theme-color']") as HTMLMetaElement | null
     if (!meta) return
+	logger.debug(`applyThemeColor(hex=${hex}): meta → ${meta}`);
     const next = hex || DEFAULT_THEME_COLOR
     if (meta.getAttribute('content') !== next) meta.setAttribute('content', next)
   }
 
   function applyBrandColor(hex: string | null) {
+	logger.debug(`>>> Entering applyBrandColor(hex=${hex})`);
     let style = document.getElementById(STYLE_ID) as HTMLStyleElement | null
     const css = hex ? buildBrandStyleCss(hex) : null
+	logger.debug(`applyBrandColor(hex=${hex}): style → ${style}`);
+	logger.debug(`applyBrandColor(hex=${hex}): css → ${css}`);
 
     // No colour (or invalid hex) → drop the override and reset Ant Design's
     // ConfigProvider back to the built-in NocoDB blue.
@@ -90,13 +102,16 @@ export const useBrandingApply = createSharedComposable(() => {
     if (!style) {
       style = document.createElement('style')
       style.id = STYLE_ID
+	logger.debug(`applyBrandColor(hex=${hex}): style.id → ${style.id}`);
       document.head.appendChild(style)
     }
     style.textContent = css
+	logger.debug(`applyBrandColor(hex=${hex}): style.textContent → ${style.textContent}`);
 
     // Keep Ant Design's ConfigProvider token in sync with the injected CSS
     // vars (some antd components read the JS token at render time).
     setTheme({ primaryColor: hex! })
+	logger.debug(`<<< Exiting applyBrandColor(hex=${hex})`);
   }
 
   watch(faviconUrl, (v) => applyFavicon(v), { immediate: true })

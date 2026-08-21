@@ -16,9 +16,11 @@ export default class NcHelp {
       concurrency: NC_EXECUTE_OPERATIONS_CONCURRENCY,
     });
 
+	logger.debug(`executeOperations(fns=${fns},_dbType=${_dbType}): queue → ${queue}`);
     const errors = [];
 
     for (const fn of fns) {
+	logger.debug(`>>> Entering executeOperations(fns=${fns},_dbType=${_dbType})`);
       queue.add(async () => {
         if (errors.length) {
           return;
@@ -36,6 +38,7 @@ export default class NcHelp {
     await queue.onIdle();
 
     if (errors.length) {
+	logger.debug(`<<< Exiting executeOperations(fns=${fns},_dbType=${_dbType})`);
       throw errors[0];
     }
   }
@@ -48,6 +51,7 @@ export default class NcHelp {
       .split(',')
       .filter((v) => v.trim());
     for (const [key, enabled] of Object.entries(args)) {
+	logger.debug(`>>> Entering enableOrDisableDebugLog(args=${args})`);
       if (enabled) {
         if (!enabledKeys.includes(key)) {
           enabledKeys.push(key);
@@ -61,5 +65,6 @@ export default class NcHelp {
     }
 
     debug.enable(enabledKeys.join(','));
+	logger.debug(`<<< Exiting enableOrDisableDebugLog(args=${args})`);
   }
 }

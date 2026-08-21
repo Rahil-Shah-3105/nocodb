@@ -4,6 +4,7 @@ import type { NcContext } from 'nocodb-sdk';
 import type { IBaseModelSqlV2 } from 'src/db/IBaseModelSqlV2';
 import type { MetaService } from 'src/meta/meta.service';
 import type { Column } from '~/models';
+const logger = new Logger('CacheMgr');
 
 export class DateTimeSQLiteHandler extends DateTimeGeneralHandler {
   override async parseUserInput(params: {
@@ -16,11 +17,13 @@ export class DateTimeSQLiteHandler extends DateTimeGeneralHandler {
       metaService?: MetaService;
     };
   }): Promise<{ value: any }> {
+	logger.debug(`>>> Entering parseUserInput(params=${params})`);
     const dayjsUtcValue: dayjs.Dayjs = super.parseDateTime(params).value;
 
     // convert to UTC
     // e.g. 2022-01-01T10:00:00.000Z -> 2022-01-01 04:30:00+00:00
     const val = dayjsUtcValue?.format('YYYY-MM-DD HH:mm:ssZ');
+	logger.debug(`parseUserInput(params=${params}): val → ${val}`);
     return { value: val };
   }
 }

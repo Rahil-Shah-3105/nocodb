@@ -1,11 +1,15 @@
+const logger = NcDebug.initLogger()
 // ref - https://github.com/nuxt/nuxt/issues/26565
 export default defineNuxtPlugin((nuxtApp) => {
   const MAX_RETRIES = 2
   const QUERY_PARAM_NAME = 'reload_attempt'
 
   const reload = () => {
+	logger.debug('>>> Entering reload()');
     const url = new URL(window.location.href)
     const currentRetry = Number(url.searchParams.get(QUERY_PARAM_NAME)) || 0
+	logger.debug(`reload(): url → ${url}`);
+	logger.debug(`reload(): currentRetry → ${currentRetry}`);
 
     if (currentRetry < MAX_RETRIES) {
       console.log('[nuxt]: Reloading due to chunk error')
@@ -13,6 +17,7 @@ export default defineNuxtPlugin((nuxtApp) => {
 
       window.location.replace(url.toString())
     }
+	logger.debug('<<< Exiting reload()');
   }
 
   // Handle "Failed to fetch dynamically imported module ..." or similar issues

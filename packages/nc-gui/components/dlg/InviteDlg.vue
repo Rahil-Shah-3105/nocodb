@@ -121,6 +121,7 @@ const selectedWorkspaces = computed<WorkspaceType[]>(() => {
 })
 
 const focusOnDiv = () => {
+console.debug('>>> Entering focusOnDiv()');
   focusRef.value?.focus()
   isDivFocused.value = true
 }
@@ -194,6 +195,7 @@ watch(dialogShow, async (newVal) => {
 })
 
 const insertOrUpdateString = (str: string) => {
+console.debug(`>>> Entering insertOrUpdateString(str=${str})`);
   // Check if the string already exists in the array
   const index = emailBadges.value.indexOf(str)
 
@@ -204,9 +206,11 @@ const insertOrUpdateString = (str: string) => {
 
   // Add the new string to the array
   emailBadges.value.push(str)
+console.debug(`<<< Exiting insertOrUpdateString(str=${str})`);
 }
 
 const emailInputValidation = (input: string, isBulkEmailCopyPaste = false): boolean => {
+console.debug(`>>> Entering emailInputValidation(input=${input},isBulkEmailCopyPaste=${isBulkEmailCopyPaste})`);
   if (!input.length) {
     if (isBulkEmailCopyPaste) return false
 
@@ -221,6 +225,7 @@ const emailInputValidation = (input: string, isBulkEmailCopyPaste = false): bool
     emailValidation.message = 'Invalid Email'
     return false
   }
+console.debug(`<<< Exiting emailInputValidation(input=${input},isBulkEmailCopyPaste=${isBulkEmailCopyPaste})`);
   return true
 }
 
@@ -294,8 +299,10 @@ watch(inviteData, (newVal) => {
 })
 
 const handleEnter = () => {
+console.debug('>>> Entering handleEnter()');
   const isEmailIsValid = emailInputValidation(inviteData.email)
   if (!isEmailIsValid) return
+console.debug(`handleEnter(): isEmailIsValid → ${isEmailIsValid}`);
 
   inviteData.email += ' '
   emailValidation.isError = false
@@ -320,12 +327,15 @@ watch(dialogShow, (newVal) => {
 
 // when bulk email is pasted
 const onPaste = (e: ClipboardEvent) => {
+console.debug(`>>> Entering onPaste(e=${e})`);
   emailValidation.isError = false
 
   const pastedText = e.clipboardData?.getData('text')
 
+console.debug(`onPaste(e=${e}): pastedText → ${pastedText}`);
   const inputArray = pastedText?.split(',') || pastedText?.split(' ')
 
+console.debug(`onPaste(e=${e}): inputArray → ${inputArray}`);
   // if data is pasted to an already existing text in input
   // we add existingInput + pasted data
   if (inputArray?.length === 1 && inviteData.email.length) {
@@ -352,17 +362,21 @@ const onPaste = (e: ClipboardEvent) => {
     inviteData.email = ''
   })
   inviteData.email = ''
+console.debug(`<<< Exiting onPaste(e=${e})`);
 }
 
 const inviteCollaborator = async () => {
+console.debug('>>> Entering inviteCollaborator()');
   try {
     isLoading.value = true
 
     if (!props.isTeam) {
       const payloadData = singleEmailValue.value || emailBadges.value.join(',')
       if (!payloadData.includes(',')) {
+		console.debug(`inviteCollaborator(): payloadData → ${payloadData}`);
         const validationStatus = validateEmail(payloadData)
         if (!validationStatus) {
+		console.debug(`inviteCollaborator(): validationStatus → ${validationStatus}`);
           emailValidation.isError = true
           emailValidation.message = 'invalid email'
         }
@@ -372,6 +386,7 @@ const inviteCollaborator = async () => {
         if (props.users?.some((u) => u.email === email.trim())) {
           let scopeLabel = 'objects.project'
 
+		console.debug(`inviteCollaborator(): scopeLabel → ${scopeLabel}`);
           if (props.type === 'workspace') {
             scopeLabel = 'objects.workspace'
           } else if (props.type === 'organization') {
@@ -379,6 +394,7 @@ const inviteCollaborator = async () => {
           }
 
           warningMsg.value = t('msg.userAlreadyExists', { email: email.trim(), scope: t(scopeLabel).toLowerCase() })
+		console.debug('<<< Exiting inviteCollaborator()');
           return
         }
       }
@@ -421,12 +437,15 @@ const inviteCollaborator = async () => {
     }
     dialogShow.value = false
   } catch (e: any) {
+	console.error('Exception in inviteCollaborator():', (e as Error).message, e);
     const errorInfo = await extractSdkResponseErrorMsgv2(e)
 
+	console.debug(`inviteCollaborator(): errorInfo → ${errorInfo}`);
     if (isPaymentEnabled.value && errorInfo.error === NcErrorType.ERR_PLAN_LIMIT_EXCEEDED) {
       let errorWsId
       if (props.type === 'workspace' && props.workspaceId) {
         errorWsId = props.workspaceId
+		logger.debug(`inviteCollaborator(): errorWsId → ${errorWsId}`);
       } else if (props.type === 'organization') {
         // We have to extract ws id from request url as we are making multple api calls
         errorWsId = e?.config?.url?.split('/')?.[4]
@@ -438,6 +457,7 @@ const inviteCollaborator = async () => {
         details,
         role: inviteData.roles,
         callback(type) {
+		console.debug(`>>> Entering callback(type=${type})`);
           if (type === 'ok') {
             dialogShow.value = false
           }
@@ -494,6 +514,7 @@ const isOrgUserPickerVisible = computed(
 )
 
 const selectOrgUser = (user: OrgUserListItemType) => {
+console.debug(`>>> Entering selectOrgUser(user=${user})`);
   if (!user?.email) return
 
   if (!emailBadges.value.includes(user.email)) {
@@ -511,21 +532,27 @@ const selectOrgUser = (user: OrgUserListItemType) => {
   })
 
   nextTick(() => focusRef.value?.focus())
+console.debug(`<<< Exiting selectOrgUser(user=${user})`);
 }
 
 const onPickerArrowDown = (e: KeyboardEvent) => {
+console.debug(`>>> Entering onPickerArrowDown(e=${e})`);
   if (!isOrgUserPickerVisible.value) return
   e.preventDefault()
   pickerSelectedIndex.value = Math.min(pickerSelectedIndex.value + 1, filteredOrgUsers.value.length - 1)
+console.debug(`<<< Exiting onPickerArrowDown(e=${e})`);
 }
 
 const onPickerArrowUp = (e: KeyboardEvent) => {
+console.debug(`>>> Entering onPickerArrowUp(e=${e})`);
   if (!isOrgUserPickerVisible.value) return
   e.preventDefault()
   pickerSelectedIndex.value = Math.max(pickerSelectedIndex.value - 1, 0)
+console.debug(`<<< Exiting onPickerArrowUp(e=${e})`);
 }
 
 const onInputEnter = (e: KeyboardEvent) => {
+console.debug(`>>> Entering onInputEnter(e=${e})`);
   if (isOrgUserPickerVisible.value) {
     const picked = filteredOrgUsers.value[pickerSelectedIndex.value]
     if (picked) {
@@ -535,6 +562,7 @@ const onInputEnter = (e: KeyboardEvent) => {
     }
   }
   handleEnter()
+console.debug(`<<< Exiting onInputEnter(e=${e})`);
 }
 
 watch(
@@ -562,15 +590,19 @@ onMounted(async () => {
 const onRoleChange = (role: keyof typeof RoleLabels) => (inviteData.roles = role as ProjectRoles | WorkspaceUserRoles)
 
 const removeEmail = (index: number) => {
+console.debug(`>>> Entering removeEmail(index=${index})`);
   warningMsg.value = null
   emailBadges.value.splice(index, 1)
   if (emailBadges.value.length === 0) {
     inviteData.email = ''
   }
+console.debug(`<<< Exiting removeEmail(index=${index})`);
 }
 
 const onTeamChange = async (_teamIds: RawValueType) => {
+console.debug(`>>> Entering onTeamChange(_teamIds=${_teamIds})`);
   inviteData.selectedTeamIds = (_teamIds as string[]) ?? []
+console.debug(`<<< Exiting onTeamChange(_teamIds=${_teamIds})`);
 }
 </script>
 

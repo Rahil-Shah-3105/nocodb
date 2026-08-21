@@ -1,5 +1,6 @@
 import UITypes, { isNumericCol, numericUITypes } from '~/lib/UITypes';
 import type { Api, ColumnType, FilterType } from '~/lib/Api';
+import logger from "../../utils/logger.js";
 import { isDateMonthFormat } from '~/lib/dateTimeHelper';
 import { parseProp } from '~/lib/helperFunctions';
 
@@ -55,6 +56,8 @@ export type ColumnTypeForFilter = ColumnType & {
 };
 
 export function isDateType(uidt: UITypes) {
+logger.debug(`>>> Entering isDateType(uidt=${uidt})`);
+logger.debug(`<<< Exiting isDateType(uidt=${uidt})`);
   return [
     UITypes.Date,
     UITypes.DateTime,
@@ -64,6 +67,7 @@ export function isDateType(uidt: UITypes) {
 }
 
 const getEqText = (fieldUiType: UITypes): ComparisonOpLabel => {
+logger.debug(`>>> Entering getEqText(fieldUiType=${fieldUiType})`);
   if (isNumericCol(fieldUiType) || fieldUiType === UITypes.Time) {
     return { text: '=' };
   } else if (
@@ -77,12 +81,14 @@ const getEqText = (fieldUiType: UITypes): ComparisonOpLabel => {
       UITypes.DateTime,
     ].includes(fieldUiType)
   ) {
+logger.debug(`<<< Exiting getEqText(fieldUiType=${fieldUiType})`);
     return { text: 'is', i18nKey: 'filterOperation.is' };
   }
   return { text: 'is equal', i18nKey: 'filterOperation.isEqual' };
 };
 
 const getNeqText = (fieldUiType: UITypes): ComparisonOpLabel => {
+logger.debug(`>>> Entering getNeqText(fieldUiType=${fieldUiType})`);
   if (isNumericCol(fieldUiType) || fieldUiType === UITypes.Time) {
     return { text: '!=' };
   } else if (
@@ -96,22 +102,26 @@ const getNeqText = (fieldUiType: UITypes): ComparisonOpLabel => {
       UITypes.DateTime,
     ].includes(fieldUiType)
   ) {
+logger.debug(`<<< Exiting getNeqText(fieldUiType=${fieldUiType})`);
     return { text: 'is not', i18nKey: 'filterOperation.isNot' };
   }
   return { text: 'is not equal', i18nKey: 'filterOperation.isNotEqual' };
 };
 
 const getLikeText = (fieldUiType: UITypes): ComparisonOpLabel => {
+logger.debug(`>>> Entering getLikeText(fieldUiType=${fieldUiType})`);
   if (fieldUiType === UITypes.Attachment) {
     return {
       text: 'filenames contain',
       i18nKey: 'filterOperation.filenamesContain',
     };
   }
+logger.debug(`<<< Exiting getLikeText(fieldUiType=${fieldUiType})`);
   return { text: 'is like', i18nKey: 'filterOperation.isLike' };
 };
 
 const getNotLikeText = (fieldUiType: UITypes): ComparisonOpLabel => {
+logger.debug(`>>> Entering getNotLikeText(fieldUiType=${fieldUiType})`);
   if (fieldUiType === UITypes.Attachment) {
     return {
       text: "filenames don't contain",
@@ -119,10 +129,12 @@ const getNotLikeText = (fieldUiType: UITypes): ComparisonOpLabel => {
     };
   }
   // legacy key name kept (with the space) so existing locale translations resolve
+logger.debug(`<<< Exiting getNotLikeText(fieldUiType=${fieldUiType})`);
   return { text: 'is not like', i18nKey: 'filterOperation.isNot like' };
 };
 
 const getGtText = (fieldUiType: UITypes): ComparisonOpLabel => {
+logger.debug(`>>> Entering getGtText(fieldUiType=${fieldUiType})`);
   if (
     [
       UITypes.Date,
@@ -131,12 +143,14 @@ const getGtText = (fieldUiType: UITypes): ComparisonOpLabel => {
       UITypes.LastModifiedTime,
     ].includes(fieldUiType)
   ) {
+logger.debug(`<<< Exiting getGtText(fieldUiType=${fieldUiType})`);
     return { text: 'is after', i18nKey: 'filterOperation.isAfter' };
   }
   return { text: '>' };
 };
 
 const getLtText = (fieldUiType: UITypes): ComparisonOpLabel => {
+logger.debug(`>>> Entering getLtText(fieldUiType=${fieldUiType})`);
   if (
     [
       UITypes.Date,
@@ -145,12 +159,14 @@ const getLtText = (fieldUiType: UITypes): ComparisonOpLabel => {
       UITypes.LastModifiedTime,
     ].includes(fieldUiType)
   ) {
+logger.debug(`<<< Exiting getLtText(fieldUiType=${fieldUiType})`);
     return { text: 'is before', i18nKey: 'filterOperation.isBefore' };
   }
   return { text: '<' };
 };
 
 const getGteText = (fieldUiType: UITypes): ComparisonOpLabel => {
+logger.debug(`>>> Entering getGteText(fieldUiType=${fieldUiType})`);
   if (
     [
       UITypes.Date,
@@ -159,12 +175,14 @@ const getGteText = (fieldUiType: UITypes): ComparisonOpLabel => {
       UITypes.LastModifiedTime,
     ].includes(fieldUiType)
   ) {
+logger.debug(`<<< Exiting getGteText(fieldUiType=${fieldUiType})`);
     return { text: 'is on or after', i18nKey: 'filterOperation.isOnOrAfter' };
   }
   return { text: '>=' };
 };
 
 const getLteText = (fieldUiType: UITypes): ComparisonOpLabel => {
+logger.debug(`>>> Entering getLteText(fieldUiType=${fieldUiType})`);
   if (
     [
       UITypes.Date,
@@ -173,6 +191,7 @@ const getLteText = (fieldUiType: UITypes): ComparisonOpLabel => {
       UITypes.LastModifiedTime,
     ].includes(fieldUiType)
   ) {
+logger.debug(`<<< Exiting getLteText(fieldUiType=${fieldUiType})`);
     return { text: 'is on or before', i18nKey: 'filterOperation.isOnOrBefore' };
   }
   return { text: '<=' };
@@ -183,6 +202,7 @@ const getTypeSpecificSemantic = (
   baseSemantic: string,
   fieldUiType: UITypes
 ): string => {
+logger.debug(`>>> Entering getTypeSpecificSemantic(baseSemantic=${baseSemantic},fieldUiType=${fieldUiType})`);
   if (isNumericCol(fieldUiType)) {
     return `${baseSemantic}_numeric`;
   } else if (isDateType(fieldUiType)) {
@@ -217,6 +237,7 @@ const getTypeSpecificSemantic = (
   ) {
     return `${baseSemantic}_link`;
   }
+logger.debug(`<<< Exiting getTypeSpecificSemantic(baseSemantic=${baseSemantic},fieldUiType=${fieldUiType})`);
   return baseSemantic; // fallback to base semantic
 };
 
@@ -591,8 +612,10 @@ export const comparisonSubOpList = (
   comparison_op: string,
   dateFormat?: string
 ): ComparisonOpUiType[] => {
+logger.debug(`>>> Entering comparisonSubOpList(string=${string},dateFormat=${dateFormat})`);
   const isDateMonth = dateFormat && isDateMonthFormat(dateFormat);
 
+logger.debug(`comparisonSubOpList(string=${string},dateFormat=${dateFormat}): isDateMonth → ${isDateMonth}`);
   if (comparison_op === 'isWithin') {
     return [
       {
@@ -845,6 +868,7 @@ export const comparisonSubOpList = (
       ],
     },
   ];
+logger.debug(`<<< Exiting comparisonSubOpList(string=${string},dateFormat=${dateFormat})`);
 };
 
 export const getPlaceholderNewRow = (
@@ -970,6 +994,7 @@ export const isComparisonOpAllowed = (
 };
 
 export const getFilterCount = (filters: FilterType[]) => {
+logger.debug(`>>> Entering getFilterCount(filters=${filters})`);
   let result = 0;
   for (const filter of filters) {
     if (filter.is_group) {
@@ -986,6 +1011,7 @@ export const deleteFilterWithSub = async (
   baseId: string,
   filter: FilterType
 ) => {
+logger.debug(`>>> Entering deleteFilterWithSub($api=${$api},workspaceId=${workspaceId},baseId=${baseId},filter=${filter})`);
   let result: string[] = [];
   if (filter.is_group && filter.children?.length > 0) {
     for (const child of filter.children) {
@@ -1005,6 +1031,7 @@ export const deleteFilterWithSub = async (
     {}
   );
   result.push(filter.id);
+logger.debug(`<<< Exiting deleteFilterWithSub($api=${$api},workspaceId=${workspaceId},baseId=${baseId},filter=${filter})`);
   return result;
 };
 

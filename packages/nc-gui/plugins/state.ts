@@ -1,3 +1,4 @@
+const logger = NcDebug.initLogger()
 import { loadLocaleMessages, setI18nLanguage } from '~/plugins/a.i18n'
 
 /**
@@ -13,6 +14,7 @@ import { loadLocaleMessages, setI18nLanguage } from '~/plugins/a.i18n'
  * ```
  */
 const statePlugin = async (_nuxtApp) => {
+logger.debug(`>>> Entering statePlugin(_nuxtApp=${_nuxtApp})`);
   const state = useGlobal()
 
   const { api } = useApi({ useGlobalInstance: true })
@@ -36,9 +38,11 @@ const statePlugin = async (_nuxtApp) => {
     state.appInfoStatus.value = 'error'
     console.error(e)
   }
+	logger.debug(`<<< Exiting statePlugin(_nuxtApp=${_nuxtApp})`);
 }
 
 export default defineNuxtPlugin(async function (nuxtApp) {
+logger.debug('>>> Entering defineNuxtPlugin()');
   if (!isEeUI) return await statePlugin(nuxtApp)
 })
 

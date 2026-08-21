@@ -1,3 +1,4 @@
+const logger = new Logger('CacheMgr');
 import {
   Body,
   Controller,
@@ -38,6 +39,8 @@ export class ColumnsV3Controller {
     @Body() body: FieldV3Type,
     @Req() req: NcRequest,
   ) {
+	logger.debug(`>>> Entering columnAdd(context=${context},tableId=${tableId},body=${body},req=${req})`);
+	logger.debug(`<<< Exiting columnAdd(context=${context},tableId=${tableId},body=${body},req=${req})`);
     return await this.columnsV3Service.columnAdd(context, {
       tableId,
       column: body,
@@ -57,6 +60,8 @@ export class ColumnsV3Controller {
     @Body() body: FieldUpdateV3Type,
     @Req() req: NcRequest,
   ) {
+	logger.debug(`>>> Entering columnUpdate(context=${context},columnId=${columnId},body=${body},req=${req})`);
+	logger.debug(`<<< Exiting columnUpdate(context=${context},columnId=${columnId},body=${body},req=${req})`);
     return await this.columnsV3Service.columnUpdate(context, {
       columnId: columnId,
       column: body,
@@ -75,6 +80,8 @@ export class ColumnsV3Controller {
     @Param('columnId') columnId: string,
     @Req() req: NcRequest,
   ) {
+	logger.debug(`>>> Entering columnDelete(context=${context},columnId=${columnId},req=${req})`);
+	logger.debug(`<<< Exiting columnDelete(context=${context},columnId=${columnId},req=${req})`);
     return await this.columnsV3Service.columnDelete(context, {
       columnId,
       req,
@@ -90,6 +97,8 @@ export class ColumnsV3Controller {
     @TenantContext() context: NcContext,
     @Param('columnId') columnId: string,
   ) {
+	logger.debug(`>>> Entering columnGet(context=${context},columnId=${columnId})`);
+	logger.debug(`<<< Exiting columnGet(context=${context},columnId=${columnId})`);
     return await this.columnsV3Service.columnGet(context, { columnId });
   }
 
@@ -102,6 +111,8 @@ export class ColumnsV3Controller {
     @Body() body: FieldOptionsAddReqV3Type,
     @Req() req: NcRequest,
   ) {
+	logger.debug(`>>> Entering columnOptionsAdd(context=${context},columnId=${columnId},body=${body},req=${req})`);
+	logger.debug(`<<< Exiting columnOptionsAdd(context=${context},columnId=${columnId},body=${body},req=${req})`);
     return await this.columnsV3Service.columnOptionsAdd(context, {
       columnId,
       choices: body.choices,
@@ -119,6 +130,8 @@ export class ColumnsV3Controller {
     @Body() body: FieldOptionsDeleteReqV3Type,
     @Req() req: NcRequest,
   ) {
+	logger.debug(`>>> Entering columnOptionsDelete(context=${context},columnId=${columnId},body=${body},req=${req})`);
+	logger.debug(`<<< Exiting columnOptionsDelete(context=${context},columnId=${columnId},body=${body},req=${req})`);
     return await this.columnsV3Service.columnOptionsDelete(context, {
       columnId,
       choices: body.choices,

@@ -1,7 +1,9 @@
 import type { Knex } from 'knex';
+const logger = new Logger('CacheMgr');
 import { MetaTable } from '~/utils/globals';
 
 const up = async (knex: Knex) => {
+logger.debug(`>>> Entering up(knex=${knex})`);
   await knex.schema.createTable(MetaTable.DOC_CONTENT, (table) => {
     table.string('fk_doc_id', 20).notNullable();
     table.string('base_id', 20).notNullable();
@@ -18,6 +20,7 @@ const up = async (knex: Knex) => {
     knex.client.config.client === 'postgresql';
 
   if (isPg) {
+	logger.debug(`<<< Exiting up(knex=${knex})`);
     await knex.raw(
       `ALTER TABLE ?? ALTER COLUMN content TYPE jsonb USING content::jsonb`,
       [MetaTable.DOC_CONTENT],
@@ -26,6 +29,7 @@ const up = async (knex: Knex) => {
 };
 
 const down = async (knex: Knex) => {
+logger.debug(`>>> Entering down(knex=${knex})`);
   await knex.schema.dropTableIfExists(MetaTable.DOC_CONTENT);
 };
 

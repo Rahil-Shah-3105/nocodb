@@ -1,4 +1,5 @@
 import type { ColumnType } from 'nocodb-sdk'
+const logger = NcDebug.initLogger()
 
 const [useProvideExpandedFormPanel, useExpandedFormPanel] = useInjectionState(() => {
   const meta = inject(MetaInj, ref())
@@ -56,9 +57,11 @@ const [useProvideExpandedFormPanel, useExpandedFormPanel] = useInjectionState(()
   })
 
   const injectPkIntoRow = (rowData: Record<string, any>, pkId: string) => {
+	logger.debug(`>>> Entering injectPkIntoRow(rowData=${rowData},pkId=${pkId})`);
     if (!pkId || !meta.value?.columns) return
     const pkCols = meta.value.columns.filter((c: ColumnType) => c.pk)
     if (!pkCols.length) return
+	logger.debug(`injectPkIntoRow(rowData=${rowData},pkId=${pkId}): pkCols → ${pkCols}`);
 
     if (pkCols.length === 1) {
       if (pkCols[0].title && !(pkCols[0].title in rowData)) {
@@ -68,17 +71,21 @@ const [useProvideExpandedFormPanel, useExpandedFormPanel] = useInjectionState(()
       // Composite PK: rowId format is "val1___val2" with escaped underscores
       const parts = pkId.split(/(?<!\\)___/).map((p) => p.replaceAll('\\_', '_'))
       pkCols.forEach((col, i) => {
+	logger.debug(`injectPkIntoRow(rowData=${rowData},pkId=${pkId}): parts → ${parts}`);
         if (col.title && !(col.title in rowData) && i < parts.length) {
           rowData[col.title] = parts[i]
+		logger.debug(`<<< Exiting injectPkIntoRow(rowData=${rowData},pkId=${pkId})`);
         }
       })
     }
   }
 
   const openPanel = (row: Row, rowIndex?: number, state?: Record<string, any>, rowId?: string, path: number[] = []) => {
+	logger.debug(`>>> Entering openPanel(row=${row},rowIndex=${rowIndex},state=${state},rowId=${rowId},path=${path})`);
     if (isMobileMode.value) return
 
     const resolvedRowId = rowId || extractPkFromRow(row.row, meta.value?.columns as ColumnType[]) || null
+	logger.debug(`openPanel(row=${row},rowIndex=${rowIndex},state=${state},rowId=${rowId},path=${path}): resolvedRowId → ${resolvedRowId}`);
 
     if (isOpen.value && resolvedRowId && activeRowId.value === resolvedRowId) return
     if (isOpen.value && !resolvedRowId && rowIndex != null && activeRowIndex.value === rowIndex) return
@@ -96,6 +103,7 @@ const [useProvideExpandedFormPanel, useExpandedFormPanel] = useInjectionState(()
   }
 
   const closePanel = () => {
+	logger.debug('>>> Entering closePanel()');
     isOpen.value = false
     activeRow.value = null
     activeRowId.value = null
@@ -111,16 +119,19 @@ const [useProvideExpandedFormPanel, useExpandedFormPanel] = useInjectionState(()
   }
 
   const navigateToRow = (rowIndex: number) => {
+	logger.debug(`>>> Entering navigateToRow(rowIndex=${rowIndex})`);
     const nav = rowNavigator.value
     if (!nav) return
 
     const rowInfo = nav.getRow(rowIndex, activePath.value)
     if (!rowInfo) return
+	logger.debug(`navigateToRow(rowIndex=${rowIndex}): rowInfo → ${rowInfo}`);
 
     const clonedNavRow = { ...rowInfo.row.row }
     if (rowInfo.rowId) injectPkIntoRow(clonedNavRow, rowInfo.rowId)
 
     isUserNavigating.value = true
+	logger.debug(`navigateToRow(rowIndex=${rowIndex}): activeRowIndex.value → ${activeRowIndex.value}`);
     activeRowId.value = rowInfo.rowId
     activeRowIndex.value = rowIndex
     activeRow.value = { row: clonedNavRow, oldRow: { ...clonedNavRow }, rowMeta: { ...rowInfo.row.rowMeta } }
@@ -128,15 +139,20 @@ const [useProvideExpandedFormPanel, useExpandedFormPanel] = useInjectionState(()
   }
 
   const navigatePrev = () => {
+	logger.debug('>>> Entering navigatePrev()');
     if (activeRowIndex.value == null || activeRowIndex.value <= 0) return
     navigateToRow(activeRowIndex.value - 1)
+	logger.debug('<<< Exiting navigatePrev()');
   }
 
   const navigateNext = () => {
+	logger.debug('>>> Entering navigateNext()');
     if (activeRowIndex.value == null || !rowNavigator.value) return
     const total = rowNavigator.value.totalRows(activePath.value)
     if (activeRowIndex.value >= total - 1) return
+	logger.debug(`navigateNext(): total → ${total}`);
     navigateToRow(activeRowIndex.value + 1)
+	logger.debug('<<< Exiting navigateNext()');
   }
 
   // Grid-driven row switch — the caller passes a closure that performs the
@@ -147,15 +163,18 @@ const [useProvideExpandedFormPanel, useExpandedFormPanel] = useInjectionState(()
   const requestSwitch = ref<(perform: () => void) => void>((perform) => perform())
 
   const setFullscreen = (val: boolean) => {
+	logger.debug(`>>> Entering setFullscreen(val=${val})`);
     isFullscreen.value = val
   }
 
   const toggleActivity = (tab?: 'comments' | 'audits') => {
+	logger.debug(`>>> Entering toggleActivity(tab=${tab})`);
     if (tab) {
       activeActivityTab.value = tab
       activityExpanded.value = true
     } else {
       activityExpanded.value = !activityExpanded.value
+	logger.debug(`<<< Exiting toggleActivity(tab=${tab})`);
     }
   }
 
@@ -189,6 +208,7 @@ const [useProvideExpandedFormPanel, useExpandedFormPanel] = useInjectionState(()
 export { useProvideExpandedFormPanel, useExpandedFormPanel }
 
 export function useExpandedFormPanelOrThrow() {
+logger.debug('>>> Entering useExpandedFormPanelOrThrow()');
   const store = useExpandedFormPanel()
   if (!store) throw new Error('useExpandedFormPanel must be used within a provider')
   return store

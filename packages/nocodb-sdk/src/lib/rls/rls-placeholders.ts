@@ -1,4 +1,5 @@
 import UITypes from '~/lib/UITypes';
+import logger from "../../utils/logger.js";
 
 /**
  * Dynamic placeholders usable in RLS policy filter values.
@@ -116,6 +117,7 @@ export function getRlsPlaceholdersForColumn(param: {
   const isListOperator = RLS_LIST_OPERATORS.includes(comparisonOp ?? '');
 
   const producesFits = (produces: RlsPlaceholderDefinition['produces']) => {
+	logger.debug(`>>> Entering producesFits(produces=${produces})`);
     // No column picked yet — offer everything and let the column narrow it later.
     if (!uidt) return true;
 
@@ -130,6 +132,7 @@ export function getRlsPlaceholdersForColumn(param: {
     if (uidt === UITypes.Email) return produces === 'email';
 
     if ([UITypes.SingleSelect, UITypes.MultiSelect].includes(uidt)) {
+	logger.debug(`<<< Exiting producesFits(produces=${produces})`);
       return produces === 'teamName';
     }
 
@@ -163,6 +166,7 @@ export function getRlsPlaceholdersForColumn(param: {
 const RLS_PLACEHOLDER_PATTERN = /\{currentUser\.[^}]*\}/g;
 
 function toStringParts(value: unknown): string[] {
+logger.debug(`>>> Entering toStringParts(value=${value})`);
   if (typeof value === 'string') return [value];
   if (Array.isArray(value))
     return value.filter((part): part is string => typeof part === 'string');
@@ -171,6 +175,8 @@ function toStringParts(value: unknown): string[] {
 
 /** True when the value contains at least one supported placeholder. */
 export function hasRlsPlaceholder(value: unknown): boolean {
+logger.debug(`>>> Entering hasRlsPlaceholder(value=${value})`);
+logger.debug(`<<< Exiting hasRlsPlaceholder(value=${value})`);
   return toStringParts(value).some((part) =>
     RLS_PLACEHOLDER_TOKENS.some((token) => part.includes(token))
   );
@@ -184,12 +190,15 @@ export function hasRlsPlaceholder(value: unknown): boolean {
  */
 export function findUnknownRlsPlaceholders(value: unknown): string[] {
   const unknown = new Set<string>();
+logger.debug(`findUnknownRlsPlaceholders(value=${value}): unknown → ${unknown}`);
 
   for (const part of toStringParts(value)) {
+	logger.debug(`>>> Entering findUnknownRlsPlaceholders(value=${value})`);
     for (const match of part.match(RLS_PLACEHOLDER_PATTERN) ?? []) {
       if (!RLS_PLACEHOLDER_TOKENS.includes(match as RlsPlaceholderToken)) {
         unknown.add(match);
       }
+	logger.debug(`<<< Exiting findUnknownRlsPlaceholders(value=${value})`);
     }
   }
 

@@ -9,6 +9,7 @@ import commonFns, {
 } from './commonFns';
 import type { CallExpressionNode } from 'nocodb-sdk';
 import type { MapFnArgs } from '~/db/mapFunctionName';
+const logger = new Logger('CacheMgr');
 import {
   ieeeLogBaseSql,
   ieeeLogSql,
@@ -30,10 +31,12 @@ const getArraySourceAttachmentUnnested = async (
   argument: any,
   args: MapFnArgs,
 ) => {
+logger.debug(`>>> Entering getArraySourceAttachmentUnnested(argument=${argument},args=${args})`);
   const { builder } = await args.fn({
     ...argument,
     fnName: argument.type === JSEPNode.IDENTIFIER ? 'CONCAT' : argument.fnName,
   });
+logger.debug(`<<< Exiting getArraySourceAttachmentUnnested(argument=${argument},args=${args})`);
   if (!(<CallExpressionNode>argument).inArrayFormat) {
     const sourceQuery = '??::jsonb';
     const unnestedAsTable = [

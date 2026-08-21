@@ -1,3 +1,4 @@
+const logger = new Logger('CacheMgr');
 import {
   Body,
   Controller,
@@ -31,6 +32,8 @@ export class KanbansController {
     @TenantContext() context: NcContext,
     @Param('kanbanViewId') kanbanViewId: string,
   ) {
+	logger.debug(`>>> Entering kanbanViewGet(context=${context},kanbanViewId=${kanbanViewId})`);
+	logger.debug(`<<< Exiting kanbanViewGet(context=${context},kanbanViewId=${kanbanViewId})`);
     return await this.kanbansService.kanbanViewGet(context, {
       kanbanViewId,
     });
@@ -48,6 +51,8 @@ export class KanbansController {
     @Body() body: ViewCreateReqType,
     @Req() req: NcRequest,
   ) {
+	logger.debug(`>>> Entering kanbanViewCreate(context=${context},tableId=${tableId},body=${body},req=${req})`);
+	logger.debug(`<<< Exiting kanbanViewCreate(context=${context},tableId=${tableId},body=${body},req=${req})`);
     return await this.kanbansService.kanbanViewCreate(context, {
       tableId,
       kanban: body,
@@ -68,6 +73,8 @@ export class KanbansController {
 
     @Req() req: NcRequest,
   ) {
+	logger.debug(`>>> Entering kanbanViewUpdate(context=${context},kanbanViewId=${kanbanViewId},body=${body},req=${req})`);
+	logger.debug(`<<< Exiting kanbanViewUpdate(context=${context},kanbanViewId=${kanbanViewId},body=${body},req=${req})`);
     return await this.kanbansService.kanbanViewUpdate(context, {
       kanbanViewId,
       kanban: body,

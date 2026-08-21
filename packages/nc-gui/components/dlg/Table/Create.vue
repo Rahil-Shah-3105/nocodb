@@ -49,11 +49,13 @@ const { loadProjectTables, addTable } = useTablesStore()
 const { refreshCommandPalette } = useCommandPalette()
 
 const onTableCreate = async (table: TableType) => {
+console.debug(`>>> Entering onTableCreate(table=${table})`);
   // await loadProject(props.baseId)
 
   addTable(props.baseId, table)
   await loadProjectTables(props.baseId, true)
 
+const startTime: number = Date.now();
   emit('create', table)
   dialogShow.value = false
 }
@@ -65,8 +67,10 @@ const { table, createTable, generateUniqueTitle, tables, base, openTable } = use
 })
 
 const onAiTableCreate = async (table: TableType) => {
+console.debug(`>>> Entering onAiTableCreate(table=${table})`);
   await onTableCreate(table)
   await openTable(table)
+console.debug(`<<< Exiting onAiTableCreate(table=${table})`);
 }
 
 const {
@@ -132,6 +136,8 @@ const activeTabSelectedTables = computed(() => {
 })
 
 const predictNextTables = async (): Promise<AiSuggestedTableType[]> => {
+console.debug('>>> Entering predictNextTables()');
+console.debug('<<< Exiting predictNextTables()');
   return (
     await _predictNextTables(
       activeTabPredictHistory.value.map(({ title }) => title),
@@ -151,23 +157,28 @@ const predictNextTables = async (): Promise<AiSuggestedTableType[]> => {
 }
 
 const predictMore = async () => {
+console.debug('>>> Entering predictMore()');
   calledFunction.value = 'predictMore'
 
   const predictions = await predictNextTables()
 
+console.debug(`predictMore(): predictions → ${predictions}`);
   if (predictions.length) {
     predictedTables.value.push(...predictions)
     predictHistory.value.push(...predictions)
   } else if (!aiError.value) {
     message.info(`No more auto suggestions were found for ${base.value?.title || 'the current base'}`)
   }
+console.debug('<<< Exiting predictMore()');
 }
 
 const predictRefresh = async () => {
+console.debug('>>> Entering predictRefresh()');
   calledFunction.value = 'predictRefresh'
 
   const predictions = await predictNextTables()
 
+console.debug(`predictRefresh(): predictions → ${predictions}`);
   if (predictions.length) {
     predictedTables.value = [...predictedTables.value.filter((t) => t.tab !== activeAiTab.value), ...predictions]
     predictHistory.value.push(...predictions)
@@ -178,10 +189,12 @@ const predictRefresh = async () => {
 }
 
 const predictFromPrompt = async () => {
+console.debug('>>> Entering predictFromPrompt()');
   calledFunction.value = 'predictFromPrompt'
 
   const predictions = await predictNextTables()
 
+console.debug(`predictFromPrompt(): predictions → ${predictions}`);
   if (predictions.length) {
     predictedTables.value = [...predictedTables.value.filter((t) => t.tab !== activeAiTab.value), ...predictions]
     predictHistory.value.push(...predictions)
@@ -195,6 +208,7 @@ const predictFromPrompt = async () => {
 }
 
 const onToggleTag = (table: AiSuggestedTableType) => {
+console.debug(`>>> Entering onToggleTag(table=${table})`);
   if (
     isAiSaving.value ||
     (!table.selected &&
@@ -207,32 +221,40 @@ const onToggleTag = (table: AiSuggestedTableType) => {
   predictedTables.value = predictedTables.value.map((t) => {
     if (t.title === table.title && t.tab === activeAiTab.value) {
       t.selected = !table.selected
+	logger.debug(`onToggleTag(table=${table}): t.selected → ${t.selected}`);
     }
+console.debug(`<<< Exiting onToggleTag(table=${table})`);
     return t
   })
 }
 
 const onSelectAll = () => {
+console.debug('>>> Entering onSelectAll()');
   if (activeTabSelectedTables.value.length >= maxSelectionCount) return
 
   let count = activeTabSelectedTables.value.length
 
+console.debug(`onSelectAll(): count → ${count}`);
   predictedTables.value = predictedTables.value.map((table) => {
     // Check if the item can be selected
     if (table.tab === activeAiTab.value && !table.selected && count < maxSelectionCount) {
       table.selected = true
+	logger.debug(`onSelectAll(): table.selected → ${table.selected}`);
       count++
     }
+console.debug('<<< Exiting onSelectAll()');
     return table
   })
 }
 
 const toggleAiMode = async () => {
+console.debug('>>> Entering toggleAiMode()');
   if (aiMode.value) return
 
   $e('c:table:ai:toggle:true')
 
   aiError.value = ''
+logger.debug(`toggleAiMode(): aiError.value → ${aiError.value}`);
 
   aiMode.value = true
   aiModeStep.value = AiStep.init
@@ -245,9 +267,11 @@ const toggleAiMode = async () => {
   if (aiIntegrationAvailable.value) {
     await predictRefresh()
   }
+console.debug('<<< Exiting toggleAiMode()');
 }
 
 const disableAiMode = () => {
+console.debug('>>> Entering disableAiMode()');
   $e('c:table:ai:toggle:false')
 
   aiMode.value = false
@@ -263,9 +287,11 @@ const disableAiMode = () => {
     inputEl.value?.focus()
     inputEl.value?.select()
   })
+console.debug('<<< Exiting disableAiMode()');
 }
 
 const onAiEnter = async () => {
+console.debug('>>> Entering onAiEnter()');
   calledFunction.value = 'generateTables'
 
   $e('a:table:ai:create')
@@ -279,6 +305,7 @@ const onAiEnter = async () => {
       sourceIdRef.value,
     )
   }
+console.debug('<<< Exiting onAiEnter()');
 }
 
 const useForm = Form.useForm
@@ -286,8 +313,10 @@ const useForm = Form.useForm
 const enableDescription = ref(false)
 
 const removeDescription = () => {
+console.debug('>>> Entering removeDescription()');
   table.description = ''
   enableDescription.value = false
+logger.debug(`removeDescription(): table.description → ${table.description}`);
 }
 
 const validators = computed(() => {
@@ -336,6 +365,7 @@ const systemColumnsCheckboxInfo = SYSTEM_COLUMNS.map((c, index) => ({
 const creating = ref(false)
 
 const _createTable = async () => {
+console.debug('>>> Entering _createTable()');
   if (aiMode.value) {
     return onAiEnter()
   }
@@ -359,9 +389,11 @@ const _createTable = async () => {
     }, 500)
     refreshCommandPalette()
   }
+console.debug('<<< Exiting _createTable()');
 }
 
 const toggleDescription = () => {
+console.debug('>>> Entering toggleDescription()');
   if (enableDescription.value) {
     enableDescription.value = false
   } else {
@@ -370,6 +402,7 @@ const toggleDescription = () => {
       inputEl.value?.focus()
     }, 100)
   }
+console.debug('<<< Exiting toggleDescription()');
 }
 
 onMounted(() => {
@@ -382,6 +415,7 @@ onMounted(() => {
 })
 
 const fullAuto = async (e) => {
+console.debug(`>>> Entering fullAuto(e=${e})`);
   const target = e.target as HTMLElement
   if (
     !aiIntegrationAvailable.value ||
@@ -399,6 +433,7 @@ const fullAuto = async (e) => {
   } else if (aiModeStep.value === AiStep.pick && activeTabSelectedTables.value.length > 0) {
     await onAiEnter()
   }
+console.debug(`<<< Exiting fullAuto(e=${e})`);
 }
 
 const isPredictFromPromptLoading = computed(() => {
@@ -406,14 +441,17 @@ const isPredictFromPromptLoading = computed(() => {
 })
 
 const handleNavigateToIntegrations = () => {
+console.debug('>>> Entering handleNavigateToIntegrations()');
   dialogShow.value = false
 
   workspaceStore.navigateToIntegrations(undefined, undefined, {
     categories: 'ai',
   })
+console.debug('<<< Exiting handleNavigateToIntegrations()');
 }
 
 const handleRefreshOnError = () => {
+console.debug('>>> Entering handleRefreshOnError()');
   switch (calledFunction.value) {
     case 'predictMore':
       return predictMore()
@@ -425,6 +463,7 @@ const handleRefreshOnError = () => {
       return onAiEnter()
     default:
   }
+console.debug('<<< Exiting handleRefreshOnError()');
 }
 
 watch(_baseId, () => {

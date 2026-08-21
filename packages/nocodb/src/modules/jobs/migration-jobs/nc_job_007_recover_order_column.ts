@@ -7,6 +7,7 @@ import { Column, Model, Source } from '~/models';
 import NcConnectionMgrv2 from '~/utils/common/NcConnectionMgrv2';
 import SimpleLRUCache from '~/utils/cache';
 import Upgrader from '~/Upgrader';
+const logger = new Logger('CacheMgr');
 
 const PARALLEL_LIMIT = +process.env.NC_ORDER_MIGRATION_PARALLEL_LIMIT || 10;
 
@@ -31,18 +32,23 @@ export class RecoverOrderColumnMigration {
   };
 
   logExecutionTime(message: string, hrTime) {
+	logger.debug(`>>> Entering logExecutionTime(message=${message},hrTime=${hrTime})`);
     const [seconds, nanoseconds] = process.hrtime(hrTime);
 
     // reset hrTime
     hrTime = process.hrtime();
 
+	logger.debug(`logExecutionTime(message=${message},hrTime=${hrTime}): hrTime → ${hrTime}`);
     const elapsedSeconds = seconds + nanoseconds / 1e9;
     this.log(`${message} in ${elapsedSeconds}s`);
+	logger.debug(`<<< Exiting logExecutionTime(message=${message},hrTime=${hrTime})`);
   }
 
   async job() {
+	logger.debug('>>> Entering job()');
     const ncMeta = new Upgrader();
 
+	logger.debug(`job(): ncMeta → ${ncMeta}`);
     try {
       this.cache.clear();
       ncMeta.enableUpgraderMode();
@@ -60,6 +66,7 @@ export class RecoverOrderColumnMigration {
           .where(`${MetaTable.MODELS}.mm`, false)
           .where((builder) => {
             builder.where(`${MetaTable.SOURCES}.is_meta`, true);
+			logger.debug(`job(): totalHrTime → ${totalHrTime}`);
             builder.orWhere({ is_local: true });
           })
           .where((builder) => {
@@ -70,6 +77,7 @@ export class RecoverOrderColumnMigration {
           .where((builder) => {
             builder
               .whereNotExists(function () {
+				logger.debug('>>> Entering whereNotExists()');
                 this.select(1)
                   .from(MetaTable.COLUMNS)
                   .whereRaw(
@@ -78,6 +86,7 @@ export class RecoverOrderColumnMigration {
                   .where(`${MetaTable.COLUMNS}.uidt`, 'Order');
               })
               .orWhereExists(function () {
+				logger.debug('>>> Entering orWhereExists()');
                 this.select(1)
                   .from(MetaTable.COLUMNS)
                   .whereRaw(
@@ -95,6 +104,7 @@ export class RecoverOrderColumnMigration {
       this.log(`Total models to be processed: ${numberOfModelsToBeProcessed}`);
 
       const queue = new PQueue({ concurrency: PARALLEL_LIMIT });
+	logger.debug(`job(): queue → ${queue}`);
 
       // eslint-disable-next-line no-constant-condition
       while (true) {
@@ -190,6 +200,7 @@ export class RecoverOrderColumnMigration {
       this.log('Migration failed:');
       console.error(error);
       await ncMeta.disableUpgraderMode();
+	logger.debug('<<< Exiting job()');
       return false;
     }
   }
@@ -204,6 +215,7 @@ export class RecoverOrderColumnMigration {
     },
     ncMeta: Upgrader,
   ) {
+	logger.debug(`>>> Entering processModel(modelData=${modelData},ncMeta=${ncMeta})`);
     try {
       const context = {
         base_id: modelData.base_id,
@@ -225,6 +237,9 @@ export class RecoverOrderColumnMigration {
         upgraderQueries: [],
       });
 
+	logger.debug(`processModel(modelData=${modelData},ncMeta=${ncMeta}): source → ${source}`);
+	const _startApi_processModel = Date.now();
+	logger.info(`processModel(modelData=${modelData}, ncMeta=${ncMeta}): API call took ${Date.now() - _startApi_processModel} ms`);
       const dbDriver: CustomKnex = await NcConnectionMgrv2.get(source);
 
       const model = await Model.get(context, modelData.id);
@@ -235,7 +250,9 @@ export class RecoverOrderColumnMigration {
         dbDriver,
       });
 
+	logger.debug(`processModel(modelData=${modelData},ncMeta=${ncMeta}): model → ${model}`);
       const tnPath = baseModel.getTnPath(model.table_name);
+	logger.debug(`processModel(modelData=${modelData},ncMeta=${ncMeta}): tnPath → ${tnPath}`);
 
       const query = dbDriver
         .raw(dropColumnSql[dbDriver.clientType()], [tnPath, 'nc_order'])
@@ -268,6 +285,7 @@ export class RecoverOrderColumnMigration {
       this.processedModelsCount++;
     } catch (error) {
       this.log(`Error processing model ${modelData.id}:`, error.message);
+	logger.debug(`<<< Exiting processModel(modelData=${modelData},ncMeta=${ncMeta})`);
       throw error;
     }
   }

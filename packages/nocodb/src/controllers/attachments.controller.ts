@@ -18,6 +18,7 @@ import { Response } from 'express';
 import contentDisposition from 'content-disposition';
 import { PublicAttachmentScope } from 'nocodb-sdk';
 import type { AttachmentReqType, FileType } from 'nocodb-sdk';
+const logger = new Logger('CacheMgr');
 import { UploadAllowedInterceptor } from '~/interceptors/is-upload-allowed/is-upload-allowed.interceptor';
 import { GlobalGuard } from '~/guards/global/global.guard';
 import { AttachmentsService } from '~/services/attachments.service';
@@ -47,6 +48,7 @@ export class AttachmentsController {
     @Req() req: NcRequest,
     @Query('scope') scope?: PublicAttachmentScope,
   ) {
+	logger.debug(`>>> Entering upload(files=${files},req=${req},scope=${scope})`);
     const attachments = await this.attachmentsService.upload({
       files: files,
       path: req.query?.path?.toString(),
@@ -54,6 +56,8 @@ export class AttachmentsController {
       scope,
     });
 
+	logger.debug(`upload(files=${files},req=${req},scope=${scope}): attachments → ${attachments}`);
+	logger.debug(`<<< Exiting upload(files=${files},req=${req},scope=${scope})`);
     return attachments;
   }
 
@@ -67,6 +71,7 @@ export class AttachmentsController {
     @Req() req: NcRequest,
     @Query('scope') scope?: PublicAttachmentScope,
   ) {
+	logger.debug(`>>> Entering uploadViaURL(body=${body},path=${path},req=${req},scope=${scope})`);
     const attachments = await this.attachmentsService.uploadViaURL({
       urls: body,
       path,
@@ -74,6 +79,8 @@ export class AttachmentsController {
       scope,
     });
 
+	logger.debug(`uploadViaURL(body=${body},path=${path},req=${req},scope=${scope}): attachments → ${attachments}`);
+	logger.debug(`<<< Exiting uploadViaURL(body=${body},path=${path},req=${req},scope=${scope})`);
     return attachments;
   }
 
@@ -92,12 +99,15 @@ export class AttachmentsController {
     @UploadedFiles() files: Array<FileType>,
     @Req() req: NcRequest,
   ) {
+	logger.debug(`>>> Entering dataImportUpload(files=${files},req=${req})`);
     const attachments = await this.attachmentsService.upload({
       files,
       path: req.query?.path?.toString(),
       req,
     });
 
+	logger.debug(`dataImportUpload(files=${files},req=${req}): attachments → ${attachments}`);
+	logger.debug(`<<< Exiting dataImportUpload(files=${files},req=${req})`);
     return attachments;
   }
 
@@ -110,11 +120,13 @@ export class AttachmentsController {
     @Res() res: Response,
     @Query('filename') queryFilename?: string,
   ) {
+	logger.debug(`>>> Entering fileRead(filename=${filename},res=${res},queryFilename=${queryFilename})`);
     try {
       const file = await this.attachmentsService.getFile({
         path: path.join('nc', 'uploads', filename),
       });
 
+	logger.debug(`fileRead(filename=${filename},res=${res},queryFilename=${queryFilename}): file → ${file}`);
       if (!(await localFileExists(file.path))) {
         return res.status(404).send('File not found');
       }
@@ -131,7 +143,9 @@ export class AttachmentsController {
         res.download(file.path, queryFilename);
       }
     } catch (e) {
+	logger.error(`Exception in fileRead(filename=${filename},res=${res},queryFilename=${queryFilename}): ${(e as Error).message}`, e);
       res.status(404).send('Not found');
+	logger.debug(`<<< Exiting fileRead(filename=${filename},res=${res},queryFilename=${queryFilename})`);
     }
   }
 
@@ -145,6 +159,7 @@ export class AttachmentsController {
     @Res() res: Response,
     @Query('filename') queryFilename?: string,
   ) {
+	logger.debug(`>>> Entering fileReadv2(param1=${param1},param2=${param2},filename=${filename},res=${res},queryFilename=${queryFilename})`);
     try {
       const file = await this.attachmentsService.getFile({
         path: path.join(
@@ -156,6 +171,7 @@ export class AttachmentsController {
         ),
       });
 
+	logger.debug(`fileReadv2(param1=${param1},param2=${param2},filename=${filename},res=${res},queryFilename=${queryFilename}): file → ${file}`);
       if (!(await localFileExists(file.path))) {
         return res.status(404).send('File not found');
       }
@@ -172,25 +188,33 @@ export class AttachmentsController {
         res.download(file.path, queryFilename);
       }
     } catch (e) {
+	logger.error(`Exception in fileReadv2(param1=${param1},param2=${param2},filename=${filename},res=${res},queryFilename=${queryFilename}): ${(e as Error).message}`, e);
       res.status(404).send('Not found');
+	logger.debug(`<<< Exiting fileReadv2(param1=${param1},param2=${param2},filename=${filename},res=${res},queryFilename=${queryFilename})`);
     }
   }
 
   @Get('/dltemp/:param(*)')
   async fileReadv3(@Param('param') param: string, @Res() res: Response) {
+	logger.debug(`>>> Entering fileReadv3(param=${param},res=${res})`);
     try {
       const fullPath = await PresignedUrl.getPath(`dltemp/${param}`);
+	logger.debug(`fileReadv3(param=${param},res=${res}): fullPath → ${fullPath}`);
 
       const queryHelper = fullPath.split('?');
+	logger.debug(`fileReadv3(param=${param},res=${res}): queryHelper → ${queryHelper}`);
 
       const fpath = queryHelper[0];
 
       let queryResponseContentType = null;
+	logger.debug(`fileReadv3(param=${param},res=${res}): queryResponseContentType → ${queryResponseContentType}`);
       let queryResponseContentDisposition = null;
       let queryResponseContentEncoding = null;
+	logger.debug(`fileReadv3(param=${param},res=${res}): queryResponseContentEncoding → ${queryResponseContentEncoding}`);
 
       if (queryHelper.length > 1) {
         const query = new URLSearchParams(queryHelper[1]);
+		logger.debug(`fileReadv3(param=${param},res=${res}): query → ${query}`);
         queryResponseContentType = query.get('ResponseContentType');
         queryResponseContentDisposition = query.get(
           'ResponseContentDisposition',
@@ -199,6 +223,7 @@ export class AttachmentsController {
       }
 
       const targetParam = param.split('/')[2];
+	logger.debug(`fileReadv3(param=${param},res=${res}): targetParam → ${targetParam}`);
 
       const filePath = ATTACHMENT_ROOTS.includes(targetParam) ? '' : 'uploads';
 
@@ -206,6 +231,8 @@ export class AttachmentsController {
         path: path.join('nc', filePath, fpath),
       });
 
+	logger.debug(`fileReadv3(param=${param},res=${res}): filePath → ${filePath}`);
+	logger.debug(`fileReadv3(param=${param},res=${res}): file → ${file}`);
       if (!(await localFileExists(file.path))) {
         return res.status(404).send('File not found');
       }
@@ -231,8 +258,10 @@ export class AttachmentsController {
 
       res.sendFile(file.path);
     } catch (e) {
+	logger.error(`Exception in fileReadv3(param=${param},res=${res}): ${(e as Error).message}`, e);
       res.status(404).send('Not found');
     }
+	logger.debug(`<<< Exiting fileReadv3(param=${param},res=${res})`);
   }
 
   @UseGuards(DataApiLimiterGuard, GlobalGuard)
@@ -245,6 +274,8 @@ export class AttachmentsController {
     @Param('rowId') rowId: string,
     @Query('urlOrPath') urlOrPath: string,
   ) {
+	logger.debug(`>>> Entering downloadAttachment(context=${context},modelId=${modelId},columnId=${columnId},rowId=${rowId},urlOrPath=${urlOrPath})`);
+	logger.debug(`<<< Exiting downloadAttachment(context=${context},modelId=${modelId},columnId=${columnId},rowId=${rowId},urlOrPath=${urlOrPath})`);
     return this.attachmentsService.downloadAttachment(context, {
       modelId,
       columnId,

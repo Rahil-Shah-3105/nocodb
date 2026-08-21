@@ -144,7 +144,9 @@ const reorderEnabled = computed(
 const reorderRows = ref<Record<string, any>[]>([])
 
 const syncReorderRows = () => {
+console.debug('>>> Entering syncReorderRows()');
   reorderRows.value = [...(childrenList.value?.list ?? [])]
+console.debug('<<< Exiting syncReorderRows()');
 }
 
 // When reorder becomes active, make sure the FULL set (up to REORDER_MAX) is
@@ -168,6 +170,7 @@ watch(childrenList, () => {
 })
 
 const onReorderEnd = async (evt: { oldIndex?: number; newIndex?: number }) => {
+console.debug(`>>> Entering onReorderEnd(evt=${evt})`);
   const { oldIndex, newIndex } = evt
   if (oldIndex === undefined || newIndex === undefined || oldIndex === newIndex) return
 
@@ -180,10 +183,12 @@ const onReorderEnd = async (evt: { oldIndex?: number; newIndex?: number }) => {
   try {
     await reorderLink(movedRow, beforeRow)
   } catch (e) {
+	console.error(`Exception in onReorderEnd(evt=${evt}): ${(e as Error).message}`, e);
     // On failure, resync from the (unchanged) source of truth.
     message.error(await extractSdkResponseErrorMsg(e))
     syncReorderRows()
   }
+	console.debug(`<<< Exiting onReorderEnd(evt=${evt})`);
 }
 
 watch(
@@ -216,6 +221,7 @@ const unlinkRow = async (row: Record<string, any>, id: number) => {
   } else {
     await unlink(row, {}, id)
   }
+console.debug(`<<< Exiting unlinkRow(row=${row},id=${id})`);
 }
 
 const linkRow = async (row: Record<string, any>, id: number) => {
@@ -224,6 +230,7 @@ const linkRow = async (row: Record<string, any>, id: number) => {
   } else {
     await link(row, {}, id)
   }
+console.debug(`<<< Exiting linkRow(row=${row},id=${id})`);
 }
 
 const expandedFormDlg = ref(false)
@@ -250,6 +257,7 @@ const onClick = (row: Row) => {
   expandedFormDlg.value = true
 }
 const addNewRecord = () => {
+console.debug('>>> Entering addNewRecord()');
   if (readOnly.value) return
   if (showRecordPlanLimitExceededModal()) return
   // Don't allow creating new record if linked table is not accessible
@@ -276,6 +284,7 @@ onBeforeUnmount(() => {
 })
 
 const onCreatedRecord = async (record: any) => {
+console.debug(`>>> Entering onCreatedRecord(record=${record})`);
   // Blueprint mode: store the record data as a blueprint in ltarState (no real record created)
   if (isBlueprintMode.value) {
     const blueprint = { ...record, _isBlueprint: true }
@@ -336,10 +345,13 @@ const onCreatedRecord = async (record: any) => {
   message.success(msgVNode)
 
   isNewRecord.value = false
+console.debug(`<<< Exiting onCreatedRecord(record=${record})`);
 }
 
 const onDeletedRecord = () => {
+console.debug('>>> Entering onDeletedRecord()');
   loadChildrenList(true)
+console.debug('<<< Exiting onDeletedRecord()');
 }
 
 const relation = computed(() => {
@@ -400,6 +412,7 @@ const isDataExist = computed<boolean>(() => {
 })
 
 const linkOrUnLink = (rowRef: Record<string, string>, id: string) => {
+console.debug(`>>> Entering linkOrUnLink(rowRef=${rowRef},id=${id})`);
   if (isSharedBase.value) return
   if (readOnly.value) return
 
@@ -409,6 +422,7 @@ const linkOrUnLink = (rowRef: Record<string, string>, id: string) => {
   } else {
     linkRow(rowRef, parseInt(id))
   }
+console.debug(`<<< Exiting linkOrUnLink(rowRef=${rowRef},id=${id})`);
 }
 
 watch([filterQueryRef, isDataExist], () => {
@@ -438,6 +452,7 @@ const ROW_VIRTUAL_MARGIN = 5
 const rowSlice = reactive({ start: 0, end: 0 })
 
 const calculateSlices = () => {
+console.debug('>>> Entering calculateSlices()');
   if (childrenCachedTotalRows.value === 0) return
 
   const container = scrollContainerRef.value
@@ -451,8 +466,12 @@ const calculateSlices = () => {
   const visibleCount = Math.max(1, Math.ceil(clientHeight / ROW_HEIGHT))
   const endIndex = Math.min(startIndex + visibleCount, childrenCachedTotalRows.value)
 
+console.debug(`calculateSlices(): startIndex → ${startIndex}`);
+console.debug(`calculateSlices(): visibleCount → ${visibleCount}`);
+console.debug(`calculateSlices(): endIndex → ${endIndex}`);
   rowSlice.start = Math.max(0, startIndex - ROW_VIRTUAL_MARGIN)
   rowSlice.end = Math.min(childrenCachedTotalRows.value, endIndex + ROW_VIRTUAL_MARGIN)
+console.debug('<<< Exiting calculateSlices()');
 }
 
 // Recompute the virtual slice whenever the total OR the set of cached rows changes, AND once
@@ -468,11 +487,14 @@ watch([childrenCachedTotalRows, () => childrenCachedRows.value.size], () => calc
 })
 
 const updateVisibleChunks = () => {
+console.debug('>>> Entering updateVisibleChunks()');
   if (childrenCachedTotalRows.value === 0 && childrenCachedRows.value.size === 0) return
 
   const firstChunk = Math.floor(rowSlice.start / _CHUNK_SIZE)
   const lastChunk = Math.floor(Math.max(0, rowSlice.end - 1) / _CHUNK_SIZE)
 
+console.debug(`updateVisibleChunks(): firstChunk → ${firstChunk}`);
+console.debug(`updateVisibleChunks(): lastChunk → ${lastChunk}`);
   for (let c = firstChunk; c <= lastChunk; c++) {
     fetchChildrenChunk(c)
   }
@@ -480,6 +502,8 @@ const updateVisibleChunks = () => {
   const bufferStart = Math.max(0, rowSlice.start - 20)
   const bufferEnd = Math.min(childrenCachedTotalRows.value, rowSlice.end + 20)
   clearChildrenCache(bufferStart, bufferEnd)
+console.debug(`updateVisibleChunks(): bufferStart → ${bufferStart}`);
+console.debug(`updateVisibleChunks(): bufferEnd → ${bufferEnd}`);
 }
 
 // Debounce chunk fetching — short delay for normal scroll responsiveness,
@@ -487,8 +511,10 @@ const updateVisibleChunks = () => {
 const debouncedUpdateVisibleChunks = useDebounceFn(updateVisibleChunks, 50, { maxWait: 100 })
 
 const onListScroll = () => {
+console.debug('>>> Entering onListScroll()');
   calculateSlices()
   debouncedUpdateVisibleChunks()
+console.debug('<<< Exiting onListScroll()');
 }
 
 const visibleRows = computed(() => {
@@ -513,10 +539,13 @@ onUnmounted(() => {
 })
 
 const onFilterChange = () => {
+console.debug('>>> Entering onFilterChange()');
   childrenListPagination.page = 1
   resetChildrenCache()
   // reset offset count when filter changes
+logger.debug(`onFilterChange(): childrenListPagination.page → ${childrenListPagination.page}`);
   resetChildrenListOffsetCount()
+console.debug('<<< Exiting onFilterChange()');
 }
 
 const isSearchInputFocused = ref(false)

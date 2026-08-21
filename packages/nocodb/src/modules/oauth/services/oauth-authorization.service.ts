@@ -1,3 +1,4 @@
+const logger = new Logger('CacheMgr');
 import { Injectable } from '@nestjs/common';
 import { NcBaseError } from 'nocodb-sdk';
 import {
@@ -29,8 +30,10 @@ export class OauthAuthorizationService {
    * into a redirect.
    */
   async assertRegisteredRedirectUri(clientId: string, redirectUri: string) {
+	logger.debug(`>>> Entering assertRegisteredRedirectUri(clientId=${clientId},redirectUri=${redirectUri})`);
     const client = await OAuthClient.getByClientId(clientId);
     if (!client) {
+	logger.debug(`assertRegisteredRedirectUri(clientId=${clientId},redirectUri=${redirectUri}): client → ${client}`);
       NcError.badRequest('invalid_client');
     }
 
@@ -41,10 +44,12 @@ export class OauthAuthorizationService {
       NcError.badRequest('invalid_redirect_uri');
     }
 
+	logger.debug(`<<< Exiting assertRegisteredRedirectUri(clientId=${clientId},redirectUri=${redirectUri})`);
     return client;
   }
 
   buildRedirectUrl(redirectUri: string, params: Record<string, string>) {
+	logger.debug(`>>> Entering buildRedirectUrl(redirectUri=${redirectUri},params=${params})`);
     // Single choke point for every caller: deny path, approve path, and the
     // controller's catch block. Only the scheme is re-checked here — the
     // registered-URI match happens in `assertRegisteredRedirectUri`, which the
@@ -54,6 +59,7 @@ export class OauthAuthorizationService {
     }
 
     const url = new URL(redirectUri);
+	logger.debug(`buildRedirectUrl(redirectUri=${redirectUri},params=${params}): url → ${url}`);
 
     Object.entries(params).forEach(([key, value]) => {
       if (value !== undefined && value !== null) {
@@ -61,6 +67,7 @@ export class OauthAuthorizationService {
       }
     });
 
+	logger.debug(`<<< Exiting buildRedirectUrl(redirectUri=${redirectUri},params=${params})`);
     return url.toString();
   }
 
@@ -89,6 +96,7 @@ export class OauthAuthorizationService {
       resource,
     } = params;
 
+	const _start_createAuthorizationCode = Date.now();
     // Validate the client and that the redirect URI is one it registered. Also
     // run by the controller before any redirect is built — kept here too so the
     // code-minting path is never reachable without it.
@@ -96,6 +104,7 @@ export class OauthAuthorizationService {
 
     // Validate state inline
     if (state) {
+	logger.debug(`>>> Entering createAuthorizationCode(params=${params})`);
       if (state.length < 16 || state.length > 1024) {
         NcError.badRequest('invalid_state');
       }
@@ -127,12 +136,14 @@ export class OauthAuthorizationService {
       Date.now() + this.AUTHORIZATION_CODE_EXPIRES_IN_MS,
     );
 
+	logger.debug(`createAuthorizationCode(params=${params}): expiresAt → ${expiresAt}`);
     const grantedResources: Record<string, any> = {};
 
     // Validate workspace access if specified
     if (workspaceId) {
       try {
         const wsUser = await WorkspaceUser.get(workspaceId, userId);
+		logger.debug(`createAuthorizationCode(params=${params}): wsUser → ${wsUser}`);
 
         if (!wsUser) {
           NcError.forbidden(
@@ -141,7 +152,9 @@ export class OauthAuthorizationService {
         }
 
         grantedResources.workspace_id = workspaceId;
+		logger.debug(`createAuthorizationCode(params=${params}): grantedResources.workspace_id → ${grantedResources.workspace_id}`);
       } catch (error) {
+		logger.error(`Exception in createAuthorizationCode(params=${params}): ${(error as Error).message}`, error);
         if (error instanceof NcError || error instanceof NcBaseError)
           throw error;
         NcError.badRequest('invalid_workspace_id');
@@ -152,8 +165,10 @@ export class OauthAuthorizationService {
     if (baseId) {
       try {
         const bases = await BaseUser.getProjectsList(userId, {});
+		logger.debug(`createAuthorizationCode(params=${params}): bases → ${bases}`);
 
         const base = bases?.find?.((b) => b.id === baseId);
+		logger.debug(`createAuthorizationCode(params=${params}): base → ${base}`);
 
         if (!base) {
           NcError.forbidden('User does not have access to the specified base');
@@ -165,6 +180,7 @@ export class OauthAuthorizationService {
         }
 
         grantedResources.base_id = baseId;
+		logger.debug(`createAuthorizationCode(params=${params}): grantedResources.base_id → ${grantedResources.base_id}`);
       } catch (error) {
         if (error instanceof NcError || error instanceof NcBaseError)
           throw error;
@@ -172,6 +188,7 @@ export class OauthAuthorizationService {
       }
     }
 
+	logger.debug(`<<< Exiting createAuthorizationCode(params=${params})`);
     return await OAuthAuthorizationCode.insert({
       fk_client_id: clientId,
       fk_user_id: userId,

@@ -107,6 +107,7 @@ const mentionUsers = computed(() => {
 })
 
 const getTiptapExtensions = () => {
+console.debug('>>> Entering getTiptapExtensions()');
   const extensions = [
     StarterKit.configure({
       heading: isFormField.value ? false : undefined,
@@ -157,6 +158,7 @@ const getTiptapExtensions = () => {
     )
   }
 
+console.debug('<<< Exiting getTiptapExtensions()');
   return extensions
 }
 
@@ -186,23 +188,28 @@ const editor = useEditor({
 })
 
 const setEditorContent = (contentMd: any) => {
+console.debug(`>>> Entering setEditorContent(contentMd=${contentMd})`);
   if (!editor.value) return
 
   editor.value.commands.setContent(contentMd, false)
 }
 
 const onFocusWrapper = () => {
+console.debug('>>> Entering onFocusWrapper()');
   if (isForm.value && !isFormField.value && !props.readOnly && !keys.shift.value) {
     focusEditor()
   }
+console.debug('<<< Exiting onFocusWrapper()');
 }
 
 function focusEditor() {
+console.debug('>>> Entering focusEditor()');
   if (!editor.value) return
 
   nextTick(() => {
     editor.value?.chain().focus().run()
   })
+console.debug('<<< Exiting focusEditor()');
 }
 
 if (props.syncValueChange) {

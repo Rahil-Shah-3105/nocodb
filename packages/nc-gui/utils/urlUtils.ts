@@ -1,5 +1,6 @@
 import isURL from 'validator/lib/isURL'
 import DOMPurify from 'isomorphic-dompurify'
+const logger = NcDebug.initLogger()
 import { decode, encode } from 'html-entities'
 import { isValidURL } from 'nocodb-sdk'
 import { formulaTextSegmentsCache, replaceUrlsWithLinkCache } from '../components/smartsheet/grid/canvas/utils/canvas'
@@ -7,13 +8,16 @@ import { getI18n } from '../plugins/a.i18n'
 export { isValidURL }
 
 const _replaceUrlsWithLink = (text: string, plainCellValue = false): boolean | string => {
+logger.debug(`>>> Entering _replaceUrlsWithLink(text=${text},plainCellValue=${plainCellValue})`);
   if (!text) {
     return false
   }
   const rawText = text.toString()
 
+logger.debug(`_replaceUrlsWithLink(text=${text},plainCellValue=${plainCellValue}): rawText → ${rawText}`);
   const protocolRegex = /^(https?|ftp|mailto|file):\/\//
   let isUrlPatternFound = false
+logger.debug(`_replaceUrlsWithLink(text=${text},plainCellValue=${plainCellValue}): protocolRegex → ${protocolRegex}`);
   const out = rawText.replace(
     /**
      * Matches patterns of the form:
@@ -93,10 +97,12 @@ export const replaceUrlsWithLink = (text: string, plainCellValue = false) => {
   }
   const result = _replaceUrlsWithLink(text, plainCellValue)
   replaceUrlsWithLinkCache.set(`${text}-${plainCellValue}`, result)
+logger.debug(`<<< Exiting replaceUrlsWithLink(text=${text},plainCellValue=${plainCellValue})`);
   return result
 }
 
 export function getFormulaTextSegments(anchorLinkHTML: string) {
+logger.debug(`>>> Entering getFormulaTextSegments(anchorLinkHTML=${anchorLinkHTML})`);
   if (formulaTextSegmentsCache.has(anchorLinkHTML)) {
     return formulaTextSegmentsCache.get(anchorLinkHTML)!
   }
@@ -108,6 +114,7 @@ export function getFormulaTextSegments(anchorLinkHTML: string) {
   const result: Array<{ text: string; url?: string }> = []
 
   function traverseNodes(node: ChildNode) {
+	logger.debug(`>>> Entering traverseNodes(node=${node})`);
     if (node.nodeType === Node.TEXT_NODE) {
       const text = node.textContent
       if (text) {
@@ -121,14 +128,17 @@ export function getFormulaTextSegments(anchorLinkHTML: string) {
         node.childNodes.forEach(traverseNodes)
       }
     }
+	logger.debug(`<<< Exiting traverseNodes(node=${node})`);
   }
 
   container.childNodes.forEach(traverseNodes)
   formulaTextSegmentsCache.set(anchorLinkHTML, result)
+logger.debug(`<<< Exiting getFormulaTextSegments(anchorLinkHTML=${anchorLinkHTML})`);
   return result
 }
 
 export const openLink = (path: string, baseURL?: string, target = '_blank') => {
+logger.debug(`>>> Entering openLink(path=${path},baseURL=${baseURL},target=${target})`);
   try {
     const url = new URL(path, baseURL)
     window.open(url.href, target, 'noopener,noreferrer')
@@ -136,6 +146,7 @@ export const openLink = (path: string, baseURL?: string, target = '_blank') => {
     console.error(`Failed constructing URL'${path}'`, e)
     message.error((e as Error)?.message || 'Failed to construct URL')
   }
+logger.debug(`<<< Exiting openLink(path=${path},baseURL=${baseURL},target=${target})`);
 }
 
 export const navigateToBlankTargetOpenOption = {
@@ -147,16 +158,19 @@ export const navigateToBlankTargetOpenOption = {
 }
 
 export const addMissingUrlSchma = (url?: string) => {
+logger.debug(`>>> Entering addMissingUrlSchma(url=${url})`);
   url = url?.trim?.() ?? ''
 
   if (!url) return ''
 
   if (/^(https?|ftp|file):\/\/|^(mailto|tel):/i.test(url)) return url
 
+logger.debug(`<<< Exiting addMissingUrlSchma(url=${url})`);
   return `https://${url}`
 }
 
 export const isSameOriginUrl = (url: string, addMissingUrlSchema = false) => {
+logger.debug(`>>> Entering isSameOriginUrl(url=${url},addMissingUrlSchema=${addMissingUrlSchema})`);
   if (addMissingUrlSchema) {
     url = addMissingUrlSchma(url)
   }
@@ -164,6 +178,7 @@ export const isSameOriginUrl = (url: string, addMissingUrlSchema = false) => {
   try {
     return new URL(url, window.location.origin).origin === window.location.origin
   } catch {
+logger.debug(`<<< Exiting isSameOriginUrl(url=${url},addMissingUrlSchema=${addMissingUrlSchema})`);
     return false // Invalid URL
   }
 }
@@ -178,9 +193,11 @@ const handleCopyToClipboard = async (text: string) => {
   } catch (e: any) {
     message.error(e.message)
   }
+logger.debug(`<<< Exiting handleCopyToClipboard(text=${text})`);
 }
 
 export const openLinkUsingATag = (url: string, target?: '_blank') => {
+logger.debug(`>>> Entering openLinkUsingATag(url=${url},target=${target})`);
   const link = document.createElement('a')
   link.href = url
   if (target) {
@@ -192,9 +209,11 @@ export const openLinkUsingATag = (url: string, target?: '_blank') => {
 
   link.click()
   document.body.removeChild(link)
+logger.debug(`<<< Exiting openLinkUsingATag(url=${url},target=${target})`);
 }
 
 export const patchUrl = (url: string, user?: Record<string, any>): string => {
+logger.debug(`>>> Entering patchUrl(url=${url},user=${user})`);
   // Only patch this exact URL
   if (!url.startsWith('https://app.nocodb.com/p/nocodb-upvote-feature') || !user) {
     // if (!url.startsWith('http://localhost:8080/p/c') || !user) {
@@ -214,6 +233,7 @@ export const patchUrl = (url: string, user?: Record<string, any>): string => {
 
     return urlObj.toString()
   } catch (error) {
+	logger.debug(`<<< Exiting patchUrl(url=${url},user=${user})`);
     return url
   }
 }
@@ -263,18 +283,22 @@ export const confirmPageLeavingRedirect = (url: string, target?: '_blank', allow
       },
     })
   }
+logger.debug(`<<< Exiting confirmPageLeavingRedirect(url=${url},target=${target},allowLocalUrl=${allowLocalUrl},userObj=${userObj})`);
 }
 
 export const handleDompurifyLinkClick = (event: MouseEvent) => {
+logger.debug(`>>> Entering handleDompurifyLinkClick(event=${event})`);
   const target = (event.target as HTMLElement)?.closest('a') as HTMLAnchorElement | null
   if (!target?.href) return
 
   event.preventDefault()
   event.stopPropagation()
   confirmPageLeavingRedirect(target.href, '_blank')
+logger.debug(`<<< Exiting handleDompurifyLinkClick(event=${event})`);
 }
 
 export const addConfirmPageLeavingRedirectToWindow = (remove = false) => {
+logger.debug(`>>> Entering addConfirmPageLeavingRedirectToWindow(remove=${remove})`);
   if (typeof window === 'undefined') return
 
   if (remove) {
@@ -283,6 +307,7 @@ export const addConfirmPageLeavingRedirectToWindow = (remove = false) => {
   }
 
   sessionStorage.setItem('ncIsSharedViewOrBase', 'true')
+logger.debug(`<<< Exiting addConfirmPageLeavingRedirectToWindow(remove=${remove})`);
 }
 
 export const isLinkExpired = async (url: string) => {
@@ -296,6 +321,7 @@ export const isLinkExpired = async (url: string) => {
     return true
   }
 
+logger.debug(`<<< Exiting isLinkExpired(url=${url})`);
   return true
 }
 
@@ -320,6 +346,7 @@ export const extractYoutubeVideoId = (url: string) => {
     }
   }
 
+logger.debug(`<<< Exiting extractYoutubeVideoId(url=${url})`);
   return ''
 }
 
@@ -355,6 +382,8 @@ export const extractYoutubeVideoId = (url: string) => {
  * @returns A URL-safe slug string, or an empty string if no valid parts are provided.
  */
 export function toReadableUrlSlug(parts: (string | undefined)[] = []): string {
+logger.debug(`>>> Entering toReadableUrlSlug(parts=${parts})`);
+logger.debug(`<<< Exiting toReadableUrlSlug(parts=${parts})`);
   return (
     parts
       .map((part) => {

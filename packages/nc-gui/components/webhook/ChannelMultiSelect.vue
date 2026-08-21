@@ -18,6 +18,7 @@ const localChannelValues = ref<number[]>([])
 const availableChannelWithIdxList = ref<Record<string, any>[]>([])
 
 function setAvailableChannelWithIdxList(availableChannelList: Record<string, any>[]) {
+console.debug(`>>> Entering setAvailableChannelWithIdxList(availableChannelList=${availableChannelList})`);
   if (availableChannelList.length) {
     // enrich idx
     let idx = 0
@@ -36,6 +37,7 @@ function setAvailableChannelWithIdxList(availableChannelList: Record<string, any
         localChannelValues.value.push(target.idx)
       }
     }
+	console.debug(`<<< Exiting setAvailableChannelWithIdxList(availableChannelList=${availableChannelList})`);
   }
 }
 

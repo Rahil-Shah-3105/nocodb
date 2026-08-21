@@ -1,7 +1,9 @@
 import type { Api as BaseAPI } from 'nocodb-sdk'
+const logger = NcDebug.initLogger()
 import { JobStatus } from '~/lib/enums'
 
 const pollPlugin = async (nuxtApp) => {
+logger.debug(`>>> Entering pollPlugin(nuxtApp=${nuxtApp})`);
   const api: BaseAPI<any> = nuxtApp.$api as any
 
   // unsubscribe all if signed out
@@ -24,6 +26,7 @@ const pollPlugin = async (nuxtApp) => {
     }) => void,
     _mid = 0,
   ) => {
+	logger.debug(`>>> Entering subscribe(topic=${topic},cb=${cb},_mid=${_mid})`);
     if (unsub) return
 
     if (unsubMap.has(topic.id)) {
@@ -87,20 +90,26 @@ const pollPlugin = async (nuxtApp) => {
         }
       }
     } catch (e) {
+	logger.error(`Exception in pollPlugin(nuxtApp=${nuxtApp}): ${(e as Error).message}`, e);
       setTimeout(() => {
+		logger.error(`Exception in subscribe(topic=${topic},cb=${cb},_mid=${_mid}): ${(e as Error).message}`, e);
         subscribe(topic, cb, _mid)
       }, 1000)
     }
   }
 
   const unsubscribe = (topic: { id: string }) => {
+	logger.debug(`>>> Entering unsubscribe(topic=${topic})`);
+	logger.debug(`<<< Exiting unsubscribe(topic=${topic})`);
     return new Promise<void>((resolve) => {
       unsubMap.set(topic.id, resolve)
     })
   }
 
   const init = () => {
+	logger.debug('>>> Entering init()');
     unsub = false
+	logger.debug('<<< Exiting init()');
   }
 
   if ((nuxtApp.$state as ReturnType<typeof useGlobal>).signedIn.value) {
@@ -123,6 +132,7 @@ const pollPlugin = async (nuxtApp) => {
 }
 
 export default defineNuxtPlugin(async function (nuxtApp) {
+logger.debug('>>> Entering defineNuxtPlugin()');
   if (!isEeUI) return await pollPlugin(nuxtApp)
 })
 

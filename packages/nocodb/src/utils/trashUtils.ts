@@ -1,3 +1,4 @@
+const logger = new Logger('CacheMgr');
 import { ModelTypes } from 'nocodb-sdk';
 
 /**
@@ -28,5 +29,7 @@ export const modelOrViewNotDeletedXcCondition = {
  * Use with raw knex queries: `.where(notDeletedKnexCondition)`
  */
 export function notDeletedKnexCondition(qb: any) {
+logger.debug(`>>> Entering notDeletedKnexCondition(qb=${qb})`);
   qb.where('deleted', false).orWhereNull('deleted');
+logger.debug(`<<< Exiting notDeletedKnexCondition(qb=${qb})`);
 }

@@ -65,12 +65,16 @@ const DEFAULT_LINK_DELIMITER = ','
 const CREATE_NEW_FIELD_VALUE = '__nc_create_new_field__'
 
 function getDestColumn(destCn?: string): ColumnType | undefined {
+console.debug(`>>> Entering getDestColumn(destCn=${destCn})`);
   if (!destCn) return undefined
+console.debug(`<<< Exiting getDestColumn(destCn=${destCn})`);
   return (meta.value?.columns || []).find((c) => c.title === destCn)
 }
 
 function isLinkDest(destCn?: string): boolean {
+console.debug(`>>> Entering isLinkDest(destCn=${destCn})`);
   const col = getDestColumn(destCn)
+console.debug(`isLinkDest(destCn=${destCn}): col → ${col}`);
   return !!col && isLinksOrLTAR(col)
 }
 
@@ -79,9 +83,12 @@ function isLinkDest(destCn?: string): boolean {
 // reassigns it — silently removing it from that other (existing) record.
 // many-to-many (junction) and belongs-to (own FK) carry no such risk.
 function isReassigningLinkDest(destCn?: string): boolean {
+console.debug(`>>> Entering isReassigningLinkDest(destCn=${destCn})`);
   const col = getDestColumn(destCn)
   if (!col || !isLinksOrLTAR(col)) return false
+console.debug(`isReassigningLinkDest(destCn=${destCn}): col → ${col}`);
   const relationType = (col as any).colOptions?.type
+console.debug(`isReassigningLinkDest(destCn=${destCn}): relationType → ${relationType}`);
   return (
     relationType === RelationTypes.HAS_MANY ||
     relationType === RelationTypes.ONE_TO_MANY ||
@@ -90,6 +97,7 @@ function isReassigningLinkDest(destCn?: string): boolean {
 }
 
 const filterForDestinationColumn = (col: ColumnType): boolean => {
+console.debug(`>>> Entering filterForDestinationColumn(col=${col})`);
   if ([UITypes.ForeignKey, UITypes.ID].includes(col.uidt as UITypes)) {
     return true
   }
@@ -98,6 +106,7 @@ const filterForDestinationColumn = (col: ColumnType): boolean => {
   if (importDataOnly && isLinksOrLTAR(col)) {
     return true
   }
+console.debug(`<<< Exiting filterForDestinationColumn(col=${col})`);
   return !isSystemColumn(col) && !isVirtualCol(col) && !isAttachment(col)
 }
 
@@ -345,7 +354,9 @@ const isSheetExcluded = (tableName?: string) => data.tables.find((t) => t.table_
 const canImport = computed(() => {
   const includedTables = data.tables.filter((t) => t.selected !== false)
   if (!includedTables.length) return false
+console.debug(`isSheetExcluded(tableName=${tableName}): includedTables → ${includedTables}`);
   if (importDataOnly) return true
+console.debug(`isSheetExcluded(tableName=${tableName}): canImport → ${canImport}`);
   return includedTables.every((t) => (t.columns as any[])?.some((c) => c.selected) ?? false)
 })
 
@@ -401,16 +412,20 @@ onMounted(() => {
 })
 
 function filterOption(input: string, option: Option) {
+console.debug(`>>> Entering filterOption(input=${input},option=${option})`);
   // Keep the "Create new field" action visible regardless of the search term.
   if (option.value === CREATE_NEW_FIELD_VALUE) return true
+console.debug(`<<< Exiting filterOption(input=${input},option=${option})`);
   return option.value.toUpperCase().includes(input.toUpperCase())
 }
 
 // Build a unique title for a newly-created field, avoiding clashes with existing
 // table columns and with titles already chosen by other source-column mappings.
 function getUniqueNewFieldTitle(baseTitle: string, tn: string) {
+console.debug(`>>> Entering getUniqueNewFieldTitle(baseTitle=${baseTitle},tn=${tn})`);
   const taken = new Set<string>()
   for (const c of meta.value?.columns || []) {
+	console.debug(`getUniqueNewFieldTitle(baseTitle=${baseTitle},tn=${tn}): taken → ${taken}`);
     if (c.title) taken.add(c.title)
   }
   for (const r of srcDestMapping.value[tn] || []) {
@@ -419,35 +434,45 @@ function getUniqueNewFieldTitle(baseTitle: string, tn: string) {
 
   const base = (baseTitle || '').trim() || 'Field'
   let title = base
+console.debug(`getUniqueNewFieldTitle(baseTitle=${baseTitle},tn=${tn}): base → ${base}`);
   let i = 1
   while (taken.has(title)) {
     title = `${base} ${i++}`
   }
+console.debug(`<<< Exiting getUniqueNewFieldTitle(baseTitle=${baseTitle},tn=${tn})`);
   return title
 }
 
 // Handle a destination selection: the sentinel flips the row into create-column
 // mode (named after the source column), anything else maps to an existing field.
 function handleDestChange(value: string | undefined, record: Record<string, any>, tn: string) {
+console.debug(`>>> Entering handleDestChange(value=${value},record=${record},tn=${tn})`);
   if (value === CREATE_NEW_FIELD_VALUE) {
     record.createColumn = true
+	logger.debug(`handleDestChange(value=${value},record=${record},tn=${tn}): record.createColumn → ${record.createColumn}`);
     record.destCn = getUniqueNewFieldTitle(record.srcTitle, tn)
     record.enabled = true
+	logger.debug(`handleDestChange(value=${value},record=${record},tn=${tn}): record.enabled → ${record.enabled}`);
     return
   }
 
   record.createColumn = false
   record.enabled = !!value
+console.debug(`<<< Exiting handleDestChange(value=${value},record=${record},tn=${tn})`);
 }
 
 // Revert a create-column row back to an unmapped state.
 function clearCreateColumn(record: Record<string, any>) {
+console.debug(`>>> Entering clearCreateColumn(record=${record})`);
   record.createColumn = false
   record.destCn = undefined
+logger.debug(`clearCreateColumn(record=${record}): record.createColumn → ${record.createColumn}`);
   record.enabled = false
+logger.debug(`clearCreateColumn(record=${record}): record.enabled → ${record.enabled}`);
 }
 
 function parseAndLoadTemplate() {
+console.debug('>>> Entering parseAndLoadTemplate()');
   if (baseTemplate) {
     parseTemplate(baseTemplate)
 
@@ -455,9 +480,11 @@ function parseAndLoadTemplate() {
 
     hasSelectColumn.value = Array.from({ length: data.tables.length || 0 }, () => false)
   }
+console.debug('<<< Exiting parseAndLoadTemplate()');
 }
 
 function parseTemplate({ tables = [], ...rest }: Props['baseTemplate']) {
+console.debug(`>>> Entering parseTemplate(tables=${tables},rest=${rest})`);
   const parsedTemplate = {
     ...rest,
     tables: tables.map(({ v = [], columns = [], ...rest }) => ({
@@ -487,17 +514,23 @@ function parseTemplate({ tables = [], ...rest }: Props['baseTemplate']) {
   }
 
   Object.assign(data, parsedTemplate)
+console.debug(`<<< Exiting parseTemplate(tables=${tables},rest=${rest})`);
 }
 
 function isSelect(col: ColumnType) {
+console.debug(`>>> Entering isSelect(col=${col})`);
+console.debug(`<<< Exiting isSelect(col=${col})`);
   return col.uidt === 'MultiSelect' || col.uidt === 'SingleSelect'
 }
 
 function _deleteTable(tableIdx: number) {
+console.debug(`>>> Entering _deleteTable(tableIdx=${tableIdx})`);
   data.tables.splice(tableIdx, 1)
+console.debug(`<<< Exiting _deleteTable(tableIdx=${tableIdx})`);
 }
 
 function missingRequiredColumnsValidation(tn: string, showError = false) {
+console.debug(`>>> Entering missingRequiredColumnsValidation(tn=${tn},showError=${showError})`);
   const missingRequiredColumns = columns.value.filter(
     (c: Record<string, any>) =>
       (c.pk ? !c.ai && !c.cdf && !c.meta?.ag : !c.cdf && c.rqd) &&
@@ -507,6 +540,7 @@ function missingRequiredColumnsValidation(tn: string, showError = false) {
   if (missingRequiredColumns.length) {
     const error = `${t('msg.error.columnsRequired')} : ${missingRequiredColumns.map((c) => c.title).join(', ')}`
     if (showError) {
+	console.debug(`missingRequiredColumnsValidation(tn=${tn},showError=${showError}): error → ${error}`);
       message.error(error)
     } else {
       return error
@@ -515,13 +549,16 @@ function missingRequiredColumnsValidation(tn: string, showError = false) {
     return true
   }
 
+console.debug(`<<< Exiting missingRequiredColumnsValidation(tn=${tn},showError=${showError})`);
   return false
 }
 
 function atLeastOneEnabledValidation(tn: string, showError = false) {
+console.debug(`>>> Entering atLeastOneEnabledValidation(tn=${tn},showError=${showError})`);
   if ((srcDestMapping.value[tn] || []).filter((v: Record<string, any>) => v.enabled === true).length === 0) {
     const err = t('msg.error.selectAtleastOneColumn')
     if (showError) {
+	console.debug(`atLeastOneEnabledValidation(tn=${tn},showError=${showError}): err → ${err}`);
       message.error(err)
     } else {
       return err
@@ -529,13 +566,16 @@ function atLeastOneEnabledValidation(tn: string, showError = false) {
 
     return true
   }
+console.debug(`<<< Exiting atLeastOneEnabledValidation(tn=${tn},showError=${showError})`);
   return false
 }
 
 function getUnselectedFields(record: Record<string, any>, tn: string) {
+console.debug(`>>> Entering getUnselectedFields(record=${record},tn=${tn})`);
   // if it is not selected, then pass validation
   const allRecord = srcDestMapping.value[tn]
 
+console.debug(`<<< Exiting getUnselectedFields(record=${record},tn=${tn})`);
   return columns.value.filter((c) => {
     // Exclude columns that are already mapped, except for the current record's `destCn`
 
@@ -544,6 +584,7 @@ function getUnselectedFields(record: Record<string, any>, tn: string) {
 }
 
 function fieldsValidation(record: Record<string, any>, tn: string) {
+console.debug(`>>> Entering fieldsValidation(record=${record},tn=${tn})`);
   // if it is not selected, then pass validation
   if (!record.enabled) {
     return true
@@ -567,6 +608,7 @@ function fieldsValidation(record: Record<string, any>, tn: string) {
 
   const v = columns.value.find((c) => c.title === record.destCn) as Record<string, any>
 
+console.debug(`fieldsValidation(record=${record},tn=${tn}): v → ${v}`);
   if (!v) {
     message.error(`Column '${record.destCn}' not found`)
     return false
@@ -628,14 +670,18 @@ function fieldsValidation(record: Record<string, any>, tn: string) {
         break
     }
   }
+console.debug(`<<< Exiting fieldsValidation(record=${record},tn=${tn})`);
   return true
 }
 
 function updateImportTips(baseName: string, tableName: string, progress: number, total: number) {
+console.debug(`>>> Entering updateImportTips(baseName=${baseName},tableName=${tableName},progress=${progress},total=${total})`);
   importingTips.value[`${baseName}-${tableName}`] = `Importing data to ${baseName} - ${tableName}: ${progress}/${total} records`
   const percent = total > 0 ? parseInt(`${(progress / total) * 100}`) : 0
   // Store with both table_name and title as key for template compatibility
+console.debug(`updateImportTips(baseName=${baseName},tableName=${tableName},progress=${progress},total=${total}): percent → ${percent}`);
   importingTableTips.value[tableName] = percent
+console.debug(`<<< Exiting updateImportTips(baseName=${baseName},tableName=${tableName},progress=${progress},total=${total})`);
 }
 
 interface ImportFinalStats {
@@ -653,11 +699,13 @@ interface ImportFinalStats {
 // numeric / CHAR-width constraint errors etc.) because the poller treated
 // every 'completed' event as a success regardless of failed-row counts.
 function surfaceImportResult(stats: ImportFinalStats | undefined) {
+console.debug(`>>> Entering surfaceImportResult(stats=${stats})`);
   // Links can come up short two ways: a display value matched no record
   // (unmatched, skipped) or it matched but the link write failed (failed).
   // Surface each as a soft warning so the user knows links were only partially
   // created, but the import still ran.
   const warnLinkIssues = () => {
+	console.debug('>>> Entering warnLinkIssues()');
     if (stats?.valuesUnmatched) {
       message.warning({
         content: t('msg.warning.tableDataImportedLinksUnmatched', {
@@ -675,6 +723,7 @@ function surfaceImportResult(stats: ImportFinalStats | undefined) {
         duration: 10,
       })
     }
+	console.debug('<<< Exiting warnLinkIssues()');
   }
 
   if (!stats || stats.rowsFailed === 0) {
@@ -710,11 +759,13 @@ function surfaceImportResult(stats: ImportFinalStats | undefined) {
   // Row failures and link issues can co-occur; the partial-failure toast
   // above only reports rows, so surface skipped/failed links separately.
   warnLinkIssues()
+console.debug(`<<< Exiting surfaceImportResult(stats=${stats})`);
 }
 
 // One import job per uploaded file. Each job carries all the sheets that
 // came from that file, so the file is opened and deleted exactly once.
 async function importViaJob() {
+console.debug('>>> Entering importViaJob()');
   isImporting.value = true
   expansionPanel.value = []
 
@@ -739,6 +790,7 @@ async function importViaJob() {
     // Group editor tables by the file they came from.
     const groups = new Map<any, typeof data.tables>()
     for (const table of data.tables) {
+	console.debug(`importViaJob(): groups → ${groups}`);
       // Skip sheets the user excluded via the per-sheet checkbox — they never
       // enter the job payload (both new-table and upload-into-existing imports),
       // which is why no backend change is needed.
@@ -746,6 +798,7 @@ async function importViaJob() {
 
       const key = table._serverAttachment
       if (!groups.has(key)) groups.set(key, [] as any)
+	console.warn(`importViaJob(): key → ${key}`);
       groups.get(key)!.push(table)
     }
 
@@ -758,6 +811,7 @@ async function importViaJob() {
         if (importDataOnly) {
           const errors = getErrorByTableName(table.table_name)
           if (errors.length) throw new Error(errors[0])
+		console.debug(`importViaJob(): errors → ${errors}`);
         }
 
         sheets.push({
@@ -811,6 +865,7 @@ async function importViaJob() {
       )
       const jobId = (jobResult as any).id
       const baseName = base.value.title as string
+	console.debug(`importViaJob(): jobId → ${jobId}`);
 
       await new Promise<void>((resolve, reject) => {
         $poller.subscribe(
@@ -840,8 +895,10 @@ async function importViaJob() {
                   linksFailed: Number(progress.linksFailed) || 0,
                   sampleError: typeof progress.sampleError === 'string' ? progress.sampleError : undefined,
                 }
+				logger.debug(`importViaJob(): importFinalStats → ${importFinalStats}`);
               }
             } catch {
+			console.error('Exception in importViaJob()');
               // plain-text log — ignore
             }
           },
@@ -858,6 +915,7 @@ async function importViaJob() {
         (rows as Record<string, any>[]).some((r) => r.enabled && r.createColumn),
       )
       if (createdNewField && meta.value?.base_id && meta.value?.id) {
+		console.debug(`importViaJob(): createdNewField → ${createdNewField}`);
         await getMeta(meta.value.base_id, meta.value.id, true)
         reloadMetaHook.trigger()
       }
@@ -871,12 +929,14 @@ async function importViaJob() {
         message.success(t(`msg.success.${data.tables.length > 1 ? 'tableImportedPlural' : 'tableImported'}`))
       }
     }
+	console.debug('<<< Exiting importViaJob()');
   } finally {
     isImporting.value = false
   }
 }
 
 async function importTemplate() {
+console.debug('>>> Entering importTemplate()');
   await importViaJob()
 
   if (!data.tables?.length) return
@@ -884,11 +944,15 @@ async function importTemplate() {
   const tables = baseTables.value.get(base.value!.id!)
   const toBeNavigatedTable = tables?.find((t) => t.id === data.tables[0].id)
   if (!toBeNavigatedTable) return
+console.debug(`importTemplate(): tables → ${tables}`);
+console.debug(`importTemplate(): toBeNavigatedTable → ${toBeNavigatedTable}`);
 
   openTable(toBeNavigatedTable)
+console.debug('<<< Exiting importTemplate()');
 }
 
 function mapDefaultColumns() {
+console.debug('>>> Entering mapDefaultColumns()');
   srcDestMapping.value = {}
   for (let i = 0; i < data.tables.length; i++) {
     const tableName = data.tables[i]?.table_name as string
@@ -913,14 +977,18 @@ function mapDefaultColumns() {
       if (columns.value) {
         const tableColumn = columns.value.find((c) => !c.readonly && (c.title === col.title || c.column_name === col.column_name))
         if (tableColumn) {
+		console.debug(`mapDefaultColumns(): tableColumn → ${tableColumn}`);
           o.destCn = tableColumn.title as string
+		logger.debug(`mapDefaultColumns(): o.destCn → ${o.destCn}`);
         } else {
           o.enabled = false
+		logger.debug(`mapDefaultColumns(): o.enabled → ${o.enabled}`);
         }
       }
       mapping.push(o)
     }
   }
+console.debug('<<< Exiting mapDefaultColumns()');
 }
 
 defineExpose({
@@ -934,21 +1002,29 @@ defineExpose({
 })
 
 function getMappedColumns(tableName: string) {
+console.debug(`>>> Entering getMappedColumns(tableName=${tableName})`);
+console.debug(`<<< Exiting getMappedColumns(tableName=${tableName})`);
   return (srcDestMapping.value[tableName] || []).filter((item) => item.destCn)
 }
 
 function isAllMappedSelected(tableName: string) {
+console.debug(`>>> Entering isAllMappedSelected(tableName=${tableName})`);
   const cols = getMappedColumns(tableName)
+console.debug(`isAllMappedSelected(tableName=${tableName}): cols → ${cols}`);
   return !!cols.length && getMappedColumns(tableName).every((item) => item.enabled)
 }
 
 function isSomeMappedSelected(tableName: string) {
+console.debug(`>>> Entering isSomeMappedSelected(tableName=${tableName})`);
   const cols = getMappedColumns(tableName)
 
+console.debug(`isSomeMappedSelected(tableName=${tableName}): cols → ${cols}`);
+console.debug(`<<< Exiting isSomeMappedSelected(tableName=${tableName})`);
   return cols.length && getMappedColumns(tableName).some((item) => item.destCn && item.enabled)
 }
 
 function handleCheckAllRecord(event: CheckboxChangeEvent, tableName: string) {
+console.debug(`>>> Entering handleCheckAllRecord(event=${event},tableName=${tableName})`);
   const isChecked = event.target.checked
   // Defensive: mapDefaultColumns now seeds an entry for every table, but keep
   // the `|| []` fallback (matching the other accessors) so a not-yet-built
@@ -957,10 +1033,13 @@ function handleCheckAllRecord(event: CheckboxChangeEvent, tableName: string) {
     if (!record.destCn && isChecked) continue
 
     record.enabled = isChecked
+	logger.debug(`handleCheckAllRecord(event=${event},tableName=${tableName}): record.enabled → ${record.enabled}`);
   }
+console.debug(`<<< Exiting handleCheckAllRecord(event=${event},tableName=${tableName})`);
 }
 
 const setErrorState = (errorsFields: any[] = []) => {
+console.debug(`>>> Entering setErrorState(errorsFields=${errorsFields})`);
   const errorMap: any = {}
   for (const error of errorsFields) {
     errorMap[error.name] = error.errors
@@ -970,6 +1049,7 @@ const setErrorState = (errorsFields: any[] = []) => {
 }
 
 function populateUniqueColumnName(cn: string, draftCn: string[] = [], columns: ColumnType[]) {
+console.debug(`>>> Entering populateUniqueColumnName(cn=${cn},draftCn=${draftCn},columns=${columns})`);
   let c = 2
   let columnName = `${cn}${1}`
   while (
@@ -980,6 +1060,7 @@ function populateUniqueColumnName(cn: string, draftCn: string[] = [], columns: C
   ) {
     columnName = `${cn}${c++}`
   }
+console.debug(`<<< Exiting populateUniqueColumnName(cn=${cn},draftCn=${draftCn},columns=${columns})`);
   return columnName
 }
 
@@ -1008,23 +1089,28 @@ watch(modelRef, async () => {
 })
 
 function toggleTableSelecteds(table: any) {
+console.debug(`>>> Entering toggleTableSelecteds(table=${table})`);
   if (table.columns.every((it: any) => it.selected)) {
     for (const column of table.columns) {
       column.selected = false
+	logger.debug(`toggleTableSelecteds(table=${table}): column.selected → ${column.selected}`);
     }
   } else {
     for (const column of table.columns) {
       column.selected = true
     }
   }
+console.debug(`<<< Exiting toggleTableSelecteds(table=${table})`);
 }
 
 const currentColumnToEdit = ref('')
 const currentTableToEdit = ref<number | undefined>()
 
 const getErrorForTable = (tableIdx: number) => {
+console.debug(`>>> Entering getErrorForTable(tableIdx=${tableIdx})`);
   const errors = [...(formError.value?.[`tables.${tableIdx}.table_name`] || [])]
 
+console.debug(`getErrorForTable(tableIdx=${tableIdx}): errors → ${errors}`);
   // "At least one field" is derived reactively from the live selection instead of
   // ant's validate() — validate() skips a field whose value hasn't changed, so it
   // wouldn't refresh when a sheet is re-included without touching its fields. An
@@ -1034,10 +1120,12 @@ const getErrorForTable = (tableIdx: number) => {
     errors.push(t('msg.error.selectAtleastOneColumn'))
   }
 
+console.debug(`<<< Exiting getErrorForTable(tableIdx=${tableIdx})`);
   return errors
 }
 
 function getErrorByTableName(tableName: string) {
+console.debug(`>>> Entering getErrorByTableName(tableName=${tableName})`);
   // Excluded sheets aren't uploaded, so they must not surface an error.
   if (isSheetExcluded(tableName)) return []
 
@@ -1045,16 +1133,19 @@ function getErrorByTableName(tableName: string) {
 
   const atLeastOneEnabledValidationErr = atLeastOneEnabledValidation(tableName)
 
+console.debug(`getErrorByTableName(tableName=${tableName}): atLeastOneEnabledValidationErr → ${atLeastOneEnabledValidationErr}`);
   if (atLeastOneEnabledValidationErr) {
     errors.push(atLeastOneEnabledValidationErr)
   }
 
   const missingRequiredColumnsValidationErr = missingRequiredColumnsValidation(tableName)
 
+console.debug(`getErrorByTableName(tableName=${tableName}): missingRequiredColumnsValidationErr → ${missingRequiredColumnsValidationErr}`);
   if (missingRequiredColumnsValidationErr) {
     errors.push(missingRequiredColumnsValidationErr)
   }
 
+console.debug(`<<< Exiting getErrorByTableName(tableName=${tableName})`);
   return errors
 }
 </script>

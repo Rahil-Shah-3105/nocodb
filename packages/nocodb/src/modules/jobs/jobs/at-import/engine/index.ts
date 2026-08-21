@@ -2,18 +2,23 @@ import axios from 'axios';
 import Airtable from 'airtable';
 import { ATMockImportEngine, MockAirtable } from './mock';
 import type { AirtableBase } from 'airtable/lib/airtable_base';
+const logger = new Logger('CacheMgr');
 import { isPlayWrightNode } from '~/helpers/utils';
 
 export class ATImportEngine extends ATMockImportEngine {
   static get() {
+	logger.debug('>>> Entering get()');
     if (isPlayWrightNode()) {
+	logger.debug('<<< Exiting get()');
       return new ATMockImportEngine();
     }
     return new ATImportEngine();
   }
 
   async initialize({ appId, shareId }: { appId: string; shareId: string }) {
+	logger.debug(`>>> Entering initialize(appId=${appId},shareId=${shareId})`);
     const url = `https://airtable.com/${appId ? `${appId}/` : ''}${shareId}`;
+	const _start_initialize = Date.now();
     return await axios.get(url, {
       headers: {
         accept:
@@ -39,6 +44,8 @@ export class ATImportEngine extends ATMockImportEngine {
   }
 
   async read(info: { link: string; cookie: string; headers: any }) {
+	logger.debug(`>>> Entering read(info=${info})`);
+	logger.debug(`<<< Exiting read(info=${info})`);
     return await axios('https://airtable.com' + info.link, {
       headers: {
         accept: '*/*',
@@ -68,6 +75,7 @@ export class ATImportEngine extends ATMockImportEngine {
     viewId: string,
     info: { cookie: string; headers: any; baseInfo: any },
   ) {
+	logger.debug(`>>> Entering readView(viewId=${viewId},info=${info})`);
     return await axios(
       `https://airtable.com/v0.3/view/${viewId}/readData?` +
         `stringifiedObjectParams=${encodeURIComponent(

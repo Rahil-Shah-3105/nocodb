@@ -1,3 +1,4 @@
+const logger = NcDebug.initLogger()
 import { acceptHMRUpdate, defineStore } from 'pinia'
 import { INITIAL_LEFT_SIDEBAR_WIDTH, MINI_SIDEBAR_WIDTH, NC_BREAKPOINTS, NEW_MINI_SIDEBAR_WIDTH } from '~/lib/constants'
 
@@ -8,6 +9,8 @@ export const useSidebarStore = defineStore('sidebarStore', () => {
   const { width } = useWindowSize()
 
   const isViewPortMobile = () => {
+	logger.debug('>>> Entering isViewPortMobile()');
+	logger.debug('<<< Exiting isViewPortMobile()');
     return width.value < NC_BREAKPOINTS.sm
   }
 
@@ -39,14 +42,18 @@ export const useSidebarStore = defineStore('sidebarStore', () => {
 
   const isLeftSidebarOpen = computed({
     get() {
+	logger.debug('>>> Entering get()');
       if (isMobileMode.value && allowHideLeftSidebarForCurrentRoute.value) {
+	logger.debug('<<< Exiting get()');
         return _isLeftSidebarOpen.value
       }
 
       return (isMobileMode.value && !activeViewTitleOrId.value) || _isLeftSidebarOpen.value
     },
     set(value) {
+	logger.debug(`>>> Entering set(value=${value})`);
       _isLeftSidebarOpen.value = value
+	logger.debug(`<<< Exiting set(value=${value})`);
     },
   })
 
@@ -160,7 +167,9 @@ export const useSidebarStore = defineStore('sidebarStore', () => {
   )
 
   const toggleFullScreenState = () => {
+	logger.debug('>>> Entering toggleFullScreenState()');
     if (isFullScreen.value) {
+	logger.debug('<<< Exiting toggleFullScreenState()');
       isLeftSidebarOpen.value = true
       if (!ncIsIframe() && document?.exitFullscreen && document?.fullscreenElement) {
         document.exitFullscreen().catch((err) => {

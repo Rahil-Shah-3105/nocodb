@@ -67,12 +67,14 @@ const isToolbarIconMode = inject(
 )
 
 const smartsheetEventHandler = (event: SmartsheetStoreEvents, payload) => {
+console.debug(`>>> Entering smartsheetEventHandler(event=${event},payload=${payload})`);
   if (
     event === SmartsheetStoreEvents.SORT_RELOAD ||
     validateViewConfigOverrideEvent(event, ViewSettingOverrideOptions.SORT, payload)
   ) {
     loadSorts()
   }
+console.debug(`<<< Exiting smartsheetEventHandler(event=${event},payload=${payload})`);
 }
 
 eventBus.on(smartsheetEventHandler)
@@ -138,12 +140,14 @@ const open = ref(false)
 useMenuCloseOnEsc(open)
 
 const addSort = (column: ColumnType) => {
+console.debug(`>>> Entering addSort(column=${column})`);
   _addSort(column)
 
   const createdSort = sorts.value[sorts.value.length - 1]
 
   if (isList.value && listViewStore?.selectedLevelId.value) {
     createdSort.fk_level_id = listViewStore.selectedLevelId.value
+	logger.debug(`addSort(column=${column}): createdSort.fk_level_id → ${createdSort.fk_level_id}`);
   }
 
   saveOrUpdate(createdSort, sorts.value.length - 1)
@@ -160,6 +164,7 @@ watch(open, () => {
 const getSortIndex = (sort: any) => sorts.value.findIndex((s) => s === sort)
 
 function onToggleSortEnabled(sort: any) {
+console.debug(`>>> Entering onToggleSortEnabled(sort=${sort})`);
   if (blockToggleSort.value) {
     showUpgradeToUseToggleSort({ triggerSource: 'toolbar-toggle-sort' })
     return
@@ -167,6 +172,7 @@ function onToggleSortEnabled(sort: any) {
   sort.enabled = sort.enabled === false
   $e('a:sort:toggle-enabled', { enabled: sort.enabled })
   saveOrUpdate(sort, getSortIndex(sort))
+console.debug(`<<< Exiting onToggleSortEnabled(sort=${sort})`);
 }
 
 // Reorder sorts via drag-drop. Reposition ONLY the moved sort with a fractional
@@ -174,6 +180,7 @@ function onToggleSortEnabled(sort: any) {
 // reorder. One sort changes → one sortUpdate → a single undo reverts the whole
 // drag. Renumbering every row 1..N instead would fire N updates → N undo steps.
 async function onSortMove(event: { moved?: { newIndex: number; oldIndex: number } }) {
+console.debug(`>>> Entering onSortMove(event=${event})`);
   if (!event?.moved) return
 
   const { newIndex, oldIndex } = event.moved
@@ -192,6 +199,7 @@ async function onSortMove(event: { moved?: { newIndex: number; oldIndex: number 
     moved.order = (prevOrder + nextOrder) / 2
   } else if (prevOrder != null) {
     moved.order = prevOrder + 1
+	logger.debug(`onSortMove(event=${event}): moved.order → ${moved.order}`);
   } else if (nextOrder != null) {
     moved.order = nextOrder / 2
   } else {
@@ -206,11 +214,13 @@ async function onSortMove(event: { moved?: { newIndex: number; oldIndex: number 
     sorts.value = sorts.value.map((s) => (s.fk_level_id === listViewStore!.selectedLevelId.value ? queue.shift()! : s))
   } else {
     sorts.value = reordered
+	logger.debug(`onSortMove(event=${event}): sorts.value → ${sorts.value}`);
   }
 
   $e('a:sort:reorder')
 
   await saveOrUpdate(moved, getSortIndex(moved))
+console.debug(`<<< Exiting onSortMove(event=${event})`);
 }
 
 watch(

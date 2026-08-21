@@ -39,8 +39,10 @@ useEventListener(document, 'keydown', async (e: KeyboardEvent) => {
 })
 
 const copySharedBase = async () => {
+console.debug('>>> Entering copySharedBase()');
   const baseUrl = getMainUrl()
   window.open(`${baseUrl || ''}/copy-shared-base?base=${route.params.baseId}`, '_blank', 'noopener,noreferrer')
+console.debug(`copySharedBase(): baseUrl → ${baseUrl}`);
 }
 </script>
 

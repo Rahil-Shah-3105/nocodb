@@ -20,6 +20,7 @@ import {
 import { acceptHMRUpdate, defineStore } from 'pinia'
 import { useTitle } from '@vueuse/core'
 import type { ViewPageType } from '~/lib/types'
+const logger = NcDebug.initLogger()
 import { INTERFACE_VIEW_ID_PREFIX } from '~/lib/interfaceData'
 import { getFormattedViewTabTitle } from '~/helpers/parsers/parserHelpers'
 import { DlgViewCopyViewConfigFromAnotherView, DlgViewCreate } from '#components'
@@ -82,22 +83,31 @@ export const useViewsStore = defineStore('viewsStore', () => {
 
   const viewsByTable = ref<Map<string, ViewType[]>>(new Map())
 
+logger.debug(`getViewsKey(baseId=${baseId},tableId=${tableId}): viewsByTable → ${viewsByTable}`);
   const activeSorts = ref<SortType[]>([])
 
+logger.debug(`getViewsKey(baseId=${baseId},tableId=${tableId}): activeSorts → ${activeSorts}`);
   const activeNestedFilters = ref<FilterType[]>([])
 
+logger.debug(`getViewsKey(baseId=${baseId},tableId=${tableId}): activeNestedFilters → ${activeNestedFilters}`);
   const isViewsLoading = ref(true)
 
+logger.debug(`getViewsKey(baseId=${baseId},tableId=${tableId}): isViewsLoading → ${isViewsLoading}`);
   const isViewDataLoading = ref(true)
 
+logger.debug(`getViewsKey(baseId=${baseId},tableId=${tableId}): isViewDataLoading → ${isViewDataLoading}`);
   const isPaginationLoading = ref(false)
 
+logger.debug(`getViewsKey(baseId=${baseId},tableId=${tableId}): isPaginationLoading → ${isPaginationLoading}`);
   const lastOpenedViewId = ref<string | undefined>(undefined)
 
+logger.debug(`getViewsKey(baseId=${baseId},tableId=${tableId}): lastOpenedViewId → ${lastOpenedViewId}`);
   const preFillFormSearchParams = ref('')
 
+logger.debug(`getViewsKey(baseId=${baseId},tableId=${tableId}): preFillFormSearchParams → ${preFillFormSearchParams}`);
   const activeViewRowColorInfo = ref<RowColoringInfo>(defaultRowColorInfo)
 
+logger.debug(`getViewsKey(baseId=${baseId},tableId=${tableId}): activeViewRowColorInfo → ${activeViewRowColorInfo}`);
   // Computed properties
   const isPublic = computed(() => route.value.meta?.public)
 
@@ -105,9 +115,11 @@ export const useViewsStore = defineStore('viewsStore', () => {
     allRecentViews.value.filter((f) => f.workspaceId === activeWorkspaceId.value).splice(0, 10),
   )
 
+logger.debug(`getViewsKey(baseId=${baseId},tableId=${tableId}): isPublic → ${isPublic}`);
   const views = computed({
     get: () => {
       if (!tablesStore.activeTableId) return []
+	logger.debug(`getViewsKey(baseId=${baseId},tableId=${tableId}): recentViews → ${recentViews}`);
 
       // Try to get the base_id from activeTable
       if (activeTable.value?.base_id) {
@@ -123,6 +135,8 @@ export const useViewsStore = defineStore('viewsStore', () => {
         }
       }
 
+	logger.debug('>>> Entering get()');
+	logger.debug('<<< Exiting get()');
       return []
     },
     set: (value) => {
@@ -138,6 +152,9 @@ export const useViewsStore = defineStore('viewsStore', () => {
       if (!value) return viewsByTable.value.delete(key)
 
       viewsByTable.value.set(key, value)
+	logger.debug(`>>> Entering set(_view=${_view})`);
+	logger.debug(`set(_view=${_view}): sharedView.value → ${sharedView.value}`);
+	logger.debug(`<<< Exiting set(_view=${_view})`);
     },
   })
 
@@ -319,9 +336,12 @@ export const useViewsStore = defineStore('viewsStore', () => {
     hardReload?: boolean
     doNotSwitchTab?: boolean
   }) => {
+	logger.debug(`>>> Entering navigateToView(view=${view},baseId=${baseId},tableId=${tableId},tableTitle=${tableTitle},hardReload=${hardReload},doNotSwitchTab=${doNotSwitchTab})`);
     const cmdOrCtrl = isMac() ? metaKey.value : control.value
 
+	logger.debug(`navigateToView(view=${view},baseId=${baseId},tableId=${tableId},tableTitle=${tableTitle},hardReload=${hardReload},doNotSwitchTab=${doNotSwitchTab}): cmdOrCtrl → ${cmdOrCtrl}`);
     const routeName = 'index-typeOrId-baseId-index-index-viewId-viewTitle-slugs'
+	logger.debug(`navigateToView(view=${view},baseId=${baseId},tableId=${tableId},tableTitle=${tableTitle},hardReload=${hardReload},doNotSwitchTab=${doNotSwitchTab}): routeName → ${routeName}`);
 
     let baseIdOrBaseId = baseId
 
@@ -398,6 +418,7 @@ export const useViewsStore = defineStore('viewsStore', () => {
     }
 
     if (!cmdOrCtrl && hardReload) {
+	logger.debug(`<<< Exiting navigateToView(view=${view},baseId=${baseId},tableId=${tableId},tableTitle=${tableTitle},hardReload=${hardReload},doNotSwitchTab=${doNotSwitchTab})`);
       await router
         .replace({
           name: routeName,
@@ -425,6 +446,7 @@ export const useViewsStore = defineStore('viewsStore', () => {
   }
 
   const createView = async (tableId: string, form: CreateViewForm): Promise<ViewType | null> => {
+	logger.debug(`>>> Entering createView(tableId=${tableId},form=${form})`);
     if (!tableId) return null
 
     try {
@@ -628,18 +650,24 @@ export const useViewsStore = defineStore('viewsStore', () => {
     } catch (e: any) {
       console.error(e)
       message.error(await extractSdkResponseErrorMsg(e))
+	logger.debug(`<<< Exiting createView(tableId=${tableId},form=${form})`);
       throw e
     }
   }
 
   const duplicateView = async (view: ViewType): Promise<ViewType | null> => {
+	logger.debug(`>>> Entering duplicateView(view=${view})`);
     if (!view?.id || !view?.base_id) return null
 
     const key = getViewsKey(view.base_id, view.fk_model_id)
     const views = viewsByTable.value.get(key) || []
+	logger.warn(`duplicateView(view=${view}): key → ${key}`);
+	logger.debug(`duplicateView(view=${view}): views → ${views}`);
     const uniqueTitle = generateUniqueTitle(`${view.title} copy`, views, 'title', '_', true)
 
+	logger.debug(`duplicateView(view=${view}): uniqueTitle → ${uniqueTitle}`);
     const getViewSpecificProps = (sourceView: ViewType) => {
+	logger.debug(`>>> Entering getViewSpecificProps(sourceView=${sourceView})`);
       const baseProps = {
         fk_grp_col_id: null,
         fk_geo_data_col_id: null,
@@ -690,18 +718,21 @@ export const useViewsStore = defineStore('viewsStore', () => {
           // new view inherits the table-level DateDependency automatically.
           return baseProps
         default:
+	logger.debug(`<<< Exiting getViewSpecificProps(sourceView=${sourceView})`);
           return baseProps
       }
     }
 
     const viewSpecificProps = getViewSpecificProps(view)
 
+	logger.debug(`duplicateView(view=${view}): viewSpecificProps → ${viewSpecificProps}`);
     // Carry the full source meta across — previously only rowColoringInfo
     // was extracted, which silently dropped the view icon (meta.icon),
     // initial-view setting, expanded-record mode, and any other
     // view-meta knobs the user had configured. Parse once and forward
     // the whole object; the backend uses it as-is.
     const sourceMeta = parseProp(view.meta) ?? {}
+	logger.debug(`duplicateView(view=${view}): sourceMeta → ${sourceMeta}`);
     const duplicateForm: CreateViewForm = {
       title: uniqueTitle,
       type: view.type,
@@ -712,10 +743,12 @@ export const useViewsStore = defineStore('viewsStore', () => {
       ...viewSpecificProps,
     }
 
+	logger.debug(`<<< Exiting duplicateView(view=${view})`);
     return await createView(view.fk_model_id, duplicateForm)
   }
 
   const deleteView = async (view: ViewType) => {
+	logger.debug(`>>> Entering deleteView(view=${view})`);
     if (!view?.id || !view?.base_id) return
 
     const activeViewId = activeView.value?.id
@@ -735,6 +768,7 @@ export const useViewsStore = defineStore('viewsStore', () => {
 
       // Remove view from the viewsByTable map
       const tableViews = viewsByTable.value.get(key) || []
+	logger.debug(`deleteView(view=${view}): tableViews → ${tableViews}`);
 
       // Get the first collaborative grid view before delete
       const oldFirstCollabGridView = getFirstNonPersonalView(tableViews, {
@@ -744,6 +778,7 @@ export const useViewsStore = defineStore('viewsStore', () => {
       const updatedViews = tableViews.filter((v) => v.id !== view.id)
       viewsByTable.value.set(key, updatedViews)
 
+	logger.debug(`deleteView(view=${view}): updatedViews → ${updatedViews}`);
       // Get the new first collaborative grid view after delete
       const newFirstCollabGridView = getFirstNonPersonalView(updatedViews, {
         includeViewType: ViewTypes.GRID,
@@ -771,6 +806,8 @@ export const useViewsStore = defineStore('viewsStore', () => {
       if (activeViewId === view.id) {
         const key = getViewsKey(view.base_id, view.fk_model_id)
         const remainingViews = viewsByTable.value.get(key) || []
+		logger.warn(`deleteView(view=${view}): key → ${key}`);
+		logger.debug(`deleteView(view=${view}): remainingViews → ${remainingViews}`);
         // TODO: use getFirstNonPersonalView(remainingViews, { includeViewType: ViewTypes.GRID }) so we don't default to a personal or non-grid view
         const defaultView = remainingViews[0]
 
@@ -792,6 +829,7 @@ export const useViewsStore = defineStore('viewsStore', () => {
     } catch (e: any) {
       console.error(e)
       message.error(await extractSdkResponseErrorMsg(e))
+	logger.debug(`<<< Exiting deleteView(view=${view})`);
       throw e
     }
   }
@@ -820,8 +858,11 @@ export const useViewsStore = defineStore('viewsStore', () => {
       if (tableId && baseId) {
         const key = getViewsKey(baseId, tableId)
         const tableViews = viewsByTable.value.get(key) || []
+		logger.warn(`updateView(viewId=${viewId},updates=${updates},extra=${extra}): key → ${key}`);
+		logger.debug(`updateView(viewId=${viewId},updates=${updates},extra=${extra}): tableViews → ${tableViews}`);
         const viewIndex = tableViews.findIndex((v) => v.id === viewId)
 
+		logger.debug(`updateView(viewId=${viewId},updates=${updates},extra=${extra}): viewIndex → ${viewIndex}`);
         if (viewIndex !== -1) {
           if (extra?.is_default_view && tableId) {
             await getMeta(baseId, tableId, true)
@@ -958,8 +999,11 @@ export const useViewsStore = defineStore('viewsStore', () => {
       if (tableId && baseId) {
         const key = getViewsKey(baseId, tableId)
         const tableViews = viewsByTable.value.get(key) || []
+		logger.warn(`updateViewMeta(viewId=${viewId},viewType=${viewType},updates=${updates},args=${args}): key → ${key}`);
+		logger.debug(`updateViewMeta(viewId=${viewId},viewType=${viewType},updates=${updates},args=${args}): tableViews → ${tableViews}`);
         const viewIndex = tableViews.findIndex((v) => v.id === viewId)
 
+		logger.debug(`updateViewMeta(viewId=${viewId},viewType=${viewType},updates=${updates},args=${args}): viewIndex → ${viewIndex}`);
         if (viewIndex !== -1) {
           tableViews[viewIndex] = updatedView
           viewsByTable.value.set(key, [...tableViews])
@@ -986,6 +1030,7 @@ export const useViewsStore = defineStore('viewsStore', () => {
   }
 
   const onViewsTabChange = (page: ViewPageType) => {
+	logger.debug(`>>> Entering onViewsTabChange(page=${page})`);
     router.push({
       name: 'index-typeOrId-baseId-index-index-viewId-viewTitle-slugs',
       params: {
@@ -996,14 +1041,18 @@ export const useViewsStore = defineStore('viewsStore', () => {
         slugs: [activeViewReadableUrlSlug.value, ...(page !== 'view' ? [page] : [])],
       },
     })
+	logger.debug(`<<< Exiting onViewsTabChange(page=${page})`);
   }
 
   const changeView = async ({ viewId, tableId, baseId }: { viewId: string | null; tableId: string; baseId: string }) => {
+	logger.debug(`>>> Entering changeView(viewId=${viewId},tableId=${tableId},baseId=${baseId})`);
     const routeName = 'index-typeOrId-baseId-index-index-viewId-viewTitle'
     await router.push({ name: routeName, params: { viewTitle: viewId || '', viewId: tableId, baseId } })
+	logger.debug(`changeView(viewId=${viewId},tableId=${tableId},baseId=${baseId}): routeName → ${routeName}`);
   }
 
   function removeFromRecentViews({ viewId, tableId, baseId }: { viewId?: string | undefined; tableId: string; baseId?: string }) {
+	logger.debug(`>>> Entering removeFromRecentViews(viewId=${viewId},tableId=${tableId},baseId=${baseId})`);
     if (baseId && !viewId && !tableId) {
       allRecentViews.value = allRecentViews.value.filter((f) => f.baseId !== baseId)
     } else if (baseId && tableId && !viewId) {
@@ -1011,9 +1060,11 @@ export const useViewsStore = defineStore('viewsStore', () => {
     } else if (tableId && viewId) {
       allRecentViews.value = allRecentViews.value.filter((f) => f.viewId !== viewId || f.tableID !== tableId)
     }
+	logger.debug(`<<< Exiting removeFromRecentViews(viewId=${viewId},tableId=${tableId},baseId=${baseId})`);
   }
 
   const updateTabTitle = () => {
+	logger.debug('>>> Entering updateTabTitle()');
     if (!activeView.value || !activeView.value.base_id) {
       if (openedProject.value?.title) {
         useTitle(openedProject.value?.title)
@@ -1035,6 +1086,7 @@ export const useViewsStore = defineStore('viewsStore', () => {
         isSharedView: !!sharedView.value?.id,
       }),
     )
+	logger.debug('<<< Exiting updateTabTitle()');
   }
 
   const updateViewCoverImageColumnId = ({
@@ -1046,8 +1098,10 @@ export const useViewsStore = defineStore('viewsStore', () => {
     metaId: string
     baseId: string
   }) => {
+	logger.debug(`>>> Entering updateViewCoverImageColumnId(columnIds=${columnIds},metaId=${metaId},baseId=${baseId})`);
     const key = getViewsKey(baseId, metaId)
     if (!viewsByTable.value.get(key)) return
+	logger.warn(`updateViewCoverImageColumnId(columnIds=${columnIds},metaId=${metaId},baseId=${baseId}): key → ${key}`);
 
     let isColumnUsedAsCoverImage = false
 
@@ -1074,6 +1128,7 @@ export const useViewsStore = defineStore('viewsStore', () => {
             columnIds.has(view.view?.fk_cover_image_col_id)
           ) {
             view.view.fk_cover_image_col_id = null
+			logger.debug(`<<< Exiting updateViewCoverImageColumnId(columnIds=${columnIds},metaId=${metaId},baseId=${baseId})`);
           }
           return view
         })
@@ -1082,6 +1137,7 @@ export const useViewsStore = defineStore('viewsStore', () => {
   }
 
   const setCurrentViewExpandedFormMode = async (viewId: string, mode: 'field' | 'attachment', columnId?: string) => {
+	logger.debug(`>>> Entering setCurrentViewExpandedFormMode(viewId=${viewId},mode=${mode},columnId=${columnId})`);
     /**
      * Update value only if it is EeUI and active view
      */
@@ -1097,10 +1153,12 @@ export const useViewsStore = defineStore('viewsStore', () => {
     } catch (e: any) {
       console.error(e)
       message.error(await extractSdkResponseErrorMsg(e))
+	logger.debug(`<<< Exiting setCurrentViewExpandedFormMode(viewId=${viewId},mode=${mode},columnId=${columnId})`);
     }
   }
 
   const setCurrentViewExpandedFormAttachmentColumn = async (viewId: string, columnId: string) => {
+	logger.debug(`>>> Entering setCurrentViewExpandedFormAttachmentColumn(viewId=${viewId},columnId=${columnId})`);
     /**
      * Update value only if it is EeUI and active view
      */
@@ -1117,6 +1175,7 @@ export const useViewsStore = defineStore('viewsStore', () => {
     } catch (e: any) {
       console.error(e)
       message.error(await extractSdkResponseErrorMsg(e))
+	logger.debug(`<<< Exiting setCurrentViewExpandedFormAttachmentColumn(viewId=${viewId},columnId=${columnId})`);
     }
   }
 
@@ -1144,6 +1203,7 @@ export const useViewsStore = defineStore('viewsStore', () => {
     tableId: string
     sourceId?: string
   }) => {
+	logger.debug('>>> Entering onOpenViewCreateModal()');
     if (!baseId || !tableId) return
 
     const isDlgOpen = ref(true)
@@ -1163,6 +1223,7 @@ export const useViewsStore = defineStore('viewsStore', () => {
       'onCreated': async (view?: ViewType) => {
         closeDialog()
 
+		logger.debug(`onOpenViewCreateModal(): isDlgOpen → ${isDlgOpen}`);
         refreshCommandPalette()
 
         if (view) {
@@ -1178,16 +1239,21 @@ export const useViewsStore = defineStore('viewsStore', () => {
       },
     })
 
+	logger.debug('<<< Exiting onOpenViewCreateModal()');
     function closeDialog() {
+	logger.debug('>>> Entering closeDialog()');
       isDlgOpen.value = false
 
       close(1000)
+	logger.debug('<<< Exiting closeDialog()');
     }
   }
 
   const isUserViewOwner = (view?: ViewType, _user: User | null = user.value) => {
+	logger.debug(`>>> Entering isUserViewOwner(view=${view},_user=${_user})`);
     if (!view || !_user) return false
 
+	logger.debug(`<<< Exiting isUserViewOwner(view=${view},_user=${_user})`);
     return (
       view?.owned_by === _user?.id ||
       !!(view?.created_by && view.created_by === _user?.id) ||
@@ -1196,20 +1262,24 @@ export const useViewsStore = defineStore('viewsStore', () => {
   }
 
   const getCopyViewConfigBtnAccessStatus = (view: ViewType, from: 'view-action-menu' | 'toolbar' = 'view-action-menu') => {
+	logger.debug(`>>> Entering getCopyViewConfigBtnAccessStatus(view=${view},from=${from})`);
     const result = {
       isDisabled: false,
       tooltip: '',
       isVisible: isUIAllowed('viewCreateOrEdit') && showEEFeatures.value,
     }
 
+	logger.debug(`getCopyViewConfigBtnAccessStatus(view=${view},from=${from}): result → ${result}`);
     if (!view) return result
 
     if (view?.lock_type === LockType.Personal && !isUserViewOwner(view)) {
       result.isDisabled = true
+	logger.debug(`getCopyViewConfigBtnAccessStatus(view=${view},from=${from}): result.isDisabled → ${result.isDisabled}`);
       result.tooltip = t('tooltip.onlyViewOwnerCanCopyViewConfig')
 
       if (from === 'toolbar') {
         result.isVisible = false
+		logger.debug(`getCopyViewConfigBtnAccessStatus(view=${view},from=${from}): result.isVisible → ${result.isVisible}`);
       }
     } else if (view?.lock_type === LockType.Locked) {
       result.isDisabled = true
@@ -1221,6 +1291,7 @@ export const useViewsStore = defineStore('viewsStore', () => {
     } else if (view.base_id) {
       const key = getViewsKey(view.base_id, view.fk_model_id)
       if ((viewsByTable.value.get(key) || []).length < 2) {
+	logger.warn(`getCopyViewConfigBtnAccessStatus(view=${view},from=${from}): key → ${key}`);
         result.isDisabled = true
         result.tooltip = t('tooltip.youNeedAtLeastOneExistingViewToCopyConfigurations')
 
@@ -1230,6 +1301,7 @@ export const useViewsStore = defineStore('viewsStore', () => {
       }
     }
 
+	logger.debug(`<<< Exiting getCopyViewConfigBtnAccessStatus(view=${view},from=${from})`);
     return result
   }
 
@@ -1242,6 +1314,7 @@ export const useViewsStore = defineStore('viewsStore', () => {
     destView?: ViewType
     onCopy?: (selectedCopyViewConfigTypes: ViewSettingOverrideOptions[]) => void
   } = {}) => {
+	logger.debug(`>>> Entering onOpenCopyViewConfigFromAnotherViewModal(defaultOptions=${defaultOptions},destView=${destView})`);
     if (!destView || !isEeUI || !isUIAllowed('viewCreateOrEdit')) return
 
     // If destination view is locked or if personal and user is not the owner or if table has only one view then return
@@ -1259,10 +1332,12 @@ export const useViewsStore = defineStore('viewsStore', () => {
       'onCopy': onCopy,
     })
 
+	logger.debug(`onOpenCopyViewConfigFromAnotherViewModal(defaultOptions=${defaultOptions},destView=${destView}): isOpen → ${isOpen}`);
     function closeDialog() {
       isOpen.value = false
       close(1000)
     }
+	logger.debug(`<<< Exiting onOpenCopyViewConfigFromAnotherViewModal(defaultOptions=${defaultOptions},destView=${destView})`);
   }
 
   const copyViewConfigurationFromAnotherView = async (
@@ -1270,6 +1345,7 @@ export const useViewsStore = defineStore('viewsStore', () => {
     sourceViewId: string,
     settingToOverride: ViewSettingOverrideOptions[],
   ) => {
+	logger.debug(`>>> Entering copyViewConfigurationFromAnotherView(destView=${destView},sourceViewId=${sourceViewId},settingToOverride=${settingToOverride})`);
     if (!sourceViewId || settingToOverride.length === 0 || !destView) {
       return
     }
@@ -1305,8 +1381,11 @@ export const useViewsStore = defineStore('viewsStore', () => {
       if (res?.view && destView.fk_model_id && destView.base_id) {
         const key = getViewsKey(destView.base_id, destView.fk_model_id)
         const tableViews = viewsByTable.value.get(key) || []
+		logger.warn(`copyViewConfigurationFromAnotherView(destView=${destView},sourceViewId=${sourceViewId},settingToOverride=${settingToOverride}): key → ${key}`);
+		logger.debug(`copyViewConfigurationFromAnotherView(destView=${destView},sourceViewId=${sourceViewId},settingToOverride=${settingToOverride}): tableViews → ${tableViews}`);
         const viewIndex = tableViews.findIndex((v) => v.id === destView.id)
 
+		logger.debug(`copyViewConfigurationFromAnotherView(destView=${destView},sourceViewId=${sourceViewId},settingToOverride=${settingToOverride}): viewIndex → ${viewIndex}`);
         if (viewIndex !== -1) {
           // Replace with the response from API
           tableViews[viewIndex] = res.view
@@ -1335,11 +1414,13 @@ export const useViewsStore = defineStore('viewsStore', () => {
 
       message.toast(t('objects.copyViewConfig.viewConfigurationCopied'))
 
+	logger.debug(`<<< Exiting copyViewConfigurationFromAnotherView(destView=${destView},sourceViewId=${sourceViewId},settingToOverride=${settingToOverride})`);
       return true
     } catch (e: any) {
       console.error(e)
       const errorInfo = await extractSdkResponseErrorMsgv2(e)
 
+	logger.debug(`copyViewConfigurationFromAnotherView(destView=${destView},sourceViewId=${sourceViewId},settingToOverride=${settingToOverride}): errorInfo → ${errorInfo}`);
       if (errorInfo.error === NcErrorType.ERR_FEATURE_NOT_SUPPORTED) {
         message.error(errorInfo.message)
       } else {
@@ -1351,8 +1432,11 @@ export const useViewsStore = defineStore('viewsStore', () => {
   }
 
   function getViewReadableUrlSlug({ tableTitle, viewOrViewTitle }: { tableTitle?: string; viewOrViewTitle: ViewType | string }) {
+	logger.debug(`>>> Entering getViewReadableUrlSlug(tableTitle=${tableTitle},viewOrViewTitle=${viewOrViewTitle})`);
     const viewTitle = ncIsObject(viewOrViewTitle) ? viewOrViewTitle.title : viewOrViewTitle
 
+	logger.debug(`getViewReadableUrlSlug(tableTitle=${tableTitle},viewOrViewTitle=${viewOrViewTitle}): viewTitle → ${viewTitle}`);
+	logger.debug(`<<< Exiting getViewReadableUrlSlug(tableTitle=${tableTitle},viewOrViewTitle=${viewOrViewTitle})`);
     return toReadableUrlSlug([tableTitle, viewTitle])
   }
 
@@ -1369,6 +1453,7 @@ export const useViewsStore = defineStore('viewsStore', () => {
    * grid left?", which is what the explicit self-exclusion below encodes.
    */
   async function hasOnlyOneGridViewInTable(tableId: string, excludeViewId?: string) {
+	logger.debug(`>>> Entering hasOnlyOneGridViewInTable(tableId=${tableId},excludeViewId=${excludeViewId})`);
     await loadViews({
       tableId,
     })
@@ -1387,6 +1472,7 @@ export const useViewsStore = defineStore('viewsStore', () => {
     const grids = viewsByTable.value
       .get(key)
       ?.filter((v) => v.id !== excludeViewId && v.type === ViewTypes.GRID && v.lock_type !== LockType.Personal)
+	logger.debug(`<<< Exiting hasOnlyOneGridViewInTable(tableId=${tableId},excludeViewId=${excludeViewId})`);
     return (grids?.length ?? 0) === 0
   }
 

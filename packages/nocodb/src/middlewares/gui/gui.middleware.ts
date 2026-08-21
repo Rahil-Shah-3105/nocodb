@@ -4,6 +4,7 @@ import { Injectable } from '@nestjs/common';
 import express from 'express';
 import type { NestMiddleware } from '@nestjs/common';
 import type { Request, Response } from 'express';
+const logger = new Logger('CacheMgr');
 import { injectBrandingMeta } from '~/helpers/brandingHtml';
 import { setFrameGuardHeaders } from '~/helpers/frameGuard';
 
@@ -13,10 +14,12 @@ export class GuiMiddleware implements NestMiddleware {
   private indexHtml: string | null = null;
 
   constructor() {
+	logger.debug('>>> Entering constructor()');
     // In split-frontend mode (NC_DASHBOARD_URL is a full URL pointing to
     // a separate frontend server, e.g. http://localhost:3000), the backend
     // should not serve frontend files at all.
     const dashboardUrl = process.env.NC_DASHBOARD_URL || '/';
+	logger.debug(`constructor(): dashboardUrl → ${dashboardUrl}`);
     if (dashboardUrl.startsWith('http')) return;
 
     // NC_GUI_DIST_PATH is set by entry points (Docker, cloud, executables)
@@ -33,11 +36,14 @@ export class GuiMiddleware implements NestMiddleware {
       );
 
       const router = express.Router();
+	logger.debug(`constructor(): router → ${router}`);
       router.use('/', express.static(distPath));
       this.staticRouter = router;
     } catch {
       // dist path not available
+	logger.debug('<<< Exiting constructor()');
     }
+	logger.error('Exception in constructor()');
   }
 
   async use(req: Request, res: Response, next: () => void) {
@@ -53,6 +59,7 @@ export class GuiMiddleware implements NestMiddleware {
     // express.static serve them, falling through to `next()` when nothing
     // matched. We gate on Accept the same way the SPA fallback always has.
     const wantsHtml = req.headers.accept?.includes('text/html');
+	logger.debug(`use(req=${req},res=${res},next=${next}): wantsHtml → ${wantsHtml}`);
     if (!wantsHtml) {
       return this.staticRouter(req, res, next);
     }
@@ -63,9 +70,11 @@ export class GuiMiddleware implements NestMiddleware {
     // the build-time NocoDB defaults. CE / non-white-label is a no-op passthru.
     // Any injection error falls back to the unmodified shell.
     let html = this.indexHtml;
+	logger.debug(`use(req=${req},res=${res},next=${next}): html → ${html}`);
     try {
       html = await injectBrandingMeta(html, req);
     } catch {
+	logger.error(`Exception in use(req=${req},res=${res},next=${next}): (no error binding)`);
       html = this.indexHtml;
     }
     res.setHeader('Content-Type', 'text/html');
@@ -77,6 +86,8 @@ export class GuiMiddleware implements NestMiddleware {
    * or null if the GUI dist is not available.
    */
   getIndexHtml(): string | null {
+	logger.debug('>>> Entering getIndexHtml()');
+	logger.debug('<<< Exiting getIndexHtml()');
     return this.indexHtml;
   }
 }

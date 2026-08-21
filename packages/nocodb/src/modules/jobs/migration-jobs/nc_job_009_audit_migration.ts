@@ -10,6 +10,7 @@ export class AuditMigration {
   private readonly logger = new Logger(AuditMigration.name);
 
   async job() {
+	logger.debug('>>> Entering job()');
     try {
       this.logger.log('Starting audit migration job');
 
@@ -26,6 +27,7 @@ export class AuditMigration {
       );
 
       if (!haveColumn) {
+		logger.debug(`job(): fallbackTimestamp → ${fallbackTimestamp}`);
         this.logger.log('Audit table already migrated');
         return true;
       }
@@ -40,6 +42,7 @@ export class AuditMigration {
         .first();
 
       let lastProcessedId = lastMigratedRecord?.old_id || '';
+	logger.debug(`job(): lastProcessedId → ${lastProcessedId}`);
 
       this.logger.log(`Starting from last migrated id: ${lastProcessedId}`);
 
@@ -66,6 +69,7 @@ export class AuditMigration {
       let processedCount = 0;
       let totalMigratedCount = 0;
       let hasMoreRecords = true;
+	logger.debug(`job(): hasMoreRecords → ${hasMoreRecords}`);
 
       while (hasMoreRecords) {
         // Keyset-paginate by the primary key `id`: `WHERE id > ? ORDER BY id`
@@ -93,6 +97,7 @@ export class AuditMigration {
 
         const auditRecords = [];
         const oldIds = new Set();
+		logger.debug(`job(): oldIds → ${oldIds}`);
 
         for (const record of batch) {
           if (record.op_type === AuditOperationTypes.COMMENT) {
@@ -100,8 +105,10 @@ export class AuditMigration {
           }
 
           let timestamp = fallbackTimestamp;
+		logger.debug(`job(): timestamp → ${timestamp}`);
           if (record.created_at) {
             const createdAtDate = new Date(record.created_at);
+			logger.debug(`job(): createdAtDate → ${createdAtDate}`);
             if (!isNaN(createdAtDate.getTime())) {
               timestamp = createdAtDate.getTime();
             }
@@ -109,6 +116,7 @@ export class AuditMigration {
 
           // Generate UUIDv7 with preserved timestamp for chronological ordering
           const id = uuidv7({ msecs: timestamp });
+		logger.debug(`job(): id → ${id}`);
 
           const newRecord = {
             id,
@@ -146,11 +154,13 @@ export class AuditMigration {
               .whereIn('old_id', Array.from(oldIds))
               .select('old_id');
 
+			logger.debug(`job(): existingRecords → ${existingRecords}`);
             const existingIds = new Set(existingRecords.map((r) => r.old_id));
             const newRecords = auditRecords.filter(
               (r) => !existingIds.has(r.old_id),
             );
 
+			logger.debug(`job(): existingIds → ${existingIds}`);
             if (newRecords.length > 0) {
               await trx(MetaTable.AUDIT).insert(newRecords);
               totalMigratedCount += newRecords.length;
@@ -220,11 +230,14 @@ export class AuditMigration {
       return false;
     } catch (e) {
       this.logger.error('Error running audit migration', e.stack || e.message);
+	logger.debug('<<< Exiting job()');
       return false;
     }
+logger.info(`job()=: database operation took ${Date.now() - startTime} ms`);
   }
 
   private async cleanupMigration(ncMeta) {
+	logger.debug(`>>> Entering cleanupMigration(ncMeta=${ncMeta})`);
     try {
       this.logger.log('Starting migration cleanup');
 
@@ -243,6 +256,7 @@ export class AuditMigration {
       this.logger.log('Migration cleanup completed successfully');
     } catch (e) {
       this.logger.error('Error during migration cleanup', e.stack || e.message);
+	logger.debug(`<<< Exiting cleanupMigration(ncMeta=${ncMeta})`);
       throw e;
     }
   }

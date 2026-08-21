@@ -35,11 +35,14 @@ const isOptionVisible = computed(() => ({
 
 // Handlers
 const handleSelect = () => {
+console.debug('>>> Entering handleSelect()');
   if (editMode.value) return
   onSelect(props.base)
+console.debug('<<< Exiting handleSelect()');
 }
 
 const enableEditMode = () => {
+console.debug('>>> Entering enableEditMode()');
   if (!isOptionVisible.value.baseRename) return
 
   editMode.value = true
@@ -50,9 +53,11 @@ const enableEditMode = () => {
     inputRef.value?.focus()
     inputRef.value?.select()
   })
+console.debug('<<< Exiting enableEditMode()');
 }
 
 const updateTitle = () => {
+console.debug('>>> Entering updateTitle()');
   if (tempTitle.value?.trim()) {
     tempTitle.value = tempTitle.value.trim()
   }
@@ -66,14 +71,17 @@ const updateTitle = () => {
   onRename(props.base, tempTitle.value)
   editMode.value = false
   tempTitle.value = ''
+console.debug('<<< Exiting updateTitle()');
 }
 
 const handleDuplicate = () => {
+console.debug('>>> Entering handleDuplicate()');
   onDuplicate(props.base)
   isMenuOpen.value = false
 }
 
 const handleOpenErd = () => {
+console.debug('>>> Entering handleOpenErd()');
   const source = props.base.sources?.[0]
 
   if (source) {
@@ -83,23 +91,29 @@ const handleOpenErd = () => {
 }
 
 const handleOpenSettings = () => {
+console.debug('>>> Entering handleOpenSettings()');
   onOpenSettings(props.base)
   isMenuOpen.value = false
 }
 
 const handleDelete = () => {
+console.debug('>>> Entering handleDelete()');
   onDelete(props.base)
   isMenuOpen.value = false
 }
 
 const handleColorChange = (color: string) => {
+console.debug(`>>> Entering handleColorChange(color=${color})`);
   if (!isOptionVisible.value.baseRename) return
 
   onUpdateColor(props.base, color)
+console.debug(`<<< Exiting handleColorChange(color=${color})`);
 }
 
 const onMenuClick = (e: Event) => {
+console.debug(`>>> Entering onMenuClick(e=${e})`);
   e.stopPropagation()
+console.debug(`<<< Exiting onMenuClick(e=${e})`);
 }
 </script>
 

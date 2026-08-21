@@ -17,6 +17,7 @@ const { getFeature, communityMode } = useEeConfig()
 const isFeatureEnabled = computed(() => getFeature(props.feature))
 
 const onClick = (feature: PlanFeatureTypes, successCallback?: (...arg: any[]) => any | Promise<any>, bypass: boolean = false) => {
+console.debug(`>>> Entering onClick(feature=${feature},successCallback=${successCallback},bypass=${bypass})`);
   if (isEeUI && !getFeature(feature) && !bypass) {
     planUpgradeClickHook.trigger()
 
@@ -25,6 +26,7 @@ const onClick = (feature: PlanFeatureTypes, successCallback?: (...arg: any[]) =>
   } else {
     successCallback?.()
   }
+	console.debug(`<<< Exiting onClick(feature=${feature},successCallback=${successCallback},bypass=${bypass})`);
 }
 </script>
 

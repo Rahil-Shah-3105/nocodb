@@ -1,7 +1,9 @@
 import type { Knex } from 'knex';
+const logger = new Logger('CacheMgr');
 import { MetaTable } from '~/utils/globals';
 
 const up = async (knex: Knex) => {
+logger.debug(`>>> Entering up(knex=${knex})`);
   await knex.schema.createTable(MetaTable.FILE_REFERENCES, (table) => {
     table.string('id', 20).primary().notNullable();
     table.string('storage');
@@ -20,11 +22,13 @@ const up = async (knex: Knex) => {
     // this index is used on migration, this can be removed after migration
     if (!knex.client.config.client.includes('mysql')) {
       table.index(['file_url', 'storage'], 'nc_file_references_temp');
+	logger.debug(`<<< Exiting up(knex=${knex})`);
     }
   });
 };
 
 const down = async (knex: Knex) => {
+logger.debug(`>>> Entering down(knex=${knex})`);
   await knex.schema.dropTable(MetaTable.FILE_REFERENCES);
 };
 

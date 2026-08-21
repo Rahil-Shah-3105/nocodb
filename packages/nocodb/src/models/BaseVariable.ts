@@ -12,6 +12,7 @@ import {
   MetaTable,
 } from '~/utils/globals';
 import NocoCache from '~/cache/NocoCache';
+const logger = new Logger('CacheMgr');
 import { getCredentialEncryptSecret } from '~/utils/encryptDecrypt';
 import { isReplay } from '~/helpers/replayScope';
 
@@ -33,7 +34,9 @@ export default class BaseVariable implements BaseVariableType {
   is_inherited?: boolean;
 
   constructor(data: Partial<BaseVariable>) {
+	logger.debug(`>>> Entering constructor(data=${data})`);
     Object.assign(this, data);
+	logger.debug(`<<< Exiting constructor(data=${data})`);
   }
 
   get isSecret(): boolean {
@@ -41,21 +44,28 @@ export default class BaseVariable implements BaseVariableType {
   }
 
   private static isSecretType(data: Record<string, any>): boolean {
+	logger.debug(`>>> Entering isSecretType(data=${data})`);
+	logger.debug(`<<< Exiting isSecretType(data=${data})`);
     return data.type === BaseVariableValueType.SECRET;
   }
 
   private static encryptValue(value: string): string {
+	logger.debug(`>>> Entering encryptValue(value=${value})`);
     const secret = getCredentialEncryptSecret();
     if (!secret || !value) return value;
+	logger.debug(`<<< Exiting encryptValue(value=${value})`);
     return CryptoJS.AES.encrypt(value, secret).toString();
   }
 
   private static decryptValue(value: string): string {
+	logger.debug(`>>> Entering decryptValue(value=${value})`);
     const secret = getCredentialEncryptSecret();
     if (!secret || !value) return value;
     try {
       return CryptoJS.AES.decrypt(value, secret).toString(CryptoJS.enc.Utf8);
     } catch {
+	logger.error(`Exception in decryptValue(value=${value}): (no error binding)`);
+	logger.debug(`<<< Exiting decryptValue(value=${value})`);
       return value;
     }
   }
@@ -79,6 +89,7 @@ export default class BaseVariable implements BaseVariableType {
     data: Record<string, any>,
   ): Record<string, any> {
     if (BaseVariable.isSecretType(data)) {
+	logger.debug(`>>> Entering prepareForRead(data=${data})`);
       if (data.value) {
         data.value = BaseVariable.decryptValue(data.value);
       }
@@ -86,6 +97,7 @@ export default class BaseVariable implements BaseVariableType {
         data.default_value = BaseVariable.decryptValue(data.default_value);
       }
     }
+	logger.debug(`<<< Exiting prepareForRead(data=${data})`);
     return data;
   }
 
@@ -94,12 +106,14 @@ export default class BaseVariable implements BaseVariableType {
     variableId: string,
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering get(context=${context},variableId=${variableId},ncMeta=${ncMeta})`);
     let data = await NocoCache.get(
       context,
       `${CacheScope.BASE_VARIABLE}:${variableId}`,
       CacheGetType.TYPE_OBJECT,
     );
 
+	logger.debug(`get(context=${context},variableId=${variableId},ncMeta=${ncMeta}): data → ${data}`);
     if (!data) {
       data = await ncMeta.metaGet2(
         context.workspace_id,
@@ -121,6 +135,7 @@ export default class BaseVariable implements BaseVariableType {
       data = BaseVariable.prepareForRead(data);
     }
 
+	logger.debug(`<<< Exiting get(context=${context},variableId=${variableId},ncMeta=${ncMeta})`);
     return data && new BaseVariable(data);
   }
 
@@ -129,6 +144,7 @@ export default class BaseVariable implements BaseVariableType {
     baseId: string,
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering list(context=${context},baseId=${baseId},ncMeta=${ncMeta})`);
     const cachedList = await NocoCache.getList(
       context,
       CacheScope.BASE_VARIABLE,
@@ -161,6 +177,7 @@ export default class BaseVariable implements BaseVariableType {
     return (list || [])
       .sort((a, b) => (a?.order ?? Infinity) - (b?.order ?? Infinity))
       .map((item) => new BaseVariable(BaseVariable.prepareForRead(item)));
+	logger.debug(`<<< Exiting list(context=${context},baseId=${baseId},ncMeta=${ncMeta})`);
   }
 
   /**
@@ -173,10 +190,13 @@ export default class BaseVariable implements BaseVariableType {
     ncMeta = Noco.ncMeta,
   ): Promise<Record<string, string>> {
     const variables = await BaseVariable.list(context, baseId, ncMeta);
+	logger.debug(`listAsMap(context=${context},baseId=${baseId},ncMeta=${ncMeta}): variables → ${variables}`);
     const map: Record<string, string> = {};
     for (const v of variables) {
+	logger.debug(`>>> Entering listAsMap(context=${context},baseId=${baseId},ncMeta=${ncMeta})`);
       if (v.key && v.value) {
         map[v.key] = v.value;
+		logger.debug(`<<< Exiting listAsMap(context=${context},baseId=${baseId},ncMeta=${ncMeta})`);
       }
     }
     return map;
@@ -237,6 +257,7 @@ export default class BaseVariable implements BaseVariableType {
         [data.base_id],
         `${CacheScope.BASE_VARIABLE}:${id}`,
       );
+	logger.debug(`<<< Exiting insert(context=${context},data=${data},ncMeta=${ncMeta})`);
       return res;
     });
   }
@@ -247,6 +268,7 @@ export default class BaseVariable implements BaseVariableType {
     data: Partial<BaseVariable>,
     ncMeta = Noco.ncMeta,
   ) {
+	const _start_update = Date.now();
     const updateObj = extractProps(data, [
       'value',
       'description',
@@ -311,6 +333,7 @@ export default class BaseVariable implements BaseVariableType {
       updateObj,
     );
 
+	logger.debug(`<<< Exiting update(context=${context},variableId=${variableId},data=${data},ncMeta=${ncMeta})`);
     return this.get(context, variableId, ncMeta);
   }
 
@@ -319,6 +342,7 @@ export default class BaseVariable implements BaseVariableType {
     variableId: string,
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering delete(context=${context},variableId=${variableId},ncMeta=${ncMeta})`);
     const res = await ncMeta.metaDelete(
       context.workspace_id,
       context.base_id,
@@ -332,6 +356,7 @@ export default class BaseVariable implements BaseVariableType {
       CacheDelDirection.CHILD_TO_PARENT,
     );
 
+	logger.debug(`<<< Exiting delete(context=${context},variableId=${variableId},ncMeta=${ncMeta})`);
     return res;
   }
 
@@ -340,12 +365,14 @@ export default class BaseVariable implements BaseVariableType {
     baseId: string,
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering deleteByBaseId(context=${context},baseId=${baseId},ncMeta=${ncMeta})`);
     await ncMeta.metaDelete(
       context.workspace_id,
       context.base_id,
       MetaTable.BASE_VARIABLES,
       { base_id: baseId },
     );
+	logger.debug(`<<< Exiting deleteByBaseId(context=${context},baseId=${baseId},ncMeta=${ncMeta})`);
 
     await NocoCache.deepDel(
       context,

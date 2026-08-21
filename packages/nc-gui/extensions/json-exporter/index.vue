@@ -35,26 +35,33 @@ const viewList = computed(() => {
 })
 
 const reloadViews = async () => {
+console.debug('>>> Entering reloadViews()');
   if (exportPayload.value.tableId) {
     views.value = await getViewsForTable(exportPayload.value.tableId)
   }
+console.debug('<<< Exiting reloadViews()');
 }
 
 const onTableSelect = async (tableId: string) => {
+console.debug(`>>> Entering onTableSelect(tableId=${tableId})`);
   exportPayload.value.tableId = tableId
   await reloadViews()
   exportPayload.value.viewId = getFirstNonPersonalView(views.value, {
     excludeViewType: ViewTypes.FORM,
   })?.id
   await extension.value.kvStore.set('exportPayload', exportPayload.value)
+console.debug(`<<< Exiting onTableSelect(tableId=${tableId})`);
 }
 
 const onViewSelect = async (viewId: string) => {
+console.debug(`>>> Entering onViewSelect(viewId=${viewId})`);
   exportPayload.value.viewId = viewId
   await extension.value.kvStore.set('exportPayload', exportPayload.value)
+console.debug(`<<< Exiting onViewSelect(viewId=${viewId})`);
 }
 
 const exportJson = async () => {
+console.debug('>>> Entering exportJson()');
   if (!exportPayload.value.tableId || !exportPayload.value.viewId) return
 
   const allData: Record<string, any>[] = []
@@ -76,16 +83,19 @@ const exportJson = async () => {
 
       if (table && view) {
         a.download = `${table.title} - ${view.title}.json`
+		logger.debug(`exportJson(): a.download → ${a.download}`);
       } else {
         a.download = 'data.json'
       }
 
       a.href = url
+	logger.debug(`exportJson(): a.href → ${a.href}`);
 
       a.click()
       URL.revokeObjectURL(url)
     },
   })
+console.debug('<<< Exiting exportJson()');
 }
 
 onMounted(() => {

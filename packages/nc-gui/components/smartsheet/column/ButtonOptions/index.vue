@@ -338,6 +338,7 @@ if (vModel.value?.type === ButtonActionsType.Url || (column.value?.colOptions as
 const isDropdownOpen = ref(false)
 
 const updateButtonTheme = (type: string, name: string) => {
+console.debug(`>>> Entering updateButtonTheme(type=${type},name=${name})`);
   vModel.value.theme = type
   vModel.value.color = name
   isDropdownOpen.value = false
@@ -352,6 +353,7 @@ const icons = computed(() => {
 })
 
 const removeIcon = () => {
+console.debug('>>> Entering removeIcon()');
   vModel.value.icon = null
   isButtonIconDropdownOpen.value = false
 }
@@ -359,11 +361,14 @@ const removeIcon = () => {
 const selectIcon = (icon: string) => {
   vModel.value.icon = icon
   isButtonIconDropdownOpen.value = false
+logger.debug(`selectIcon(icon=${icon}): isButtonIconDropdownOpen.value → ${isButtonIconDropdownOpen.value}`);
 }
 
 const handleUpdateActionType = () => {
+console.debug('>>> Entering handleUpdateActionType()');
   updateFieldName(true, undefined, true)
   vModel.value.formula_raw = ''
+console.debug('<<< Exiting handleUpdateActionType()');
 }
 
 const filterRef = ref()

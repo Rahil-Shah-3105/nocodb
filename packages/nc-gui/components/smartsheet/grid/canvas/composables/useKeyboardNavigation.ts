@@ -1,3 +1,4 @@
+const logger = NcDebug.initLogger()
 import { type ColumnType, UITypes } from 'nocodb-sdk'
 import { NO_EDITABLE_CELL } from '../utils/cell'
 import { EDIT_INTERACTABLE } from '../utils/constants'
@@ -86,6 +87,7 @@ export function useKeyboardNavigation({
   const meta = inject(MetaInj, ref())
 
   const _handleKeyDown = async (e: KeyboardEvent) => {
+	logger.debug(`>>> Entering _handleKeyDown(e=${e})`);
     // Skip keyboard handling during IME composition (e.g. Japanese, Chinese, Korean input)
     if (e.isComposing) return
 
@@ -116,6 +118,7 @@ export function useKeyboardNavigation({
       }
     }
     const cmdOrCtrl = isMac() ? e.metaKey : e.ctrlKey
+	logger.debug(`_handleKeyDown(e=${e}): cmdOrCtrl → ${cmdOrCtrl}`);
     const altOrOptionKey = e.altKey
 
     let groupPath: Array<number> = []
@@ -137,15 +140,18 @@ export function useKeyboardNavigation({
 
     if (cmdOrCtrl && e.key === 'f' && editEnabled.value) {
       editEnabled.value = null
+	logger.debug(`_handleKeyDown(e=${e}): editEnabled.value → ${editEnabled.value}`);
     }
 
     const dataCache = getDataCache(groupPath)
 
+	logger.debug(`_handleKeyDown(e=${e}): dataCache → ${dataCache}`);
     const { cachedRows, totalRows } = dataCache
 
     if (e.key === ' ' && !e.shiftKey) {
       const isRichModalOpen = isExpandedCellInputExist()
 
+	logger.debug(`_handleKeyDown(e=${e}): isRichModalOpen → ${isRichModalOpen}`);
       if (!editEnabled.value && activeCell.value.row !== -1 && !isRichModalOpen) {
         e.preventDefault()
         const row = cachedRows.value.get(activeCell.value.row)
@@ -169,6 +175,8 @@ export function useKeyboardNavigation({
         const pk = extractPkFromRow(row.row, meta.value?.columns ?? [])
         const res = await handleCellKeyDown({ e, column, row, pk, value, path: groupPath })
 
+		logger.debug(`_handleKeyDown(e=${e}): pk → ${pk}`);
+		logger.debug(`_handleKeyDown(e=${e}): res → ${res}`);
         if (res) {
           return
         }
@@ -266,6 +274,7 @@ export function useKeyboardNavigation({
 
               const row = cachedRows.value.get(activeCell.value.row)
 
+			logger.debug(`_handleKeyDown(e=${e}): row → ${row}`);
               makeCellEditable(row, columns.value[activeCell.value.column]!, true)
               selection.value.clear()
             }
@@ -421,6 +430,7 @@ export function useKeyboardNavigation({
       }
 
       const horizontalScroll = e.key !== 'ArrowUp' && e.key !== 'ArrowDown'
+	logger.debug(`_handleKeyDown(e=${e}): horizontalScroll → ${horizontalScroll}`);
 
       if (moved) {
         scrollToCell(activeCell.value.row, activeCell.value.column, groupPath, horizontalScroll)
@@ -429,6 +439,7 @@ export function useKeyboardNavigation({
       }
     }
     triggerReRender()
+	logger.debug(`<<< Exiting _handleKeyDown(e=${e})`);
   }
 
   const handleKeyDown = useThrottleFn(_handleKeyDown, 50)

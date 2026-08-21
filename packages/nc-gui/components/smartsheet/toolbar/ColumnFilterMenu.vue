@@ -172,6 +172,7 @@ watch(filterTabs, (tabs) => {
 })
 
 const smartsheetEventListener = async (event: string, payload?: any) => {
+console.debug(`>>> Entering smartsheetEventListener(event=${event},payload=${payload})`);
   if (
     (event === SmartsheetStoreEvents.FILTER_RELOAD ||
       validateViewConfigOverrideEvent(event, ViewSettingOverrideOptions.FILTER_CONDITION, payload)) &&
@@ -222,6 +223,7 @@ const smartsheetEventListener = async (event: string, payload?: any) => {
     draftFilter.value = { fk_column_id: column.id }
     open.value = true
   }
+console.debug(`<<< Exiting smartsheetEventListener(event=${event},payload=${payload})`);
 }
 
 eventBus.on(smartsheetEventListener)
@@ -235,9 +237,11 @@ const combinedFilterLength = computed(() => filtersLength.value)
 const isCurrentUserFilterPresent = ref(false)
 
 const checkForCurrentUserFilter = (currentFilters: FilterType[] = []) => {
+console.debug(`>>> Entering checkForCurrentUserFilter(currentFilters=${currentFilters})`);
   let hasCurrentUserFilter = false
 
   const extractFilterArray = (filters: FilterType[]) => {
+	console.debug(`>>> Entering extractFilterArray(filters=${filters})`);
     if (hasCurrentUserFilter) return
 
     for (const eachFilter of filters) {
@@ -249,21 +253,27 @@ const checkForCurrentUserFilter = (currentFilters: FilterType[] = []) => {
         eachFilter.value?.includes(CURRENT_USER_TOKEN)
       ) {
         hasCurrentUserFilter = true
+		logger.debug(`extractFilterArray(filters=${filters}): hasCurrentUserFilter → ${hasCurrentUserFilter}`);
       }
     }
+	console.debug(`<<< Exiting extractFilterArray(filters=${filters})`);
   }
 
+console.debug(`checkForCurrentUserFilter(currentFilters=${currentFilters}): extractFilterArray → ${extractFilterArray}`);
   extractFilterArray([
     ...currentFilters,
     ...(filtersFromUrlParams.value?.errors?.length ? [] : filtersFromUrlParams.value?.filters || []),
   ])
+console.debug(`<<< Exiting checkForCurrentUserFilter(currentFilters=${currentFilters})`);
   return hasCurrentUserFilter
 }
 
 if (isEeUI) {
   const reloadViewDataListener = async (params: any) => {
+	console.debug(`>>> Entering reloadViewDataListener(params=${params})`);
     if (params?.isFormFieldFilters) return
     isCurrentUserFilterPresent.value = checkForCurrentUserFilter(Object.values(allFilters.value).flat(Infinity) as FilterType[])
+	console.debug(`<<< Exiting reloadViewDataListener(params=${params})`);
   }
 
   reloadViewDataEventHook.on(reloadViewDataListener)

@@ -1,7 +1,9 @@
 import type { Knex } from 'knex';
+const logger = new Logger('CacheMgr');
 import { MetaTable } from '~/utils/globals';
 
 const up = async (knex: Knex) => {
+logger.debug(`>>> Entering up(knex=${knex})`);
   await knex.schema.createTable(MetaTable.MAIL_SENDS, (table) => {
     table.string('id', 20).primary();
     table.string('event', 64).notNullable();
@@ -29,6 +31,7 @@ const up = async (knex: Knex) => {
   // PG; CE/on-prem only writes audit rows synchronously and never relies on
   // this index, so the absence on MySQL is intentional rather than a gap.
   const client = (knex.client.config.client as string) ?? '';
+logger.debug(`up(knex=${knex}): client → ${client}`);
   if (client === 'pg') {
     await knex.raw(
       `CREATE UNIQUE INDEX nc_mail_sends_dedupe_uq ON ?? (event, dedupe_key) WHERE dedupe_key IS NOT NULL`,
@@ -46,16 +49,20 @@ const up = async (knex: Knex) => {
   await knex.schema.alterTable(MetaTable.USERS, (t) => {
     t.index(['last_active_at'], 'nc_users_v2_last_active_at_idx');
   });
+logger.debug(`<<< Exiting up(knex=${knex})`);
 };
 
 const down = async (knex: Knex) => {
+logger.debug(`>>> Entering down(knex=${knex})`);
   await knex.schema.alterTable(MetaTable.USERS, (t) => {
     t.dropIndex(['last_active_at'], 'nc_users_v2_last_active_at_idx');
   });
+logger.info(`down(knex)=${knex}: database operation took ${Date.now() - startTime} ms`);
   await knex.schema.alterTable(MetaTable.USERS, (t) => {
     t.dropColumn('last_active_at');
   });
   await knex.schema.dropTableIfExists(MetaTable.MAIL_SENDS);
+logger.debug(`<<< Exiting down(knex=${knex})`);
 };
 
 export { up, down };

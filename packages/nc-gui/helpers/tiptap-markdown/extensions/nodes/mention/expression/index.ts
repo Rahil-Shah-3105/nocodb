@@ -1,18 +1,22 @@
 import TipTapMention from '@tiptap/extension-mention'
 import type { VariableDefinition } from 'nocodb-sdk'
+const logger = NcDebug.initLogger()
 
 export const WorkflowExpression = TipTapMention.extend({
   name: 'workflowExpression',
 
   addOptions() {
+	logger.debug('>>> Entering addOptions()');
     return {
       ...this.parent?.(),
       variables: [] as VariableDefinition[],
       nodeId: '',
     }
+	logger.debug('<<< Exiting addOptions()');
   },
 
   addAttributes() {
+	logger.debug('>>> Entering addAttributes()');
     return {
       id: {
         default: null,
@@ -24,6 +28,7 @@ export const WorkflowExpression = TipTapMention.extend({
           return {
             'data-id': attributes.id,
           }
+		logger.debug(`<<< Exiting renderHTML(node=${node},HTMLAttributes=${HTMLAttributes})`);
         },
       },
       label: {
@@ -48,12 +53,15 @@ export const WorkflowExpression = TipTapMention.extend({
           return {
             'data-expression': attributes.expression,
           }
+		logger.debug(`>>> Entering renderHTML(node=${node},HTMLAttributes=${HTMLAttributes})`);
         },
       },
     }
+	logger.debug('<<< Exiting addAttributes()');
   },
 
   renderHTML({ node, HTMLAttributes }) {
+	logger.debug(`>>> Entering renderHTML(node=${node},HTMLAttributes=${HTMLAttributes})`);
     const label = node.attrs.label || node.attrs.expression || node.attrs.id
 
     return [
@@ -74,9 +82,12 @@ export const WorkflowExpression = TipTapMention.extend({
   deleteTriggerWithBackspace: true,
 
   addStorage() {
+	logger.debug('>>> Entering addStorage()');
     return {
       markdown: {
         serialize(state: any, node: any) {
+		logger.debug(`>>> Entering serialize(state=${state},node=${node})`);
+		logger.debug(`>>> Entering serialize(node=${node})`);
           const expression = node.attrs.expression || `{{ ${node.attrs.id} }}`
           state.write(expression)
         },
@@ -86,6 +97,7 @@ export const WorkflowExpression = TipTapMention.extend({
       },
       // Parse NocoDB expression format
       parse(text: string) {
+		logger.debug(`>>> Entering parse(text=${text})`);
         const expressionRegex = /\{\{([^}]+)}}/g
         const matches = text.matchAll(expressionRegex)
 
@@ -100,5 +112,6 @@ export const WorkflowExpression = TipTapMention.extend({
         return expressions
       },
     }
+	logger.debug('<<< Exiting addStorage()');
   },
 })

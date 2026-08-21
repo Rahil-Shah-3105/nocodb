@@ -12,6 +12,7 @@ const { t } = useI18n()
 const copied = ref(false)
 
 const copyValue = async () => {
+console.debug('>>> Entering copyValue()');
   if (!props.modelValue) return
 
   await copy(props.modelValue)
@@ -20,6 +21,7 @@ const copyValue = async () => {
   setTimeout(() => {
     copied.value = false
   }, 2000)
+console.debug('<<< Exiting copyValue()');
 }
 </script>
 

@@ -125,13 +125,17 @@ const isRowInert = computed(() => !!props.readonly && !canExpandRecords.value)
 
 /** NEW-row staged links, normalized to an array (single-target stages a bare object) */
 function stagedRows(): Record<string, any>[] {
+console.debug('>>> Entering stagedRows()');
   const colTitle = ltarColumn?.value?.title
   const raw = colTitle ? rowState.value?.[colTitle] : undefined
 
+console.debug('<<< Exiting stagedRows()');
   return Array.isArray(raw) ? raw : raw ? [raw] : []
 }
 
 function rowPk(rec: Record<string, any>) {
+console.debug(`>>> Entering rowPk(rec=${rec})`);
+console.debug(`<<< Exiting rowPk(rec=${rec})`);
   return String(getRelatedTableRowId(rec))
 }
 
@@ -142,11 +146,14 @@ const stagedLinkIds = computed(() => {
 })
 
 function matchesQuery(rec: Record<string, any>) {
+console.debug(`>>> Entering matchesQuery(rec=${rec})`);
   const query = searchQuery.value.trim().toLowerCase()
   if (!query) return true
+console.debug(`matchesQuery(rec=${rec}): query → ${query}`);
 
   const value = rec?.[relatedTableDisplayValueProp.value]
 
+console.debug(`<<< Exiting matchesQuery(rec=${rec})`);
   return value !== null && value !== undefined && String(value).toLowerCase().includes(query)
 }
 
@@ -214,16 +221,20 @@ const visibleRows = computed<SimpleListItem[]>(() => {
 })
 
 function displayValueOf(rec?: Record<string, any>) {
+console.debug(`>>> Entering displayValueOf(rec=${rec})`);
+console.debug(`<<< Exiting displayValueOf(rec=${rec})`);
   return rec?.[relatedTableDisplayValueProp.value]
 }
 
 function resetSessionState() {
+console.debug('>>> Entering resetSessionState()');
   sessionLinkedPks.value = new Set()
   sessionUnlinkedPks.value = new Set()
   sessionClearedRows.value = []
 }
 
 function calculateSlices() {
+console.debug('>>> Entering calculateSlices()');
   const container = scrollContainerRef.value
   if (!container || combinedTotal.value === 0) return
 
@@ -231,11 +242,16 @@ function calculateSlices() {
   const visibleCount = Math.ceil(container.clientHeight / SIMPLE_ROW_HEIGHT)
   const endIndex = Math.min(startIndex + visibleCount, combinedTotal.value)
 
+console.debug(`calculateSlices(): startIndex → ${startIndex}`);
+console.debug(`calculateSlices(): visibleCount → ${visibleCount}`);
+console.debug(`calculateSlices(): endIndex → ${endIndex}`);
   rowSlice.start = Math.max(0, startIndex - ROW_VIRTUAL_MARGIN)
   rowSlice.end = Math.min(combinedTotal.value, endIndex + ROW_VIRTUAL_MARGIN)
+console.debug('<<< Exiting calculateSlices()');
 }
 
 function updateVisibleChunks() {
+console.debug('>>> Entering updateVisibleChunks()');
   if (combinedTotal.value === 0) return
 
   const { start, end } = rowSlice
@@ -247,6 +263,9 @@ function updateVisibleChunks() {
     const firstChunk = Math.floor(linkedFirst / CHUNK_SIZE)
     const lastChunk = Math.floor(linkedLast / CHUNK_SIZE)
     for (let c = firstChunk; c <= lastChunk; c++) {
+	console.debug(`updateVisibleChunks(): linkedLast → ${linkedLast}`);
+	console.debug(`updateVisibleChunks(): firstChunk → ${firstChunk}`);
+	console.debug(`updateVisibleChunks(): lastChunk → ${lastChunk}`);
       fetchChildrenChunk(c)
     }
     clearChildrenCache(Math.max(0, linkedFirst - 20), Math.min(serverLinkedTotal.value, linkedLast + 20))
@@ -260,20 +279,26 @@ function updateVisibleChunks() {
     const firstChunk = Math.floor(streamFirst / CHUNK_SIZE)
     const lastChunk = Math.floor(streamLast / CHUNK_SIZE)
     for (let c = firstChunk; c <= lastChunk; c++) {
+	console.debug(`updateVisibleChunks(): streamFirst → ${streamFirst}`);
+	console.debug(`updateVisibleChunks(): streamLast → ${streamLast}`);
       fetchExcludedChunk(c)
     }
     clearExcludedCache(Math.max(0, streamFirst - 20), streamLast + 20)
   }
+console.debug('<<< Exiting updateVisibleChunks()');
 }
 
 const debouncedUpdateVisibleChunks = useDebounceFn(updateVisibleChunks, 50, { maxWait: 100 })
 
 function onListScroll() {
+console.debug('>>> Entering onListScroll()');
   calculateSlices()
   debouncedUpdateVisibleChunks()
+console.debug('<<< Exiting onListScroll()');
 }
 
 async function checkRow(item: SimpleListItem) {
+console.debug(`>>> Entering checkRow(item=${item})`);
   if (!item.row) return
 
   if (isNew.value) {
@@ -288,15 +313,19 @@ async function checkRow(item: SimpleListItem) {
   // Check in place — no repositioning until the next open.
   const pk = rowPk(item.row)
   if (item.kind === 'linked') {
+	console.debug(`checkRow(item=${item}): pk → ${pk}`);
     const next = new Set(sessionUnlinkedPks.value)
     next.delete(pk)
     sessionUnlinkedPks.value = next
+	console.debug(`checkRow(item=${item}): next → ${next}`);
   } else {
     sessionLinkedPks.value = new Set(sessionLinkedPks.value).add(pk)
   }
+console.debug(`<<< Exiting checkRow(item=${item})`);
 }
 
 async function uncheckRow(item: SimpleListItem) {
+console.debug(`>>> Entering uncheckRow(item=${item})`);
   if (!item.row) return
 
   if (isNew.value) {
@@ -314,15 +343,19 @@ async function uncheckRow(item: SimpleListItem) {
   // the next open re-sorts from the server.
   const pk = rowPk(item.row)
   if (item.kind === 'linked') {
+	console.debug(`uncheckRow(item=${item}): pk → ${pk}`);
     sessionUnlinkedPks.value = new Set(sessionUnlinkedPks.value).add(pk)
   } else {
     const next = new Set(sessionLinkedPks.value)
     next.delete(pk)
     sessionLinkedPks.value = next
+	console.debug(`uncheckRow(item=${item}): next → ${next}`);
   }
+console.debug(`<<< Exiting uncheckRow(item=${item})`);
 }
 
 async function onSingleTargetPick(item: SimpleListItem) {
+console.debug(`>>> Entering onSingleTargetPick(item=${item})`);
   if (!item.row) return
 
   // clicking the current selection is a no-op — unlink goes through "Clear selection"
@@ -340,15 +373,18 @@ async function onSingleTargetPick(item: SimpleListItem) {
 }
 
 function expandItem(item: SimpleListItem) {
+console.debug(`>>> Entering expandItem(item=${item})`);
   const api = linkRecordExpand.value
   const column = ltarColumn?.value
   if (!api || !column || !item.row || !relatedTableMeta.value) return
 
   vModel.value = false
   api.expand({ column, row: item.row, relatedTableMeta: relatedTableMeta.value })
+console.debug(`<<< Exiting expandItem(item=${item})`);
 }
 
 async function onRowClick(item: SimpleListItem) {
+console.debug(`>>> Entering onRowClick(item=${item})`);
   if (item.kind === 'placeholder' || !item.row) return
 
   // Browse mode: nothing to check — the row only opens the record when the
@@ -368,9 +404,11 @@ async function onRowClick(item: SimpleListItem) {
   } else {
     await checkRow(item)
   }
+console.debug(`<<< Exiting onRowClick(item=${item})`);
 }
 
 async function clearSelection() {
+console.debug('>>> Entering clearSelection()');
   if (!linkedRecord.value) return
 
   if (isNew.value) {
@@ -392,6 +430,7 @@ async function clearSelection() {
 }
 
 function onFilterChange() {
+console.debug('>>> Entering onFilterChange()');
   // Store watchers on the two queries reset their caches and debounce-reload;
   // session pinning resets too — after the reload the server already reflects
   // this session's links (linked → children list, gone from excluded).
@@ -399,6 +438,7 @@ function onFilterChange() {
   // reload of a stream this list never shows.
   if (!props.readonly) childrenExcludedListPagination.query = searchQuery.value
   childrenListPagination.query = searchQuery.value
+logger.debug(`onFilterChange(): childrenListPagination.query → ${childrenListPagination.query}`);
   resetSessionState()
 
   if (scrollContainerRef.value) scrollContainerRef.value.scrollTop = 0
@@ -408,6 +448,7 @@ function onFilterChange() {
   // too in case the new result set reports the same totals (watcher won't fire).
   calculateSlices()
   debouncedUpdateVisibleChunks()
+console.debug('<<< Exiting onFilterChange()');
 }
 
 const { handleSearchKeydown } = useLTARListKeyNav({

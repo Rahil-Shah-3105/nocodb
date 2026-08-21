@@ -28,10 +28,12 @@ const { showRecordPlanLimitExceededModal } = useEeConfig()
 const expand = ref(isAddingEmptyRowPermitted.value)
 
 const updateExpand = () => {
+console.debug('>>> Entering updateExpand()');
   if (
     expand.value &&
     showRecordPlanLimitExceededModal({
       callback(type) {
+		console.debug(`>>> Entering callback(type=${type})`);
         if (type === 'ok') {
           dialogShow.value = false
         }
@@ -51,6 +53,7 @@ onKeyDown('esc', () => {
 })
 
 const close = () => {
+console.debug('>>> Entering close()');
   dialogShow.value = false
   emit('cancel')
 }

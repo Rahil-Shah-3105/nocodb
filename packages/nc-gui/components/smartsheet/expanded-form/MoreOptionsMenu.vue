@@ -115,10 +115,12 @@ const visibleMoreOptions = computed(() => {
 const displayField = computed(() => (meta.value?.columns ?? []).find((c: ColumnType) => c.pv) ?? null)
 
 const copyRecordUrl = async () => {
+console.debug('>>> Entering copyRecordUrl()');
   let baseId = route.params.baseId as string
   let viewId = view.value?.id
   let pathQuery = route.query?.path ? `&path=${route.query?.path}` : ''
 
+console.debug(`copyRecordUrl(): pathQuery → ${pathQuery}`);
   // When the record is opened from a linked-record pill it belongs to a
   // different table than the one the current route/view points at (and possibly
   // a different base). The active view id, base and group `path` all describe
@@ -134,6 +136,7 @@ const copyRecordUrl = async () => {
 
   const url = `${dashboardUrl?.value}/${route.params.typeOrId}/${baseId}/${meta.value?.id}${viewId ? `/${viewId}` : ''}?rowId=${
     props.rowId
+	console.debug('<<< Exiting copyRecordUrl()');
   }${pathQuery}`
 
   await copy(encodeURI(url))
@@ -146,6 +149,7 @@ const copyRecordUrl = async () => {
 }
 
 const onDuplicateRow = async () => {
+console.debug('>>> Entering onDuplicateRow()');
   if (showRecordPlanLimitExceededModal()) return
 
   // Resolve the payload before flagging the duplicate as in progress — this may
@@ -153,6 +157,7 @@ const onDuplicateRow = async () => {
   // (null), which must not leave the form stuck in the duplicating state.
   const duplicatedRow = await prepareDuplicateRowData(_row.value.row, meta.value?.columns as ColumnType[])
   if (!duplicatedRow) return
+console.debug(`onDuplicateRow(): duplicatedRow → ${duplicatedRow}`);
 
   duplicatingRowInProgress.value = true
   emits('duplicateStart')
@@ -168,17 +173,21 @@ const onDuplicateRow = async () => {
 
   setTimeout(async () => {
     _row.value = newRow
+	logger.debug(`onDuplicateRow(): _row.value → ${_row.value}`);
     duplicatingRowInProgress.value = false
     emits('duplicateApplied')
     message.toast(t('msg.success.rowDuplicatedWithoutSavedYet'))
   }, 500)
+console.debug('<<< Exiting onDuplicateRow()');
 }
 
 const onDeleteRowClick = () => {
+console.debug('>>> Entering onDeleteRowClick()');
   showDeleteRowModal.value = true
 }
 
 const onConfirmDeleteRowClick = async () => {
+console.debug('>>> Entering onConfirmDeleteRowClick()');
   await deleteRowById(primaryKey.value || undefined)
 
   emits('afterDelete')
@@ -188,6 +197,7 @@ const onConfirmDeleteRowClick = async () => {
     shouldShowLoading: false,
     skipLoadingRowId: primaryKey.value || undefined,
   })
+console.debug('<<< Exiting onConfirmDeleteRowClick()');
 }
 </script>
 

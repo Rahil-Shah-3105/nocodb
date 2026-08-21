@@ -10,6 +10,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import type { ExtensionReqType } from 'nocodb-sdk';
+const logger = new Logger('CacheMgr');
 import { GlobalGuard } from '~/guards/global/global.guard';
 import { ExtensionsService } from '~/services/extensions.service';
 import { Acl } from '~/middlewares/extract-ids/extract-ids.middleware';
@@ -30,6 +31,8 @@ export class ExtensionsController {
     @Param('baseId') baseId: string,
     @Req() _req: NcRequest,
   ) {
+	logger.debug(`>>> Entering extensionList(context=${context},baseId=${baseId},_req=${_req})`);
+	logger.debug(`<<< Exiting extensionList(context=${context},baseId=${baseId},_req=${_req})`);
     return new PagedResponseImpl(
       await this.extensionsService.extensionList(context, { baseId }),
     );
@@ -43,6 +46,8 @@ export class ExtensionsController {
     @Body() body: Partial<ExtensionReqType>,
     @Req() req: NcRequest,
   ) {
+	logger.debug(`>>> Entering extensionCreate(context=${context},_baseId=${_baseId},body=${body},req=${req})`);
+	logger.debug(`<<< Exiting extensionCreate(context=${context},_baseId=${_baseId},body=${body},req=${req})`);
     return await this.extensionsService.extensionCreate(context, {
       extension: body,
       req,
@@ -55,6 +60,8 @@ export class ExtensionsController {
     @TenantContext() context: NcContext,
     @Param('extensionId') extensionId: string,
   ) {
+	logger.debug(`>>> Entering extensionRead(context=${context},extensionId=${extensionId})`);
+	logger.debug(`<<< Exiting extensionRead(context=${context},extensionId=${extensionId})`);
     return await this.extensionsService.extensionRead(context, { extensionId });
   }
 
@@ -66,6 +73,8 @@ export class ExtensionsController {
     @Body() body: Partial<ExtensionReqType>,
     @Req() req: NcRequest,
   ) {
+	logger.debug(`>>> Entering extensionUpdate(context=${context},extensionId=${extensionId},body=${body},req=${req})`);
+	logger.debug(`<<< Exiting extensionUpdate(context=${context},extensionId=${extensionId},body=${body},req=${req})`);
     return await this.extensionsService.extensionUpdate(context, {
       extensionId,
       extension: body,
@@ -80,6 +89,8 @@ export class ExtensionsController {
     @Param('extensionId') extensionId: string,
     @Req() req: NcRequest,
   ) {
+	logger.debug(`>>> Entering extensionDelete(context=${context},extensionId=${extensionId},req=${req})`);
+	logger.debug(`<<< Exiting extensionDelete(context=${context},extensionId=${extensionId},req=${req})`);
     return await this.extensionsService.extensionDelete(context, {
       extensionId,
       req,

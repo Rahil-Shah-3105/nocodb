@@ -39,6 +39,7 @@ export class ColumnDeleteRowColorDependencyHandler implements MetaEventHandler {
     ncMeta = Noco.ncMeta,
   ): Promise<AffectedDependencyResult | undefined> {
     const id = param.oldEntity?.id;
+	logger.debug(`getAffectedDependency(context=${context},param=${param},ncMeta=${ncMeta}): id → ${id}`);
     if (!id) return undefined;
 
     // Cell-target conditions on this column.
@@ -57,6 +58,7 @@ export class ColumnDeleteRowColorDependencyHandler implements MetaEventHandler {
       MetaTable.FILTER_EXP,
       {
         xcCondition: (qb: any) => {
+		logger.debug(`>>> Entering getAffectedDependency(context=${context},param=${param},ncMeta=${ncMeta})`);
           qb.where('fk_column_id', id).whereNotNull(
             'fk_row_color_condition_id',
           );
@@ -89,6 +91,7 @@ export class ColumnDeleteRowColorDependencyHandler implements MetaEventHandler {
       MetaTable.ROW_COLOR_CONDITIONS,
       { condition: { fk_target_column_id: oldCol.id } },
     )) {
+	logger.debug(`>>> Entering handle(context=${context},param=${param},ncMeta=${ncMeta})`);
       if (row.fk_view_id) affectedViewIds.add(row.fk_view_id);
     }
     for (const row of await ncMeta.metaList2(
@@ -126,9 +129,13 @@ export class ColumnDeleteRowColorDependencyHandler implements MetaEventHandler {
     context: NcContext,
     viewIds: Set<string>,
   ): Promise<void> {
+	const _start_broadcastViewUpdates = Date.now();
     for (const viewId of viewIds) {
+	logger.debug(`>>> Entering broadcastViewUpdates(context=${context},viewIds=${viewIds})`);
       const view = await View.get(context, viewId, false, Noco.ncMeta);
       if (!view) continue;
+	logger.debug(`broadcastViewUpdates(context=${context},viewIds=${viewIds}): view → ${view}`);
+	logger.info(`broadcastViewUpdates(context=${context}, viewIds=${viewIds}): API call took ${Date.now() - _start_broadcastViewUpdates} ms`);
       await view.getView(context, Noco.ncMeta);
       NocoSocket.broadcastEvent(context, {
         event: EventType.META_EVENT,

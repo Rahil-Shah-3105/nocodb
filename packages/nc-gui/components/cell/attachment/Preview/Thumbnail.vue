@@ -28,6 +28,7 @@ const emit = defineEmits(['error'])
 const { getPossibleAttachmentSrc } = useAttachment()
 
 const FileIcon = (icon: string) => {
+console.debug(`>>> Entering FileIcon(icon=${icon})`);
   switch (icon) {
     case 'mdi-pdf-box':
       return MdiPdfBox
@@ -38,6 +39,7 @@ const FileIcon = (icon: string) => {
     case 'mdi-file-excel-outline':
       return MdiFileExcelOutline
     default:
+console.debug(`<<< Exiting FileIcon(icon=${icon})`);
       return IcOutlineInsertDriveFile
   }
 }
@@ -49,13 +51,16 @@ const srcs = computed(() => {
 const index = ref(0)
 
 const onError = async () => {
+console.debug('>>> Entering onError()');
   index.value++
   if (index.value >= srcs.value.length) {
     const isURLExp = await isURLExpired(srcs.value[0])
     if (isURLExp.isExpired) {
+	console.debug(`onError(): isURLExp → ${isURLExp}`);
       emit('error')
     }
   }
+console.debug('<<< Exiting onError()');
 }
 </script>
 

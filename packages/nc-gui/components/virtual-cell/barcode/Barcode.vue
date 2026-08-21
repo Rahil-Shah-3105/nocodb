@@ -43,6 +43,7 @@ const handleModalOkClick = () => (modalVisible.value = false)
 
 const hasColError = computed(() => isColumnInError(column?.value))
 
+console.debug(`handleModalOkClick(): hasColError → ${hasColError}`);
 const showBarcode = computed(
   () =>
     barcodeValue?.value.length > 0 &&
@@ -52,6 +53,7 @@ const showBarcode = computed(
 )
 
 const showBarcodeModal = () => {
+console.debug('>>> Entering showBarcodeModal()');
   if (!showBarcode.value) return
   modalVisible.value = true
 }

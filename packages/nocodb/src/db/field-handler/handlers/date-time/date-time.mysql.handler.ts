@@ -7,6 +7,7 @@ import type { FilterOptions } from '~/db/field-handler/field-handler.interface';
 import type CustomKnex from '~/db/CustomKnex';
 import type { Knex } from '~/db/CustomKnex';
 import type { Column, Filter } from '~/models';
+const logger = new Logger('CacheMgr');
 
 export class DateTimeMySQLHandler extends DateTimeGeneralHandler {
   override async parseUserInput(params: {
@@ -19,6 +20,7 @@ export class DateTimeMySQLHandler extends DateTimeGeneralHandler {
       metaService?: MetaService;
     };
   }): Promise<{ value: any }> {
+	logger.debug(`>>> Entering parseUserInput(params=${params})`);
     const knex = params.options.baseModel.dbDriver;
     const dayjsUtcValue: dayjs.Dayjs = super.parseDateTime(params).value;
 
@@ -62,6 +64,7 @@ export class DateTimeMySQLHandler extends DateTimeGeneralHandler {
     { knex }: { knex: CustomKnex; filter: Filter; column: Column },
     _options: FilterOptions,
   ) {
+	logger.debug(`>>> Entering comparisonBetween(_options=${_options})`);
     qb.where(
       knex.raw("CONVERT_TZ(??, @@GLOBAL.time_zone, '+00:00') between ? and ?", [
         sourceField,
@@ -69,6 +72,7 @@ export class DateTimeMySQLHandler extends DateTimeGeneralHandler {
         rangeDate.utc().format(this.dateValueFormat),
       ]),
     );
+	logger.debug(`<<< Exiting comparisonBetween(_options=${_options})`);
   }
 
   protected override comparisonOp(
@@ -86,11 +90,13 @@ export class DateTimeMySQLHandler extends DateTimeGeneralHandler {
     { knex }: { knex: CustomKnex; filter: Filter; column: Column },
     _options: FilterOptions,
   ) {
+	logger.debug(`>>> Entering comparisonOp(_options=${_options})`);
     qb.where(
       knex.raw(
         `CONVERT_TZ(??, @@GLOBAL.time_zone, '+00:00') ${comparisonOp} ?`,
         [sourceField, val.utc().format(this.dateValueFormat)],
       ),
     );
+	logger.debug(`<<< Exiting comparisonOp(_options=${_options})`);
   }
 }

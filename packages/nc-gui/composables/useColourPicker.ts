@@ -1,3 +1,4 @@
+const logger = NcDebug.initLogger()
 import { normalizeHexColourWithAlpha } from 'nocodb-sdk'
 
 /**
@@ -18,6 +19,7 @@ export function useColourPicker(opts: {
   const pickerKey = ref(0)
 
   const openColorPicker = (initialColour: string) => {
+	logger.debug(`>>> Entering openColorPicker(initialColour=${initialColour})`);
     if (unref(opts.disabled)) return
     pickerKey.value++
     tempColor.value = initialColour
@@ -25,10 +27,12 @@ export function useColourPicker(opts: {
   }
 
   const onColorChange = (color: string) => {
+	logger.debug(`>>> Entering onColorChange(color=${color})`);
     tempColor.value = color
   }
 
   const save = () => {
+	logger.debug('>>> Entering save()');
     if (tempColor.value) {
       const normalized = normalizeHexColourWithAlpha(tempColor.value)
       if (normalized) {
@@ -39,6 +43,7 @@ export function useColourPicker(opts: {
   }
 
   const close = () => {
+	logger.debug('>>> Entering close()');
     isOpen.value = false
     opts.onClose?.()
   }

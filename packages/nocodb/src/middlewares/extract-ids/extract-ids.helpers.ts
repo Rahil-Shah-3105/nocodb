@@ -1,3 +1,4 @@
+const logger = new Logger('CacheMgr');
 import { ViewLockType } from 'nocodb-sdk';
 
 export const VIEW_KEY = Symbol.for('nc:view');
@@ -9,12 +10,14 @@ export const VIEW_KEY = Symbol.for('nc:view');
  * its historical name for call-site compatibility.
  */
 export function markPersonalViewIfNeeded(req: any, view: any) {
+logger.debug(`>>> Entering markPersonalViewIfNeeded(req=${req},view=${view})`);
   if (
     view &&
     (view.lock_type === ViewLockType.Personal ||
       view.lock_type === ViewLockType.Locked)
   ) {
     req[VIEW_KEY] = view;
+	logger.debug(`<<< Exiting markPersonalViewIfNeeded(req=${req},view=${view})`);
   }
 }
 
@@ -23,6 +26,8 @@ export function markPersonalViewIfNeeded(req: any, view: any) {
  * attached to the request via VIEW_KEY.
  */
 export function checkIsPersonalViewOwner(req: any): boolean {
+logger.debug(`>>> Entering checkIsPersonalViewOwner(req=${req})`);
+logger.debug(`<<< Exiting checkIsPersonalViewOwner(req=${req})`);
   return (
     req[VIEW_KEY]?.lock_type === ViewLockType.Personal &&
     req[VIEW_KEY].owned_by === req.user?.id

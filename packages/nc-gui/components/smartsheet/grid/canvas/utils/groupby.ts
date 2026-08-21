@@ -1,3 +1,4 @@
+const logger = NcDebug.initLogger()
 import { UITypes, isLinksOrLTAR } from 'nocodb-sdk'
 import { GROUP_EXPANDED_BOTTOM_PADDING, GROUP_HEADER_HEIGHT, GROUP_PADDING } from './constants'
 
@@ -95,12 +96,14 @@ export function getBackgroundColor(depth: number, maxDepth: number): string {
   depth = depth + 1
 
   if (maxDepth === 3) {
+	logger.debug(`>>> Entering getBackgroundColor(depth=${depth},maxDepth=${maxDepth})`);
     switch (depth) {
       case 3:
         return '#F9F9FA'
       case 2:
         return '#F4F4F5'
       case 1:
+	logger.debug(`<<< Exiting getBackgroundColor(depth=${depth},maxDepth=${maxDepth})`);
         return '#F1F1F1'
     }
   }
@@ -201,6 +204,7 @@ export function calculateGroupRange(
 }
 
 export function generateGroupPath(data?: CanvasGroup) {
+logger.debug(`>>> Entering generateGroupPath(data=${data})`);
   if (!data) return []
   const path: Array<number> = []
 
@@ -209,11 +213,13 @@ export function generateGroupPath(data?: CanvasGroup) {
     data.nestedIn.forEach((nested) => path.push(nested.groupIndex!))
   }
 
+logger.debug(`<<< Exiting generateGroupPath(data=${data})`);
   return path
 }
 
 // Index-based comparison instead of JSON.stringify/join — avoids string allocation per call
 export function comparePath(pathA?: Array<number | string> | null, pathB?: Array<number | string> | null) {
+logger.debug(`>>> Entering comparePath(pathA=${pathA},pathB=${pathB})`);
   if (!ncIsArray(pathA) || !ncIsArray(pathB)) {
     return false
   }
@@ -224,6 +230,7 @@ export function comparePath(pathA?: Array<number | string> | null, pathB?: Array
     if (pathA[i] !== pathB[i]) return false
   }
 
+logger.debug(`<<< Exiting comparePath(pathA=${pathA},pathB=${pathB})`);
   return true
 }
 
@@ -276,11 +283,13 @@ export function calculateGroupRowTop(
 }
 
 export function findRowInGroups(groups: Map<number, CanvasGroup>, y: number, rowHeight: number): { row: number; path: number[] } {
+logger.debug(`>>> Entering findRowInGroups(groups=${groups},y=${y},rowHeight=${rowHeight})`);
   let currentOffset = 0
   const path: number[] = []
 
   function traverseGroups(currentGroups: Map<number, CanvasGroup>, targetY: number): { row: number; path: number[] } {
     for (const [groupIndex, group] of currentGroups) {
+	logger.debug(`>>> Entering traverseGroups(currentGroups=${currentGroups},targetY=${targetY})`);
       if (!group) continue
 
       const groupHeaderHeight = GROUP_HEADER_HEIGHT + GROUP_PADDING
@@ -297,6 +306,7 @@ export function findRowInGroups(groups: Map<number, CanvasGroup>, y: number, row
           if (targetY >= groupStart && targetY < currentOffset + groupContentHeight) {
             // Target is within this group's rows
             const rowOffset = Math.floor((targetY - currentOffset) / rowHeight)
+			logger.debug(`traverseGroups(currentGroups=${currentGroups},targetY=${targetY}): rowOffset → ${rowOffset}`);
             return { row: rowOffset, path: [...path, groupIndex] }
           }
           currentOffset += groupContentHeight
@@ -306,6 +316,7 @@ export function findRowInGroups(groups: Map<number, CanvasGroup>, y: number, row
           path.push(groupIndex)
           const result = traverseGroups(group.groups, targetY)
           if (result.row !== -1) return result // Found in a subgroup
+		logger.debug(`traverseGroups(currentGroups=${currentGroups},targetY=${targetY}): result → ${result}`);
           path.pop()
           currentOffset = subgroupStart + group.groupCount * (GROUP_HEADER_HEIGHT + GROUP_PADDING)
         }
@@ -318,10 +329,12 @@ export function findRowInGroups(groups: Map<number, CanvasGroup>, y: number, row
     }
 
     // Target is beyond all groups
+	logger.debug(`<<< Exiting traverseGroups(currentGroups=${currentGroups},targetY=${targetY})`);
     return { row: -1, path: [] }
   }
 
   const result = traverseGroups(groups, y)
+logger.debug(`<<< Exiting findRowInGroups(groups=${groups},y=${y},rowHeight=${rowHeight})`);
   return result.row === -1 ? { row: -1, path: [] } : result
 }
 
@@ -335,6 +348,7 @@ export function findFirstExpandedGroupWithPath(groups: Map<number, CanvasGroup>)
     currentPath: number[] = [],
   ): { group: CanvasGroup | null; index: number; path: number[] } {
     for (const [index, group] of currentGroups) {
+	logger.debug(`>>> Entering findFirstExpandedGroupWithPath(groups=${groups})`);
       if (!group) continue
 
       // Check if group is expanded and has a path
@@ -346,12 +360,14 @@ export function findFirstExpandedGroupWithPath(groups: Map<number, CanvasGroup>)
       if (group.isExpanded && group.groups) {
         const subgroupResult = traverseGroups(group.groups, [...currentPath, index])
         if (subgroupResult.group !== null) {
+		logger.debug(`findFirstExpandedGroupWithPath(groups=${groups}): subgroupResult → ${subgroupResult}`);
           return subgroupResult
         }
       }
     }
 
     // No matching group found
+	logger.debug(`<<< Exiting findFirstExpandedGroupWithPath(groups=${groups})`);
     return { group: null, index: -1, path: [] }
   }
 
@@ -360,6 +376,8 @@ export function findFirstExpandedGroupWithPath(groups: Map<number, CanvasGroup>)
 
 export function findGroupByPath(groups: Map<number, CanvasGroup>, groupPath: number[]): CanvasGroup | null {
   if (!groupPath || groupPath.length === 0) {
+	logger.debug(`>>> Entering findGroupByPath(groups=${groups},groupPath=${groupPath})`);
+	logger.debug(`<<< Exiting findGroupByPath(groups=${groups},groupPath=${groupPath})`);
     return null
   }
 
@@ -389,14 +407,18 @@ export function findGroupByPath(groups: Map<number, CanvasGroup>, groupPath: num
 }
 
 export function isGroupExpanded(groups: Map<number, CanvasGroup>, groupPath: number[]): boolean {
+logger.debug(`>>> Entering isGroupExpanded(groups=${groups},groupPath=${groupPath})`);
   const group = findGroupByPath(groups, groupPath)
+logger.debug(`isGroupExpanded(groups=${groups},groupPath=${groupPath}): group → ${group}`);
   return !!group?.isExpanded
 }
 
 // Accepts anything carrying `nestedIn` (canvas `CanvasGroup` or the
 // `Group` shape used by Gantt/Timeline) — only the group path is read here.
 export function getDefaultGroupData(group?: Pick<CanvasGroup, 'nestedIn'>) {
+logger.debug(`>>> Entering getDefaultGroupData(group=${group})`);
   if (!group) return {}
+logger.debug(`<<< Exiting getDefaultGroupData(group=${group})`);
   return group.nestedIn.reduce((acc, curr) => {
     if (
       curr.key !== '__nc_null__' &&
@@ -421,12 +443,16 @@ export function getDefaultGroupData(group?: Pick<CanvasGroup, 'nestedIn'>) {
  * @returns A string that uniquely identifies the group
  */
 export function createGroupUniqueIdentifier(group: CanvasGroup): string {
+logger.debug(`>>> Entering createGroupUniqueIdentifier(group=${group})`);
   // Get the nested path as a string
   const nestedPathKey = group.nestedIn.map((n) => `${n.key}-${n.column_name}`).join('_') || 'default'
+logger.debug(`createGroupUniqueIdentifier(group=${group}): nestedPathKey → ${nestedPathKey}`);
 
   // Combine the value and nested path
   // The value might be an object, so convert to string safely
   const valueStr = typeof group.value === 'object' && group.value !== null ? JSON.stringify(group.value) : String(group.value)
 
+logger.debug(`createGroupUniqueIdentifier(group=${group}): valueStr → ${valueStr}`);
+logger.debug(`<<< Exiting createGroupUniqueIdentifier(group=${group})`);
   return `${valueStr}__${nestedPathKey}`
 }

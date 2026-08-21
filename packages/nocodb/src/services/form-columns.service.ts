@@ -44,6 +44,7 @@ export class FormColumnsService {
     },
     ncMeta?: MetaService,
   ) {
+	const _start_columnUpdate = Date.now();
     if (context.schema_locked) {
       NcError.get(context).schemaLocked();
     }
@@ -144,6 +145,7 @@ export class FormColumnsService {
     },
     _ncMeta?: MetaService,
   ) {
+	logger.debug(`>>> Entering columnBulkUpdate(context=${context},param=${param},_ncMeta=${_ncMeta})`);
     // Grid layout is an EE feature. CE builds and unlicensed on-prem fall
     // through here (the EE @EEOnly override is skipped when unlicensed).
     if (!Noco.isEE()) {
@@ -179,6 +181,9 @@ export class FormColumnsService {
     }
 
     const view = await View.get(context, param.formViewId);
+	const _startApi_columnBulkUpdate = Date.now();
+	logger.info(`columnBulkUpdate(context=${context}, param=${param}, _ncMeta=${_ncMeta}): API call took ${Date.now() - _startApi_columnBulkUpdate} ms`);
+	logger.debug(`columnBulkUpdate(context=${context},param=${param},_ncMeta=${_ncMeta}): view → ${view}`);
     if (!view) {
       NcError.get(context).viewNotFound(param.formViewId);
     }
@@ -186,7 +191,9 @@ export class FormColumnsService {
     // Validate max fields per row against the final projected state —
     // updates may move fields in/out of rows, so compute counts after apply.
     const existingCols = await FormViewColumn.list(context, param.formViewId);
+	logger.debug(`columnBulkUpdate(context=${context},param=${param},_ncMeta=${_ncMeta}): existingCols → ${existingCols}`);
     const existingById = new Map(existingCols.map((c) => [c.id, c]));
+	logger.debug(`columnBulkUpdate(context=${context},param=${param},_ncMeta=${_ncMeta}): existingById → ${existingById}`);
 
     for (const u of param.updates) {
       if (!existingById.has(u.id)) {
@@ -196,6 +203,7 @@ export class FormColumnsService {
 
     const projected = existingCols.map((c) => {
       const u = param.updates.find((u) => u.id === c.id);
+	logger.debug(`columnBulkUpdate(context=${context},param=${param},_ncMeta=${_ncMeta}): u → ${u}`);
       if (!u) return { id: c.id, row_id: c.row_id ?? null };
       return {
         id: c.id,
@@ -203,7 +211,9 @@ export class FormColumnsService {
       };
     });
 
+	logger.debug(`columnBulkUpdate(context=${context},param=${param},_ncMeta=${_ncMeta}): projected → ${projected}`);
     const rowCounts = new Map<string, number>();
+	logger.debug(`columnBulkUpdate(context=${context},param=${param},_ncMeta=${_ncMeta}): rowCounts → ${rowCounts}`);
     for (const p of projected) {
       if (!p.row_id) continue;
       rowCounts.set(p.row_id, (rowCounts.get(p.row_id) ?? 0) + 1);
@@ -222,20 +232,25 @@ export class FormColumnsService {
     // groupFormColumnsByRow would then split that row visually so the
     // row_id is dead data. Validate at the API boundary instead.
     const fullWidthSet = new Set(FORM_ROW_FULL_WIDTH_UI_TYPES as string[]);
+	logger.debug(`columnBulkUpdate(context=${context},param=${param},_ncMeta=${_ncMeta}): fullWidthSet → ${fullWidthSet}`);
     const targetingFullWidth = param.updates.filter((u) => {
       if (!u.row_id) return false;
       const fvc = existingById.get(u.id);
       return !!fvc?.fk_column_id;
     });
     if (targetingFullWidth.length) {
+	logger.debug(`columnBulkUpdate(context=${context},param=${param},_ncMeta=${_ncMeta}): targetingFullWidth → ${targetingFullWidth}`);
       const colCache = new Map<string, Column>();
+	logger.debug(`columnBulkUpdate(context=${context},param=${param},_ncMeta=${_ncMeta}): colCache → ${colCache}`);
       for (const u of targetingFullWidth) {
         const fvc = existingById.get(u.id)!;
+		logger.debug(`columnBulkUpdate(context=${context},param=${param},_ncMeta=${_ncMeta}): fvc → ${fvc}`);
         const colId = fvc.fk_column_id!;
         if (!colCache.has(colId)) {
           colCache.set(colId, await Column.get(context, { colId }));
         }
         const col = colCache.get(colId)!;
+		logger.debug(`columnBulkUpdate(context=${context},param=${param},_ncMeta=${_ncMeta}): col → ${col}`);
         if (col?.uidt && fullWidthSet.has(col.uidt)) {
           NcError.get(context).invalidRequestBody(
             `Field type '${col.uidt}' must occupy its own row; row_id cannot be set`,
@@ -260,11 +275,13 @@ export class FormColumnsService {
     // Wrap all writes in a transaction so a partial failure can't leave the
     // form view with mismatched row_ids / orders.
     const ncMeta = await Noco.ncMeta.startTransaction();
+	logger.debug(`columnBulkUpdate(context=${context},param=${param},_ncMeta=${_ncMeta}): ncMeta → ${ncMeta}`);
 
     try {
       // Cache Column lookups so the audit payload per form-column update
       // doesn't re-hit the DB for each sibling in a drag reflow.
       const columnCache = new Map<string, Column>();
+	logger.debug(`columnBulkUpdate(context=${context},param=${param},_ncMeta=${_ncMeta}): columnCache → ${columnCache}`);
       const getUnderlyingColumn = async (colId: string) => {
         if (!columnCache.has(colId)) {
           columnCache.set(colId, await Column.get(context, { colId }, ncMeta));
@@ -279,7 +296,9 @@ export class FormColumnsService {
 
       for (const u of param.updates) {
         const body = extractProps(u, ['row_id', 'order']);
+		logger.debug(`columnBulkUpdate(context=${context},param=${param},_ncMeta=${_ncMeta}): body → ${body}`);
         const oldFormViewColumn = existingById.get(u.id)!;
+		logger.debug(`columnBulkUpdate(context=${context},param=${param},_ncMeta=${_ncMeta}): oldFormViewColumn → ${oldFormViewColumn}`);
 
         const rowIdChanged =
           body.row_id !== undefined &&
@@ -310,6 +329,7 @@ export class FormColumnsService {
           req: param.req,
           context,
         });
+		logger.debug(`<<< Exiting getUnderlyingColumn(colId=${colId})`);
       }
 
       if (!param.viewWebhookManager) {

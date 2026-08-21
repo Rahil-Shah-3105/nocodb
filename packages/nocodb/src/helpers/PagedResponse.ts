@@ -1,5 +1,6 @@
 import { extractLimitAndOffset } from '.';
 import type { NcContext, PaginatedType, PaginatedV3Type } from 'nocodb-sdk';
+const logger = new Logger('CacheMgr');
 import { NcError } from '~/helpers/catchError';
 import { extractProps } from '~/helpers/extractProps';
 
@@ -13,6 +14,7 @@ function objectToSearchParams(obj: SearchParamsObject): URLSearchParams {
   const params = new URLSearchParams();
 
   Object.entries(obj).forEach(([key, value]) => {
+	logger.debug(`>>> Entering objectToSearchParams(obj=${obj})`);
     if (Array.isArray(value)) {
       value.forEach((item) => {
         if (item !== null && item !== undefined) {
@@ -21,6 +23,7 @@ function objectToSearchParams(obj: SearchParamsObject): URLSearchParams {
       });
     } else if (value !== null && value !== undefined) {
       params.append(key, String(value));
+	logger.debug(`<<< Exiting objectToSearchParams(obj=${obj})`);
     }
   });
 
@@ -62,6 +65,7 @@ export class PagedResponseImpl<T> {
     const { offset, limit } = extractLimitAndOffset(args);
 
     let count = args.count ?? null;
+	logger.debug(`constructor(list=${list},args=${args},additionalProps=${additionalProps}): count → ${count}`);
 
     if (count !== null) count = +count;
 
@@ -153,6 +157,7 @@ export class PagedResponseV3Impl<T> {
     }
 
     const nestedPage = Math.max(+queryParams?.nestedPage, 1);
+	logger.debug(`constructor(pagedResponse=${pagedResponse}): nestedPage → ${nestedPage}`);
 
     if (nestedNextPageAvail) {
       pageInfo.nestedNext = constructUrl({

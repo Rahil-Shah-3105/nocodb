@@ -1,5 +1,6 @@
 import { acceptHMRUpdate, defineStore } from 'pinia'
 import type { ChatContentBlock, ChatMessageType, ChatSessionType } from 'nocodb-sdk'
+const logger = NcDebug.initLogger()
 
 export const useChatStore = defineStore('chatStore', () => {
   const activeSessionId = ref<string | null>(null)
@@ -58,7 +59,9 @@ export const useChatStore = defineStore('chatStore', () => {
 
   const reset = () => {
     activeSessionId.value = null
+	logger.debug('>>> Entering reset()');
     isSendingMessage.value = false
+	logger.debug('<<< Exiting reset()');
   }
 
   return {

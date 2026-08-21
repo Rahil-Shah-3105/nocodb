@@ -1,5 +1,6 @@
 import { ClientType } from 'nocodb-sdk';
 import type { ColumnDataBackupDriver } from '~/services/column-data-backup-handler';
+const logger = new Logger('CacheMgr');
 
 const EE_ONLY = 'MSSQL is only available in the enterprise (EE) build';
 

@@ -7,6 +7,7 @@ import {
 } from 'nocodb-sdk';
 import { Base, Source } from '~/models';
 import Noco from '~/Noco';
+const logger = new Logger('CacheMgr');
 import { MetaTable } from '~/cli';
 import { generateUniqueName } from '~/helpers/exportImportHelpers';
 import { JobTypes } from '~/interface/Jobs';
@@ -49,8 +50,11 @@ export class DuplicateService {
       base?: any;
     };
   }) {
+	logger.debug('>>> Entering duplicateBase()');
     const base = await Base.get(context, baseId);
 
+	const _start_duplicateBase = Date.now();
+	logger.debug(`duplicateBase(): base → ${base}`);
     if (!base) {
       NcError.get(context).baseNotFound(baseId);
     }
@@ -88,6 +92,7 @@ export class DuplicateService {
     const targetWorkspaceId =
       body.base?.fk_workspace_id ?? context.workspace_id;
     const bases = await Base.list(targetWorkspaceId);
+	logger.debug(`duplicateBase(): bases → ${bases}`);
 
     const targetBaseTitle = body.base?.title ?? base.title;
     const uniqueTitle = generateUniqueName(
@@ -96,6 +101,7 @@ export class DuplicateService {
     );
 
     const parentAuditId = await Noco.ncAudit.genNanoid(MetaTable.AUDIT);
+	logger.debug(`duplicateBase(): parentAuditId → ${parentAuditId}`);
 
     req.ncParentAuditId = parentAuditId;
 
@@ -124,6 +130,7 @@ export class DuplicateService {
       options: body?.options,
     });
 
+	logger.debug(`duplicateBase(): dupProject → ${dupProject}`);
     req.ncParentAuditId = parentAuditId;
 
     const job = await this.jobsService.add(JobTypes.DuplicateBase, {
@@ -137,6 +144,8 @@ export class DuplicateService {
       req,
     });
 
+	logger.info(`duplicateBase(): API call took ${Date.now() - _start_duplicateBase} ms`);
+	logger.debug(`duplicateBase(): req.ncParentAuditId → ${req.ncParentAuditId}`);
     return { id: job.id, base_id: dupProject.id };
   }
 
@@ -147,6 +156,8 @@ export class DuplicateService {
     context: NcContext;
     req: NcRequest;
   }) {
+	logger.debug(`>>> Entering handleDifferentWs(params=${params})`);
     NcError.notImplemented();
+	logger.debug(`<<< Exiting handleDifferentWs(params=${params})`);
   }
 }

@@ -2,6 +2,7 @@ import type { SelectOptionType } from 'nocodb-sdk';
 import type { NcContext } from '~/interface/config';
 import Noco from '~/Noco';
 import NocoCache from '~/cache/NocoCache';
+const logger = new Logger('CacheMgr');
 import { extractProps } from '~/helpers/extractProps';
 import { CacheGetType, CacheScope, MetaTable } from '~/utils/globals';
 import { Column } from '~/models';
@@ -17,7 +18,9 @@ export default class SelectOption implements SelectOptionType {
   order: number;
 
   constructor(data: Partial<SelectOption>) {
+	logger.debug(`>>> Entering constructor(data=${data})`);
     Object.assign(this, data);
+	logger.debug(`<<< Exiting constructor(data=${data})`);
   }
 
   public static async insert(
@@ -25,6 +28,7 @@ export default class SelectOption implements SelectOptionType {
     data: Partial<SelectOption>,
     ncMeta = Noco.ncMeta,
   ) {
+	const _start_insert = Date.now();
     const insertObj = extractProps(data, [
       'id',
       'title',
@@ -59,6 +63,7 @@ export default class SelectOption implements SelectOptionType {
         [data.fk_column_id],
         `${CacheScope.COL_SELECT_OPTION}:${id}`,
       );
+	logger.debug(`<<< Exiting insert(context=${context},data=${data},ncMeta=${ncMeta})`);
       return selectOption;
     });
   }
@@ -106,6 +111,7 @@ export default class SelectOption implements SelectOptionType {
       );
     }
 
+	logger.debug(`<<< Exiting bulkInsert(context=${context},data=${data},ncMeta=${ncMeta})`);
     return true;
   }
 
@@ -122,12 +128,14 @@ export default class SelectOption implements SelectOptionType {
         CacheGetType.TYPE_OBJECT,
       ));
     if (!data) {
+	logger.debug(`>>> Entering get(context=${context},selectOptionId=${selectOptionId},ncMeta=${ncMeta})`);
       data = await ncMeta.metaGet2(
         context.workspace_id,
         context.base_id,
         MetaTable.COL_SELECT_OPTIONS,
         selectOptionId,
       );
+		logger.debug(`<<< Exiting get(context=${context},selectOptionId=${selectOptionId},ncMeta=${ncMeta})`);
       await NocoCache.set(
         context,
         `${CacheScope.COL_SELECT_OPTION}:${selectOptionId}`,
@@ -142,6 +150,7 @@ export default class SelectOption implements SelectOptionType {
     fk_column_id: string,
     ncMeta = Noco.ncMeta,
   ) {
+	logger.debug(`>>> Entering read(context=${context},fk_column_id=${fk_column_id},ncMeta=${ncMeta})`);
     const cachedList = await NocoCache.getList(
       context,
       CacheScope.COL_SELECT_OPTION,
@@ -181,6 +190,7 @@ export default class SelectOption implements SelectOptionType {
     title: string,
     ncMeta = Noco.ncMeta,
   ): Promise<SelectOption> {
+	logger.debug(`>>> Entering find(context=${context},fk_column_id=${fk_column_id},title=${title},ncMeta=${ncMeta})`);
     const data = await ncMeta.metaGet2(
       context.workspace_id,
       context.base_id,
@@ -191,6 +201,8 @@ export default class SelectOption implements SelectOptionType {
       },
     );
 
+	logger.debug(`find(context=${context},fk_column_id=${fk_column_id},title=${title},ncMeta=${ncMeta}): data → ${data}`);
+	logger.debug(`<<< Exiting find(context=${context},fk_column_id=${fk_column_id},title=${title},ncMeta=${ncMeta})`);
     return data && new SelectOption(data);
   }
 }

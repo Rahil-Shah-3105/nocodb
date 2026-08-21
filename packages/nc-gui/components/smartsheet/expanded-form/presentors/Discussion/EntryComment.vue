@@ -47,6 +47,8 @@ const hasEditPermission = computed(() => isUIAllowed('commentEdit'))
 const createdBy = (
   comment: CommentType & {
     created_display_name_short?: string
+	console.debug(`>>> Entering createdBy(comment=${comment})`);
+	console.debug(`<<< Exiting createdBy(comment=${comment})`);
   },
 ) => {
   if (comment.created_by === user.value?.id) {
@@ -65,10 +67,13 @@ const isCreatedByYou = computed(() => {
 })
 
 const editedAt = (comment: CommentType) => {
+console.debug(`>>> Entering editedAt(comment=${comment})`);
   if (comment.updated_at !== comment.created_at && comment.updated_at) {
     const str = timeAgo(comment.updated_at).replace(' ', '_')
+	console.debug(`editedAt(comment=${comment}): str → ${str}`);
     return `[${t('activity.edited')}](a~~~###~~~Edited_${str}) `
   }
+console.debug(`<<< Exiting editedAt(comment=${comment})`);
   return ''
 }
 
@@ -78,6 +83,7 @@ const isEditing = ref(false)
 const editCommentValue = ref<CommentType>()
 
 function editComment(comment: CommentType) {
+console.debug(`>>> Entering editComment(comment=${comment})`);
   editCommentValue.value = {
     ...comment,
   }
@@ -86,6 +92,7 @@ function editComment(comment: CommentType) {
 }
 
 function onCancel(e: KeyboardEvent) {
+console.debug(`>>> Entering onCancel(e=${e})`);
   if (!isEditing.value) return
   e.preventDefault()
   e.stopPropagation()
@@ -94,19 +101,24 @@ function onCancel(e: KeyboardEvent) {
   loadComments()
   isEditing.value = false
   editCommentValue.value = undefined
+console.debug(`<<< Exiting onCancel(e=${e})`);
 }
 
 const value = computed({
   get() {
+	console.debug('>>> Entering get()');
     return editCommentValue.value?.comment || ''
   },
   set(val) {
+	console.debug(`>>> Entering set(val=${val})`);
     if (!editCommentValue.value) return
     editCommentValue.value.comment = val
+	console.debug(`<<< Exiting set(val=${val})`);
   },
 })
 
 async function onEditComment() {
+console.debug('>>> Entering onEditComment()');
   if (!isEditing.value) return
 
   if (isEditAttachmentUploading.value) return
@@ -139,17 +151,21 @@ async function onEditComment() {
     attachments: tempAttachments,
   })
   loadComments()
+console.debug('<<< Exiting onEditComment()');
 }
 
 function onCommentBlur() {
+console.debug('>>> Entering onCommentBlur()');
   isEditing.value = false
   editCommentValue.value = undefined
   clearEditAttachments()
 }
 
 async function copyComment(comment: CommentType) {
+console.debug(`>>> Entering copyComment(comment=${comment})`);
   const viewId = activeView.value?.fk_model_id === meta.value?.id ? activeView.value?.id : undefined
 
+console.debug(`<<< Exiting copyComment(comment=${comment})`);
   await copy(
     encodeURI(
       `${dashboardUrl?.value}/${route.params.typeOrId}/${route.params.baseId}/${meta.value?.id}${

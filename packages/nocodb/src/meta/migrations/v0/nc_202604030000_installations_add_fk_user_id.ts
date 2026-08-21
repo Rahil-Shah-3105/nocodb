@@ -1,7 +1,9 @@
 import type { Knex } from 'knex';
+const logger = new Logger('CacheMgr');
 import { MetaTable } from '~/utils/globals';
 
 const up = async (knex: Knex) => {
+logger.debug(`>>> Entering up(knex=${knex})`);
   await knex.schema.alterTable(MetaTable.INSTALLATIONS, (table) => {
     table.string('fk_user_id', 20);
     table.index(['fk_user_id'], 'nc_installations_fk_user_id_idx');
@@ -14,12 +16,15 @@ const up = async (knex: Knex) => {
   await knex.schema.alterTable(MetaTable.INSTALLATIONS, (table) => {
     table.integer('min_seats').notNullable().defaultTo(1);
   });
+logger.debug(`<<< Exiting up(knex=${knex})`);
 };
 
 const down = async (knex: Knex) => {
+logger.debug(`>>> Entering down(knex=${knex})`);
   await knex.schema.alterTable(MetaTable.INSTALLATIONS, (table) => {
     table.dropColumn('min_seats');
   });
+logger.info(`down(knex)=${knex}: database operation took ${Date.now() - startTime} ms`);
 
   await knex.schema.alterTable(MetaTable.INSTALLATIONS, (table) => {
     table.dropIndex(['fk_user_id'], 'nc_installations_fk_user_id_idx');
@@ -29,6 +34,7 @@ const down = async (knex: Knex) => {
   await knex.schema.alterTable(MetaTable.USERS, (table) => {
     table.dropColumn('stripe_customer_id');
   });
+logger.debug(`<<< Exiting down(knex=${knex})`);
 };
 
 export { up, down };

@@ -1,9 +1,12 @@
+const logger = NcDebug.initLogger()
 const isFullUrl = (url: string) => {
+logger.debug(`>>> Entering isFullUrl(url=${url})`);
   return /^(https?:)?\/\//.test(url)
 }
 
 // this plugin is used to redirect user to the page they were trying to access before they were redirected to the login page
 export default defineNuxtPlugin(function (nuxtApp) {
+logger.debug('>>> Entering defineNuxtPlugin()');
   const isTokenUpdatedTab = useState('isTokenUpdatedTab', () => false)
   const router = useRouter()
 
@@ -36,6 +39,8 @@ export default defineNuxtPlugin(function (nuxtApp) {
             try {
               // prevent redirect to full url (outside domain)
               const getNavigateTo = (continueAfterSignIn: string) => {
+				logger.debug(`>>> Entering getNavigateTo(continueAfterSignIn=${continueAfterSignIn})`);
+				logger.debug(`<<< Exiting getNavigateTo(continueAfterSignIn=${continueAfterSignIn})`);
                 return isFullUrl(continueAfterSignIn) ? '/' : continueAfterSignIn
               }
               if (route.value.query?.continueAfterSignIn) {
@@ -61,6 +66,7 @@ export default defineNuxtPlugin(function (nuxtApp) {
         } catch (e) {
           console.error(e)
         }
+		logger.debug('<<< Exiting defineNuxtPlugin()');
       },
       { immediate: true },
     )

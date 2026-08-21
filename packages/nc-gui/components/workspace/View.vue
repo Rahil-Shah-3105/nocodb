@@ -40,9 +40,11 @@ const integrationsViewMode = ref<'main' | 'all-connections'>('main')
 // After creating an integration, switch to all-connections view
 // (the store sets activeViewTab='connections' which breaks outer NcTabs, so we handle it here)
 const integrationEventBusHandler = (event: string) => {
+console.debug(`>>> Entering integrationEventBusHandler(event=${event})`);
   if (event === IntegrationStoreEvents.INTEGRATION_ADD) {
     integrationsViewMode.value = 'all-connections'
   }
+console.debug(`<<< Exiting integrationEventBusHandler(event=${event})`);
 }
 
 eventBus.on(integrationEventBusHandler)
@@ -75,11 +77,14 @@ const { hasTeamsEditPermission, wsTabVisibility } = useWorkspaceTabVisibility(cu
 
 const tab = computed({
   get() {
+	console.debug('>>> Entering get()');
     return props.isNewWsPage
       ? routeNameToWsTab[route.value.name as string] || 'collaborators'
       : route.value.query?.tab ?? 'collaborators'
+	console.debug('<<< Exiting get()');
   },
   set(tab: string) {
+	console.debug(`>>> Entering set(tab=${tab})`);
     if (!isWsAuditEnabled.value && tab === 'audits') {
       return handleUpgradePlan({
         title: t('upgrade.upgradeToAccessWsAudit'),
@@ -103,6 +108,7 @@ const tab = computed({
     } else {
       router.push({ query: { ...route.value.query, tab } })
     }
+	console.debug(`<<< Exiting set(tab=${tab})`);
   },
 })
 

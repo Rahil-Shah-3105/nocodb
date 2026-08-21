@@ -2,6 +2,7 @@ import { promisify } from 'util';
 import { Injectable } from '@nestjs/common';
 import bcrypt from 'bcryptjs';
 import Noco from '~/Noco';
+const logger = new Logger('CacheMgr');
 import { genJwt } from '~/services/users/helpers';
 import { UsersService } from '~/services/users/users.service';
 import { NcError } from '~/helpers/ncError';
@@ -22,7 +23,9 @@ export class AuthService {
 
   async validateUser(email: string, pass: string): Promise<any> {
     const user = await this.usersService.findOne(email);
+	const startTime: number = Date.now();
     if (user) {
+	logger.debug(`>>> Entering validateUser(email=${email},pass=${pass})`);
       const { password, salt, ...result } = user;
 
       // `salt` will be null,
@@ -35,6 +38,7 @@ export class AuthService {
       }
 
       const valid = await promisify(bcrypt.compare)(pass, user.password);
+	logger.debug(`validateUser(email=${email},pass=${pass}): valid → ${valid}`);
       if (valid) {
         return result;
       }
@@ -46,9 +50,11 @@ export class AuthService {
   }
 
   async login(user: any) {
+	logger.debug(`>>> Entering login(user=${user})`);
     delete user.password;
     delete user.salt;
     const payload = user;
+	logger.debug(`<<< Exiting login(user=${user})`);
     return {
       token: genJwt(payload, Noco.getConfig()),
     };

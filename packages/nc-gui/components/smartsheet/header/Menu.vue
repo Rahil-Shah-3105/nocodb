@@ -42,16 +42,21 @@ const columnInvalid = computed<{ isInvalid: boolean; tooltip: string }>(() => {
 const isDateDependencyField = computed(() => isColumnDateDependencyField(meta.value, column?.value?.id))
 
 const openDropdown = () => {
+console.debug('>>> Entering openDropdown()');
   if (isLocked.value) return
   isOpen.value = !isOpen.value
 }
 
 const emitAddColumn = (...args: any[]) => {
+console.debug(`>>> Entering emitAddColumn(args=${args})`);
   emit('addColumn', ...args)
+console.debug(`<<< Exiting emitAddColumn(args=${args})`);
 }
 
 const emitEdit = (...args: any[]) => {
+console.debug(`>>> Entering emitEdit(args=${args})`);
   emit('edit', ...args)
+console.debug(`<<< Exiting emitEdit(args=${args})`);
 }
 </script>
 

@@ -8,6 +8,7 @@ import {
 import type { Knex } from 'knex';
 import type { DisplacedRecord } from '~/command-registry/types';
 import type { IBaseModelSqlV2 } from '~/db/IBaseModelSqlV2';
+const logger = new Logger('CacheMgr');
 import {
   dataWrapper,
   extractIdPropIfObjectOrReturn,
@@ -63,7 +64,10 @@ export class NestedLinkPreparator {
     options: { first?: boolean } = {},
   ): Promise<any> {
     if (trx) {
+	logger.debug(`>>> Entering captureRead(ownerBaseModel=${ownerBaseModel},trx=${trx},build=${build},options=${options})`);
       const qb = build(trx);
+	logger.debug(`<<< Exiting captureRead(ownerBaseModel=${ownerBaseModel},trx=${trx},build=${build},options=${options})`);
+	logger.debug(`captureRead(ownerBaseModel=${ownerBaseModel},trx=${trx},build=${build},options=${options}): qb → ${qb}`);
       return options.first ? await qb.first() : await qb;
     }
     return ownerBaseModel.execAndParse(build(ownerBaseModel.dbDriver), null, {
@@ -86,6 +90,7 @@ export class NestedLinkPreparator {
       req: NcRequest;
     },
   ) {
+	logger.debug(`>>> Entering prepareNestedLinkQb(baseModel=${baseModel})`);
     const postInsertOps: ((
       rowId: any,
       trx?: Knex | Knex.Transaction,
@@ -135,8 +140,11 @@ export class NestedLinkPreparator {
           (colOptions as LinkToAnotherRecordColumn).fk_related_model_id,
         );
         await refModel.getCachedColumns(refContext);
+		const _startApi_prepareNestedLinkQb = Date.now();
+		logger.info(`prepareNestedLinkQb(baseModel=${baseModel}): API call took ${Date.now() - _startApi_prepareNestedLinkQb} ms`);
         const refModelPkCol = await refModel.primaryKey;
         const refChildCol = getRelatedLinksColumn(col, refModel);
+		logger.debug(`prepareNestedLinkQb(baseModel=${baseModel}): refChildCol → ${refChildCol}`);
 
         // parse data if it's JSON string
         let nestedData;
@@ -149,6 +157,7 @@ export class NestedLinkPreparator {
             continue;
           }
         } catch {
+		logger.error(`Exception in prepareNestedLinkQb(baseModel=${baseModel}): (no error binding)`);
           continue;
         }
 
@@ -300,6 +309,7 @@ export class NestedLinkPreparator {
                 await parentModel.getColumns(parentContext);
                 refRowId = nestedData[childModel.primaryKey.title];
 
+				logger.debug(`prepareNestedLinkQb(baseModel=${baseModel}): refRowId → ${refRowId}`);
                 // Capture: read the linked child's prior FK before
                 // postInsertOps overwrites it to point at the new row.
                 // Pull all pk cols so composite pks can be reassembled.
@@ -435,6 +445,8 @@ export class NestedLinkPreparator {
                 { kind: 'column' }
               >[] = [];
               if (childPksForCapture.length) {
+				logger.debug(`prepareNestedLinkQb(baseModel=${baseModel}): parentCol → ${parentCol}`);
+				logger.debug(`prepareNestedLinkQb(baseModel=${baseModel}): parentModel → ${parentModel}`);
                 preInsertOps.push(async (trx) => {
                   const rows = await this.captureRead(
                     childBaseModel,
@@ -450,6 +462,7 @@ export class NestedLinkPreparator {
                           childPksForCapture,
                         ),
                   );
+					logger.debug(`prepareNestedLinkQb(baseModel=${baseModel}): childModel → ${childModel}`);
                   for (const row of rows) {
                     const entry: Extract<DisplacedRecord, { kind: 'column' }> =
                       {
@@ -577,6 +590,7 @@ export class NestedLinkPreparator {
                   .whereIn(omParentMMCol.column_name, targetIds),
               );
               for (const row of rows) {
+				logger.debug(`prepareNestedLinkQb(baseModel=${baseModel}): omParentMMCol → ${omParentMMCol}`);
                 displacedRecords.push({
                   kind: 'junction',
                   mmModelId: omMmModel.id,
@@ -594,6 +608,7 @@ export class NestedLinkPreparator {
             // OM cardinality: each linked record can only link to ONE parent
             // Batch-delete existing junction rows for all children being linked
             postInsertOps.push(async (_rowId, trx) => {
+			logger.debug(`prepareNestedLinkQb(baseModel=${baseModel}): omMmModel → ${omMmModel}`);
               const driver = trx ?? baseModel.dbDriver;
               const targetIds = nestedData
                 .map((nd) =>
@@ -679,6 +694,10 @@ export class NestedLinkPreparator {
             // OO cardinality: target can only be linked to ONE source
             // Remove existing junction rows where target is already linked
             if (colOptions.type === RelationTypes.ONE_TO_ONE) {
+			logger.debug(`prepareNestedLinkQb(baseModel=${baseModel}): moParentMMCol → ${moParentMMCol}`);
+			logger.debug(`prepareNestedLinkQb(baseModel=${baseModel}): moChildMMCol → ${moChildMMCol}`);
+			logger.debug(`prepareNestedLinkQb(baseModel=${baseModel}): moMmModel → ${moMmModel}`);
+			logger.debug(`prepareNestedLinkQb(baseModel=${baseModel}): nestedData → ${nestedData}`);
               const _nestedData = nestedData;
 
               // Capture: junction row(s) about to be deleted to enforce
@@ -804,6 +823,7 @@ export class NestedLinkPreparator {
             });
 
             for (const nestedDataObj of nestedData) {
+			logger.debug(`prepareNestedLinkQb(baseModel=${baseModel}): mmParentMMCol → ${mmParentMMCol}`);
               if (nestedDataObj === undefined) continue;
 
               postInsertAuditEntries.push({
@@ -855,5 +875,6 @@ export class NestedLinkPreparator {
       postInsertLastModifiedEntries,
       displacedRecords,
     };
+	logger.debug(`<<< Exiting prepareNestedLinkQb(baseModel=${baseModel})`);
   }
 }

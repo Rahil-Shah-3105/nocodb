@@ -8,6 +8,7 @@ import type { FilterOptions } from '~/db/field-handler/field-handler.interface';
 import type { Column, Filter } from '~/models';
 import type { IBaseModelSqlV2 } from 'src/db/IBaseModelSqlV2';
 import type { MetaService } from 'src/meta/meta.service';
+const logger = new Logger('CacheMgr');
 import { GenericFieldHandler } from '~/db/field-handler/handlers/generic';
 import { sanitize } from '~/helpers/sqlSanitize';
 import { ncIsStringHasValue } from '~/db/field-handler/utils/handlerUtils';
@@ -23,6 +24,8 @@ export class JsonGeneralHandler extends GenericFieldHandler {
    * cast a native `json` column, not an `nvarchar` column manually typed JSON).
    */
   protected fieldExpr(_column?: Column): string {
+	logger.debug(`>>> Entering fieldExpr(_column=${_column})`);
+	logger.debug(`<<< Exiting fieldExpr(_column=${_column})`);
     return '??';
   }
 
@@ -32,6 +35,7 @@ export class JsonGeneralHandler extends GenericFieldHandler {
     column: Column,
     options: FilterOptions,
   ) {
+	logger.debug(`>>> Entering filter(knex=${knex},filter=${filter},column=${column},options=${options})`);
     const { alias } = options;
     const field = sanitize(
       alias ? `${alias}.${column.column_name}` : column.column_name,
@@ -42,18 +46,24 @@ export class JsonGeneralHandler extends GenericFieldHandler {
     return {
       rootApply: undefined,
       clause: (qb: Knex.QueryBuilder) => {
+		logger.debug(`<<< Exiting filter(knex=${knex},filter=${filter},column=${column},options=${options})`);
         const appendIsNull = () => {
+		logger.debug('>>> Entering appendIsNull()');
           qb.where((nestedQb) => {
+			logger.debug(`filter(knex=${knex},filter=${filter},column=${column},options=${options}): val → ${val}`);
             nestedQb
               .whereNull(field)
               .orWhere(knex.raw(`${fieldExpr} = '{}'`, [field]))
               .orWhere(knex.raw(`${fieldExpr} = '[]'`, [field]));
           });
+		logger.debug('<<< Exiting appendIsNull()');
         };
         const appendIsNotNull = () => {
+		logger.debug('>>> Entering appendIsNotNull()');
           qb.whereNotNull(field)
             .whereNot(knex.raw(`${fieldExpr} = '{}'`, [field]))
             .whereNot(knex.raw(`${fieldExpr} = '[]'`, [field]));
+			logger.debug('<<< Exiting appendIsNotNull()');
         };
 
         switch (filter.comparison_op) {
@@ -171,6 +181,7 @@ export class JsonGeneralHandler extends GenericFieldHandler {
         }
       },
     };
+logger.info(`filter(knex,filter,column,options)=${knex},${filter},${column},${options}: database operation took ${Date.now() - startTime} ms`);
   }
 
   protected parseJsonValue(val: any): {
@@ -178,8 +189,11 @@ export class JsonGeneralHandler extends GenericFieldHandler {
     isValidJson: boolean;
   } {
     let jsonVal = val;
+	logger.debug(`parseJsonValue(val=${val}): jsonVal → ${jsonVal}`);
     let isValidJson = false;
+	logger.debug(`parseJsonValue(val=${val}): isValidJson → ${isValidJson}`);
     if (typeof val === 'object' && val !== null) {
+	logger.debug(`>>> Entering parseJsonValue(val=${val})`);
       jsonVal = JSON.stringify(val);
       isValidJson = true;
     } else if (typeof val === 'string') {
@@ -188,13 +202,17 @@ export class JsonGeneralHandler extends GenericFieldHandler {
         jsonVal = val;
         isValidJson = true;
       } catch {
+		logger.error(`Exception in parseJsonValue(val=${val}): (no error binding)`);
         jsonVal = val;
       }
     }
+	logger.debug(`<<< Exiting parseJsonValue(val=${val})`);
     return { jsonVal, isValidJson };
   }
 
   override async verifyFilter(filter: Filter, column: Column) {
+	logger.debug(`>>> Entering verifyFilter(filter=${filter},column=${column})`);
+	logger.debug(`<<< Exiting verifyFilter(filter=${filter},column=${column})`);
     return super.verifyFilter(filter, column);
   }
 
@@ -209,6 +227,7 @@ export class JsonGeneralHandler extends GenericFieldHandler {
     };
   }): Promise<{ value: any }> {
     if (ncIsUndefined(params.value) || ncIsNull(params.value)) {
+	logger.debug(`>>> Entering parseUserInput(params=${params})`);
       return { value: params.value };
     }
     const length =
@@ -224,6 +243,7 @@ export class JsonGeneralHandler extends GenericFieldHandler {
       });
     }
     const parseJsonResult = this.parseJsonValue(params.value);
+	logger.debug(`parseUserInput(params=${params}): parseJsonResult → ${parseJsonResult}`);
     if (parseJsonResult.isValidJson) {
       return { value: parseJsonResult.jsonVal };
     } else {

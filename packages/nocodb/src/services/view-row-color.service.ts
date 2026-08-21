@@ -8,6 +8,7 @@ import type {
 } from 'nocodb-sdk';
 import type { MetaService } from '~/meta/meta.service';
 import type { Column } from '~/models';
+const logger = new Logger('CacheMgr');
 
 export interface RowColorConditionBody {
   color: string;
@@ -26,6 +27,8 @@ export class ViewRowColorService {
       ncMeta?: MetaService;
     },
   ): Promise<RowColoringInfo | null> {
+	logger.debug(`>>> Entering getByViewId(_context=${_context},_param=${_param})`);
+	logger.debug(`<<< Exiting getByViewId(_context=${_context},_param=${_param})`);
     return null;
   }
 
@@ -96,9 +99,11 @@ export class ViewRowColorService {
       ncMeta?: MetaService;
     },
   ) {
+	logger.debug(`>>> Entering checkIfColumnInvolved(_context=${_context},_param=${_param})`);
     return {
       applyRowColorInvolvement: async () => {},
     };
+	logger.debug(`<<< Exiting checkIfColumnInvolved(_context=${_context},_param=${_param})`);
   }
 
   async restoreRowColoring(

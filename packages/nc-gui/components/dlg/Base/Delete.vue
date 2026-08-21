@@ -23,10 +23,12 @@ const base = computed(() => props.base ?? bases.value.get(props.baseId))
 const isLoading = ref(false)
 
 const onDelete = async () => {
+console.debug('>>> Entering onDelete()');
   if (!base.value) return
 
   const toBeDeletedProject = JSON.parse(JSON.stringify(base.value))
 
+console.debug(`onDelete(): toBeDeletedProject → ${toBeDeletedProject}`);
   isLoading.value = true
   try {
     await deleteProject(toBeDeletedProject.id!)
@@ -39,11 +41,13 @@ const onDelete = async () => {
       await navigateToFirstProjectOrHome()
     }
   } catch (e: any) {
+	console.error('Exception in onDelete():', (e as Error).message, e);
     message.error(await extractSdkResponseErrorMsg(e))
   } finally {
     isLoading.value = false
     removeFromRecentViews({ baseId: toBeDeletedProject.id! })
   }
+console.debug('<<< Exiting onDelete()');
 }
 </script>
 

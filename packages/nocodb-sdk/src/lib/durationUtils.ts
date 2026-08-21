@@ -1,3 +1,4 @@
+import logger from "../utils/logger.js";
 import { durationOptions } from './UITypes';
 // pad zero
 // mm && ss
@@ -16,11 +17,17 @@ export const convertMS2Duration = (val: any, durationType: number) => {
   }
   // 600.000 s --> 10:00 (10 mins)
   const milliseconds = Math.round((val % 1) * 1000);
+logger.debug(`convertMS2Duration(val=${val},durationType=${durationType}): milliseconds → ${milliseconds}`);
   const centiseconds = Math.round(milliseconds / 10);
+logger.debug(`convertMS2Duration(val=${val},durationType=${durationType}): centiseconds → ${centiseconds}`);
   const deciseconds = Math.round(centiseconds / 10);
+logger.debug(`convertMS2Duration(val=${val},durationType=${durationType}): deciseconds → ${deciseconds}`);
   const hours = Math.floor(parseInt(val, 10) / (60 * 60));
+logger.debug(`convertMS2Duration(val=${val},durationType=${durationType}): hours → ${hours}`);
   const minutes = Math.floor((parseInt(val, 10) - hours * 60 * 60) / 60);
+logger.debug(`convertMS2Duration(val=${val},durationType=${durationType}): minutes → ${minutes}`);
   const seconds = parseInt(val, 10) - hours * 60 * 60 - minutes * 60;
+logger.debug(`convertMS2Duration(val=${val},durationType=${durationType}): seconds → ${seconds}`);
 
   if (durationType === 0) {
     // h:mm
@@ -69,6 +76,7 @@ export const convertMS2Duration = (val: any, durationType: number) => {
       return `${days}d ${remH}h ${remM}m ${remS}s`;
     }
   }
+logger.debug(`<<< Exiting convertMS2Duration(val=${val},durationType=${durationType})`);
   return val;
 };
 
@@ -97,6 +105,7 @@ export const convertDurationToSeconds = (val: any, durationType: number) => {
       !groups[4]
     ) {
       const val = parseInt(groups[1], 10);
+	logger.debug(`convertDurationToSeconds(val=${val},durationType=${durationType}): val → ${val}`);
       if (groups.input.slice(-1) === ':') {
         // e.g. 30:
         h = groups[1];

@@ -9,6 +9,7 @@ import ProjectMgrv2 from '~/db/sql-mgr/v2/ProjectMgrv2';
 import mapDefaultDisplayValue from '~/helpers/mapDefaultDisplayValue';
 import getColumnUiType from '~/helpers/getColumnUiType';
 import NcConnectionMgrv2 from '~/utils/common/NcConnectionMgrv2';
+const logger = new Logger('CacheMgr');
 import { Base, Column, Model } from '~/models';
 
 @Injectable()
@@ -27,6 +28,7 @@ export class SqlViewsService {
       user: UserType;
     },
   ) {
+	logger.debug(`>>> Entering sqlViewCreate(context=${context},param=${param})`);
     NcError.notImplemented();
     return;
     const body = { ...param.body };
@@ -47,6 +49,7 @@ export class SqlViewsService {
     if (source.is_meta && base.prefix) {
       if (!body.view_name.startsWith(base.prefix)) {
         body.view_name = `${base.prefix}_${body.view_name}`;
+		logger.debug(`sqlViewCreate(context=${context},param=${param}): body.view_name → ${body.view_name}`);
       }
     }
 
@@ -87,8 +90,10 @@ export class SqlViewsService {
 
     const sqlClient = await NcConnectionMgrv2.getSqlClient(source);
 
+	const startTime: number = Date.now();
     let tableNameLengthLimit = 255;
     const sqlClientType = sqlClient.knex.clientType();
+	logger.info(`sqlViewCreate(context,param)=${context},${param}: database operation took ${Date.now() - startTime} ms`);
     if (sqlClientType === 'mysql2' || sqlClientType === 'mysql') {
       tableNameLengthLimit = 64;
     } else if (sqlClientType === 'pg') {
@@ -148,6 +153,7 @@ export class SqlViewsService {
       });
     }
 
+	logger.debug(`<<< Exiting sqlViewCreate(context=${context},param=${param})`);
     return await Model.get(context, model.id);
   }
 }

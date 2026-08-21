@@ -5,6 +5,7 @@ import type { IBaseModelSqlV2 } from '~/db/IBaseModelSqlV2';
 import type { XKnex } from '~/db/CustomKnex';
 import View from '~/models/View';
 import FormViewColumn from '~/models/FormViewColumn';
+const logger = new Logger('CacheMgr');
 import { deletedColValue } from '~/helpers/dbHelpers';
 
 /**
@@ -20,10 +21,12 @@ import { deletedColValue } from '~/helpers/dbHelpers';
  * thrown error.
  */
 export function isUniqueViolation(e: any): boolean {
+logger.debug(`>>> Entering isUniqueViolation(e=${e})`);
   if (!e) return false;
 
   const code = e.code ?? e.originalError?.code ?? e.cause?.code;
 
+logger.debug(`<<< Exiting isUniqueViolation(e=${e})`);
   return (
     code === '23505' || // postgres
     code === 'ER_DUP_ENTRY' || // mysql
@@ -163,6 +166,7 @@ async function findDuplicateColumnByQuery(
       if (deletedColumnName) {
         const notDeletedValue = deletedColValue(dbDriver, false);
         query.where(function () {
+		logger.debug('>>> Entering where()');
           this.whereNull(deletedColumnName).orWhere(
             deletedColumnName,
             notDeletedValue,

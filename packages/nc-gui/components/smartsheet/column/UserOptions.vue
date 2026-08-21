@@ -33,11 +33,13 @@ onMounted(() => {
 })
 
 const updateIsMulti = (isChecked: boolean) => {
+console.debug(`>>> Entering updateIsMulti(isChecked=${isChecked})`);
   vModel.value.meta.is_multi = isChecked
   if (!vModel.value.meta.is_multi) {
     vModel.value.cdf = vModel.value.cdf?.split(',')[0] || null
   }
   updateFieldName()
+console.debug(`<<< Exiting updateIsMulti(isChecked=${isChecked})`);
 }
 </script>
 

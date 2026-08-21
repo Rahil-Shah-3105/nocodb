@@ -1,4 +1,5 @@
 import type { PluginTestReqType, PluginType } from 'nocodb-sdk'
+const logger = NcDebug.initLogger()
 
 export enum Action {
   Save = 'save',
@@ -41,6 +42,7 @@ const [useProvideAccountSetupStore, useAccountSetupStore] = createInjectionState
   })
 
   const loadSetupApps = async () => {
+	logger.debug('>>> Entering loadSetupApps()');
     try {
       const plugins = (await $api.plugin.list()).list ?? []
 
@@ -52,9 +54,11 @@ const [useProvideAccountSetupStore, useAccountSetupStore] = createInjectionState
     } catch (e: any) {
       message.error(await extractSdkResponseErrorMsg(e))
     }
+	logger.debug('<<< Exiting loadSetupApps()');
   }
 
   const saveSettings = async () => {
+	logger.debug('>>> Entering saveSettings()');
     loadingAction.value = Action.Save
 
     try {
@@ -69,13 +73,16 @@ const [useProvideAccountSetupStore, useAccountSetupStore] = createInjectionState
       await loadSetupApps()
       navigateTo(appInfo.value.isCloud ? '/account/setup' : '/admin?tab=setup')
     } catch (e: any) {
+	logger.error('Exception in saveSettings():', (e as Error).message, e);
       message.error(await extractSdkResponseErrorMsg(e))
     } finally {
       loadingAction.value = null
+	logger.debug('<<< Exiting saveSettings()');
     }
   }
 
   const testSettings = async () => {
+	logger.debug('>>> Entering testSettings()');
     loadingAction.value = Action.Test
 
     try {
@@ -95,20 +102,26 @@ const [useProvideAccountSetupStore, useAccountSetupStore] = createInjectionState
         }
       }
     } catch (e: any) {
+	logger.error('Exception in testSettings():', (e as Error).message, e);
       message.error(await extractSdkResponseErrorMsg(e))
     } finally {
       loadingAction.value = null
+	logger.debug('<<< Exiting testSettings()');
     }
   }
 
   const readPluginDetails = async (id: string) => {
+	logger.debug(`>>> Entering readPluginDetails(id=${id})`);
     try {
       isLoading.value = true
 
       const res = await $api.plugin.read(id)
       const formDetails = JSON.parse(res.input_schema ?? '{}')
       const emptyParsedInput = formDetails.array ? [{}] : {}
+	logger.debug(`readPluginDetails(id=${id}): res → ${res}`);
+	logger.debug(`readPluginDetails(id=${id}): formDetails → ${formDetails}`);
       const parsedInput = typeof res.input === 'string' ? JSON.parse(res.input) : emptyParsedInput
+	logger.debug(`readPluginDetails(id=${id}): parsedInput → ${parsedInput}`);
 
       // the type of 'secure' was XcType.SingleLineText in 0.0.1
       // and it has been changed to XcType.Checkbox, since 0.0.2
@@ -123,10 +136,12 @@ const [useProvideAccountSetupStore, useAccountSetupStore] = createInjectionState
       console.log(e)
     } finally {
       isLoading.value = false
+	logger.debug(`<<< Exiting readPluginDetails(id=${id})`);
     }
   }
 
   const resetPlugin = async () => {
+	logger.debug('>>> Entering resetPlugin()');
     try {
       await $api.plugin.update(activePlugin.value.id, {
         input: null,
@@ -137,10 +152,12 @@ const [useProvideAccountSetupStore, useAccountSetupStore] = createInjectionState
       showPluginUninstallModal.value = false
       await loadSetupApps()
     } catch (e: any) {
+	logger.error('Exception in resetPlugin():', (e as Error).message, e);
       message.error(await extractSdkResponseErrorMsg(e))
     }
 
     $e('a:appstore:reset', { app: activePlugin.value.title })
+	logger.debug('<<< Exiting resetPlugin()');
   }
 
   return {
@@ -168,8 +185,10 @@ const [useProvideAccountSetupStore, useAccountSetupStore] = createInjectionState
 export { useProvideAccountSetupStore }
 
 export function useAccountSetupStoreOrThrow() {
+logger.debug('>>> Entering useAccountSetupStoreOrThrow()');
   const columnCreateStore = useAccountSetupStore()
 
+logger.debug(`useAccountSetupStoreOrThrow(): columnCreateStore → ${columnCreateStore}`);
   /**
    * Instead of throwing error we are returning the provide function,
    * as `[[nestedPage]]` is also getting rendered in `pages/index` which is dashboard layout. and there we don't have account setup store

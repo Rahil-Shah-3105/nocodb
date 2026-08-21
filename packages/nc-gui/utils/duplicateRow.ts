@@ -1,4 +1,5 @@
 import type { ColumnType } from 'nocodb-sdk'
+const logger = NcDebug.initLogger()
 import { DlgRecordDuplicateLinks } from '#components'
 
 /**
@@ -41,6 +42,7 @@ export async function prepareDuplicateRowData(
 function promptDuplicateLinks(links: string[]): Promise<boolean | null> {
   const isOpen = ref(true)
 
+logger.debug(`promptDuplicateLinks(links=${links}): isOpen → ${isOpen}`);
   let keepLinks: boolean | null = null
 
   const { close } = useDialog(DlgRecordDuplicateLinks, {
@@ -49,12 +51,14 @@ function promptDuplicateLinks(links: string[]): Promise<boolean | null> {
     // Emitted by Continue just before the modal closes itself, so the choice is
     // always recorded before `isOpen` flips below.
     'onUpdate:keepLinks': (value: boolean) => {
+	logger.debug(`>>> Entering promptDuplicateLinks(links=${links})`);
       keepLinks = value
     },
     'onUpdate:modelValue': () => {
       isOpen.value = false
       // Debounced so the close transition can finish before unmount.
       close(1000)
+	logger.debug(`<<< Exiting promptDuplicateLinks(links=${links})`);
     },
   })
 

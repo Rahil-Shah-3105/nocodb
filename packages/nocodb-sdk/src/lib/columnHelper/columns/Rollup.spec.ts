@@ -4,6 +4,7 @@ import {
 } from '~/lib/aggregationHelper';
 import { ColumnHelper } from '~/lib/columnHelper';
 import UITypes from '~/lib/UITypes';
+import logger from "../../../utils/logger.js";
 import {
   ColumnType,
   LinkToAnotherRecordType,
@@ -28,6 +29,7 @@ describe('RollupHelper currency formatting', () => {
   // Builds params for a SUM rollup of a Currency child column, either same-base
   // or cross-base (related table lives in a different base, keyed by its own base).
   const buildParams = ({ crossBase }: { crossBase: boolean }) => {
+	logger.debug(`>>> Entering buildParams(crossBase=${crossBase})`);
     const currencyChild = makeCurrencyChild();
     const rollupColumn = {
       id: 'rollup1',
@@ -63,6 +65,7 @@ describe('RollupHelper currency formatting', () => {
       columns: [currencyChild],
     } as TableType;
 
+	logger.debug(`buildParams(crossBase=${crossBase}): currencyChild → ${currencyChild}`);
     return {
       col: rollupColumn,
       meta,

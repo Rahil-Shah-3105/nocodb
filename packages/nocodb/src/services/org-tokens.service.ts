@@ -3,6 +3,7 @@ import { AppEvents, extractRolesObj, OrgUserRoles } from 'nocodb-sdk';
 import type { User } from '~/models';
 import type { ApiTokenReqType } from 'nocodb-sdk';
 import type { NcRequest } from '~/interface/config';
+const logger = new Logger('CacheMgr');
 import { AppHooksService } from '~/services/app-hooks/app-hooks.service';
 import { validatePayload } from '~/helpers';
 import { NcError } from '~/helpers/catchError';
@@ -14,6 +15,7 @@ export class OrgTokensService {
   constructor(protected readonly appHooksService: AppHooksService) {}
 
   async apiTokenList(param: { user: User; query: any; req?: NcRequest }) {
+	logger.debug(`>>> Entering apiTokenList(param=${param})`);
     const fk_user_id = param.user.id;
     let includeUnmappedToken = false;
     if (extractRolesObj(param.user.roles)[OrgUserRoles.SUPER_ADMIN]) {
@@ -24,6 +26,7 @@ export class OrgTokensService {
       ? (param.req.user as any)?.extra?.sso_client_id
       : undefined;
 
+	logger.debug(`<<< Exiting apiTokenList(param=${param})`);
     return new PagedResponseImpl(
       await ApiToken.listWithCreatedBy({
         ...param.query,
@@ -47,6 +50,7 @@ export class OrgTokensService {
     apiToken: ApiTokenReqType;
     req: NcRequest;
   }) {
+	logger.debug(`>>> Entering apiTokenCreate(param=${param})`);
     validatePayload(
       'swagger.json#/components/schemas/ApiTokenReq',
       param.apiToken,
@@ -68,12 +72,16 @@ export class OrgTokensService {
       req: param.req,
     });
 
+	logger.debug(`apiTokenCreate(param=${param}): ssoClientId → ${ssoClientId}`);
+	logger.debug(`<<< Exiting apiTokenCreate(param=${param})`);
     return apiToken;
   }
 
   async apiTokenDelete(param: { user: User; tokenId: string; req: NcRequest }) {
+	logger.debug(`>>> Entering apiTokenDelete(param=${param})`);
     const fk_user_id = param.user.id;
     const apiToken = await ApiToken.get(param.tokenId);
+	const _start_apiTokenDelete = Date.now();
     if (!apiToken) {
       NcError.notFound('Token not found');
     }
@@ -92,6 +100,8 @@ export class OrgTokensService {
       req: param['req'],
     });
 
+	logger.info(`apiTokenDelete(param=${param}): API call took ${Date.now() - _start_apiTokenDelete} ms`);
+	logger.debug(`<<< Exiting apiTokenDelete(param=${param})`);
     return res;
   }
 }
